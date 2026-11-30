@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import json
+import math
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from typing import Any, Iterable
@@ -66,7 +67,12 @@ def validate_record(record: dict[str, Any]) -> list[str]:
     lat, lng = record.get('lat'), record.get('lng')
     if lat is None or lng is None:
         errors.append('missing/invalid coordinates')
-    elif not (-90 <= lat <= 90 and -180 <= lng <= 180):
+    elif not (
+        math.isfinite(lat)
+        and math.isfinite(lng)
+        and -90 <= lat <= 90
+        and -180 <= lng <= 180
+    ):
         errors.append('coordinates out of range')
     if not record.get('source_record_id') and not record.get('address'):
         errors.append('need source_record_id or address for deduplication')
