@@ -1,18 +1,15 @@
 """Read-only, bounded search of published map resources."""
+import re
 from math import asin, cos, degrees, isfinite, radians, sin, sqrt
 
 from fastapi import APIRouter, Query
 
 from app.db import get_conn
+from app.resource_categories import LABELS, LEGACY_ALIASES
 
 router = APIRouter()
 EARTH_MILES = 3958.76
-ALIASES = {
-    "food": ("food",), "shelter": ("shelter", "housing"),
-    "medical": ("medical", "clinic", "health"),
-    "legal": ("legal",), "jobs": ("job", "employment", "workforce"),
-    "clothing": ("cloth",), "wic": ("wic",),
-}
+CATEGORY_PATTERN = "^(all|" + "|".join(map(re.escape, LABELS)) + ")$"
 
 
 def distance_miles(lat, lng, other_lat, other_lng):
@@ -27,7 +24,7 @@ def nearby_resources(
     lat: float = Query(ge=-90, le=90),
     lng: float = Query(ge=-180, le=180),
     radius: float = Query(default=10, gt=0, le=100),
-    category: str = Query(default="all", pattern="^(all|food|shelter|medical|legal|jobs|clothing|wic)$"),
+    category: str = Query(default="all", pattern=CATEGORY_PATTERN),
     limit: int = Query(default=400, ge=1, le=500),
 ):
     delta = radius / EARTH_MILES
@@ -52,9 +49,16 @@ def nearby_resources(
             sql += " AND lng BETWEEN ? AND ?"
             params.extend((left, right))
     if category != "all":
-        fragments = ALIASES[category]
-        sql += " AND (" + " OR ".join("lower(category) LIKE ?" for _ in fragments) + ")"
-        params.extend("%" + alias + "%" for alias in fragments)
+        fragments = LEGACY_ALIASES.get(category, ())
+        sql += " AND (lower(trim(category)) = ?"
+        params.append(category)
+        if fragments:
+            canonical_args = ",".join("?" for _ in LABELS)
+            legacy_comparison = " OR ".join("lower(category) LIKE ?" for _ in fragments)
+            sql += f" OR (lower(trim(category)) NOT IN ({canonical_args}) AND ({legacy_comparison}))"
+            params.extend(LABELS)
+            params.extend("%" + alias + "%" for alias in fragments)
+        sql += ")"
     conn = get_conn()
     try:
         matches = []

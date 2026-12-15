@@ -5,13 +5,18 @@ import hashlib
 import json
 import math
 import re
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import urlparse
 
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.resource_categories import LABELS, canonicalize
+
 STATES = frozenset("AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY".split())
 TERRITORIES = frozenset("AS GU MP PR VI".split())
-CATEGORIES = ("food", "shelter", "medical", "legal", "jobs", "clothing", "wic")
+CATEGORIES = tuple(LABELS)
 FIELDS = ("title", "category", "address", "city", "state", "zip", "lat", "lng", "phone", "url",
           "source_name", "source_url", "source_record_id", "source_updated", "retrieved", "summary", "working_hours",
           "review_status", "input_file", "input_row")
@@ -31,8 +36,7 @@ def web_url(value):
 
 def normalize(row, filename, line):
     title = value(row, "title", "name")
-    category = value(row, "category").lower()
-    category = {"clothes": "clothing", "housing": "shelter", "health": "medical", "employment": "jobs"}.get(category, category)
+    category = canonicalize(value(row, "category"))
     source_name = value(row, "source_name", "source")
     source_url = web_url(value(row, "source_url", "source_catalog_url", "provenance_url"))
     state = value(row, "state").upper()

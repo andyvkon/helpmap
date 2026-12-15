@@ -28,6 +28,7 @@ class NearbyResourcesTest(unittest.TestCase):
                  ("Far pantry", "food", "published", 44, -88),
                  ("Public clinic", "health clinic", "published", 42.01, -88),
                  ("Housing office", "housing", "published", 42.01, -88),
+                 ("Behavioral provider", "mental-health", "published", 42.02, -88),
                  ("Near dateline", "food", "published", 52, -179.9)],
             )
         self.client = TestClient(app)
@@ -43,7 +44,8 @@ class NearbyResourcesTest(unittest.TestCase):
         self.assertEqual([r["title"] for r in result["resources"]], ["Public pantry"])
         self.assertEqual(self.get(category="medical").json()["total"], 1)
         self.assertEqual(self.get(category="shelter").json()["total"], 1)
-        self.assertEqual(self.get(radius=3).json()["total"], 3)
+        self.assertEqual(self.get(category="mental-health").json()["total"], 1)
+        self.assertEqual(self.get(radius=3).json()["total"], 4)
 
     def test_dateline_and_validation(self):
         self.assertEqual(self.get(lat=52, lng=179.95).json()["resources"][0]["title"], "Near dateline")
