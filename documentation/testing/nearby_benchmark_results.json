@@ -1,0 +1,310 @@
+{
+  "utc": "2026-12-15T03:24:52.251826+00:00",
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "fastapi": "0.112.0",
+  "httpx": "0.28.1",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "repetitions_per_endpoint": 20,
+  "warmups_per_endpoint": 3,
+  "seed": 45271,
+  "baseline_endpoint": "/api/v2/grants/",
+  "nearby_endpoint": "/api/v2/resources/nearby",
+  "nearby_params": {
+    "lat": 42.1103,
+    "lng": -88.0342,
+    "radius": 10,
+    "category": "all",
+    "limit": 400
+  },
+  "cases": [
+    {
+      "database_rows": 1000,
+      "published_rows": 900,
+      "draft_rows": 100,
+      "database_bytes": 503808,
+      "baseline": {
+        "returned": 900,
+        "matches": 900,
+        "truncated": false,
+        "response_bytes": 535177,
+        "p50_ms": 56.764,
+        "p95_ms": 121.552,
+        "samples_ms": [
+          52.532,
+          192.746,
+          73.462,
+          54.204,
+          54.127,
+          54.698,
+          53.939,
+          63.43,
+          121.552,
+          49.403,
+          48.178,
+          92.095,
+          95.645,
+          78.368,
+          70.448,
+          58.831,
+          54.134,
+          44.174,
+          50.152,
+          89.233
+        ],
+        "sqlite_plan": [
+          "SEARCH grants USING INDEX idx_grants_status (status=?)"
+        ]
+      },
+      "nearby": {
+        "returned": 13,
+        "matches": 13,
+        "truncated": false,
+        "response_bytes": 7539,
+        "p50_ms": 3.423,
+        "p95_ms": 18.163,
+        "samples_ms": [
+          4.568,
+          3.571,
+          3.515,
+          2.988,
+          2.346,
+          1.968,
+          3.368,
+          2.724,
+          2.657,
+          3.333,
+          3.478,
+          3.322,
+          18.163,
+          18.753,
+          6.176,
+          5.473,
+          8.521,
+          4.595,
+          3.297,
+          2.766
+        ],
+        "sqlite_plan": [
+          "SEARCH grants USING INDEX idx_grants_status_lat (status=? AND lat>? AND lat<?)"
+        ]
+      }
+    },
+    {
+      "database_rows": 10000,
+      "published_rows": 9000,
+      "draft_rows": 1000,
+      "database_bytes": 4857856,
+      "baseline": {
+        "returned": 9000,
+        "matches": 9000,
+        "truncated": false,
+        "response_bytes": 5379258,
+        "p50_ms": 494.175,
+        "p95_ms": 601.656,
+        "samples_ms": [
+          391.156,
+          567.265,
+          506.27,
+          464.266,
+          462.508,
+          601.656,
+          441.138,
+          389.547,
+          522.131,
+          634.441,
+          445.715,
+          511.164,
+          563.763,
+          532.878,
+          544.347,
+          542.097,
+          453.092,
+          433.56,
+          454.358,
+          482.079
+        ],
+        "sqlite_plan": [
+          "SEARCH grants USING INDEX idx_grants_status (status=?)"
+        ]
+      },
+      "nearby": {
+        "returned": 125,
+        "matches": 125,
+        "truncated": false,
+        "response_bytes": 72542,
+        "p50_ms": 19.239,
+        "p95_ms": 35.704,
+        "samples_ms": [
+          10.985,
+          17.951,
+          10.237,
+          9.486,
+          12.393,
+          9.637,
+          8.195,
+          13.969,
+          20.119,
+          20.519,
+          57.469,
+          31.527,
+          15.035,
+          18.358,
+          35.704,
+          27.592,
+          35.207,
+          30.357,
+          22.515,
+          20.467
+        ],
+        "sqlite_plan": [
+          "SEARCH grants USING INDEX idx_grants_status_lat (status=? AND lat>? AND lat<?)"
+        ]
+      }
+    },
+    {
+      "database_rows": 50000,
+      "published_rows": 45000,
+      "draft_rows": 5000,
+      "database_bytes": 24313856,
+      "baseline": {
+        "returned": 45000,
+        "matches": 45000,
+        "truncated": false,
+        "response_bytes": 27015999,
+        "p50_ms": 3042.478,
+        "p95_ms": 4154.626,
+        "samples_ms": [
+          1961.527,
+          2678.271,
+          2624.512,
+          3150.592,
+          2802.134,
+          3789.261,
+          2852.664,
+          3429.658,
+          2934.365,
+          3349.91,
+          2477.545,
+          3495.716,
+          3427.473,
+          3276.856,
+          2729.087,
+          2508.063,
+          2431.317,
+          3428.937,
+          4154.626,
+          4409.391
+        ],
+        "sqlite_plan": [
+          "SEARCH grants USING INDEX idx_grants_status (status=?)"
+        ]
+      },
+      "nearby": {
+        "returned": 400,
+        "matches": 627,
+        "truncated": true,
+        "response_bytes": 233184,
+        "p50_ms": 52.116,
+        "p95_ms": 84.444,
+        "samples_ms": [
+          83.663,
+          130.815,
+          84.444,
+          74.411,
+          70.535,
+          69.27,
+          72.015,
+          49.446,
+          36.406,
+          53.69,
+          27.32,
+          28.08,
+          37.91,
+          50.541,
+          48.46,
+          57.064,
+          44.31,
+          38.146,
+          41.277,
+          68.99
+        ],
+        "sqlite_plan": [
+          "SEARCH grants USING INDEX idx_grants_status_lat (status=? AND lat>? AND lat<?)"
+        ]
+      }
+    },
+    {
+      "database_rows": 100000,
+      "published_rows": 90000,
+      "draft_rows": 10000,
+      "database_bytes": 48750592,
+      "baseline": {
+        "returned": 90000,
+        "matches": 90000,
+        "truncated": false,
+        "response_bytes": 54061678,
+        "p50_ms": 10917.307,
+        "p95_ms": 15319.831,
+        "samples_ms": [
+          5401.893,
+          6155.937,
+          7590.702,
+          12269.683,
+          12190.608,
+          11168.043,
+          18364.5,
+          13523.903,
+          10666.571,
+          7990.985,
+          9087.31,
+          8285.175,
+          8837.462,
+          12844.59,
+          11171.642,
+          12717.092,
+          15319.831,
+          12963.589,
+          10084.29,
+          8666.388
+        ],
+        "sqlite_plan": [
+          "SEARCH grants USING INDEX idx_grants_status (status=?)"
+        ]
+      },
+      "nearby": {
+        "returned": 400,
+        "matches": 1255,
+        "truncated": true,
+        "response_bytes": 233270,
+        "p50_ms": 95.776,
+        "p95_ms": 447.608,
+        "samples_ms": [
+          163.081,
+          132.648,
+          598.156,
+          447.608,
+          84.679,
+          83.308,
+          97.722,
+          84.911,
+          110.14,
+          80.343,
+          114.291,
+          103.541,
+          89.009,
+          93.829,
+          50.73,
+          58.976,
+          62.338,
+          50.957,
+          149.542,
+          264.218
+        ],
+        "sqlite_plan": [
+          "SEARCH grants USING INDEX idx_grants_status_lat (status=? AND lat>? AND lat<?)"
+        ]
+      }
+    }
+  ]
+}
