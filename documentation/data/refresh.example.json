@@ -1,0 +1,12 @@
+{
+  "cadence": "weekly-preview",
+  "production_automation_enabled": false,
+  "adapters": [
+    {
+      "id": "hud-housing",
+      "csv": "replace-with-a-local-normalized-full-snapshot.csv",
+      "min_records": 4000,
+      "max_drop_fraction": 0.1
+    }
+  ]
+}
