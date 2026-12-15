@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Favorites on this device | HelpMap</title>
+  <link rel="stylesheet" href="./favorites.css">
+</head>
+<body class="hm-favorites-body">
+  <main id="helpmapFavoritesPage">
+    <a class="hm-favorite-back" href="./index.html" data-favorites-text="back">Back to HelpMap</a>
+    <h1 id="favoritesHeading" tabindex="-1" data-favorites-text="heading">Favorites on this device</h1>
+    <p data-favorites-text="scope">Pilot: only public Job Corps centers can be saved. No account is needed.</p>
+    <p data-favorites-text="privacy">Only the public center name and official website are saved in this browser. Anyone using this browser profile can see your list. Clear it on shared devices.</p>
+    <p id="favoritesEmpty" data-favorites-text="empty">No favorites saved yet.</p>
+    <ul id="favoritesList"></ul>
+    <button id="clearFavorites" class="hm-favorite-button" type="button" disabled data-favorites-text="clear">Clear all favorites</button>
+    <p id="favoritesStatus" role="status"></p>
+  </main>
+  <script src="./i18n.js"></script>
+  <script src="./favorites.js"></script>
+</body>
+</html>

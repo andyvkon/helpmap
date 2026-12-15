@@ -1,0 +1,45 @@
+.hm-favorite-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #91b4e5;
+  border-radius: 10px;
+  background: #243750;
+  color: #f6f9ff;
+  font: inherit;
+  cursor: pointer;
+}
+.hm-favorite-button[aria-pressed="true"] { background: #b5d2ff; color: #0c1a30; }
+.hm-favorite-button:focus-visible, .hm-favorites-body a:focus-visible {
+  outline: 3px solid #87dace;
+  outline-offset: 3px;
+}
+.hm-favorite-button:disabled { opacity: .55; cursor: default; }
+.hm-favorite-note { color: #c4cfde; margin: 6px 0; font-size: 13px; }
+#favoriteAction:not(:empty) { margin-top: 12px; }
+.hm-favorites-body {
+  margin: 0;
+  padding: 20px;
+  background: #0d1624;
+  color: #eef5ff;
+  font: 16px/1.55 system-ui, sans-serif;
+}
+.hm-favorites-body main { max-width: 650px; margin: 0 auto; }
+.hm-favorites-body h1 { line-height: 1.2; }
+.hm-favorites-body a { color: #abcaff; }
+.hm-favorite-back { display: inline-flex; align-items: center; min-height: 44px; }
+#favoritesList { padding: 0; list-style: none; }
+#favoritesList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #596e8d;
+  background: #19283b;
+  overflow-wrap: anywhere;
+}
