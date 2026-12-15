@@ -2,7 +2,8 @@
 
 From root: pip install playwright; python -m playwright install chromium webkit
 Then: python tests/mobile_layout_check.py --engine webkit --screenshots /tmp/helpmap-qa
-Optionally point --leaflet-cache to locally cached copies of the four pinned CDN files.
+For offline CI, use --offline --leaflet-cache DIR (the four pinned Leaflet files).
+For an accessibility scan, additionally pass --axe-core PATH to a pinned axe.min.js.
 """
 import argparse
 import json
@@ -23,13 +24,61 @@ from app import db
 
 CATEGORIES = ("food", "shelter", "medical", "legal", "jobs", "clothing", "wic")
 VIEWPORTS = {
-    "iphone-14-portrait": (390, 844),
-    "iphone-14-landscape": (844, 390),
-    "small-phone": (320, 568),
-    "tablet": (768, 1024),
-    "small-laptop": (1024, 600),
-    "desktop": (1440, 900),
+    "iphone-se": (375, 667, "iPhone SE"),
+    "iphone-14-portrait": (390, 844, "iPhone 14"),
+    "iphone-14-pro-max": (430, 932, "iPhone 14 Pro Max"),
+    "android": (360, 800, "Pixel 7"),
+    "android-large": (412, 915, "Pixel 7"),
+    "ipad": (768, 1024, "iPad Mini"),
+    "tablet": (1024, 1366, "iPad Mini"),
+    "laptop": (1366, 768, None),
+    "desktop": (1920, 1080, None),
+    "large-desktop": (2560, 1440, None),
+    "iphone-se-landscape": (667, 375, "iPhone SE"),
+    "iphone-14-landscape": (844, 390, "iPhone 14"),
+    "android-landscape": (800, 360, "Pixel 7"),
+    "ipad-landscape": (1024, 768, "iPad Mini"),
 }
+
+
+def touch_scroll(context, page, panel):
+    """Send browser-level touch input; do not set scrollTop to simulate a swipe."""
+    cdp = context.new_cdp_session(page)
+    bounds = panel.bounding_box()
+    x = round(bounds["x"] + bounds["width"] * .65)
+    y = round(bounds["y"] + bounds["height"] * .78)
+    cdp.send("Input.dispatchTouchEvent", {
+        "type": "touchStart", "touchPoints": [{"x": x, "y": y}]
+    })
+    for offset in range(24, 145, 24):
+        cdp.send("Input.dispatchTouchEvent", {
+            "type": "touchMove", "touchPoints": [{"x": x, "y": y - offset}]
+        })
+        page.wait_for_timeout(28)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    cdp.detach()
+
+
+def audit_accessibility(page, path, viewport, stage):
+    if not path:
+        return
+    if not page.evaluate("Boolean(window.axe)"):
+        page.add_script_tag(path=path)
+    outcome = page.evaluate("""async () => await axe.run(document, {
+        runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}
+    })""")
+    violations = [{k: rule[k] for k in ("id", "impact", "helpUrl")} | {
+        "nodes": [{"target": node["target"], "failureSummary": node.get("failureSummary")}
+                  for node in rule["nodes"]]
+    } for rule in outcome["violations"]]
+    print(json.dumps({"viewport": viewport, "stage": "axe-" + stage,
+                      "violations": violations, "passedRules": len(outcome["passes"]),
+                      "manualReviewRules": [
+                          {"id": rule["id"], "targets": [node["target"] for node in rule["nodes"]]}
+                          for rule in outcome["incomplete"]
+                      ]}))
+    assert not violations, (viewport, stage, violations)
+
 
 def start_local_app(path):
     db.DB_PATH = path
@@ -82,7 +131,12 @@ def main():
     arg.add_argument("--screenshots", type=Path)
     arg.add_argument("--leaflet-cache", type=Path)
     arg.add_argument("--before", action="store_true", help="Verify clipped baseline on iPhone 14.")
+    arg.add_argument("--offline", action="store_true", help="Block external requests; requires cached assets.")
+    arg.add_argument("--axe-core", type=Path, help="Optional path to axe.min.js.")
+    arg.add_argument("--view", action="append", choices=VIEWPORTS, help="Limit to a named viewport; repeatable.")
     opts = arg.parse_args()
+    if opts.offline and not opts.leaflet_cache:
+        arg.error("--offline requires --leaflet-cache")
     if opts.screenshots:
         opts.screenshots.mkdir(parents=True, exist_ok=True)
 
@@ -93,17 +147,24 @@ def main():
             launch = {"executable_path": opts.chromium_executable} if opts.chromium_executable else {}
             browser = engine.launch(**launch)
             try:
-                for name, (width,height) in VIEWPORTS.items():
-                    if opts.before and name != "iphone-14-portrait":
+                for name, (width, height, profile) in VIEWPORTS.items():
+                    if opts.before and name != "iphone-14-portrait" or opts.view and name not in opts.view:
                         continue
-                    mobile = name.startswith(("iphone", "small-phone", "tablet"))
-                    profile = "iPad Mini" if name == "tablet" else "iPhone 14"
+                    mobile = profile is not None
                     device = {
                         k:v for k,v in pw.devices[profile].items()
                         if k not in ("default_browser_type", "viewport", "screen")
                     } if mobile else {}
-                    context = browser.new_context(**device, viewport={"width":width,"height":height})
+                    context = browser.new_context(**device, viewport={"width": width, "height": height},
+                                                  reduced_motion="reduce")
                     try:
+                        if opts.offline:
+                            def block_external(route):
+                                if route.request.url.startswith(base + "/"):
+                                    route.continue_()
+                                else:
+                                    route.abort()
+                            context.route("**/*", block_external)
                         page = context.new_page()
                         nearby_calls, legacy_calls, zip_calls = [], [], []
 
@@ -136,6 +197,8 @@ def main():
                                 if asset.is_file():
                                     route.fulfill(path=asset, content_type="text/css" if asset.suffix==".css"
                                                   else "application/javascript")
+                                elif opts.offline:
+                                    route.abort()
                                 else:
                                     route.continue_()
                             page.route("https://unpkg.com/**", fulfill_leaflet)
@@ -166,16 +229,38 @@ def main():
                         scroll_width = page.evaluate("document.documentElement.scrollWidth")
                         assert scroll_width <= width, (name, scroll_width, initial)
                         assert initial["overflow"] == "auto", initial
+                        assert page.get_by_role("main", name="Community resource finder").count() == 1
+                        expect(page.get_by_role("textbox", name="US ZIP code").or_(
+                            page.get_by_role("searchbox", name="US ZIP code"))).to_have_count(1)
+
+                        page.keyboard.press("Tab")
+                        skip = page.get_by_role("link", name="Skip to search results")
+                        expect(skip).to_be_focused()
+                        assert skip.evaluate("e => e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none'")
+                        if name == "iphone-14-portrait":
+                            capture(page, opts.screenshots, f"{opts.engine}-{name}-keyboard-focus")
+                        page.keyboard.press("Enter")
+                        expect(page.get_by_role("heading", name="Search results")).to_be_focused()
+                        sidebar.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
+
+                        scroll_mode = "not needed at initial fit"
                         if initial["scrollHeight"] > initial["clientHeight"]:
-                            if opts.engine == "webkit" and mobile:
+                            if opts.engine == "chromium" and mobile:
+                                touch_scroll(context, page, sidebar)
+                                scroll_mode = "browser touch swipe"
+                            elif opts.engine == "webkit" and mobile:
                                 # Playwright WebKit does not implement mouse-wheel input in touch mode.
                                 sidebar.focus()
                                 page.keyboard.press("End")
+                                scroll_mode = "keyboard End (WebKit touch swipe unavailable)"
                             else:
+                                scroll_mode = "mouse wheel"
                                 box = sidebar.bounding_box()
                                 page.mouse.move(box["x"] + box["width"]*.6, box["y"]+box["height"]*.6)
                                 page.mouse.wheel(0, 280)
                             page.wait_for_function("document.querySelector('.sidebar').scrollTop > 0", timeout=3000)
+                            if name == "iphone-14-portrait":
+                                capture(page, opts.screenshots, f"{opts.engine}-{name}-scrolled-menu")
                             sidebar.evaluate("e => {e.scrollTop = 0; e.blur();}")
                         locate = page.locator("#locateBtn")
                         assert locate.evaluate("""e => {
@@ -183,29 +268,45 @@ def main():
                             return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e;
                         }""")
                         capture(page, opts.screenshots, f"{opts.engine}-{name}-after")
+                        audit_accessibility(page, opts.axe_core, name, "initial")
+
+                        def activate(locator):
+                            locator.tap() if mobile else locator.click()
+
                         page.locator("#search").fill("60074")
-                        page.locator("#findResources").click()
+                        activate(page.locator("#findResources"))
                         expect(page.locator("#count")).to_have_text("7")
                         for category in CATEGORIES:
                             button = page.locator(f'.category-btn[data-type="{category}"]')
-                            button.click()
+                            if category == "wic":
+                                button.focus()
+                                page.keyboard.press("Space")
+                            else:
+                                activate(button)
                             expect(button).to_have_attribute("aria-pressed", "true")
                             expect(page.locator("#count")).to_have_text("1")
                             result = page.locator(".resource-item")
                             expect(result).to_contain_text(f"{category.title()} QA Fixture")
                         expected_result = page.locator(".resource-item")
-                        if mobile:
-                            expected_result.tap()
-                        else:
-                            expected_result.click()
+                        activate(expected_result)
                         expect(page.locator("#detailCard.active h2")).to_have_text("Wic QA Fixture")
+                        expect(page.get_by_role("region", name="Wic QA Fixture")).to_be_visible()
+                        expect(page.locator("#resourceDetailTitle")).to_be_focused()
                         expect(page.locator("#detailCard a[href='https://example.com/source']")).to_have_text("QA fixture only")
                         expect(page.locator("#detailCard")).to_contain_text("2026-12-14")
                         if name == "iphone-14-portrait":
                             capture(page, opts.screenshots, f"{opts.engine}-{name}-wic-details-fixture")
-                        page.get_by_role("button", name="Back to map").click()
+                        if name in ("iphone-14-portrait", "desktop"):
+                            audit_accessibility(page, opts.axe_core, name, "detail")
+                        page.keyboard.press("Escape")
                         expect(page.locator("#detailCard.active")).to_have_count(0)
-                        page.locator('.category-btn[data-type="all"]').click()
+                        expect(expected_result).to_be_focused()
+                        expect(page.locator("#detailCard")).to_have_attribute("inert", "")
+                        activate(expected_result)
+                        expect(page.locator("#detailCard.active h2")).to_be_visible()
+                        activate(page.get_by_role("button", name="Back to map"))
+                        expect(page.locator("#detailCard.active")).to_have_count(0)
+                        activate(page.locator('.category-btn[data-type="all"]'))
                         expect(page.locator("#count")).to_have_text("7")
                         assert len(nearby_calls) == 9, nearby_calls
                         assert not legacy_calls, legacy_calls
@@ -213,18 +314,19 @@ def main():
 
                         if name in ("iphone-14-portrait", "desktop"):
                             page.locator("#search").fill("99615")
-                            page.locator("#findResources").click()
+                            activate(page.locator("#findResources"))
                             expect(page.locator("#searchHint")).to_contain_text("No listed matches")
-                            page.locator('.category-btn[data-type="wic"]').click()
+                            activate(page.locator('.category-btn[data-type="wic"]'))
                             expect(page.get_by_role("link", name="Find WIC contacts through USDA")).to_have_attribute(
                                 "href", "https://www.fns.usda.gov/wic/program-contacts"
                             )
                             expect(page.get_by_role("link", name="Find local help through 211")).to_be_attached()
                             assert not legacy_calls
-                            page.locator("#resultsLink").click()
+                            activate(page.locator("#resultsLink"))
                             expect(page.locator("#resultsHeading")).to_be_focused()
                             if name == "iphone-14-portrait":
                                 capture(page, opts.screenshots, f"{opts.engine}-{name}-referrals-no-fixture-matches")
+                                audit_accessibility(page, opts.axe_core, name, "no-results")
 
                         if name == "desktop":
                             page.route("**/api/v2/resources/nearby?*", lambda r: r.fulfill(status=500))
@@ -241,8 +343,21 @@ def main():
                             expect(page.locator("#count")).to_have_text("7")
                             assert len(legacy_calls) == 1, "Compatibility dataset should be fetched once"
 
+                            # Approximate 200% browser zoom by testing the equivalent CSS
+                            # viewport. This does not exercise physical-device pinch or keyboard.
+                            page.set_viewport_size({"width": 960, "height": 540})
+                            page.add_style_tag(content="""button, label, select, input, .subtitle,
+                                .stats, #searchHint, .detail-value { font-size: 20px !important; }""")
+                            assert page.evaluate("document.documentElement.scrollWidth") <= 960
+                            page.locator("#findResources").scroll_into_view_if_needed()
+                            expect(page.locator("#findResources")).to_be_in_viewport(ratio=1)
+                            page.locator('.category-btn[data-type="wic"]').scroll_into_view_if_needed()
+                            expect(page.locator('.category-btn[data-type="wic"]')).to_be_in_viewport(ratio=1)
+                            capture(page, opts.screenshots, f"{opts.engine}-desktop-reflow-960x540-large-text")
+
                         print(json.dumps({"viewport":name,"stage":"after","dimensions":initial,
-                                          "testedCategories":list(CATEGORIES)}))
+                                          "testedCategories":list(CATEGORIES), "scrollInput":scroll_mode,
+                                          "touchTap":mobile, "keyboardChecks":"skip, filter, detail focus, Escape"}))
                     finally:
                         context.close()
             finally:

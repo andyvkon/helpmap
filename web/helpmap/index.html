@@ -10,7 +10,7 @@
 
   <style>
     :root {
-      --glass: rgba(16, 21, 34, 0.72);
+      --glass: rgba(16, 21, 34, 0.96);
       --glass-strong: rgba(12, 17, 29, 0.9);
       --border: rgba(255,255,255,.1);
       --text: #f5f7fb;
@@ -32,16 +32,54 @@
       overflow: hidden;
     }
 
+    .map-page { height: 100%; }
     #map { height: 100%; width: 100%; background: #161d2a; }
 
+    .visually-hidden,
+    .skip-to-results:not(:focus) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .skip-to-results:focus {
+      position: fixed;
+      z-index: 1200;
+      left: 12px;
+      top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #101829;
+      color: #fff;
+    }
+
+    :where(button, a[href], input, select, [tabindex], [role="button"]):focus-visible {
+      outline: 3px solid #d3e4ff;
+      outline-offset: -3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; }
+    }
+
+
     .leaflet-control-attribution {
-      background: rgba(10,14,22,.4) !important;
-      color: rgba(255,255,255,.35) !important;
+      background: #0e1420 !important;
+      color: #ecf2ff !important;
       font-size: 10px;
       backdrop-filter: blur(10px);
     }
 
+    .leaflet-control-attribution a { color: #abc7ff; }
+
     .leaflet-control-zoom a {
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
       background: rgba(14,20,32,.72) !important;
       color: #fff !important;
       border-color: rgba(255,255,255,.08) !important;
@@ -119,10 +157,12 @@
       border: 1px solid var(--border);
       background: rgba(255,255,255,.065);
       color: var(--text);
-      outline: none;
+      min-height: 44px;
       font-size: 14px;
       transition: border-color .22s ease, background .22s ease, box-shadow .22s ease;
     }
+
+    #search::placeholder { color: #abb5c9; opacity: 1; }
 
     #search:focus {
       border-color: rgba(90,143,255,.55);
@@ -133,15 +173,14 @@
     #clearSearch {
       border: 1px solid var(--border);
       background: rgba(255,255,255,.06);
-      color: var(--text);
       padding: 0 12px;
       border-radius: 13px;
       cursor: pointer;
-      opacity: .55;
-      transition: opacity .2s ease, background .2s ease;
+      color: var(--muted);
+      transition: color .2s ease, background .2s ease;
     }
 
-    #clearSearch.enabled { opacity: 1; }
+    #clearSearch.enabled, #clearSearch:focus-visible { color: var(--text); }
     #clearSearch:hover { background: rgba(255,255,255,.1); }
 
     .stats {
@@ -174,6 +213,8 @@
       gap: 10px;
       cursor: pointer;
       text-align: left;
+      min-height: 44px;
+      overflow-wrap: anywhere;
       transition: transform .22s ease, background .22s ease, box-shadow .22s ease;
     }
 
@@ -196,6 +237,8 @@
     .cat-icon svg { width: 20px; height: 20px; fill: #fff; }
 
     .list-title {
+      margin: 0;
+      font-weight: 600;
       padding: 4px 16px 8px;
       font-size: 12px;
       color: var(--muted);
@@ -203,7 +246,7 @@
       letter-spacing: .08em;
     }
 
-    .resource-list { padding: 0 10px 12px; }
+    .resource-list { list-style: none; margin: 0; padding: 0 10px 12px; }
     .empty-results { padding: 8px 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .empty-results ul { padding-left: 22px; }
     .empty-results a { color: #a9c3ff; }
@@ -211,6 +254,8 @@
 
     .resource-item {
       width: 100%;
+      min-height: 44px;
+      overflow-wrap: anywhere;
       border: 0;
       color: var(--text);
       background: transparent;
@@ -246,6 +291,8 @@
       box-shadow: 0 24px 60px rgba(0,0,0,.4);
     }
 
+    .detail-card[inert] { visibility: hidden; }
+
     .detail-card.active {
       opacity: 1;
       transform: translateX(0) scale(1);
@@ -259,10 +306,11 @@
       border: 0;
       background: transparent;
       color: #8fb2ff;
-      padding: 0;
+      padding: 6px 8px;
+      min-height: 44px;
       cursor: pointer;
       font-size: 13px;
-      margin-bottom: 16px;
+      margin-bottom: 8px;
     }
 
     .detail-card h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
@@ -270,7 +318,8 @@
     .detail-row { margin-top: 14px; }
     .detail-label { color: #7f8aa0; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
     .detail-value { margin-top: 4px; color: var(--text); font-size: 13px; }
-    .detail-card a { color: #9bbaff; text-decoration: none; }
+    .detail-card a { display: inline-flex; min-height: 28px; align-items: center; color: #a9c3ff; text-decoration: underline; }
+    .detail-card h2, .detail-value { overflow-wrap: anywhere; }
 
     .apple-marker {
       width: 42px;
@@ -389,6 +438,7 @@
     }
     #findResources {
       width: 100%;
+      min-height: 44px;
       border: 0;
       border-radius: 12px;
       padding: 12px 14px;
@@ -454,6 +504,10 @@
       display: none;
     }
 
+    @media (pointer: coarse) {
+      .leaflet-control-zoom a { width: 44px !important; height: 44px !important; }
+    }
+
     @media (max-width: 820px) {
       .sidebar-header { padding: 14px 14px 10px; }
       .search-wrap { padding: 10px 12px; }
@@ -465,10 +519,9 @@
     </style>
 </head>
 <body>
-  <div id="map"></div>
-  <div id="mapStatus" class="map-status hidden" role="status"></div>
-
-  <aside class="sidebar" tabindex="0" aria-label="Find community resources">
+  <a class="skip-to-results" id="skipToResults" href="#resultsHeading">Skip to search results</a>
+  <main class="map-page" aria-label="Community resource finder">
+  <section class="sidebar" tabindex="0" aria-label="Find community resources">
     <div class="sidebar-header">
       <div class="title-row">
         <h1>Community Aid Map</h1>
@@ -477,8 +530,9 @@
       <div class="subtitle">U.S. resource search · coverage varies by area</div>
     </div>
 
+    <form id="resourceSearch">
     <div class="search-wrap">
-      <input id="search" type="search" inputmode="numeric" aria-label="US ZIP code" maxlength="100" autocomplete="off" placeholder="Enter ZIP code (e.g. 60074)" />
+      <input id="search" type="search" inputmode="numeric" aria-label="US ZIP code" aria-describedby="searchHint" maxlength="5" autocomplete="postal-code" placeholder="Enter ZIP code (e.g. 60074)" />
       <button id="clearSearch" type="button" aria-label="Clear search">Clear</button>
     </div>
 
@@ -493,46 +547,47 @@
       </select>
     </div>
     <div class="hm-search-action">
-      <button id="findResources" type="button">Find Resources</button>
+      <button id="findResources" type="submit">Find Resources</button>
       <div id="searchHint" role="status">Enter a ZIP code and choose a category to get started. Category is optional.</div>
     </div>
+    </form>
     <div class="stats">
-      <a href="#resultsHeading" class="search-results-link" id="resultsLink"><strong id="count">0</strong> resources</a>
+      <a href="#resultsHeading" class="search-results-link" id="resultsLink"><strong id="count">0</strong><span id="countNoun"> resources</span></a>
       <span id="areaLabel">All areas</span>
     </div>
 
-    <div class="categories">
+    <div class="categories" role="group" aria-label="Resource categories">
       <button class="category-btn active" data-type="all" type="button" aria-pressed="true">
-        <span class="cat-icon">
+        <span class="cat-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm6.92 8H15.9a14.3 14.3 0 0 0-1.05-4.45A7.03 7.03 0 0 1 18.92 11ZM12 5c.88 1.06 1.58 3.06 1.86 6h-3.72C10.42 8.06 11.12 6.06 12 5Zm-2.85 1.55A14.3 14.3 0 0 0 8.1 11H5.08a7.03 7.03 0 0 1 4.07-4.45ZM5.08 13H8.1c.16 1.7.52 3.2 1.05 4.45A7.03 7.03 0 0 1 5.08 13ZM12 19c-.88-1.06-1.58-3.06-1.86-6h3.72c-.28 2.94-.98 4.94-1.86 6Zm2.85-1.55A14.3 14.3 0 0 0 15.9 13h3.02a7.03 7.03 0 0 1-4.07 4.45Z"/></svg>
         </span>
         All resources
       </button>
 
       <button class="category-btn" data-type="food" type="button" aria-pressed="false">
-        <span class="cat-icon">
+        <span class="cat-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M3.5 11.7c0-4.15 3.48-7.2 8.5-7.2s8.5 3.05 8.5 7.2v3.15c0 2.88-2.2 5.15-5 5.15h-7c-2.8 0-5-2.27-5-5.15V11.7Zm3.1-1.25c.75.35 1.55.42 2.2.18.8-.3 1.24-.97 1.45-1.72-.92-.3-1.9-.18-2.6.25-.55.34-.9.8-1.05 1.29Zm5.2-2.15c.72.27 1.45.24 2.02-.06.67-.35 1.02-1 1.13-1.7-.85-.2-1.72-.03-2.32.43-.47.36-.73.82-.83 1.33Zm3.05 3.05c.72.25 1.45.2 2.03-.12.66-.37.99-1.02 1.08-1.73-.85-.17-1.72.03-2.3.5-.45.36-.7.82-.81 1.34Z"/></svg>
         </span>
         Food assistance
       </button>
 
       <button class="category-btn" data-type="shelter" type="button" aria-pressed="false">
-        <span class="cat-icon"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 10.3l1.25 1.56L5.5 10.7V21h5.25v-5.2h2.5V21h5.25V10.7l1.45 1.16 1.25-1.56L12 3Z"/></svg></span>
+        <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 10.3l1.25 1.56L5.5 10.7V21h5.25v-5.2h2.5V21h5.25V10.7l1.45 1.16 1.25-1.56L12 3Z"/></svg></span>
         Housing &amp; shelter
       </button>
 
       <button class="category-btn" data-type="medical" type="button" aria-pressed="false">
-        <span class="cat-icon"><svg viewBox="0 0 24 24"><path d="M9.4 3h5.2v6.4H21v5.2h-6.4V21H9.4v-6.4H3V9.4h6.4V3Z"/></svg></span>
+        <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.4 3h5.2v6.4H21v5.2h-6.4V21H9.4v-6.4H3V9.4h6.4V3Z"/></svg></span>
         Medical care
       </button>
 
       <button class="category-btn" data-type="legal" type="button" aria-pressed="false">
-        <span class="cat-icon"><svg viewBox="0 0 24 24"><path d="M11 3h2v2.1l5.2 2.1-.75 1.85L13 7.25V17h4v2H7v-2h4V7.25L6.55 9.05 5.8 7.2 11 5.1V3Zm-6.3 7.2h4.6L7 14.1 4.7 10.2Zm10 0h4.6L17 14.1l-2.3-3.9Z"/></svg></span>
+        <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M11 3h2v2.1l5.2 2.1-.75 1.85L13 7.25V17h4v2H7v-2h4V7.25L6.55 9.05 5.8 7.2 11 5.1V3Zm-6.3 7.2h4.6L7 14.1 4.7 10.2Zm10 0h4.6L17 14.1l-2.3-3.9Z"/></svg></span>
         Legal aid
       </button>
 
       <button class="category-btn" data-type="jobs" type="button" aria-pressed="false">
-        <span class="cat-icon"><svg viewBox="0 0 24 24"><path d="M8 4h8v3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4V4Zm2 3h4V6h-4v1Zm-6 4v7h16v-7h-6v2h-4v-2H4Z"/></svg></span>
+        <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4V4Zm2 3h4V6h-4v1Zm-6 4v7h16v-7h-6v2h-4v-2H4Z"/></svg></span>
         Employment help
       </button>
 
@@ -547,12 +602,16 @@
       </button>
     </div>
 
-    <div class="list-title" id="resultsHeading" tabindex="-1">Search results</div>
-    <div id="resourceList" class="resource-list"></div>
-  </aside>
+    <h2 class="list-title" id="resultsHeading" tabindex="-1">Search results</h2>
+    <ul id="resourceList" class="resource-list" role="list" aria-labelledby="resultsHeading"></ul>
+  </section>
 
-  <section id="detailCard" class="detail-card" aria-live="polite"></section>
+  <section id="detailCard" class="detail-card" aria-labelledby="resourceDetailTitle" inert></section>
+  <div id="map" role="region" aria-label="Interactive map" aria-describedby="mapInstructions"></div>
+  <p class="visually-hidden" id="mapInstructions">Use the search results to explore resources without the map. With the map focused, use arrow keys to pan and the plus or minus keys to zoom.</p>
+  <div id="mapStatus" class="map-status hidden" role="status"></div>
   <button class="locate-btn" id="locateBtn" type="button" aria-label="Use my location">◎</button>
+  </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
@@ -573,8 +632,12 @@
       wic: ["Find WIC contacts through USDA", "https://www.fns.usda.gov/wic/program-contacts"]
     };
 
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const map = L.map("map", {
       zoomControl: true,
+      zoomAnimation: !reduceMotion,
+      fadeAnimation: !reduceMotion,
+      markerZoomAnimation: !reduceMotion,
       attributionControl: true,
       preferCanvas: true
     }).setView([42.055, -88.02], 11);
@@ -639,10 +702,12 @@
     let searchActivated = false;
     let densityLayer = null;
     let activeRenderToken = 0;
+    let detailReturnFocus = null;
+    let detailOpenTimer = null;
 
     const $ = (id) => document.getElementById(id);
     const searchEl = $("search");
-    const findResourcesEl = $("findResources");
+    const searchFormEl = $("resourceSearch");
     const searchHintEl = $("searchHint");
     const radiusWrapEl = $("radiusWrap");
     const searchRadiusEl = $("searchRadius");
@@ -780,7 +845,7 @@
         keyboard: true,
         title: resource.name
       });
-      marker.on("click", () => showDetail(resource));
+      marker.on("click", () => showDetail(resource, marker.getElement()));
       clusters.addLayer(marker);
       return marker;
     }
@@ -825,7 +890,7 @@
     function updateResourceList(points) {
       resourceListEl.innerHTML = "";
       if (!points.length) {
-        const empty = document.createElement("div");
+        const empty = document.createElement("li");
         empty.className = "empty-results";
         if (searchState === "empty" || searchState === "error") {
           empty.textContent = searchState === "empty"
@@ -865,10 +930,18 @@
           <div class="resource-meta">${escapeHtml(meta)}</div>
         `;
         btn.addEventListener("click", () => {
-          map.flyTo([resource.lat, resource.lng], Math.max(map.getZoom(), 14), { duration: .7 });
-          setTimeout(() => showDetail(resource), 180);
+          clearTimeout(detailOpenTimer);
+          map.flyTo([resource.lat, resource.lng], Math.max(map.getZoom(), 14),
+                    {animate: !reduceMotion, duration: .7});
+          if (reduceMotion) {
+            showDetail(resource, btn);
+          } else {
+            detailOpenTimer = setTimeout(() => showDetail(resource, btn), 180);
+          }
         });
-        resourceListEl.appendChild(btn);
+        const item = document.createElement("li");
+        item.appendChild(btn);
+        resourceListEl.appendChild(item);
       });
     }
 
@@ -882,6 +955,7 @@
       const token = ++activeRenderToken;
       const points = results;
       countEl.textContent = points.length;
+      $("countNoun").textContent = points.length === 1 ? " resource" : " resources";
       clearSearchEl.classList.toggle("enabled", Boolean(currentQuery));
       updateAreaLabel();
       updateResourceList(points);
@@ -905,10 +979,11 @@
           map.fitBounds(bounds, {
             paddingTopLeft: [25, 35],
             paddingBottomRight: isBottomDrawer ? [25, panel.height + 15] : [panel.width + 25, 35],
-            maxZoom: 12
+            maxZoom: 12,
+            animate: !reduceMotion
           });
         }
-      }, 140);
+      }, reduceMotion ? 0 : 140);
     }
 
     function safeWebsiteUrl(value) {
@@ -926,7 +1001,9 @@
       }
     }
 
-    function showDetail(r) {
+    function showDetail(r, opener) {
+      clearTimeout(detailOpenTimer);
+      detailReturnFocus = opener;
       const safeUrl = safeWebsiteUrl(r.website);
       const website = safeUrl ? `<div class="detail-row"><div class="detail-label">Website</div><div class="detail-value"><a href="${escapeAttr(safeUrl)}" target="_blank" rel="noopener">Open website</a></div></div>` : "";
       const phone = r.phone ? `<div class="detail-row"><div class="detail-label">Phone</div><div class="detail-value"><a href="tel:${escapeAttr(r.phone)}">${escapeHtml(r.phone)}</a></div></div>` : "";
@@ -944,7 +1021,7 @@
 
       detailCardEl.innerHTML = `
         <button class="detail-back" type="button" onclick="closeDetail()">← Back to map</button>
-        <h2>${escapeHtml(r.name)}</h2>
+        <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
         <p>${escapeHtml([r.address, r.city, r.zip].filter(Boolean).join(", "))}</p>
         ${phone}
         ${website}
@@ -957,13 +1034,28 @@
           <div class="detail-value"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.title + " " + (r.address || "") + " " + (r.city || "") + " " + (r.state || ""))}" target="_blank" rel="noopener">Open in Google Maps</a></div>
         </div>
       `;
-      requestAnimationFrame(() => detailCardEl.classList.add("active"));
+      detailCardEl.removeAttribute("inert");
+      detailCardEl.classList.add("active");
+      detailCardEl.scrollTop = 0;
+      $("resourceDetailTitle").focus({preventScroll: true});
     }
 
-    function closeDetail() {
+    function closeDetail(restoreFocus = true) {
+      clearTimeout(detailOpenTimer);
+      if (restoreFocus && detailReturnFocus?.isConnected) {
+        detailReturnFocus.focus({preventScroll: true});
+      }
+      detailReturnFocus = null;
+      detailCardEl.setAttribute("inert", "");
       detailCardEl.classList.remove("active");
     }
     window.closeDetail = closeDetail;
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && detailCardEl.classList.contains("active")) {
+        event.preventDefault();
+        closeDetail();
+      }
+    });
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -985,7 +1077,7 @@
           b.setAttribute("aria-pressed", String(b === btn));
         });
         currentType = btn.dataset.type;
-        closeDetail();
+        closeDetail(false);
         if (searchActivated) {
           performSearch();
         }
@@ -1004,7 +1096,7 @@
       zipCenter = null;
       results = [];
       mapStatusEl.classList.add("hidden");
-      closeDetail();
+      closeDetail(false);
     }
 
     async function performSearch() {
@@ -1064,21 +1156,19 @@
       render();
     });
 
-    $("resultsLink").addEventListener("click", event => {
+    function jumpToResults(event) {
       event.preventDefault();
       const heading = $("resultsHeading");
       heading.focus({preventScroll: true});
-      heading.scrollIntoView({block: "nearest"});
-    });
+      heading.scrollIntoView({block: "start"});
+    }
+    $("resultsLink").addEventListener("click", jumpToResults);
+    $("skipToResults").addEventListener("click", jumpToResults);
 
-    searchEl.addEventListener("keydown", event => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        performSearch();
-      }
+    searchFormEl.addEventListener("submit", event => {
+      event.preventDefault();
+      performSearch();
     });
-
-    findResourcesEl.addEventListener("click", performSearch);
 
     searchRadiusEl.addEventListener("change", () => {
       searchRadiusMiles = Number(searchRadiusEl.value);
@@ -1098,7 +1188,7 @@
     $("locateBtn").addEventListener("click", () => {
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition(
-        pos => map.flyTo([pos.coords.latitude, pos.coords.longitude], 13, { duration: .8 }),
+        pos => map.flyTo([pos.coords.latitude, pos.coords.longitude], 13, { animate: !reduceMotion, duration: .8 }),
         () => {
           mapStatusEl.textContent = "Location access was not available.";
           mapStatusEl.classList.remove("hidden");
