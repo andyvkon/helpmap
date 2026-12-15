@@ -184,7 +184,7 @@
       gap: 8px;
     }
 
-    #search {
+    #search, #searchCity, #searchState {
       min-width: 0;
       padding: 11px 12px;
       border-radius: 13px;
@@ -196,15 +196,15 @@
       transition: border-color .22s ease, background .22s ease, box-shadow .22s ease;
     }
 
-    #search::placeholder { color: #abb5c9; opacity: 1; }
+    #search::placeholder, #searchCity::placeholder { color: #abb5c9; opacity: 1; }
 
-    #search:focus {
+    #search:focus, #searchCity:focus, #searchState:focus {
       border-color: rgba(90,143,255,.55);
       background: rgba(255,255,255,.085);
       box-shadow: 0 0 0 4px rgba(90,143,255,.1);
     }
 
-    #clearSearch {
+    #clearSearch, #clearCitySearch {
       border: 1px solid var(--border);
       background: rgba(255,255,255,.06);
       padding: 0 12px;
@@ -214,8 +214,24 @@
       transition: color .2s ease, background .2s ease;
     }
 
-    #clearSearch.enabled, #clearSearch:focus-visible { color: var(--text); }
-    #clearSearch:hover { background: rgba(255,255,255,.1); }
+    #clearSearch.enabled, #clearSearch:focus-visible, #clearCitySearch.enabled,
+    #clearCitySearch:focus-visible { color: var(--text); }
+    .search-wrap[hidden] { display: none; }
+    #citySearchFields label { color: var(--muted); font-size: 12px; }
+    #citySearchFields label, #searchState { grid-column: 1 / -1; }
+    #searchState { color-scheme: dark; background-color: #202a3d; }
+    .search-mode-switch {
+      min-height: 44px;
+      margin: 0 12px 6px;
+      padding: 0 5px;
+      color: #a9c3ff;
+      background: none;
+      border: 0;
+      text-decoration: underline;
+      text-align: left;
+      cursor: pointer;
+    }
+    #clearSearch:hover, #clearCitySearch:hover { background: rgba(255,255,255,.1); }
 
     .stats {
       padding: 0 16px 10px;
@@ -425,7 +441,7 @@
         max-height: 62%;
         background: var(--glass-strong);
       }
-      #search { font-size: 16px; } /* Prevent iOS from zooming on focus. */
+      #search, #searchCity, #searchState { font-size: 16px; } /* Prevent iOS from zooming on focus. */
       .categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .category-btn { min-height: 44px; padding: 6px 8px; gap: 7px; }
       .cat-icon { width: 28px; height: 28px; border-radius: 9px; }
@@ -636,10 +652,75 @@
     </div>
 
     <form id="resourceSearch">
-    <div class="search-wrap">
+    <div class="search-wrap" id="zipSearchFields">
       <input id="search" data-i18n-label="zip" data-i18n-placeholder="zipPlaceholder" type="search" inputmode="numeric" aria-label="US ZIP code" aria-describedby="searchHint" maxlength="5" autocomplete="postal-code" placeholder="Enter ZIP code (e.g. 60074)" />
       <button id="clearSearch" data-i18n="clear" data-i18n-label="clearSearch" type="button" aria-label="Clear search">Clear</button>
     </div>
+
+    <div class="search-wrap" id="citySearchFields" hidden>
+      <label for="searchCity" data-i18n="cityField">City or place</label>
+      <input id="searchCity" type="search" maxlength="80" autocomplete="address-level2"
+        data-i18n-placeholder="cityPlaceholder" placeholder="e.g., Chicago" aria-describedby="searchHint">
+      <button id="clearCitySearch" data-i18n="clear" data-i18n-label="clearSearch" type="button" aria-label="Clear search">Clear</button>
+      <label for="searchState" data-i18n="stateField">State or territory</label>
+      <select id="searchState" autocomplete="address-level1">
+        <option value="" data-i18n="chooseState">Choose a state</option>
+      <option value="AL">Alabama</option>
+      <option value="AK">Alaska</option>
+      <option value="AZ">Arizona</option>
+      <option value="AR">Arkansas</option>
+      <option value="CA">California</option>
+      <option value="CO">Colorado</option>
+      <option value="CT">Connecticut</option>
+      <option value="DE">Delaware</option>
+      <option value="DC">District of Columbia</option>
+      <option value="FL">Florida</option>
+      <option value="GA">Georgia</option>
+      <option value="HI">Hawaii</option>
+      <option value="ID">Idaho</option>
+      <option value="IL">Illinois</option>
+      <option value="IN">Indiana</option>
+      <option value="IA">Iowa</option>
+      <option value="KS">Kansas</option>
+      <option value="KY">Kentucky</option>
+      <option value="LA">Louisiana</option>
+      <option value="ME">Maine</option>
+      <option value="MD">Maryland</option>
+      <option value="MA">Massachusetts</option>
+      <option value="MI">Michigan</option>
+      <option value="MN">Minnesota</option>
+      <option value="MS">Mississippi</option>
+      <option value="MO">Missouri</option>
+      <option value="MT">Montana</option>
+      <option value="NE">Nebraska</option>
+      <option value="NV">Nevada</option>
+      <option value="NH">New Hampshire</option>
+      <option value="NJ">New Jersey</option>
+      <option value="NM">New Mexico</option>
+      <option value="NY">New York</option>
+      <option value="NC">North Carolina</option>
+      <option value="ND">North Dakota</option>
+      <option value="OH">Ohio</option>
+      <option value="OK">Oklahoma</option>
+      <option value="OR">Oregon</option>
+      <option value="PA">Pennsylvania</option>
+      <option value="PR">Puerto Rico</option>
+      <option value="RI">Rhode Island</option>
+      <option value="SC">South Carolina</option>
+      <option value="SD">South Dakota</option>
+      <option value="TN">Tennessee</option>
+      <option value="TX">Texas</option>
+      <option value="UT">Utah</option>
+      <option value="VT">Vermont</option>
+      <option value="VA">Virginia</option>
+      <option value="WA">Washington</option>
+      <option value="WV">West Virginia</option>
+      <option value="WI">Wisconsin</option>
+      <option value="WY">Wyoming</option>
+      </select>
+    </div>
+    <button id="citySearchToggle" class="search-mode-switch" type="button" aria-expanded="false"
+      aria-controls="citySearchFields" data-i18n="searchByCity">Search by city and state</button>
 
     <div class="hm-radius-wrap" id="radiusWrap">
       <label for="searchRadius" data-i18n="radius">Search radius</label>
@@ -831,6 +912,7 @@
     };
 
     const zipCache = new Map();
+    const censusPlaceCache = new Map();
     let results = [];
     let searchState = "idle";
     let searchController;
@@ -838,11 +920,12 @@
 
     let selectedCategories = [];
     let currentQuery = "";
-    let zipCenter = null;
+    let searchCenter = null;
     let zipRequestId = 0;
     let searchRadiusMiles = 10;
     let searchActivated = false;
     let searchMode = null;
+    let locationMode = "zip";
     let densityLayer = null;
     let activeRenderToken = 0;
     let detailReturnFocus = null;
@@ -850,6 +933,9 @@
 
     const $ = (id) => document.getElementById(id);
     const searchEl = $("search");
+    const cityEl = $("searchCity");
+    const stateEl = $("searchState");
+    const cityToggle = $("citySearchToggle");
     const searchFormEl = $("resourceSearch");
     const searchHintEl = $("searchHint");
     const radiusWrapEl = $("radiusWrap");
@@ -955,6 +1041,36 @@
       const center = {lat, lng};
       zipCache.set(zip, center);
       return center;
+    }
+
+    const placeKey = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+      .replace(/[.'’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+    function censusDisplayName(name) {
+      return name.replace(/\s*\(balance\)$/i, "")
+        .replace(/ (city and borough|borough|city|town|village|municipality|CDP|comunidad|zona urbana|corporation|consolidated government|metropolitan government|unified government|urban county)$/i, "");
+    }
+
+    async function resolveCity(city, state, signal) {
+      if (!censusPlaceCache.has(state)) {
+        const url = "./data/census-places/" + state + ".json";
+        const response = await fetch(url, {cache: "no-store", signal});
+        if (!response.ok) throw new Error("Census place index unavailable");
+        const rows = await response.json();
+        if (!Array.isArray(rows)) throw new Error("Invalid Census place index");
+        censusPlaceCache.set(state, rows);
+      }
+      const key = placeKey(city);
+      const rows = censusPlaceCache.get(state);
+      const exact = rows.filter(([name]) => placeKey(name) === key);
+      const candidates = exact.length ? exact : rows.filter(([name]) => placeKey(censusDisplayName(name)) === key);
+      if (candidates.length > 1) return {ambiguous: true};
+      if (!candidates.length) return null;
+      const [name, lat, lng] = candidates[0];
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        throw new Error("Invalid Census representative coordinates");
+      }
+      return {lat, lng, place: censusDisplayName(name), state};
     }
 
     async function loadNearby(center, radius, categories, signal) {
@@ -1087,7 +1203,7 @@
           empty.appendChild(links);
         } else {
           empty.textContent = searchState === "loading"
-            ? t("searching") : t("enterZip");
+            ? t("searching") : t(locationMode === "city" ? "enterCity" : "enterZip");
         }
         resourceListEl.appendChild(empty);
         return;
@@ -1121,8 +1237,11 @@
       if (searchActivated && searchMode === "area") {
         areaLabelEl.textContent = t("mapArea", {distance: i18n.number(searchRadiusMiles)});
       } else {
-        areaLabelEl.textContent = searchActivated && zipCenter
-          ? t("area", {distance: i18n.number(searchRadiusMiles), zip: currentQuery})
+        const distance = i18n.number(searchRadiusMiles);
+        areaLabelEl.textContent = searchActivated && searchCenter
+          ? searchMode === "city"
+            ? t("cityArea", {distance, city: searchCenter.place, state: searchCenter.state})
+            : t("area", {distance, zip: currentQuery})
           : t("allAreas");
       }
     }
@@ -1136,7 +1255,8 @@
       const token = ++activeRenderToken;
       const points = results;
       updateCount(points.length);
-      clearSearchEl.classList.toggle("enabled", Boolean(currentQuery) || searchMode === "area");
+      clearSearchEl.classList.toggle("enabled", Boolean(searchEl.value) || searchMode === "area");
+      $("clearCitySearch").classList.toggle("enabled", Boolean(cityEl.value || stateEl.value) || searchMode === "area");
       updateAreaLabel();
       updateResourceList(points);
 
@@ -1151,9 +1271,9 @@
         clusters.clearLayers();
         points.forEach(addMarker);
         // Density circles disabled; MarkerCluster handles density.
-        if (fit && zipCenter && points.length) {
+        if (fit && searchCenter && points.length) {
           const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
-          bounds.extend([zipCenter.lat, zipCenter.lng]);
+          bounds.extend([searchCenter.lat, searchCenter.lng]);
           const panel = document.querySelector(".sidebar").getBoundingClientRect();
           const isBottomDrawer = panel.width > map.getSize().x * .66;
           map.fitBounds(bounds, {
@@ -1313,7 +1433,7 @@
       searchActivated = false;
       searchMode = null;
       searchState = "idle";
-      zipCenter = null;
+      searchCenter = null;
       results = [];
       mapStatusEl.classList.add("hidden");
       closeDetail(false);
@@ -1332,11 +1452,14 @@
     }
 
     async function performSearch({area = false} = {}) {
-      const query = searchEl.value.trim();
+      const byCity = !area && locationMode === "city";
+      const query = byCity ? cityEl.value.trim() : searchEl.value.trim();
+      const state = stateEl.value;
       resetSearch();
       currentQuery = query;
-      if (!area && !/^[0-9]{5}$/.test(query)) {
-        setHint("invalidZip");
+      const validCity = key => key.length >= 2 && /\p{L}/u.test(key);
+      if (!area && (byCity ? !validCity(placeKey(query)) || !/^[A-Z]{2}$/.test(state) : !/^[0-9]{5}$/.test(query))) {
+        setHint(byCity ? "invalidCity" : "invalidZip");
         render();
         return;
       }
@@ -1344,7 +1467,7 @@
       const controller = new AbortController();
       searchController = controller;
       searchActivated = true;
-      searchMode = area ? "area" : "zip";
+      searchMode = area ? "area" : byCity ? "city" : "zip";
       searchState = "loading";
       setHint("searchingNearby");
       render();
@@ -1355,15 +1478,15 @@
         const position = area ? map.getCenter().wrap() : null;
         const center = area
           ? {lat: Number(position.lat.toFixed(2)), lng: Number(position.lng.toFixed(2))}
-          : await resolveZip(query, controller.signal);
+          : byCity ? await resolveCity(query, state, controller.signal) : await resolveZip(query, controller.signal);
         if (requestId !== zipRequestId) return;
-        if (!center) {
+        if (!center || center.ambiguous) {
           searchState = "idle";
-          setHint("zipNotFound");
+          setHint(byCity ? (center?.ambiguous ? "cityAmbiguous" : "cityNotFound") : "zipNotFound");
           render();
           return;
         }
-        zipCenter = area ? null : center;
+        searchCenter = area ? null : center;
         const match = await loadNearby(center, searchRadiusMiles, selectedCategories, controller.signal);
         if (requestId !== zipRequestId) return;
         results = match.resources;
@@ -1389,6 +1512,40 @@
       currentQuery = searchEl.value.trim();
       setHint("readyToSearch");
       render();
+    });
+
+    function resetCityInput() {
+      resetSearch();
+      currentQuery = cityEl.value.trim();
+      setHint("cityReady");
+      render();
+    }
+    cityEl.addEventListener("input", resetCityInput);
+    stateEl.addEventListener("change", resetCityInput);
+
+    cityToggle.addEventListener("click", event => {
+      const byCity = locationMode !== "city";
+      locationMode = byCity ? "city" : "zip";
+      $("zipSearchFields").hidden = byCity;
+      $("citySearchFields").hidden = !byCity;
+      cityToggle.setAttribute("aria-expanded", String(byCity));
+      cityToggle.dataset.i18n = byCity ? "searchByZip" : "searchByCity";
+      cityToggle.textContent = t(cityToggle.dataset.i18n);
+      resetSearch();
+      const field = byCity ? cityEl : searchEl;
+      currentQuery = field.value.trim();
+      setHint(byCity ? "cityReady" : "searchStart");
+      render();
+      // Keyboard users should land at the newly shown field. Do not open the
+      // device keyboard automatically on a pointer or touch activation.
+      if (event.detail === 0) field.focus();
+    });
+
+    $("clearCitySearch").addEventListener("click", () => {
+      cityEl.value = "";
+      stateEl.value = "";
+      resetCityInput();
+      cityEl.focus();
     });
 
     function jumpToResults(event) {
