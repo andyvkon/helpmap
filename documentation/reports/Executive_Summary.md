@@ -52,3 +52,7 @@ The benchmark paths return different result sets. Times do not represent interne
 5. Use documentation/testing, documentation/data and the evidence archive to verify and reproduce the session claims.
 
 The project objectives and product decisions were supplied by Andrii Volivach. The code and QA in this overnight record were implemented with AI assistance. Resource coverage is not a claim of active users, service utilization or verified immigration benefit.
+
+## Updated checkpoint: Session 13, December 14, 2026, Chicago
+
+The earlier checkpoint figures above are superseded by 71,125 portable review rows: 65,727 draft map candidates in 14 categories, 3,013 referrals and 2,385 address-review rows. Disposable import recorded 65,721 drafts after six duplicates; repeat inserted none. Aggregate geography: 50 states and D.C., 3,000 approximate county equivalents. IL 4,292; TX 7,145; NV 650; CA 13,558. No public release or deployment. Latest tests: 48 application passes and 29 source passes, one skip. Earlier responsive suite: 40 browser-emulated scenarios passed, no physical-device test.

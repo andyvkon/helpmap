@@ -19,6 +19,7 @@ HOLDS = {
 }
 INCLUDED = {
     "va_priority_facilities.csv",
+    "il_liheap_provider_review.csv",
     "usda_snap_priority_grocery.csv", "cook_county_dental_provider_reviewed.csv",
     "public_university_dental_provider_reviewed.csv",
     "cms_mental_health.csv", "federal_benefit_referrals.csv", "federal_care_referrals.csv", "fta_ntd_referrals.csv",

@@ -21,3 +21,7 @@ HUD public housing authorities and counseling offices are housing-assistance lea
 ### Priority-state intake checkpoint
 
 The priority expansion for IL, TX, NV and CA adds SNAP grocery redemption, individually reviewed dental sites, and VA health care points in draft form. All four states were previously present; the change is greater listing density and two additional service categories with points plus veterans coverage, not coverage of four new states. See `Priority_State_Storefront_Expansion.md`, the session notes, and the verified aggregate JSON in the review kit. All agency approvals, direct public contacts, physical-device acceptance and live data checks remain separate release steps.
+
+### Illinois utility intake pilot
+
+Session 13 replaces a national bulk-data shortcut with individually reviewed application leads in Cook and DuPage counties: seven approximate Census matches and four public addresses awaiting geocode resolution. Keep this cohort private until operational and reuse checks pass. Next, reconcile direction and number discrepancies directly with municipal GIS or the provider; do not infer a pin from a matching street name alone.

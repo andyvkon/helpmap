@@ -28,3 +28,15 @@ The benchmark paths return different result sets. Times do not represent interne
 | Performance | Measured on 1k–100k synthetic rows in process; concurrent traffic and real-device tracing remain |
 | Documentation | Architecture, source method, QA, release gaps and actual Git evidence available |
 | Production readiness | Not authorized or deployed; start with a verified pilot instead of a bulk public launch |
+
+### Session 12 → Session 13
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Total portable reviews | 71,114 | 71,125 |
+| Map candidates | 65,720 | 65,727 |
+| Utility map candidates | 0 | 7 |
+| Illinois map candidates | 4,285 | 4,292 |
+| Draft database import | 65,714 | 65,721 |
+| Address-review records | 2,381 | 2,385 |
+| Public releases | 0 | 0 |
