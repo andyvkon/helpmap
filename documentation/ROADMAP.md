@@ -88,3 +88,7 @@ Added six exact-matched service leads in four Alamo-region counties. Three unres
 ## Session 29: dietary access and rent intake gaps
 
 Prioritize states without public pantry points and the smallest jurisdiction totals, with separate metrics for real intake, provider directory, and address exceptions. Use the IDHS Homeless Prevention list to confirm applicant-facing locations with current providers; keep the Supportive Housing program separate. Extend Delaware intake by verifying each remaining center and use NYC HRA partner leads after a source-use decision.
+
+## Session 30: compare every state and category to 100
+
+Use coverage_100_by_state.csv to report gaps. Prioritize adding one genuine applicant-facing location to a zero cell, then scale with sanctioned reusable directories. SSA supplies broad public Social Security office coverage only; the thresholds use independent counts, never nationwide totals.
