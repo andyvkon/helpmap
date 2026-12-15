@@ -1,0 +1,78 @@
+"""Aggregate existing HelpMap records without revealing addresses or internal IDs."""
+from fastapi import APIRouter, Header, Query
+
+from app.db import get_conn
+from app.security import require_admin
+
+router = APIRouter()
+STATES_DC = frozenset("AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY".split())
+FIELDS = ("title", "summary", "category", "address", "city", "state", "zip", "phone",
+          "url", "working_hours", "source_name", "source_url", "verification_date")
+
+
+@router.get("/v2/statistics")
+def resource_statistics(
+    scope: str = Query(default="public", pattern="^(public|review)$"),
+    x_admin_token: str = Header(default=""),
+):
+    if scope == "review":
+        require_admin(x_admin_token)
+    statuses = ("published",) if scope == "public" else ("published", "draft")
+    where = " WHERE status IN (" + ",".join("?" for _ in statuses) + ")"
+    present = lambda field: f"NULLIF(TRIM({field}), '')"
+    metrics = ", ".join(f"COUNT({present(field)}) AS has_{field}" for field in FIELDS)
+    conn = get_conn()
+    try:
+        row = conn.execute(
+            f"""SELECT COUNT(*) AS total, COUNT(DISTINCT lower({present("title")})) AS title_proxy,
+                       COUNT(DISTINCT upper({present("state")}) || ':' || lower({present("city")})) AS cities,
+                       COUNT(CASE WHEN status='draft' THEN 1 END) AS drafts,
+                       MAX({present("imported_at")}) AS last_recorded_import,
+                       COUNT(CASE WHEN lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180
+                                  AND (lat<>0 OR lng<>0) THEN 1 END) AS mapped, {metrics}
+                FROM grants""" + where, statuses,
+        ).fetchone()
+        breakdown = {}
+        for group, expr in {
+            "state": f"upper({present('state')})",
+            "category": f"lower({present('category')})",
+            "source": present("source_name"),
+        }.items():
+            breakdown[group] = [
+                {"label": label, "count": amount}
+                for label, amount in conn.execute(
+                    f"SELECT {expr}, COUNT(*) FROM grants" + where +
+                    " GROUP BY 1 ORDER BY 2 DESC, 1 ASC", statuses
+                ) if label is not None
+            ]
+    finally:
+        conn.close()
+    total = row["total"]
+    fields = {field: row[f"has_{field}"] for field in FIELDS}
+    return {
+        "scope": scope,
+        "total_resources": total,
+        "mapped_resources": row["mapped"],
+        "distinct_resource_titles_proxy": row["title_proxy"],
+        "unique_organizations": None,
+        "states_and_dc_covered": len({r["label"] for r in breakdown["state"]} & STATES_DC),
+        "total_jurisdictions_with_state_code": len(breakdown["state"]),
+        "counties_covered": None,
+        "cities_covered": row["cities"],
+        "categories_covered": len(breakdown["category"]),
+        "data_sources": len(breakdown["source"]),
+        "verification_dates_recorded": fields["verification_date"],
+        "records_requiring_review": row["drafts"] if scope == "review" else None,
+        "duplicate_records_removed": None,
+        "last_recorded_import": row["last_recorded_import"],
+        "field_completeness_percent": round(100 * sum(fields.values()) / (total * len(FIELDS)), 1) if total else None,
+        "coverage_fields": fields,
+        "breakdown": breakdown,
+        "definitions": {
+            "unique_organizations": "Not tracked as stable organization IDs; distinct titles are a separate proxy.",
+            "counties_covered": "County identifiers are not in the current schema.",
+            "verification_dates_recorded": "Count of records with a date value, not independently confirmed eligibility or hours.",
+            "duplicate_records_removed": "Available in individual import logs, not recoverable from the grants table.",
+            "field_completeness_percent": "Presence across the listed fields, not a measure of correctness.",
+        },
+    }

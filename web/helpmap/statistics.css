@@ -1,0 +1,28 @@
+:root { color-scheme:dark; background:#0c1625; color:#e8f2ff; font:100%/1.55 system-ui,sans-serif; }
+body { margin:0; }
+main { max-width:72rem; padding:clamp(.8rem,4vw,2.5rem); margin:auto; }
+header { margin:1.25rem 0 1.8rem; }
+a { color:#96e0d7; }
+.eyebrow { color:#96e0d7; letter-spacing:.13em; font-size:.875rem; text-transform:uppercase; }
+h1 { margin:.2rem 0; font-size:clamp(2rem,7vw,3.6rem); line-height:1.12; }
+h2 { margin:0 0 .8rem; font-size:1.3rem; }
+.block { border:1px solid #415775; border-radius:.9rem; padding:1rem; margin:1rem 0; background:#15243a; }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.7rem; }
+.metrics div { background:#162740; border:1px solid #435c7a; padding:1rem; border-radius:.65rem; }
+dt { font-size:.92rem; color:#c1d8ec; }
+dd { margin:.35rem 0 0; font-weight:700; font-size:1.25rem; overflow-wrap:anywhere; }
+.tiles { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:.28rem; max-width:43rem; }
+.tile { padding:0; min-height:2.75rem; background:#192a43; color:#edf5ff; font-size:clamp(.58rem,1.4vw,.9rem); }
+.tile[data-density="1"] { background:#194c47; }.tile[data-density="2"]{background:#1a665c;}.tile[data-density="3"]{background:#146d60;font-weight:800;}
+button, input,select { box-sizing:border-box; padding:.5rem .65rem; min-height:2.75rem; color:#eef6ff; background:#233a55; border:1px solid #7296b6; border-radius:.35rem; font:inherit; }
+button,summary,select { cursor:pointer; }
+:focus-visible { outline:3px solid #ffd874; outline-offset:2px; }
+#selected-state { min-height:2rem; color:#c5eae5; }
+.controls,form { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:.5rem 0 1rem; }
+table { width:100%; border-collapse:collapse; table-layout:fixed; }
+caption { text-align:left; font-weight:700; padding:.5rem 0; }
+td,th { text-align:left; border-bottom:1px solid #405877; padding:.55rem; overflow-wrap:anywhere; }
+td:last-child,th:last-child { text-align:right; width:7rem; font-variant-numeric:tabular-nums; }
+td[scope] { font-weight:700; }
+footer { color:#b8cae2; padding:1.2rem 0; }
+@media(max-width:520px){.tiles{grid-template-columns:repeat(5,minmax(0,1fr));}.tile{grid-column:auto!important;grid-row:auto!important;font-size:.84rem;}}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HelpMap | Resource coverage</title>
+  <link rel="stylesheet" href="/web/helpmap/statistics.css">
+  <script src="/web/helpmap/statistics.js" defer></script>
+</head>
+<body>
+  <main>
+    <a class="back" href="/web/helpmap/index.html">← Back to the HelpMap search</a>
+    <header>
+      <p class="eyebrow">HelpMap / Data Quality</p>
+      <h1>Resource coverage</h1>
+      <p>A live aggregate of the current database. Resource records are not user counts or evidence that someone received assistance.</p>
+    </header>
+    <section aria-labelledby="scope-title" class="block">
+      <h2 id="scope-title">View and data status</h2>
+      <p id="status" role="status">Loading published statistics…</p>
+      <details>
+        <summary>Review statistics (administrator)</summary>
+        <form id="review-form">
+          <label for="review-token">Admin token</label>
+          <input type="password" id="review-token" required autocomplete="off">
+          <button type="submit">Show draft intake totals</button>
+        </form>
+        <p>The token is sent only to this server, never saved in browser storage. This view never returns draft addresses.</p>
+      </details>
+      <button id="public-mode" type="button" hidden>Back to published coverage</button>
+    </section>
+    <section aria-labelledby="summary-title">
+      <h2 id="summary-title">At a glance</h2>
+      <dl class="metrics" id="metrics"></dl>
+    </section>
+    <section aria-labelledby="map-title" class="block">
+      <h2 id="map-title">Coverage by state</h2>
+      <p>Choose a state tile for its count, or read the table below. Tiles suggest location; boundaries are not to scale.</p>
+      <div id="state-tiles" class="tiles" aria-label="US states and DC coverage tiles"></div>
+      <p id="selected-state" role="status">Choose a state to see its count.</p>
+      <div class="controls">
+        <label for="breakdown">Show breakdown</label>
+        <select id="breakdown">
+          <option value="state">By state or territory</option><option value="category">By category</option>
+          <option value="source">By source</option><option value="field">By field presence</option>
+        </select>
+      </div>
+      <table>
+        <caption id="table-title">Counts by state or territory</caption>
+        <thead><tr><th scope="col">Label</th><th scope="col">Records</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <footer>Coverage is the number of records in each area. Verification dates record a review marker; confirm service eligibility and availability before relying on a listing.</footer>
+  </main>
+</body>
+</html>

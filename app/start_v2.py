@@ -5,6 +5,7 @@ from pathlib import Path
 from app import db
 from app.routes import router as api_router
 from app.nearby_resources import router as nearby_router
+from app.statistics import router as statistics_router
 
 # Путь к папке web
 WEB_PATH = Path(__file__).resolve().parents[1] / 'web'
@@ -17,10 +18,15 @@ def mount_static_and_routes(app: FastAPI):
     # 2. Подключаем API роутер с префиксом /api
     app.include_router(api_router, prefix="/api")
     app.include_router(nearby_router, prefix="/api")
+    app.include_router(statistics_router, prefix="/api")
     
     # 3. Монтируем статику (папку web)
     if WEB_PATH.exists():
         app.mount("/web", StaticFiles(directory=str(WEB_PATH), html=True), name="web")
+
+    @app.get("/statistics", include_in_schema=False)
+    async def statistics_page():
+        return RedirectResponse(url="/web/helpmap/statistics.html")
 
     # 4. Редирект с главной на карту
     @app.get("/")
