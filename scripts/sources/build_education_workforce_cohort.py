@@ -27,6 +27,11 @@ OPTIONS = {"disability": (
     "Call the operator to confirm appointment availability and application requirements. This site is a WIC clinic, not a food retailer.",
     "",
 )}
+TX_VR = (
+    "Vocational rehabilitation application assistance",
+    "The Texas program determines eligibility. A request for services is not approval for enrollment, benefits, or employment.",
+    "https://www.workforcesolutionsalamo.org/disabilities/vocational-rehabilitation-services-2/",
+)
 FIELDS = ("title", "category", "address", "city", "state", "zip", "lat", "lng", "phone",
           "source_name", "source_url", "source_record_id", "organization_name", "service_name",
           "application_url", "last_checked", "source_status", "summary", "eligibility")
@@ -48,11 +53,11 @@ def build(facts, matches, output, assignments, checked):
         for row in csv.DictReader(f,delimiter="\t"):
             key, category, state = row["id"], row["category"], row["state"]
             url, phone = clean_url(row["source_url"]), normalize_public_phone(row["phone"])
-            if (not key or key in seen or (category,state) not in {("education","IL"),("jobs","TX"),("wic","TX"),("disability","NV")}
+            if (not key or key in seen or (category,state) not in {("education","IL"),("jobs","TX"),("wic","TX"),("disability","NV"),("disability","TX")}
                     or not url.startswith("https://") or not phone):
                 raise ValueError("invalid independently reviewed intake facts")
             seen.add(key)
-            title, eligibility, enrollment = OPTIONS[category]
+            title, eligibility, enrollment = TX_VR if (category, state) == ("disability", "TX") else OPTIONS[category]
             lat, lng = point(row, lookup.get(key, []))
             summary = row["summary"]
             if lat:

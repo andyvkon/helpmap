@@ -2,17 +2,17 @@
 
 **Use for controlled local review, not public production.** Andrii set priorities and release constraints; research, implementation, QA and reports were AI-assisted. Dataset figures are not counts of organizations or users served.
 
-Early comparable baseline: validated December 14 21:45 CST private checkpoint 3ec29b5, not the live project. Latest: Session 25 data, independently tested in Session 26.
+Early comparable baseline: validated December 14 21:45 CST private checkpoint 3ec29b5, not the live project. Latest: Session 27 data. The standalone application was independently tested in Session 26 and automated suites rerun in Session 27.
 
 | Measure | Early checkpoint | Latest | Change |
 |---|---:|---:|---:|
-| Private review rows | 56,152 | 72,228 | +16,076 |
-| Map candidates, before import deduplication | 50,758 | 66,789 | +16,031 |
-| Draft inserts in disposable SQLite | 50,752 | 66,783 | +16,031 |
+| Private review rows | 56,152 | 72,237 | +16,085 |
+| Map candidates, before import deduplication | 50,758 | 66,795 | +16,037 |
+| Draft inserts in disposable SQLite | 50,752 | 66,789 | +16,037 |
 | Approximate Census county equivalents | 2,977 | 3,001 | +24 |
 | Categories with points | 10 | 17 | +7 |
 | Application tests passed | 46 | 52 | +6 |
-| Source tests passed | 22 | 49 | +27 |
+| Source tests passed | 22 | 50 | +28 |
 | County tests passed | 6 | 6 | 0 |
 | Records this work released | 0 | 0 | 0 |
 
@@ -21,11 +21,11 @@ Priority states compared to the separately preserved pre-expansion four-state sn
 | State | Before | Latest | Change |
 |---|---:|---:|---:|
 | Illinois | 1,933 | 4,307 | +2,374 |
-| Texas | 2,816 | 7,166 | +4,350 |
+| Texas | 2,816 | 7,172 | +4,356 |
 | Nevada | 177 | 665 | +488 |
 | California | 5,750 | 14,569 | +8,819 |
 
-Partition: 66,789 map candidates, 3,023 off-map referrals, 2,416 address reviews. First import rejected six duplicate candidates; repeat inserted zero. All 72,228 rows were blocked by the default gate. The 50-state and DC result is overall geography, not nationwide coverage by category. No independent organization or beneficiary count.
+Partition: 66,795 map candidates, 3,023 off-map referrals, 2,419 address reviews. First import rejected six duplicate candidates; repeat inserted zero. All 72,237 rows were blocked by the default gate. The 50-state and DC result is overall geography, not nationwide coverage by category. No independent organization or beneficiary count.
 
 ## Technical readiness
 
@@ -57,7 +57,7 @@ Do not bulk publish. Start with a small pilot, approved sources, individually ch
 | veterans | 200 | 4 | 1 | 0 |
 | jobs | 125 | 51 | 0 | 2 |
 | mental-health | 84 | 18 | 1 | 0 |
-| disability | 66 | 2 | 1 | 12 |
+| disability | 72 | 3 | 1 | 15 |
 | utility | 27 | 4 | 33 | 10 |
 | clothing | 14 | 11 | 1 | 1 |
 | dental | 10 | 4 | 2 | 0 |

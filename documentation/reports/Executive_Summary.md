@@ -96,3 +96,7 @@ The private export now has 72,115 records: 66,699 point candidates in 15 categor
 ### Session 25 checkpoint: California disability employment services
 
 72,228 private rows, with 66,789 map candidates, 3,023 referrals and 2,416 address-review records. California now 14,569 map candidates. New disability pins: 64 across 36 California counties; 66 across the two pilot states. No records published.
+
+### Session 27 checkpoint: Texas vocational rehabilitation intake
+
+72,237 private rows: 66,795 map candidates, 3,023 referrals and 2,419 address reviews. Texas now 7,172 point candidates. Disability vocational rehabilitation: 72 sites across three states, six of them in this Texas increment. No public release.

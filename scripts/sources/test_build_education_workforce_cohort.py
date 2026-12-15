@@ -43,3 +43,14 @@ class IntakeCohortTest(unittest.TestCase):
             self.assertEqual({row["category"] for row in rows}, {"disability"})
             self.assertEqual({row["application_url"] for row in rows}, {"https://vrnevada.nv.gov/applications/"})
             self.assertTrue(all("does not guarantee" in row["eligibility"] for row in rows))
+
+    def test_texas_disability_does_not_inherit_nevada_application(self):
+        f = Path(__file__).resolve().parents[2] / "documentation" / "data" / "inputs"
+        with tempfile.TemporaryDirectory() as root:
+            d=Path(root)
+            self.assertEqual(build(f/"tx_vr_intake_facts.tsv", f/"tx_vr_census.csv", d/"out.csv", d/"county.csv", "2026-12-15"),
+                             {"disability_points": 6, "disability_address_review": 3})
+            with (d/"out.csv").open(newline="", encoding="utf-8") as stream:
+                rows=list(csv.DictReader(stream))
+            self.assertTrue(all("workforcesolutionsalamo.org" in x["application_url"] and "Texas" in x["eligibility"] for x in rows))
+            self.assertFalse(next(s for s in rows if s["source_record_id"].endswith("new-braunfels"))["lat"])

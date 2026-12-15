@@ -77,3 +77,6 @@ Added the first two disability-service map candidates, both state vocational reh
 ## Session 26: independent delivery rehearsal
 
 Clean standalone unpack and startup passed without GitHub or an inherited database. Use Overnight_Reconciliation.md for the consolidated before/after and current category counts.
+
+## Session 27: Texas vocational rehabilitation district pilot
+Added six exact-matched service leads in four Alamo-region counties. Three unresolved addresses stayed off-map. Intake links identify the Texas program, not the California or Nevada equivalents.

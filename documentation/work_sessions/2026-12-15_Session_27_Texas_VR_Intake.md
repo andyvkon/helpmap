@@ -1,0 +1,9 @@
+# Session 27 | Texas disability employment intake
+
+- Backup created in UTC: 2026-12-15T12:47:11Z. The previous source and Git bundle were preserved.
+- Objective: add verified street locations for vocational rehabilitation applications in Texas, without treating general workforce hubs or the state headquarters as local intake.
+- Source: [Workforce Solutions Alamo local office and application instructions](https://www.workforcesolutionsalamo.org/disabilities/vocational-rehabilitation-services-2/). The [official Texas VR Office Lookup](https://webp.twc.state.tx.us/services/VRLookup/) remains the statewide route, not a bulk dataset in this delivery. We did not submit a self-referral or send information to the state. The referral is an application step, not a guarantee of eligibility or employment.
+- Nine offices were checked. Exact Census matches yielded six candidates in four counties (Bexar, Frio, Guadalupe, Kerr), going into disability services with Texas-specific intake links. Three locations remained off-map: DataPoint showed no match, and two interstate addresses had different road formulations. Suite data stay in the location note. These are service locations, not a count of distinct providers or physical buildings.
+- Tests: 52 app, 50 source and six county tests passed; one conditional source skip. Actual local Chromium read-only cards rendered at 390 × 844 and 1280 × 840, without horizontal overflow. All six application links visible; the unmatched entries were absent.
+- Result: 66,795 private map candidates; 72,237 total private rows. Texas now 7,172. Disability category has 72 candidates across three states; no public publication. Provenance and public release decisions are still separate.
+- AI disclosure: Andrii set the priorities and release constraints. Research, implementation, QA and evidence were AI-assisted.
