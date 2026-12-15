@@ -45,3 +45,7 @@ Session 17 stages eight locations with source-specific intake context and four n
 ### Cook County pilot review queue
 
 Session 18 adds a read-only export for 14 first-pass candidates in six service categories. Review source reuse rights and operator-level availability independently. Do not use the shortlist as approval or publish it as a new directory.
+
+### Cook County grocery access
+
+Session 19 separates real pantry access from SNAP retail and donation hours. Keep seven independently sourced new contacts private (six mapped drafts, one unresolved). Reconcile Maine Township through an authoritative location source and confirm operator eligibility and holiday access before publication.
