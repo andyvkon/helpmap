@@ -92,3 +92,7 @@ The private export now has 72,115 records: 66,699 point candidates in 15 categor
 ### Session 24 checkpoint: disability employment intake
 
 72,152 private records include 66,725 map candidates, 3,023 referrals and 2,404 address reviews. Added 2 Nevada district offices (Nevada now 665) and raised overall private map-category representation to 17. Existing priority state counts: IL 4,307; TX 7,166; CA 14,505. No public release.
+
+### Session 25 checkpoint: California disability employment services
+
+72,228 private rows, with 66,789 map candidates, 3,023 referrals and 2,416 address-review records. California now 14,569 map candidates. New disability pins: 64 across 36 California counties; 66 across the two pilot states. No records published.

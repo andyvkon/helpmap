@@ -1,0 +1,76 @@
+110-00|Santa Rosa
+110-01|Ukiah
+110-02|Napa
+110-03|Novato
+110-05|Eureka
+110-07|Red Bluff
+110-08|Redding
+110-09|Yreka
+130-00|Sacramento
+130-01|South Lake Tahoe
+130-02|Fair Oaks
+130-03|Sacramento
+130-05|Auburn
+130-06|Placerville
+130-13|Roseville
+130-18|Woodland
+130-19|Yuba City
+130-20|Susanville
+130-21|Grass Valley
+130-22|Alturas
+130-23|Chico
+150-01|Merced
+150-02|Fresno
+150-04|Visalia
+150-07|Bakersfield
+150-11|Stockton
+150-12|Modesto
+210-00|Concord
+210-01|Antioch
+210-02|Richmond
+210-03|Fairfield
+210-08|Oakland
+210-09|Fremont
+210-10|Berkeley
+250-00|San Francisco
+250-02|Menlo Park
+250-04|Foster City
+250-05|Capitola
+250-06|San Bruno
+250-09|Gilroy
+250-10|San Jose
+320-00|Santa Barbara
+320-01|Thousand Oaks
+320-02|Oxnard
+320-03|Santa Maria
+320-04|San Luis Obispo
+320-05|Salinas
+340-00|Riverside
+340-03|El Centro
+340-04|Palm Desert
+340-07|Temecula
+340-08|San Bernardino
+340-09|Ontario
+340-11|Victorville
+350-00|San Diego
+350-03|San Marcos
+350-05|Chula Vista
+350-08|Laguna Hills
+410-00|Van Nuys
+410-04|Glendale
+410-07|Pasadena
+410-08|Santa Clarita
+410-09|Lancaster
+440-00|Los Angeles
+440-04|Los Angeles
+440-05|City Of Commerce
+440-06|Monterey Park
+440-07|Norwalk
+530-00|Long Beach
+530-02|Inglewood
+530-03|Torrance
+530-09|Bell
+530-11|Compton
+550-00|Anaheim
+550-01|Orange
+550-07|El Monte

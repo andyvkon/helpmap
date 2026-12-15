@@ -69,3 +69,7 @@ Added 13 source-linked fixed WIC enrollment clinic candidates in three Texas cou
 ## Session 24: Nevada disability employment intake
 
 Added the first two disability-service map candidates, both state vocational rehabilitation district offices. Entry points explicitly link to the state application and accommodation instructions. An additional map category does not mean nationwide coverage within that category.
+
+## Session 25: California state rehabilitation offices
+
+64 general vocational rehabilitation office candidates passed address and county checks across 36 California counties. 12 disputed addresses were held without pins. The intake card links to the current state instructions, not an unavailable application portal.
