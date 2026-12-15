@@ -50,3 +50,13 @@ The benchmark paths return different result sets. Times do not represent interne
 | Nevada map candidates | 650 | 663 |
 | Utility map candidates | 7 | 16 |
 | Release to public | 0 | 0 |
+
+### Session 15 → Session 16
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Portable review records | 71,143 | 71,153 |
+| Point candidates | 65,740 | 65,743 |
+| Texas point candidates | 7,145 | 7,148 |
+| Referrals | 3,015 | 3,018 |
+| Public records released | 0 | 0 |

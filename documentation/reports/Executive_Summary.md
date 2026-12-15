@@ -60,3 +60,7 @@ The earlier checkpoint figures above are superseded by 71,125 portable review ro
 ### Updated after Nevada intake (Session 15)
 
 71,143 portable reviews include 65,740 map candidates, 3,015 referrals, and 2,388 held address reviews. Nevada 663 map candidates; other priority counts unchanged. 14 map categories and 3,000 approximate county equivalents. Default public release remains blocked. The targeted contrast and fresh Chromium 20-viewport suite are documented in Session 14.
+
+### Updated after Texas utility intake (Session 16)
+
+Current portable review set: 71,153 total, 65,743 point candidates, 3,018 referrals, 2,392 address reviews. TX 7,148 candidates; IL 4,292, NV 663, CA 13,558. Coverage aggregate remains 50 states + D.C., 14 point categories and 3,000 approximate county equivalents. Program pauses, unresolved addresses, and phone-only routing were screened before recommending any map contact. No publication.

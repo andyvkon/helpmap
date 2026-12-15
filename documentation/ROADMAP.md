@@ -33,3 +33,7 @@ The search field boundary, advanced-category keyboard focus and detail labels no
 ### Nevada utility and legal intake pilot
 
 Session 15 adds 13 privately staged service points and two phone-only referrals where authorities disagree about addresses. Never display a geocoded point simply because the address is valid: it may be a stale intake location. Confirm program-at-address before launch.
+
+### Texas utility intake and current-availability check
+
+Session 16 established a Dallas / Travis County core of three private points and three current no-map referral routes. Three programs with paused intake were left out; four addresses await coordinate reconciliation. Before public release, reconfirm funding and appointments at each site, including any reopening notice.

@@ -13,3 +13,7 @@ The [DuPage County application sites](https://www.dupagecounty.gov/liheap) were 
 ## Nevada intake sources
 
 Provider contacts and state EAP intake designations were individually reviewed. A valid Census address-range match does not resolve stale program location. See [Nevada intake conflicts](Nevada_Intake_Address_Conflicts.md) and Session 15 for references, exclusions and exact verification boundaries.
+
+## Texas utility intake
+
+For operational status favor the program-specific notice over a directory or older facility page. Session 16 preserves matched field facts and omitted closures under separate input/QA evidence; it does not redistribute a state directory or certify future availability. Physical county contact and municipal telephone-only processes are not interchangeable.

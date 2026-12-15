@@ -1,0 +1,14 @@
+id	organization	title	address	unit	city	zip	phone	program	source_url	mode
+travis-del-valle	Travis County HHS	Del Valle Community Center	3518 FM 973 S		Del Valle	78617	5128541520	Utility Assistance	https://www.traviscountytx.gov/health-human-services/individuals-families/del-valle	limited
+travis-manor	Travis County HHS	Manor Community Center	600 W Carrie Manor St		Manor	78653	5128541550	Utility Assistance	https://www.traviscountytx.gov/health-human-services/individuals-families/manor	limited
+travis-jonestown	Travis County HHS	Jonestown Community Center	18649 FM 1431	Ste 6A	Jonestown	78645	5128541500	Utility Assistance	https://www.traviscountytx.gov/health-human-services/individuals-families/jonestown	limited
+travis-oak-hill	Travis County HHS	Oak Hill Community Center	8656 State Highway 71 W	Bldg A Ste 100	Austin	78735	5128542130	Utility Assistance	https://www.traviscountytx.gov/health-human-services/community-centers	limited
+travis-pflugerville	Travis County HHS	Pflugerville Community Center	15822 Foothill Farm Loop	Ste D	Pflugerville	78660	5128541530	Utility Assistance	https://www.traviscountytx.gov/health-human-services/individuals-families/pflugerville	limited
+travis-central	Travis County HHS	Central Austin Community Center	5325 Airport Blvd		Austin	78751	5128544120	Utility Assistance	https://www.traviscountytx.gov/health-human-services/individuals-families/central-austin-community-center	limited
+dallas-ceap	Dallas County Health and Human Services	Dallas County Energy Assistance	2377 N Stemmons Fwy	Ste 200 LB-16	Dallas	75207	2148191848	Comprehensive Energy Assistance Program	https://www.dallascounty.org/departments/dchhs/human-services/ceap.php	appointment
+el-paso	El Paso County Community Services	El Paso County General Assistance			El Paso		9152733485	Emergency Utility Assistance	https://www.epcounty.com/269/General-Assistance	official_referral
+statewide	Texas Department of Housing and Community Affairs	Help for Texans utility provider finder						Utility Bill Payment Help	https://www.tdhca.texas.gov/help-for-texans	official_referral
+bexar	Bexar County Community Resources	Bexar County Utility Assistance			San Antonio		2103353666	Utility Assistance	https://www.bexar.org/2764/Utility-Assistance	paused
+tarrant	Fort Worth Community Action Partners	Fort Worth CAP Utility Assistance			Fort Worth			Comprehensive Energy Assistance Program	https://www.fortworthtexas.gov/departments/neighborhoods/cap	paused
+harris	BakerRipley	BakerRipley Utility Assistance			Houston		7135902327	Utility Assistance	https://bakerripley.org/programs-and-services/utility-assistance/	paused
+austin-city	City of Austin Neighborhood Services	Austin Rent and Utility Line			Austin		5129725780	Rent and Utility Help	https://www.austintexas.gov/services/get-help-neighborhood-centers	official_referral

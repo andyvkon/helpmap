@@ -1,0 +1,12 @@
+# Session 16 — Texas Utility Intake and Closure Filtering
+
+- Date: December 15, 2026, Chicago time, 01:17 wake.
+- Objective: add direct application contacts without sending users to closed or unconfirmed programs.
+- Sources: [Dallas County CEAP](https://www.dallascounty.org/departments/dchhs/human-services/ceap.php), Dallas County's 2026 CEAP applicant requirements, [Travis County's utility program](https://www.traviscountytx.gov/health-human-services/apply-for-assistance/utility-assistance), its separate community-center directory, the [state provider finder](https://www.tdhca.texas.gov/help-for-texans), [Austin city intake](https://www.austintexas.gov/services/get-help-neighborhood-centers), and [El Paso County General Assistance](https://www.epcounty.com/269/General-Assistance).
+- Implementation: selected seven physical county contact candidates for exact Census address/ZIP/range and county checks. Dallas County, Central Austin and Del Valle passed. Four other physical addresses went to address review without coordinates. City of Austin, El Paso County and the state finder remain referrals, not walk-in maps. Do not confuse Austin city's telephone process with Travis County centers. Dallas County lists appointments only; Travis County reports limited funding.
+- Exclusions: Bexar County, Fort Worth CAP and BakerRipley were omitted from the staged export because current provider notices say they are not taking new applications. No funding, qualification, operating hours or reopening is guaranteed. Keep paused items in source research only and recheck before staging.
+- Results: Texas 7,145 → 7,148 draft point candidates. The national review set has 71,153 rows, including 65,743 point candidates, 3,018 referrals and 2,392 address-review rows. App: 48 pass. Source checks: 34 pass and one skipped. No public release.
+- Files: scripts/sources/build_tx_utility_intake.py and associated tests, staging allow-list, curated facts and real Census reply, source registry, roadmap and technical report. The QA table screenshot depicts the actual staging result and source holds, not the public service.
+- AI-assisted development disclosure: Andrii Volivach supplied the product objective and priority states; source review, implementation, measurement and documentation were AI-assisted.
+
+Disposable SQLite: 65,737 draft inserts after six duplicate rejections; repeat inserted zero. Gate denied all 71,153. No live changes.
