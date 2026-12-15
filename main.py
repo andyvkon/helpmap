@@ -1,13 +1,108 @@
+import os
+from urllib.parse import urlsplit
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.datastructures import MutableHeaders
+
 from app.start_v2 import mount_static_and_routes
 
-app = FastAPI(title='Edu Grants API', version='0.1.0')
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=['*'], allow_credentials=True,
-    allow_methods=['*'], allow_headers=['*'],
-)
+def allowed_public_origins(config: str) -> tuple[str, ...]:
+    """Parse serialized HTTP(S) origins with no wildcard, credentials, or paths."""
+    origins = []
+    for raw in config.split(","):
+        raw = raw.strip()
+        if not raw:
+            continue
+        parsed = urlsplit(raw)
+        try:
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError("Use comma-separated HTTP(S) origins in HELPMAP_PUBLIC_ORIGINS") from exc
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or any(char.isspace() for char in raw)
+            or parsed.path
+            or "?" in raw
+            or "#" in raw
+            or "*" in raw
+            or "\\" in raw
+            or port == 0
+            or raw.endswith(":")
+        ):
+            raise ValueError("Use comma-separated HTTP(S) origins in HELPMAP_PUBLIC_ORIGINS")
+        # Browser Origin values omit default ports and serialize hosts in lowercase.
+        hostname = parsed.hostname.lower()
+        if ":" in hostname:
+            hostname = f"[{hostname}]"
+        if port is not None and port != {"http": 80, "https": 443}[parsed.scheme]:
+            hostname = f"{hostname}:{port}"
+        origin = f"{parsed.scheme}://{hostname}"
+        if origin not in origins:
+            origins.append(origin)
+    return tuple(origins)
 
-mount_static_and_routes(app)
+
+class PublicApiCors(CORSMiddleware):
+    async def __call__(self, scope, receive, send):
+        if (
+            scope["type"] == "http"
+            and scope["path"].startswith("/api/")
+            and scope["method"] in {"GET", "HEAD", "OPTIONS"}
+        ):
+            return await super().__call__(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
+class ResponsePrivacy:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope["path"]
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers.setdefault("X-Content-Type-Options", "nosniff")
+                headers.setdefault("X-Frame-Options", "DENY")
+                headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+                headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
+                if path == "/api" or path.startswith("/api/") or path == "/web/admin.html":
+                    headers["Cache-Control"] = "no-store"
+                    headers["Referrer-Policy"] = "no-referrer"
+                if path == "/web/admin.html":
+                    headers["Content-Security-Policy"] = (
+                        "default-src 'none'; script-src 'self'; style-src 'self'; "
+                        "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+                    )
+            await send(message)
+
+        return await self.app(scope, receive, send_with_headers)
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Edu Grants API", version="0.1.0")
+    public_origins = allowed_public_origins(os.getenv("HELPMAP_PUBLIC_ORIGINS", ""))
+    if public_origins:
+        app.add_middleware(
+            PublicApiCors,
+            allow_origins=public_origins,
+            allow_credentials=False,
+            allow_methods=["GET", "HEAD"],
+            allow_headers=[],
+        )
+
+    app.add_middleware(ResponsePrivacy)
+
+    mount_static_and_routes(app)
+    return app
+
+
+app = create_app()

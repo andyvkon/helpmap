@@ -1,0 +1,77 @@
+name: HelpMap QA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helpmap-qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Offline Python tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ADMIN_TOKEN: isolated-ci-test-key
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install test dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run local tests
+        run: |
+          python -m pip check
+          python -m unittest discover -s tests -v
+
+  browser:
+    name: Offline Chromium QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ADMIN_TOKEN: isolated-ci-test-key
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install browser dependencies
+        run: |
+          python -m pip install -r requirements.txt playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Download and validate pinned browser fixtures
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/helpmap-assets"
+          mkdir -p "$dir"
+          cd "$dir"
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o leaflet.css https://unpkg.com/leaflet@1.9.4/dist/leaflet.css
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o leaflet.js https://unpkg.com/leaflet@1.9.4/dist/leaflet.js
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o MarkerCluster.css https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o leaflet.markercluster.js https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o axe-core.min.js https://unpkg.com/axe-core@4.10.3/axe.min.js
+          sha256sum --check <<'HASHES'
+          a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6  leaflet.css
+          db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a  leaflet.js
+          614dea0a98ff3f4ead74f04918f6b1b9ba435c25b5fc23b21a394d1e3e4d87  MarkerCluster.css
+          1e4e1d22972a3926f48598e0caf14e3fe7049835d428a344fed4f9e3665b3508  leaflet.markercluster.js
+          880970c081707360e64f34cea25ff91892f5bc95675b0776925b9709dd8a68bb  axe-core.min.js
+          HASHES
+      - name: Test same-origin admin and mobile layouts
+        run: |
+          python tests/browser_admin_check.py
+          python tests/mobile_layout_check.py --engine chromium --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js"
