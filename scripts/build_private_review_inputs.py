@@ -6,6 +6,8 @@ from pathlib import Path
 import shutil
 
 HOLDS = {
+    "ca_cdph_wic_vendors.csv": "CDPH publisher terms unresolved; keep out of portable data.",
+    "nevada_wic_provider_facts_hold.csv": "Hold individual Nevada WIC facts pending a rights decision.",
     "food_epa.csv": "EPA's layer includes Hunger Free America material; dataset-level reuse is not established.",
     "jobs_illinois_worknet.csv": "Illinois workNet restrictions: provide the official directory link, not copied entries.",
     "wic_washington_referrals.csv": "Use state website link; workbook-level terms unresolved.",
@@ -16,6 +18,8 @@ HOLDS = {
     "helpmap_clothing_us_candidates.csv": "Use manually checked regional sources only; affiliate directory is excluded.",
 }
 INCLUDED = {
+    "usda_snap_priority_grocery.csv", "cook_county_dental_provider_reviewed.csv",
+    "public_university_dental_provider_reviewed.csv",
     "cms_mental_health.csv", "federal_benefit_referrals.csv", "federal_care_referrals.csv", "fta_ntd_referrals.csv",
     "head_start_acf.csv", "helpmap_clothing_regional_provider_reviewed.csv", "helpmap_medical_hrsa_candidates.csv",
     "hud_assisted_rental.csv", "hud_housing_assistance.csv", "jobs_job_corps.csv",
