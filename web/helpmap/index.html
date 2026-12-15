@@ -470,7 +470,12 @@
     .hm-search-action {
       padding: 0 14px 14px;
     }
-    #findResources {
+    .search-button-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    #findResources, #searchThisArea {
       width: 100%;
       min-height: 44px;
       border: 0;
@@ -485,6 +490,11 @@
     #findResources:hover {
       background: #4074cc;
     }
+    #searchThisArea {
+      background: #202a3d;
+      border: 1px solid #7287ad;
+    }
+    #searchThisArea:hover { background: #2d3a54; }
     #searchHint {
       color: #aab7ce;
       font-size: 12px;
@@ -594,7 +604,10 @@
       </select>
     </div>
     <div class="hm-search-action">
-      <button id="findResources" data-i18n="find" type="submit">Find Resources</button>
+      <div class="search-button-row">
+        <button id="findResources" data-i18n="find" type="submit">Find Resources</button>
+        <button id="searchThisArea" data-i18n="searchThisArea" type="button" aria-describedby="searchHint">Search this area</button>
+      </div>
       <div id="searchHint" role="status">Enter a ZIP code and choose a category to get started. Category is optional.</div>
     </div>
     </form>
@@ -760,6 +773,7 @@
     let zipRequestId = 0;
     let searchRadiusMiles = 10;
     let searchActivated = false;
+    let searchMode = null;
     let densityLayer = null;
     let activeRenderToken = 0;
     let detailReturnFocus = null;
@@ -878,7 +892,7 @@
       const response = await fetch(NEARBY_URL + "?" + params, {cache: "no-store", signal});
       if (response.status === 404) {
         // Compatibility with an older HelpMap backend. The whole legacy dataset is
-        // fetched lazily on the first ZIP search only, never when the map opens.
+        // fetched lazily on the first explicit search only, never when the map opens.
         if (!legacyData) {
           const legacy = await fetch(LEGACY_DATA_URL, {cache: "no-store", signal});
           if (!legacy.ok) throw new Error("Legacy resource lookup unavailable");
@@ -1026,9 +1040,13 @@
     }
 
     function updateAreaLabel() {
-      areaLabelEl.textContent = searchActivated && zipCenter
-        ? t("area", {distance: i18n.number(searchRadiusMiles), zip: currentQuery})
-        : t("allAreas");
+      if (searchActivated && searchMode === "area") {
+        areaLabelEl.textContent = t("mapArea", {distance: i18n.number(searchRadiusMiles)});
+      } else {
+        areaLabelEl.textContent = searchActivated && zipCenter
+          ? t("area", {distance: i18n.number(searchRadiusMiles), zip: currentQuery})
+          : t("allAreas");
+      }
     }
 
     function updateCount(length) {
@@ -1040,7 +1058,7 @@
       const token = ++activeRenderToken;
       const points = results;
       updateCount(points.length);
-      clearSearchEl.classList.toggle("enabled", Boolean(currentQuery));
+      clearSearchEl.classList.toggle("enabled", Boolean(currentQuery) || searchMode === "area");
       updateAreaLabel();
       updateResourceList(points);
 
@@ -1163,9 +1181,7 @@
         });
         currentType = btn.dataset.type;
         closeDetail(false);
-        if (searchActivated) {
-          performSearch();
-        }
+        searchOptionsChanged();
       });
     });
 
@@ -1177,6 +1193,7 @@
     function resetSearch() {
       cancelSearch();
       searchActivated = false;
+      searchMode = null;
       searchState = "idle";
       zipCenter = null;
       results = [];
@@ -1184,11 +1201,23 @@
       closeDetail(false);
     }
 
-    async function performSearch() {
+    function searchOptionsChanged() {
+      if (searchMode === "area") {
+        // Do not resend the user's map position just because a filter or radius changed.
+        resetSearch();
+        searchMode = "area";
+        setHint("mapSearchReady");
+        render();
+      } else if (searchActivated) {
+        performSearch();
+      }
+    }
+
+    async function performSearch({area = false} = {}) {
       const query = searchEl.value.trim();
       resetSearch();
       currentQuery = query;
-      if (!/^[0-9]{5}$/.test(query)) {
+      if (!area && !/^[0-9]{5}$/.test(query)) {
         setHint("invalidZip");
         render();
         return;
@@ -1197,12 +1226,18 @@
       const controller = new AbortController();
       searchController = controller;
       searchActivated = true;
+      searchMode = area ? "area" : "zip";
       searchState = "loading";
       setHint("searchingNearby");
       render();
 
       try {
-        const center = await resolveZip(query, controller.signal);
+        // Send only an approximate map center, and only on an explicit area search.
+        // Neither map nor device coordinates are written to client-side storage.
+        const position = area ? map.getCenter().wrap() : null;
+        const center = area
+          ? {lat: Number(position.lat.toFixed(2)), lng: Number(position.lng.toFixed(2))}
+          : await resolveZip(query, controller.signal);
         if (requestId !== zipRequestId) return;
         if (!center) {
           searchState = "idle";
@@ -1210,7 +1245,7 @@
           render();
           return;
         }
-        zipCenter = center;
+        zipCenter = area ? null : center;
         const match = await loadNearby(center, searchRadiusMiles, currentType, controller.signal);
         if (requestId !== zipRequestId) return;
         results = match.resources;
@@ -1221,8 +1256,8 @@
           setHint(results.length ? "found" : "noMatches",
             {count: results.length, distance: searchRadiusMiles});
         }
-        render({fit: true});
-        if (!results.length) map.setView([center.lat, center.lng], 11);
+        render({fit: !area});
+        if (!area && !results.length) map.setView([center.lat, center.lng], 11);
       } catch {
         if (requestId !== zipRequestId) return;
         searchState = "error";
@@ -1252,9 +1287,11 @@
       performSearch();
     });
 
+    $("searchThisArea").addEventListener("click", () => performSearch({area: true}));
+
     searchRadiusEl.addEventListener("change", () => {
       searchRadiusMiles = Number(searchRadiusEl.value);
-      if (searchActivated) performSearch();
+      searchOptionsChanged();
     });
 
     clearSearchEl.addEventListener("click", () => {
