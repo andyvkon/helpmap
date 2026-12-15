@@ -2,7 +2,7 @@
 import re
 from math import asin, cos, degrees, isfinite, radians, sin, sqrt
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from app.db import get_conn
 from app.resource_categories import LABELS, LEGACY_ALIASES
@@ -26,7 +26,11 @@ def nearby_resources(
     radius: float = Query(default=10, gt=0, le=100),
     category: str = Query(default="all", pattern=CATEGORY_PATTERN),
     limit: int = Query(default=400, ge=1, le=500),
+    categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
 ):
+    if categories and (category != "all" or any(item not in LABELS for item in categories)):
+        raise HTTPException(422, "Use either category or repeated canonical categories, without 'all' in categories.")
+    selected = tuple(dict.fromkeys(categories or (() if category == "all" else (category,))))
     delta = radius / EARTH_MILES
     span = degrees(delta)
     params = [max(-90, lat - span), min(90, lat + span)]
@@ -48,10 +52,11 @@ def nearby_resources(
         else:
             sql += " AND lng BETWEEN ? AND ?"
             params.extend((left, right))
-    if category != "all":
-        fragments = LEGACY_ALIASES.get(category, ())
-        sql += " AND (lower(trim(category)) = ?"
-        params.append(category)
+    if selected:
+        fragments = tuple(dict.fromkeys(alias for item in selected for alias in LEGACY_ALIASES.get(item, ())))
+        selected_args = ",".join("?" for _ in selected)
+        sql += f" AND (lower(trim(category)) IN ({selected_args})"
+        params.extend(selected)
         if fragments:
             canonical_args = ",".join("?" for _ in LABELS)
             legacy_comparison = " OR ".join("lower(category) LIKE ?" for _ in fragments)

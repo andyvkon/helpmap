@@ -47,6 +47,22 @@ class NearbyResourcesTest(unittest.TestCase):
         self.assertEqual(self.get(category="mental-health").json()["total"], 1)
         self.assertEqual(self.get(radius=3).json()["total"], 4)
 
+    def test_multi_category_union_uses_canonical_and_legacy_without_double_counting(self):
+        result = self.get(categories=["mental-health", "medical", "mental-health"]).json()
+        self.assertEqual(result["total"], 2)
+        self.assertEqual([r["title"] for r in result["resources"]],
+                         ["Public clinic", "Behavioral provider"])
+        result = self.get(categories=["food", "shelter"], limit=2).json()
+        self.assertEqual(result["total"], 3)
+        self.assertTrue(result["truncated"])
+        self.assertEqual([r["title"] for r in result["resources"]], ["Public pantry", "Housing office"])
+
+    def test_multi_category_validation(self):
+        self.assertEqual(self.get(categories=["invalid"]).status_code, 422)
+        self.assertEqual(self.get(categories=["food", "all"]).status_code, 422)
+        self.assertEqual(self.get(category="food", categories=["medical"]).status_code, 422)
+        self.assertEqual(self.get(categories=["medical"] * 24).status_code, 422)
+
     def test_dateline_and_validation(self):
         self.assertEqual(self.get(lat=52, lng=179.95).json()["resources"][0]["title"], "Near dateline")
         self.assertEqual(self.get(lat="NaN").status_code, 422)

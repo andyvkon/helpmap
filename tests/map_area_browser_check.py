@@ -1,0 +1,124 @@
+"""Browser smoke test: current area, category union, and location privacy on local fixtures."""
+import argparse
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import parse_qs, urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+from mobile_layout_check import start_local_app
+from app import db
+from app.resource_categories import LABELS
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--engine", choices=("chromium", "webkit"), default="chromium")
+    p.add_argument("--executable")
+    p.add_argument("--leaflet-cache", required=True, type=Path)
+    p.add_argument("--screenshots", type=Path)
+    args = p.parse_args()
+    if args.screenshots:
+        args.screenshots.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory() as work, sync_playwright() as pw:
+        server, thread, base = start_local_app(Path(work) / "area-fixture.db")
+        try:
+            with db.get_conn() as conn:
+                conn.executemany("""INSERT INTO grants (title, category, status, lat, lng, state, city, zip)
+                   VALUES (?,?,?,?,?,?,?,?)""", [
+                        ("Dental area QA", "dental", "published", 40.239, -75.681, "PA", "Test", "18000"),
+                        ("Mental area QA", "mental-health", "published", 40.241, -75.681, "PA", "Test", "18000"),
+                        ("Medical area QA", "medical", "published", 40.235, -75.681, "PA", "Test", "18000"),
+                        ("Draft area QA", "dental", "draft", 40.232, -75.681, "PA", "Test", "18000")])
+            browser = getattr(pw, args.engine).launch(**({"executable_path": args.executable}
+                                                        if args.executable else {}))
+            for profile in ("desktop", "iphone14"):
+                viewport = ({"viewport": {"width": 1440, "height": 900}} if profile == "desktop" else
+                            {k: v for k, v in pw.devices["iPhone 14"].items() if k != "default_browser_type"})
+                context = browser.new_context(**viewport, locale="en-US", reduced_motion="reduce")
+                page = context.new_page()
+                errors, requests = [], []
+                page.on("pageerror", lambda exc: errors.append(str(exc)))
+                page.on("request", lambda req: requests.append(parse_qs(urlparse(req.url).query))
+                        if "/api/v2/resources/nearby?" in req.url else None)
+
+                def leaflet(route):
+                    filename = urlparse(route.request.url).path.rsplit("/", 1)[-1]
+                    local = args.leaflet_cache / filename
+                    if local.is_file():
+                        route.fulfill(path=local, content_type="text/css" if local.suffix == ".css"
+                                      else "application/javascript")
+                    else:
+                        route.abort()
+
+                page.route("https://unpkg.com/**", leaflet)
+                page.route("https://tiles.stadiamaps.com/**", lambda route: route.abort())
+                page.route("https://api.zippopotam.us/us/**",
+                           lambda route: route.fulfill(json={"places": [{"latitude": "42.115", "longitude": "-88.016"}]},
+                                                       headers={"Access-Control-Allow-Origin": "*"}))
+                page.goto(base + "/web/helpmap/index.html")
+                page.evaluate("map.setView([40.23424, -75.6789], 13, {animate:false})")
+                assert not requests, requests
+                summary = page.locator("#advancedCategories summary")
+                summary.focus()
+                page.keyboard.press("Enter")
+                inputs = page.locator("#advancedOptions input")
+                expect(inputs).to_have_count(len(LABELS))
+                assert set(inputs.evaluate_all("(items) => items.map(input => input.value)")) == set(LABELS)
+                page.get_by_role("checkbox", name="Mental health services").check()
+                page.get_by_role("checkbox", name="Dental assistance").check()
+                if args.screenshots:
+                    page.get_by_role("checkbox", name="Dental assistance").scroll_into_view_if_needed()
+                    page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-advanced-categories-fixture.png",
+                                    animations="disabled", scale="css")
+                page.get_by_role("button", name="Apply categories").click()
+                expect(summary).to_have_text("More category filters · Selected: 2")
+                expect(summary).to_be_focused()
+                assert not requests, requests
+                assert page.locator(".category-btn").count() == 8
+                page.get_by_role("button", name="Search this area").click()
+                expect(page.locator(".resource-name")).to_have_count(2)
+                expect(page.locator("#resourceList")).to_contain_text("Mental area QA")
+                expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
+                assert requests == [{"lat":["40.23"],"lng":["-75.68"],"radius":["10"],"limit":["400"],
+                                     "categories":["mental-health","dental"]}], requests
+                expect(page.locator("#areaLabel")).to_contain_text("searched map center")
+                assert page.evaluate("Math.abs(map.getCenter().lat - 40.23424) < .001")
+                assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
+                if args.screenshots:
+                    page.locator("#resultsHeading").scroll_into_view_if_needed()
+                    page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-area-results-fixture.png",
+                                    animations="disabled", scale="css")
+                page.locator("#searchRadius").select_option("25")
+                expect(page.locator("#searchHint")).to_contain_text("current map center")
+                page.evaluate("map.panTo([40.250, -75.69], {animate:false})")
+                page.locator("[data-type=food]").click()
+                assert len(requests) == 1, requests
+                page.get_by_role("button", name="Search this area").click()
+                expect(page.locator("#searchHint")).to_contain_text("No listed matches")
+                assert requests[-1]["radius"] == ["25"] and requests[-1]["category"] == ["food"], requests
+                page.locator("#search").fill("60074")
+                page.get_by_role("button", name="Find Resources").click()
+                expect(page.locator(".resource-name")).to_have_text("Food QA Fixture")
+                assert requests[-1]["lat"] == ["42.115"], requests
+                page.locator("[data-type=medical]").click()
+                expect(page.locator(".resource-name")).to_have_text("Medical QA Fixture")
+                assert requests[-1]["category"] == ["medical"], requests
+                context.grant_permissions(["geolocation"], origin=base)
+                context.set_geolocation({"latitude": 40.3012, "longitude": -75.7823})
+                request_count = len(requests)
+                page.get_by_role("button", name="Use my location").click()
+                page.wait_for_function("Math.abs(map.getCenter().lat - 40.3012) < 0.001")
+                assert len(requests) == request_count, requests
+                assert not errors, errors
+                print(f"{args.engine}/{profile}: exact category union, coarse on-demand coordinates, "
+                      "no location storage or automatic area requests, ZIP flow, focus restoration passed")
+                context.close()
+            browser.close()
+        finally:
+            server.should_exit = True
+            thread.join(timeout=10)
+
+
+if __name__ == "__main__":
+    main()

@@ -495,6 +495,53 @@
       border: 1px solid #7287ad;
     }
     #searchThisArea:hover { background: #2d3a54; }
+    .advanced-categories {
+      margin: 0 14px 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0 10px 8px;
+      background: #202a3d;
+    }
+    .advanced-categories:not([open]) { padding-bottom: 0; }
+    .advanced-categories summary {
+      min-height: 44px;
+      padding: 12px 4px;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .advanced-filter-count { color: var(--muted); }
+    .advanced-categories fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+    .advanced-categories legend { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    #advancedOptions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2px 5px;
+    }
+    #advancedOptions label {
+      display: flex;
+      min-height: 44px;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 2px;
+      overflow-wrap: anywhere;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #advancedOptions input { flex: none; accent-color: #76a5f0; }
+    #applyCategories {
+      min-height: 44px;
+      margin-top: 6px;
+      padding: 8px 12px;
+      border: 1px solid #7287ad;
+      border-radius: 10px;
+      color: #fff;
+      background: #25334c;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #applyCategories:hover { background: #2d3a54; }
     #searchHint {
       color: #aab7ce;
       font-size: 12px;
@@ -662,6 +709,15 @@
       </button>
     </div>
 
+    <details id="advancedCategories" class="advanced-categories">
+      <summary><span data-i18n="advancedCategories">More category filters</span><span id="advancedFilterCount" class="advanced-filter-count"></span></summary>
+      <fieldset>
+        <legend data-i18n="chooseCategories">Choose one or more categories, or leave all unchecked to show everything.</legend>
+        <div id="advancedOptions"></div>
+      </fieldset>
+      <button id="applyCategories" data-i18n="applyCategories" type="button">Apply categories</button>
+    </details>
+
     <h2 class="list-title" id="resultsHeading" data-i18n="results" tabindex="-1">Search results</h2>
     <ul id="resourceList" class="resource-list" role="list" aria-labelledby="resultsHeading"></ul>
     <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
@@ -687,6 +743,16 @@
     const NEARBY_URL = "/api/v2/resources/nearby";
     const LEGACY_DATA_URL = "/api/v2/grants/";
     const RESULT_LIMIT = 400;
+    // Canonical slugs are shared with app/resource_categories.py.
+    const CATEGORY_KEYS = Object.freeze({
+      food: "catFood", shelter: "catShelter", medical: "catMedical", legal: "catLegal",
+      jobs: "catJobs", clothing: "catClothing", wic: "catWic", "emergency-shelter": "catEmergencyShelter",
+      "affordable-housing": "catAffordableHousing", "rental-assistance": "catRentalAssistance",
+      "mental-health": "catMentalHealth", dental: "catDental", refugee: "catRefugee",
+      childcare: "catChildcare", snap: "catSnap", utility: "catUtility", transportation: "catTransportation",
+      education: "catEducation", financial: "catFinancial", veterans: "catVeterans",
+      disability: "catDisability", "domestic-violence": "catDomesticViolence", benefits: "catBenefits"
+    });
     const NATIONAL_HELP = ["referral211", "https://211.org/"];
     const HUD_FINDER = ["referralHud", "https://www.hud.gov/findshelter"];
     const REFERRALS = {
@@ -767,7 +833,7 @@
     let searchController;
     let legacyData;
 
-    let currentType = "all";
+    let selectedCategories = [];
     let currentQuery = "";
     let zipCenter = null;
     let zipRequestId = 0;
@@ -811,6 +877,9 @@
 
     function normalizeType(type) {
       const t = String(type || "").trim().toLowerCase();
+      if (Object.hasOwn(CATEGORY_KEYS, t)) return t;
+      if (t === "mental_health") return "mental-health";
+      if (t === "domestic_violence") return "domestic-violence";
       if (/\bwic\b/.test(t) || /women.*infants.*children/.test(t)) return "wic";
       if (/cloth(?:es|ing)|apparel/.test(t)) return "clothing";
       if (t.includes("food")) return "food";
@@ -885,10 +954,15 @@
       return center;
     }
 
-    async function loadNearby(center, radius, category, signal) {
+    async function loadNearby(center, radius, categories, signal) {
       const params = new URLSearchParams({
-        lat: center.lat, lng: center.lng, radius, category, limit: RESULT_LIMIT
+        lat: center.lat, lng: center.lng, radius, limit: RESULT_LIMIT
       });
+      if (categories.length <= 1) {
+        params.set("category", categories[0] || "all");
+      } else {
+        categories.forEach(category => params.append("categories", category));
+      }
       const response = await fetch(NEARBY_URL + "?" + params, {cache: "no-store", signal});
       if (response.status === 404) {
         // Compatibility with an older HelpMap backend. The whole legacy dataset is
@@ -899,7 +973,7 @@
           legacyData = flattenData(await legacy.json()).map(normalizeResource).filter(isValidResource);
         }
         const matches = legacyData
-          .filter(r => category === "all" || r.type === category)
+          .filter(r => !categories.length || categories.includes(r.type))
           .map(r => ({...r, distance: distanceMiles(center.lat, center.lng, r.lat, r.lng)}))
           .filter(r => r.distance <= radius)
           .sort((a, b) => a.distance - b.distance);
@@ -995,8 +1069,9 @@
           empty.textContent = searchState === "empty"
             ? t("emptyDirectory") : t("errorDirectory");
           const links = document.createElement("ul");
-          const categoryLink = REFERRALS[currentType];
-          for (const [text, url] of categoryLink ? [categoryLink, NATIONAL_HELP] : [NATIONAL_HELP]) {
+          const referrals = [...selectedCategories.map(category => REFERRALS[category]).filter(Boolean),
+                             NATIONAL_HELP];
+          for (const [url, text] of new Map(referrals.map(([text, url]) => [url, text]))) {
             const row = document.createElement("li");
             const link = document.createElement("a");
             link.href = url;
@@ -1173,16 +1248,54 @@
       return escapeHtml(value);
     }
 
-    document.querySelectorAll(".category-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".category-btn").forEach(b => {
-          b.classList.toggle("active", b === btn);
-          b.setAttribute("aria-pressed", String(b === btn));
-        });
-        currentType = btn.dataset.type;
+    const advancedCategories = $("advancedCategories");
+    const advancedOptions = $("advancedOptions");
+    const advancedFilterCount = $("advancedFilterCount");
+    for (const [category, key] of Object.entries(CATEGORY_KEYS)) {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = category;
+      const text = document.createElement("span");
+      text.dataset.i18n = key;
+      label.append(input, text);
+      advancedOptions.appendChild(label);
+    }
+    i18n.updateText(advancedOptions);
+
+    function renderFilterCount() {
+      advancedFilterCount.textContent = selectedCategories.length
+        ? " · " + t("categoriesSelected", {count: i18n.number(selectedCategories.length)}) : "";
+    }
+
+    function setCategories(categories) {
+      const before = selectedCategories.join(",");
+      selectedCategories = categories;
+      document.querySelectorAll(".category-btn").forEach(button => {
+        const pressed = categories.length === 0 ? button.dataset.type === "all"
+          : categories.length === 1 && button.dataset.type === categories[0];
+        button.classList.toggle("active", pressed);
+        button.setAttribute("aria-pressed", String(pressed));
+      });
+      advancedOptions.querySelectorAll("input").forEach(input => {
+        input.checked = categories.includes(input.value);
+      });
+      renderFilterCount();
+      if (before !== categories.join(",")) {
         closeDetail(false);
         searchOptionsChanged();
+      }
+    }
+
+    document.querySelectorAll(".category-btn").forEach(button => {
+      button.addEventListener("click", () => {
+        setCategories(button.dataset.type === "all" ? [] : [button.dataset.type]);
       });
+    });
+    $("applyCategories").addEventListener("click", () => {
+      setCategories(Array.from(advancedOptions.querySelectorAll("input:checked"), input => input.value));
+      advancedCategories.open = false;
+      advancedCategories.querySelector("summary").focus({preventScroll: true});
     });
 
     function cancelSearch() {
@@ -1246,7 +1359,7 @@
           return;
         }
         zipCenter = area ? null : center;
-        const match = await loadNearby(center, searchRadiusMiles, currentType, controller.signal);
+        const match = await loadNearby(center, searchRadiusMiles, selectedCategories, controller.signal);
         if (requestId !== zipRequestId) return;
         results = match.resources;
         searchState = results.length ? "ready" : "empty";
@@ -1319,6 +1432,7 @@
 
     document.addEventListener("helpmap:languagechange", () => {
       renderHint();
+      renderFilterCount();
       updateCount(results.length);
       updateAreaLabel();
       if (!results.length) {
