@@ -1,0 +1,129 @@
+/* HelpMap UI strings: English, Spanish, Ukrainian and Russian.
+ * Provider fields and URL destinations are not translated or modified here. */
+(() => {
+  "use strict";
+  const supported = Object.freeze(["en", "es", "uk", "ru"]);
+  const storageKey = "helpmap.language";
+  const strings = {
+    title: ["Community Aid Map", "Mapa de ayuda comunitaria", "Карта допомоги громадам", "Карта помощи сообществам"],
+    subtitle: ["U.S. resource search · coverage varies by area", "Recursos en EE. UU. · la cobertura varía por zona", "Пошук допомоги в США · покриття залежить від місцевості", "Поиск помощи в США · охват зависит от района"],
+    language: ["Language", "Idioma", "Мова", "Язык"],
+    main: ["Community resource finder", "Buscador de recursos comunitarios", "Пошук допомоги та послуг", "Поиск помощи и услуг"],
+    map: ["Community aid map", "Mapa de ayuda comunitaria", "Карта допомоги", "Карта помощи"],
+    panel: ["Find community resources", "Buscar recursos comunitarios", "Знайти допомогу", "Найти помощь"],
+    mapInstructions: ["Use the search results to explore resources without the map. With the map focused, use arrow keys to pan and the plus or minus keys to zoom.", "Usa los resultados de búsqueda para explorar recursos sin el mapa. En el mapa, usa las flechas para moverte y las teclas más o menos para cambiar el zoom.", "Переглядайте результати пошуку без карти. Коли карта у фокусі, стрілки пересувають її, а клавіші плюс і мінус змінюють масштаб.", "Просматривайте результаты поиска без карты. Когда карта в фокусе, стрелки перемещают её, а клавиши плюс и минус меняют масштаб."],
+    categories: ["Resource categories", "Categorías de recursos", "Категорії допомоги", "Категории помощи"],
+    skip: ["Skip to search results", "Ir a los resultados", "Перейти до результатів пошуку", "Перейти к результатам поиска"],
+    zip: ["U.S. ZIP code", "Código postal de EE. UU.", "Поштовий індекс США (ZIP)", "Почтовый индекс США (ZIP)"],
+    zipPlaceholder: ["Enter ZIP code (e.g. 60074)", "Código postal (p. ej., 60074)", "Введіть індекс (наприклад, 60074)", "Введите индекс (например, 60074)"],
+    clear: ["Clear", "Borrar", "Очистити", "Очистить"],
+    clearSearch: ["Clear search", "Borrar la búsqueda", "Очистити пошук", "Очистить поиск"],
+    radius: ["Search radius", "Radio de búsqueda", "Радіус пошуку", "Радиус поиска"],
+    miles: ["{distance} miles", "{distance} mi", "{distance} миль", "{distance} миль"],
+    find: ["Find Resources", "Buscar recursos", "Знайти допомогу", "Найти помощь"],
+    searchStart: ["Enter a ZIP code and choose a category to get started. Category is optional.", "Ingresa un código postal para empezar. Elegir una categoría es opcional.", "Введіть поштовий індекс, щоб почати. Категорію можна не вибирати.", "Введите почтовый индекс, чтобы начать. Категорию можно не выбирать."],
+    enterZip: ["Enter a ZIP code and press Find Resources to explore nearby assistance.", "Ingresa un código postal y pulsa Buscar recursos para ver la ayuda cercana.", "Введіть індекс і натисніть «Знайти допомогу», щоб переглянути послуги поблизу.", "Введите индекс и нажмите «Найти помощь», чтобы увидеть услуги поблизости."],
+    readyToSearch: ["Press Find Resources to search near this ZIP.", "Pulsa Buscar recursos para ver la ayuda cerca de este código postal.", "Натисніть «Знайти допомогу», щоб шукати за цим індексом.", "Нажмите «Найти помощь», чтобы искать по этому индексу."],
+    invalidZip: ["Please enter a valid 5-digit U.S. ZIP code.", "Ingresa un código postal válido de EE. UU. de 5 dígitos.", "Введіть дійсний 5-значний поштовий індекс США.", "Введите действительный 5-значный почтовый индекс США."],
+    zipNotFound: ["ZIP code not found. Check the number.", "No se encontró el código postal. Revisa el número.", "Поштовий індекс не знайдено. Перевірте цифри.", "Почтовый индекс не найден. Проверьте цифры."],
+    searchingNearby: ["Searching for nearby resources…", "Buscando recursos cercanos…", "Шукаємо допомогу поблизу…", "Ищем помощь поблизости…"],
+    searching: ["Searching…", "Buscando…", "Пошук…", "Поиск…"],
+    truncated: ["Showing the nearest {count} of {total} matches. Choose a category or a smaller radius to narrow the results.", "Se muestran los {count} resultados más cercanos de {total}. Elige una categoría o reduce el radio para acotar la búsqueda.", "Показано найближчі результати: {count} із {total}. Щоб звузити пошук, виберіть категорію або зменште радіус.", "Показаны ближайшие результаты: {count} из {total}. Чтобы сузить поиск, выберите категорию или уменьшите радиус."],
+    found: ["Found {count} {noun} within {distance} miles.", "Se encontraron {count} {noun} en un radio de {distance} mi.", "Знайдено {count} {noun} у радіусі {distance} миль.", "Найдено {count} {noun} в радиусе {distance} миль."],
+    resourceOne: ["resource", "recurso", "ресурс", "ресурс"],
+    resourceFew: ["resources", "recursos", "ресурси", "ресурса"],
+    resourceMany: ["resources", "recursos", "ресурсів", "ресурсов"],
+    resourceOther: ["resources", "recursos", "ресурсу", "ресурса"],
+    noMatches: ["No listed matches within {distance} miles. See other directories in Search results.", "No hay coincidencias en un radio de {distance} mi. Consulta otros directorios en Resultados.", "У радіусі {distance} миль нічого не знайдено. Інші довідники є в результатах пошуку.", "В радиусе {distance} миль ничего не найдено. Другие справочники есть в результатах поиска."],
+    emptyDirectory: ["HelpMap has no listed matches here. Try a larger radius, or check these directories:", "HelpMap no tiene resultados en esta zona. Amplía el radio o consulta estos directorios:", "У HelpMap немає результатів для цієї місцевості. Збільште радіус або перегляньте ці довідники:", "В HelpMap нет результатов для этой местности. Увеличьте радиус или посмотрите эти справочники:"],
+    errorDirectory: ["While HelpMap search is unavailable, you can check these directories:", "Mientras la búsqueda de HelpMap no esté disponible, puedes consultar estos directorios:", "Поки пошук HelpMap недоступний, перегляньте ці довідники:", "Пока поиск HelpMap недоступен, посмотрите эти справочники:"],
+    searchError: ["Search is temporarily unavailable. Try again, or see other directories in Search results.", "La búsqueda no está disponible temporalmente. Intenta de nuevo o usa los directorios en Resultados.", "Пошук тимчасово недоступний. Спробуйте ще раз або відкрийте довідники в результатах пошуку.", "Поиск временно недоступен. Попробуйте снова или откройте справочники в результатах поиска."],
+    allAreas: ["All areas", "Todas las zonas", "Усі райони", "Все районы"],
+    area: ["Within {distance} mi of {zip}", "A {distance} mi o menos de {zip}", "До {distance} миль від {zip}", "До {distance} миль от {zip}"],
+    results: ["Search results", "Resultados", "Результати пошуку", "Результаты поиска"],
+    catAll: ["All resources", "Todos los recursos", "Усі ресурси", "Все ресурсы"],
+    catFood: ["Food assistance", "Ayuda alimentaria", "Продуктова допомога", "Продовольственная помощь"],
+    catShelter: ["Housing & shelter", "Vivienda y albergue", "Житло й притулки", "Жильё и приюты"],
+    catMedical: ["Medical care", "Atención médica", "Медична допомога", "Медицинская помощь"],
+    catLegal: ["Legal aid", "Asistencia legal", "Правова допомога", "Юридическая помощь"],
+    catJobs: ["Employment help", "Ayuda para encontrar empleo", "Допомога з працевлаштуванням", "Помощь с трудоустройством"],
+    catClothing: ["Clothing assistance", "Ayuda con ropa", "Допомога з одягом", "Помощь с одеждой"],
+    catWic: ["WIC nutrition", "Nutrición WIC", "Харчування WIC", "Питание WIC"],
+    referral211: ["Find local help through 211", "Busca ayuda local con 211", "Знайти місцеву допомогу через 211", "Найти местную помощь через 211"],
+    referralHud: ["Search HUD’s Find Shelter directory", "Consulta el directorio Find Shelter de HUD", "Переглянути довідник Find Shelter від HUD", "Посмотреть справочник Find Shelter от HUD"],
+    referralMedical: ["Find a health center through HRSA", "Busca un centro de salud con HRSA", "Знайти медичний центр через HRSA", "Найти медицинский центр через HRSA"],
+    referralLegal: ["Find a civil legal aid provider through LSC", "Busca asistencia legal civil con LSC", "Знайти допомогу з цивільних справ через LSC", "Найти помощь по гражданским делам через LSC"],
+    referralJobs: ["Search CareerOneStop’s American Job Center directory", "Consulta los centros de empleo de CareerOneStop", "Знайти центр зайнятості в довіднику CareerOneStop", "Найти центр занятости в справочнике CareerOneStop"],
+    referralWic: ["Find WIC contacts through USDA", "Busca contactos de WIC con USDA", "Знайти контакти WIC через USDA", "Найти контакты WIC через USDA"],
+    locate: ["Use my location", "Usar mi ubicación", "Використати моє місцезнаходження", "Использовать моё местоположение"],
+    locationUnavailable: ["Location access was not available.", "No se pudo acceder a tu ubicación.", "Не вдалося отримати доступ до місцезнаходження.", "Не удалось получить доступ к местоположению."],
+    zoomIn: ["Zoom in", "Acercar", "Збільшити масштаб", "Приблизить"],
+    zoomOut: ["Zoom out", "Alejar", "Зменшити масштаб", "Отдалить"],
+    back: ["← Back to map", "← Volver al mapa", "← Назад до карти", "← Назад к карте"],
+    website: ["Website", "Sitio web", "Вебсайт", "Сайт"],
+    openWebsite: ["Open website", "Abrir sitio web", "Відкрити вебсайт", "Открыть сайт"],
+    phone: ["Phone", "Teléfono", "Телефон", "Телефон"],
+    eligibility: ["Eligibility", "Requisitos", "Умови отримання допомоги", "Условия получения помощи"],
+    notes: ["Notes", "Notas", "Примітки", "Примечания"],
+    openSource: ["Open source", "Abrir fuente", "Відкрити джерело", "Открыть источник"],
+    source: ["Source", "Fuente", "Джерело", "Источник"],
+    verified: ["Verified", "Verificación", "Перевірено", "Проверено"],
+    photos: ["Photos & reviews", "Fotos y reseñas", "Фото й відгуки", "Фото и отзывы"],
+    googleMaps: ["Open in Google Maps", "Abrir en Google Maps", "Відкрити в Google Картах", "Открыть в Google Картах"],
+    details: ["Resource details", "Detalles del recurso", "Відомості про ресурс", "Сведения о ресурсе"],
+    hours: ["Hours", "Horario", "Години роботи", "Часы работы"]
+  };
+
+  const supportedLanguage = value => {
+    const lang = String(value ?? "").toLowerCase().split(/[-_]/)[0];
+    return supported.includes(lang) ? lang : null;
+  };
+  let saved;
+  try { saved = window.localStorage.getItem(storageKey); } catch { /* Storage can be disabled. */ }
+  let current = supportedLanguage(saved) ??
+    Array.from(navigator.languages ?? [navigator.language], supportedLanguage).find(Boolean) ?? "en";
+
+  const t = (key, params = {}) => {
+    const message = Object.prototype.hasOwnProperty.call(strings, key)
+      ? strings[key][supported.indexOf(current)] ?? strings[key][0] : key;
+    return message.replace(/\{(\w+)\}/g, (_, name) => params[name] ?? "");
+  };
+  const number = (value, options = {}) => new Intl.NumberFormat(current, options).format(value);
+  const resourceNoun = count => {
+    const form = new Intl.PluralRules(current).select(count);
+    return t("resource" + form.charAt(0).toUpperCase() + form.slice(1));
+  };
+
+  function updateText(root = document) {
+    root.querySelectorAll("[data-i18n]").forEach(node => {
+      // This attribute belongs on fixed interface text only, never a provider string.
+      node.textContent = t(node.dataset.i18n,
+        node.dataset.i18nMiles ? {distance: number(Number(node.dataset.i18nMiles))} : {});
+    });
+    for (const [key, attr] of [["label", "aria-label"], ["placeholder", "placeholder"], ["title", "title"]]) {
+      root.querySelectorAll(`[data-i18n-${key}]`).forEach(node =>
+        node.setAttribute(attr, t(node.getAttribute(`data-i18n-${key}`))));
+    }
+  }
+
+  function apply() {
+    document.documentElement.lang = current;
+    const selector = document.getElementById("helpmapLanguage");
+    if (selector) selector.value = current;
+    updateText();
+  }
+
+  function setLanguage(lang) {
+    const next = supportedLanguage(lang) ?? "en";
+    if (next === current) return;
+    current = next;
+    try { window.localStorage.setItem(storageKey, current); } catch { /* Still change in this tab. */ }
+    apply();
+    document.dispatchEvent(new CustomEvent("helpmap:languagechange", {detail: {language: current}}));
+  }
+
+  const selector = document.getElementById("helpmapLanguage");
+  selector?.addEventListener("change", () => setLanguage(selector.value));
+  window.HelpMapI18n = Object.freeze({t, number, resourceNoun, setLanguage, updateText, get language() { return current; }});
+  apply();
+})();

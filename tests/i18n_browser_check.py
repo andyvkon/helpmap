@@ -1,0 +1,126 @@
+"""Exercise HelpMap language switching at the FastAPI entry point with isolated QA fixtures."""
+import argparse
+import os
+from pathlib import Path
+import tempfile
+from urllib.parse import urlparse
+
+from playwright.sync_api import expect, sync_playwright
+from mobile_layout_check import start_local_app
+
+COPY = {
+    "en": ("Find Resources", "Food assistance", "U.S. ZIP code", "1 resource", "← Back to map"),
+    "es": ("Buscar recursos", "Ayuda alimentaria", "Código postal de EE. UU.", "1 recurso", "← Volver al mapa"),
+    "uk": ("Знайти допомогу", "Продуктова допомога", "Поштовий індекс США (ZIP)", "1 ресурс", "← Назад до карти"),
+    "ru": ("Найти помощь", "Продовольственная помощь", "Почтовый индекс США (ZIP)", "1 ресурс", "← Назад к карте"),
+}
+
+def assert_copy(page, language):
+    find, food, label, _, _ = COPY[language]
+    expect(page.locator("html")).to_have_attribute("lang", language)
+    expect(page.locator("#findResources")).to_have_text(find)
+    expect(page.locator("[data-type=food]")).to_have_text(food)
+    expect(page.locator("#search")).to_have_attribute("aria-label", label)
+    expect(page.locator("#helpmapLanguage")).to_have_value(language)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", choices=("chromium", "webkit"), default="chromium")
+    parser.add_argument("--executable")
+    parser.add_argument("--leaflet-cache", required=True, type=Path)
+    parser.add_argument("--screenshots", type=Path)
+    opts = parser.parse_args()
+    if opts.screenshots:
+        opts.screenshots.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as directory, sync_playwright() as pw:
+        server, server_thread, base = start_local_app(Path(directory) / "i18n-fixture.db")
+        try:
+            launch = {"executable_path": opts.executable} if opts.executable else {}
+            browser = getattr(pw, opts.engine).launch(**launch)
+            config = {k: v for k, v in pw.devices["iPhone 14"].items() if k != "default_browser_type"}
+            context = browser.new_context(**config, locale="en-US", reduced_motion="reduce")
+            page = context.new_page()
+            javascript_errors, searches = [], []
+            page.on("pageerror", lambda exc: javascript_errors.append(str(exc)))
+            page.on("request", lambda req: searches.append(req.url) if "/api/v2/resources/nearby?" in req.url else None)
+            def cached_leaflet(route):
+                filename = urlparse(route.request.url).path.rsplit("/", 1)[-1]
+                local = opts.leaflet_cache / filename
+                if local.is_file():
+                    route.fulfill(path=local, content_type="text/css" if local.suffix == ".css" else "application/javascript")
+                else:
+                    route.abort()
+            def zipcode(route):
+                code = route.request.url.rsplit("/", 1)[-1]
+                headers = {"Access-Control-Allow-Origin": "*"}
+                if code != "60074":
+                    route.fulfill(status=404, json={}, headers=headers)
+                else:
+                    route.fulfill(json={"places": [{"latitude": "42.115", "longitude": "-88.016"}]}, headers=headers)
+            page.route("https://unpkg.com/**", cached_leaflet)
+            page.route("https://api.zippopotam.us/us/**", zipcode)
+            # Prevent external tile requests in deterministic fixture checks; the real map JS and API run.
+            page.route("https://tiles.stadiamaps.com/**", lambda route: route.abort())
+            page.goto(base + "/web/helpmap/index.html")
+            assert_copy(page, "en")
+            expect(page.locator("#resourceList")).to_contain_text("Enter a ZIP code")
+            selector = page.locator("#helpmapLanguage")
+            for language in ("es", "uk", "ru", "en"):
+                selector.select_option(language)
+                assert_copy(page, language)
+            assert not searches, "Changing language must not make a resource API request"
+            page.locator("#findResources").click()
+            expect(page.locator("#searchHint")).to_contain_text("5-digit")
+            selector.select_option("es")
+            expect(page.locator("#searchHint")).to_contain_text("5 dígitos")
+            page.locator("[data-type=food]").click()
+            page.locator("#search").fill("60074")
+            page.locator("#findResources").click()
+            expect(page.locator("#resourceList")).to_contain_text("Food QA Fixture")
+            expect(page.locator("#resultsLink")).to_have_text(COPY["es"][3])
+            expect(page.locator("#searchHint")).to_contain_text("1 recurso")
+            assert len(searches) == 1, searches
+            for language in ("es", "uk", "ru", "en"):
+                if language != "es":
+                    selector.select_option(language)
+                assert_copy(page, language)
+                expect(page.locator("#resultsLink")).to_have_text(COPY[language][3])
+                expect(page.locator(".resource-name")).to_have_text("Food QA Fixture")
+                expect(page.locator("[data-type=food]")).to_have_attribute("aria-pressed", "true")
+                if opts.screenshots:
+                    page.locator(".sidebar").evaluate("(node) => { node.scrollTop = 0; }")
+                    page.screenshot(path=opts.screenshots / f"{opts.engine}-iphone14-language-{language}-fixture.png",
+                                    animations="disabled", scale="css")
+            assert len(searches) == 1, "Switching languages re-sent the search"
+            page.locator(".resource-item").click()
+            expect(page.locator("#detailCard")).to_contain_text("Food QA Fixture")
+            expect(page.locator(".detail-back")).to_have_text(COPY["en"][4])
+            page.evaluate("HelpMapI18n.setLanguage('uk')")
+            expect(page.locator(".detail-back")).to_have_text(COPY["uk"][4])
+            expect(page.locator("#detailCard h2")).to_have_text("Food QA Fixture")
+            page.keyboard.press("Escape")
+            page.locator("#search").fill("00000")
+            page.locator("#findResources").click()
+            expect(page.locator("#searchHint")).to_contain_text("Поштовий індекс не знайдено")
+            selector.select_option("ru")
+            expect(page.locator("#searchHint")).to_contain_text("Почтовый индекс не найден")
+            page.reload()
+            assert_copy(page, "ru")
+            expect(page.locator("#resourceList")).to_contain_text("Введите индекс")
+            assert not javascript_errors, javascript_errors
+            context.close()
+            context = browser.new_context(locale="es-MX")
+            page = context.new_page()
+            page.route("https://unpkg.com/**", cached_leaflet)
+            page.route("https://tiles.stadiamaps.com/**", lambda route: route.abort())
+            page.goto(base + "/web/helpmap/index.html")
+            assert_copy(page, "es")
+            context.close()
+            browser.close()
+            print(f"{opts.engine}: 4 languages, accessible labels, error/result retranslation, unchanged provider name, no API refetch, persistence, initial browser locale passed")
+        finally:
+            server.should_exit=True
+            server_thread.join(timeout=10)
+
+if __name__ == "__main__":
+    main()

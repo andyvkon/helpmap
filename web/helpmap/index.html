@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Community Aid Map</title>
+  <title data-i18n="title">Community Aid Map</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -142,6 +142,28 @@
       color: var(--muted);
       font-size: 12px;
     }
+
+    .hm-language {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .hm-language select {
+      color-scheme: dark;
+      font: inherit;
+      color: var(--text);
+      background: #202a3d;
+      border: 1px solid #71809f;
+      padding: 6px 10px;
+      min-height: 44px;
+      border-radius: 10px;
+      max-width: 100%;
+    }
+    .category-label { min-width: 0; overflow-wrap: anywhere; }
 
     .search-wrap {
       padding: 14px;
@@ -519,117 +541,129 @@
     </style>
 </head>
 <body>
-  <a class="skip-to-results" id="skipToResults" href="#resultsHeading">Skip to search results</a>
-  <main class="map-page" aria-label="Community resource finder">
-  <section class="sidebar" tabindex="0" aria-label="Find community resources">
+  <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
+  <main class="map-page" data-i18n-label="main" aria-label="Community resource finder">
+  <section class="sidebar" data-i18n-label="panel" tabindex="0" aria-label="Find community resources">
     <div class="sidebar-header">
       <div class="title-row">
-        <h1>Community Aid Map</h1>
+        <h1 data-i18n="title">Community Aid Map</h1>
         <span class="status-dot" aria-hidden="true"></span>
       </div>
-      <div class="subtitle">U.S. resource search · coverage varies by area</div>
+      <div class="subtitle" data-i18n="subtitle">U.S. resource search · coverage varies by area</div>
+      <div class="hm-language">
+        <label for="helpmapLanguage" data-i18n="language">Language</label>
+        <select id="helpmapLanguage">
+          <option value="en" lang="en">English</option>
+          <option value="es" lang="es">Español</option>
+          <option value="uk" lang="uk">Українська</option>
+          <option value="ru" lang="ru">Русский</option>
+        </select>
+      </div>
     </div>
 
     <form id="resourceSearch">
     <div class="search-wrap">
-      <input id="search" type="search" inputmode="numeric" aria-label="US ZIP code" aria-describedby="searchHint" maxlength="5" autocomplete="postal-code" placeholder="Enter ZIP code (e.g. 60074)" />
-      <button id="clearSearch" type="button" aria-label="Clear search">Clear</button>
+      <input id="search" data-i18n-label="zip" data-i18n-placeholder="zipPlaceholder" type="search" inputmode="numeric" aria-label="US ZIP code" aria-describedby="searchHint" maxlength="5" autocomplete="postal-code" placeholder="Enter ZIP code (e.g. 60074)" />
+      <button id="clearSearch" data-i18n="clear" data-i18n-label="clearSearch" type="button" aria-label="Clear search">Clear</button>
     </div>
 
     <div class="hm-radius-wrap" id="radiusWrap">
-      <label for="searchRadius">Search radius</label>
+      <label for="searchRadius" data-i18n="radius">Search radius</label>
       <select id="searchRadius">
-        <option value="5">5 miles</option>
-        <option value="10" selected>10 miles</option>
-        <option value="25">25 miles</option>
-        <option value="50">50 miles</option>
-        <option value="100">100 miles</option>
+        <option value="5" data-i18n="miles" data-i18n-miles="5">5 miles</option>
+        <option value="10" data-i18n="miles" data-i18n-miles="10" selected>10 miles</option>
+        <option value="25" data-i18n="miles" data-i18n-miles="25">25 miles</option>
+        <option value="50" data-i18n="miles" data-i18n-miles="50">50 miles</option>
+        <option value="100" data-i18n="miles" data-i18n-miles="100">100 miles</option>
       </select>
     </div>
     <div class="hm-search-action">
-      <button id="findResources" type="submit">Find Resources</button>
+      <button id="findResources" data-i18n="find" type="submit">Find Resources</button>
       <div id="searchHint" role="status">Enter a ZIP code and choose a category to get started. Category is optional.</div>
     </div>
     </form>
     <div class="stats">
       <a href="#resultsHeading" class="search-results-link" id="resultsLink"><strong id="count">0</strong><span id="countNoun"> resources</span></a>
-      <span id="areaLabel">All areas</span>
+      <span id="areaLabel" data-i18n="allAreas">All areas</span>
     </div>
 
-    <div class="categories" role="group" aria-label="Resource categories">
+    <div class="categories" data-i18n-label="categories" role="group" aria-label="Resource categories">
       <button class="category-btn active" data-type="all" type="button" aria-pressed="true">
         <span class="cat-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm6.92 8H15.9a14.3 14.3 0 0 0-1.05-4.45A7.03 7.03 0 0 1 18.92 11ZM12 5c.88 1.06 1.58 3.06 1.86 6h-3.72C10.42 8.06 11.12 6.06 12 5Zm-2.85 1.55A14.3 14.3 0 0 0 8.1 11H5.08a7.03 7.03 0 0 1 4.07-4.45ZM5.08 13H8.1c.16 1.7.52 3.2 1.05 4.45A7.03 7.03 0 0 1 5.08 13ZM12 19c-.88-1.06-1.58-3.06-1.86-6h3.72c-.28 2.94-.98 4.94-1.86 6Zm2.85-1.55A14.3 14.3 0 0 0 15.9 13h3.02a7.03 7.03 0 0 1-4.07 4.45Z"/></svg>
         </span>
-        All resources
+        <span class="category-label" data-i18n="catAll">All resources</span>
       </button>
 
       <button class="category-btn" data-type="food" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M3.5 11.7c0-4.15 3.48-7.2 8.5-7.2s8.5 3.05 8.5 7.2v3.15c0 2.88-2.2 5.15-5 5.15h-7c-2.8 0-5-2.27-5-5.15V11.7Zm3.1-1.25c.75.35 1.55.42 2.2.18.8-.3 1.24-.97 1.45-1.72-.92-.3-1.9-.18-2.6.25-.55.34-.9.8-1.05 1.29Zm5.2-2.15c.72.27 1.45.24 2.02-.06.67-.35 1.02-1 1.13-1.7-.85-.2-1.72-.03-2.32.43-.47.36-.73.82-.83 1.33Zm3.05 3.05c.72.25 1.45.2 2.03-.12.66-.37.99-1.02 1.08-1.73-.85-.17-1.72.03-2.3.5-.45.36-.7.82-.81 1.34Z"/></svg>
         </span>
-        Food assistance
+        <span class="category-label" data-i18n="catFood">Food assistance</span>
       </button>
 
       <button class="category-btn" data-type="shelter" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 10.3l1.25 1.56L5.5 10.7V21h5.25v-5.2h2.5V21h5.25V10.7l1.45 1.16 1.25-1.56L12 3Z"/></svg></span>
-        Housing &amp; shelter
+        <span class="category-label" data-i18n="catShelter">Housing &amp; shelter</span>
       </button>
 
       <button class="category-btn" data-type="medical" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.4 3h5.2v6.4H21v5.2h-6.4V21H9.4v-6.4H3V9.4h6.4V3Z"/></svg></span>
-        Medical care
+        <span class="category-label" data-i18n="catMedical">Medical care</span>
       </button>
 
       <button class="category-btn" data-type="legal" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M11 3h2v2.1l5.2 2.1-.75 1.85L13 7.25V17h4v2H7v-2h4V7.25L6.55 9.05 5.8 7.2 11 5.1V3Zm-6.3 7.2h4.6L7 14.1 4.7 10.2Zm10 0h4.6L17 14.1l-2.3-3.9Z"/></svg></span>
-        Legal aid
+        <span class="category-label" data-i18n="catLegal">Legal aid</span>
       </button>
 
       <button class="category-btn" data-type="jobs" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4V4Zm2 3h4V6h-4v1Zm-6 4v7h16v-7h-6v2h-4v-2H4Z"/></svg></span>
-        Employment help
+        <span class="category-label" data-i18n="catJobs">Employment help</span>
       </button>
 
       <button class="category-btn" data-type="clothing" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3 2 6l2 5 3-1v11h10V10l3 1 2-5-6-3a4 4 0 0 1-8 0Z"/></svg></span>
-        Clothing assistance
+        <span class="category-label" data-i18n="catClothing">Clothing assistance</span>
       </button>
 
       <button class="category-btn" data-type="wic" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2c1.6 2.4 5 6.8 5 10a5 5 0 0 1-10 0c0-3.2 3.4-7.6 5-10ZM5 18h14v2H5z"/></svg></span>
-        WIC nutrition
+        <span class="category-label" data-i18n="catWic">WIC nutrition</span>
       </button>
     </div>
 
-    <h2 class="list-title" id="resultsHeading" tabindex="-1">Search results</h2>
+    <h2 class="list-title" id="resultsHeading" data-i18n="results" tabindex="-1">Search results</h2>
     <ul id="resourceList" class="resource-list" role="list" aria-labelledby="resultsHeading"></ul>
   </section>
 
   <section id="detailCard" class="detail-card" aria-labelledby="resourceDetailTitle" inert></section>
-  <div id="map" role="region" aria-label="Interactive map" aria-describedby="mapInstructions"></div>
-  <p class="visually-hidden" id="mapInstructions">Use the search results to explore resources without the map. With the map focused, use arrow keys to pan and the plus or minus keys to zoom.</p>
+  <div id="map" data-i18n-label="map" role="region" aria-label="Interactive map" aria-describedby="mapInstructions"></div>
+  <p class="visually-hidden" id="mapInstructions" data-i18n="mapInstructions">Use the search results to explore resources without the map. With the map focused, use arrow keys to pan and the plus or minus keys to zoom.</p>
   <div id="mapStatus" class="map-status hidden" role="status"></div>
-  <button class="locate-btn" id="locateBtn" type="button" aria-label="Use my location">◎</button>
+  <button class="locate-btn" id="locateBtn" data-i18n-label="locate" type="button" aria-label="Use my location">◎</button>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
+  <script src="./i18n.js"></script>
   <script>
+    const i18n = window.HelpMapI18n;
+    const t = i18n.t;
     const NEARBY_URL = "/api/v2/resources/nearby";
     const LEGACY_DATA_URL = "/api/v2/grants/";
     const RESULT_LIMIT = 400;
-    const NATIONAL_HELP = ["Find local help through 211", "https://211.org/"];
-    const HUD_FINDER = ["Search HUD’s Find Shelter directory", "https://www.hud.gov/findshelter"];
+    const NATIONAL_HELP = ["referral211", "https://211.org/"];
+    const HUD_FINDER = ["referralHud", "https://www.hud.gov/findshelter"];
     const REFERRALS = {
       food: HUD_FINDER,
       shelter: HUD_FINDER,
       clothing: HUD_FINDER,
-      medical: ["Find a health center through HRSA", "https://findahealthcenter.hrsa.gov/"],
-      legal: ["Find a civil legal aid provider through LSC", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"],
-      jobs: ["Search CareerOneStop’s American Job Center directory", "https://cloudfront.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx"],
-      wic: ["Find WIC contacts through USDA", "https://www.fns.usda.gov/wic/program-contacts"]
+      medical: ["referralMedical", "https://findahealthcenter.hrsa.gov/"],
+      legal: ["referralLegal", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"],
+      jobs: ["referralJobs", "https://cloudfront.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx"],
+      wic: ["referralWic", "https://www.fns.usda.gov/wic/program-contacts"]
     };
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -643,6 +677,12 @@
     }).setView([42.055, -88.02], 11);
 
     map.attributionControl.setPrefix("");
+    for (const [selector, key] of [[".leaflet-control-zoom-in", "zoomIn"], [".leaflet-control-zoom-out", "zoomOut"]]) {
+      const button = document.querySelector(selector);
+      button?.setAttribute("data-i18n-label", key);
+      button?.setAttribute("data-i18n-title", key);
+    }
+    i18n.updateText();
 
     L.tileLayer(
       "https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png",
@@ -717,6 +757,23 @@
     const detailCardEl = $("detailCard");
     const clearSearchEl = $("clearSearch");
     const mapStatusEl = $("mapStatus");
+    let hintKey = "searchStart";
+    let hintParams = {};
+
+    function renderHint() {
+      const params = hintKey === "found"
+        ? {...hintParams, noun: i18n.resourceNoun(hintParams.count)}
+        : hintParams;
+      const formatted = Object.fromEntries(Object.entries(params).map(([name, item]) =>
+        [name, typeof item === "number" ? i18n.number(item) : item]));
+      searchHintEl.textContent = t(hintKey, formatted);
+    }
+
+    function setHint(key, params = {}) {
+      hintKey = key;
+      hintParams = params;
+      renderHint();
+    }
 
     function normalizeType(type) {
       const t = String(type || "").trim().toLowerCase();
@@ -887,6 +944,14 @@
       });
     }
 
+    function resourceMeta(resource) {
+      const location = [resource.city, resource.state, resource.zip].filter(Boolean).join(" ");
+      const distance = Number.isFinite(resource.distance)
+        ? i18n.number(resource.distance, {style: "unit", unit: "mile", unitDisplay: "short", maximumFractionDigits: 1})
+        : "";
+      return [distance, location].filter(Boolean).join(" · ");
+    }
+
     function updateResourceList(points) {
       resourceListEl.innerHTML = "";
       if (!points.length) {
@@ -894,15 +959,14 @@
         empty.className = "empty-results";
         if (searchState === "empty" || searchState === "error") {
           empty.textContent = searchState === "empty"
-            ? "HelpMap has no listed matches here. Try a larger radius, or check these directories:"
-            : "While HelpMap search is unavailable, you can check these directories:";
+            ? t("emptyDirectory") : t("errorDirectory");
           const links = document.createElement("ul");
           const categoryLink = REFERRALS[currentType];
           for (const [text, url] of categoryLink ? [categoryLink, NATIONAL_HELP] : [NATIONAL_HELP]) {
             const row = document.createElement("li");
             const link = document.createElement("a");
             link.href = url;
-            link.textContent = text;
+            link.textContent = t(text);
             link.target = "_blank";
             link.rel = "noopener";
             row.appendChild(link);
@@ -911,7 +975,7 @@
           empty.appendChild(links);
         } else {
           empty.textContent = searchState === "loading"
-            ? "Searching…" : "Enter a ZIP code and press Find Resources to explore nearby assistance.";
+            ? t("searching") : t("enterZip");
         }
         resourceListEl.appendChild(empty);
         return;
@@ -920,11 +984,7 @@
         const btn = document.createElement("button");
         btn.className = "resource-item";
         btn.type = "button";
-        const location = [resource.city, resource.state, resource.zip].filter(Boolean).join(" ");
-        const distance = Number.isFinite(resource.distance)
-          ? new Intl.NumberFormat("en-US", {maximumFractionDigits: 1}).format(resource.distance) + " mi"
-          : "";
-        const meta = [distance, location].filter(Boolean).join(" · ");
+        const meta = resourceMeta(resource);
         btn.innerHTML = `
           <div class="resource-name">${escapeHtml(resource.name)}</div>
           <div class="resource-meta">${escapeHtml(meta)}</div>
@@ -947,15 +1007,19 @@
 
     function updateAreaLabel() {
       areaLabelEl.textContent = searchActivated && zipCenter
-        ? "Within " + searchRadiusMiles + " mi of " + currentQuery
-        : "All areas";
+        ? t("area", {distance: i18n.number(searchRadiusMiles), zip: currentQuery})
+        : t("allAreas");
+    }
+
+    function updateCount(length) {
+      countEl.textContent = i18n.number(length);
+      $("countNoun").textContent = " " + i18n.resourceNoun(length);
     }
 
     function render({ fit = false } = {}) {
       const token = ++activeRenderToken;
       const points = results;
-      countEl.textContent = points.length;
-      $("countNoun").textContent = points.length === 1 ? " resource" : " resources";
+      updateCount(points.length);
       clearSearchEl.classList.toggle("enabled", Boolean(currentQuery));
       updateAreaLabel();
       updateResourceList(points);
@@ -1005,22 +1069,22 @@
       clearTimeout(detailOpenTimer);
       detailReturnFocus = opener;
       const safeUrl = safeWebsiteUrl(r.website);
-      const website = safeUrl ? `<div class="detail-row"><div class="detail-label">Website</div><div class="detail-value"><a href="${escapeAttr(safeUrl)}" target="_blank" rel="noopener">Open website</a></div></div>` : "";
-      const phone = r.phone ? `<div class="detail-row"><div class="detail-label">Phone</div><div class="detail-value"><a href="tel:${escapeAttr(r.phone)}">${escapeHtml(r.phone)}</a></div></div>` : "";
-      const eligibility = r.eligibility ? `<div class="detail-row"><div class="detail-label">Eligibility</div><div class="detail-value">${escapeHtml(r.eligibility)}</div></div>` : "";
-      const notes = r.notes ? `<div class="detail-row"><div class="detail-label">Notes</div><div class="detail-value">${escapeHtml(r.notes)}</div></div>` : "";
+      const website = safeUrl ? `<div class="detail-row"><div class="detail-label" data-i18n="website">Website</div><div class="detail-value"><a href="${escapeAttr(safeUrl)}" target="_blank" rel="noopener" data-i18n="openWebsite">Open website</a></div></div>` : "";
+      const phone = r.phone ? `<div class="detail-row"><div class="detail-label" data-i18n="phone">Phone</div><div class="detail-value"><a href="tel:${escapeAttr(r.phone)}">${escapeHtml(r.phone)}</a></div></div>` : "";
+      const eligibility = r.eligibility ? `<div class="detail-row"><div class="detail-label" data-i18n="eligibility">Eligibility</div><div class="detail-value">${escapeHtml(r.eligibility)}</div></div>` : "";
+      const notes = r.notes ? `<div class="detail-row"><div class="detail-label" data-i18n="notes">Notes</div><div class="detail-value">${escapeHtml(r.notes)}</div></div>` : "";
       const sourceUrl = safeWebsiteUrl(r.sourceUrl);
-      const sourceLabel = escapeHtml(r.source || "Open source");
+      const sourceLabel = r.source ? escapeHtml(r.source) : '<span data-i18n="openSource">Open source</span>';
       const sourceValue = sourceUrl
         ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener">${sourceLabel}</a>`
         : sourceLabel;
       const source = r.source || sourceUrl
-        ? `<div class="detail-row"><div class="detail-label">Source</div><div class="detail-value">${sourceValue}</div></div>`
+        ? `<div class="detail-row"><div class="detail-label" data-i18n="source">Source</div><div class="detail-value">${sourceValue}</div></div>`
         : "";
-      const verified = r.verified ? `<div class="detail-row"><div class="detail-label">Verified</div><div class="detail-value">${escapeHtml(r.verified)}</div></div>` : "";
+      const verified = r.verified ? `<div class="detail-row"><div class="detail-label" data-i18n="verified">Verified</div><div class="detail-value">${escapeHtml(r.verified)}</div></div>` : "";
 
       detailCardEl.innerHTML = `
-        <button class="detail-back" type="button" onclick="closeDetail()">← Back to map</button>
+        <button class="detail-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
         <p>${escapeHtml([r.address, r.city, r.zip].filter(Boolean).join(", "))}</p>
         ${phone}
@@ -1030,10 +1094,11 @@
         ${eligibility}
         ${notes}
         <div class="detail-row">
-          <div class="detail-label">Photos & Reviews</div>
-          <div class="detail-value"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.title + " " + (r.address || "") + " " + (r.city || "") + " " + (r.state || ""))}" target="_blank" rel="noopener">Open in Google Maps</a></div>
+          <div class="detail-label" data-i18n="photos">Photos & Reviews</div>
+          <div class="detail-value"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.title + " " + (r.address || "") + " " + (r.city || "") + " " + (r.state || ""))}" target="_blank" rel="noopener" data-i18n="googleMaps">Open in Google Maps</a></div>
         </div>
       `;
+      i18n.updateText(detailCardEl);
       detailCardEl.removeAttribute("inert");
       detailCardEl.classList.add("active");
       detailCardEl.scrollTop = 0;
@@ -1104,7 +1169,7 @@
       resetSearch();
       currentQuery = query;
       if (!/^[0-9]{5}$/.test(query)) {
-        searchHintEl.textContent = "Please enter a valid 5-digit US ZIP code.";
+        setHint("invalidZip");
         render();
         return;
       }
@@ -1113,7 +1178,7 @@
       searchController = controller;
       searchActivated = true;
       searchState = "loading";
-      searchHintEl.textContent = "Searching for nearby resources…";
+      setHint("searchingNearby");
       render();
 
       try {
@@ -1121,7 +1186,7 @@
         if (requestId !== zipRequestId) return;
         if (!center) {
           searchState = "idle";
-          searchHintEl.textContent = "ZIP not found. Check your ZIP code.";
+          setHint("zipNotFound");
           render();
           return;
         }
@@ -1131,20 +1196,17 @@
         results = match.resources;
         searchState = results.length ? "ready" : "empty";
         if (match.truncated) {
-          searchHintEl.textContent = "Showing the nearest " + results.length + " of " + match.total +
-            " matches. Choose a category or a smaller radius to narrow the results.";
+          setHint("truncated", {count: results.length, total: match.total});
         } else {
-          searchHintEl.textContent = results.length
-            ? results.length + (results.length === 1 ? " resource" : " resources") +
-              " found within " + searchRadiusMiles + " miles."
-            : "No listed matches within " + searchRadiusMiles + " miles. See other directories in Search results.";
+          setHint(results.length ? "found" : "noMatches",
+            {count: results.length, distance: searchRadiusMiles});
         }
         render({fit: true});
         if (!results.length) map.setView([center.lat, center.lng], 11);
       } catch {
         if (requestId !== zipRequestId) return;
         searchState = "error";
-        searchHintEl.textContent = "Search is temporarily unavailable. Try again, or see other directories in Search results.";
+        setHint("searchError");
         render();
       }
     }
@@ -1152,7 +1214,7 @@
     searchEl.addEventListener("input", () => {
       resetSearch();
       currentQuery = searchEl.value.trim();
-      searchHintEl.textContent = "Press Find Resources to search near this ZIP.";
+      setHint("readyToSearch");
       render();
     });
 
@@ -1179,8 +1241,7 @@
       resetSearch();
       currentQuery = "";
       searchEl.value = "";
-      searchHintEl.textContent =
-        "Enter a ZIP code and choose a category to get started. Category is optional.";
+      setHint("searchStart");
       render();
       searchEl.focus();
     });
@@ -1190,7 +1251,8 @@
       navigator.geolocation.getCurrentPosition(
         pos => map.flyTo([pos.coords.latitude, pos.coords.longitude], 13, { animate: !reduceMotion, duration: .8 }),
         () => {
-          mapStatusEl.textContent = "Location access was not available.";
+          mapStatusEl.dataset.i18n = "locationUnavailable";
+          mapStatusEl.textContent = t("locationUnavailable");
           mapStatusEl.classList.remove("hidden");
           setTimeout(() => mapStatusEl.classList.add("hidden"), 2500);
         },
@@ -1198,6 +1260,20 @@
       );
     });
 
+    document.addEventListener("helpmap:languagechange", () => {
+      renderHint();
+      updateCount(results.length);
+      updateAreaLabel();
+      if (!results.length) {
+        updateResourceList(results);
+      } else {
+        // Update distances without replacing resource buttons or their focus.
+        resourceListEl.querySelectorAll(".resource-meta").forEach((node, index) => {
+          if (results[index]) node.textContent = resourceMeta(results[index]);
+        });
+      }
+    });
+    renderHint();
     render();
   </script>
 </body>
