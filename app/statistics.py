@@ -26,6 +26,7 @@ def resource_statistics(
         row = conn.execute(
             f"""SELECT COUNT(*) AS total, COUNT(DISTINCT lower({present("title")})) AS title_proxy,
                        COUNT(DISTINCT upper({present("state")}) || ':' || lower({present("city")})) AS cities,
+                       COUNT(DISTINCT county_geoid) AS counties,
                        COUNT(CASE WHEN status='draft' THEN 1 END) AS drafts,
                        MAX({present("imported_at")}) AS last_recorded_import,
                        COUNT(CASE WHEN lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180
@@ -57,7 +58,7 @@ def resource_statistics(
         "unique_organizations": None,
         "states_and_dc_covered": len({r["label"] for r in breakdown["state"]} & STATES_DC),
         "total_jurisdictions_with_state_code": len(breakdown["state"]),
-        "counties_covered": None,
+        "counties_covered": row["counties"] or None,
         "cities_covered": row["cities"],
         "categories_covered": len(breakdown["category"]),
         "data_sources": len(breakdown["source"]),
@@ -70,7 +71,7 @@ def resource_statistics(
         "breakdown": breakdown,
         "definitions": {
             "unique_organizations": "Not tracked as stable organization IDs; distinct titles are a separate proxy.",
-            "counties_covered": "County identifiers are not in the current schema.",
+            "counties_covered": "Count of known Census county GEOIDs assigned by conservative spatial join; unknown if no records are enriched.",
             "verification_dates_recorded": "Count of records with a date value, not independently confirmed eligibility or hours.",
             "duplicate_records_removed": "Available in individual import logs, not recoverable from the grants table.",
             "field_completeness_percent": "Presence across the listed fields, not a measure of correctness.",

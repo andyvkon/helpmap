@@ -46,6 +46,14 @@ class StatisticsTest(unittest.TestCase):
         self.assertNotIn("Draft site", result.text)
         self.assertEqual(self.client.get("/statistics").status_code, 200)
 
+    def test_derived_counties_are_scoped_to_record_visibility(self):
+        with db.get_conn() as conn:
+            conn.execute("UPDATE grants SET county_geoid = '17031' WHERE status='published'")
+            conn.execute("UPDATE grants SET county_geoid = '36061' WHERE status='draft'")
+        self.assertEqual(self.client.get("/api/v2/statistics").json()["counties_covered"], 1)
+        self.assertEqual(self.client.get("/api/v2/statistics?scope=review",
+            headers={"X-Admin-Token": "test-only-statistics"}).json()["counties_covered"], 2)
+
     def test_review_scope_requires_admin_and_exposes_only_aggregate(self):
         self.assertEqual(self.client.get("/api/v2/statistics?scope=review").status_code, 401)
         result = self.client.get("/api/v2/statistics?scope=review", headers={"X-Admin-Token": "test-only-statistics"})

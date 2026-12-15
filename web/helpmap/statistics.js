@@ -61,7 +61,7 @@ function render() {
     ["With map coordinates",numeric(data.mapped_resources)],
     ["States and DC",numeric(data.states_and_dc_covered) + " / 51"],
     ["Cities (city + jurisdiction)",numeric(data.cities_covered)],
-    ["Counties",numeric(data.counties_covered)],
+    ["County equivalents (approx.)",numeric(data.counties_covered)],
     ["Categories",numeric(data.categories_covered)],
     ["Named data sources",numeric(data.data_sources)],
     ["Unique organizations",numeric(data.unique_organizations)],

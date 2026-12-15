@@ -19,7 +19,7 @@ TERRITORIES = frozenset("AS GU MP PR VI".split())
 CATEGORIES = tuple(LABELS)
 FIELDS = ("title", "category", "address", "city", "state", "zip", "lat", "lng", "phone", "url",
           "source_name", "source_url", "source_record_id", "source_updated", "retrieved", "summary", "working_hours",
-          "organization_name", "service_name", "email", "eligibility", "languages", "application_url",
+          "county_geoid", "organization_name", "service_name", "email", "eligibility", "languages", "application_url",
           "last_checked", "source_status", "review_status", "input_file", "input_row")
 
 
@@ -115,6 +115,7 @@ def normalize(row, filename, line):
         retrieved=value(row, "retrieved", "source_retrieved_at", "retrieved_at", "last_checked"),
         summary=summary,
         working_hours=value(row, "working_hours", "hours"),
+        county_geoid="",
         organization_name=value(row, "organization_name", "operator_name", "organization", "grantee_name"),
         service_name=value(row, "service_name", "source_program", "detail_type", "subtype"),
         email=value(row, "public_email", "email"),
@@ -128,13 +129,31 @@ def normalize(row, filename, line):
     return record, None
 
 
-def stage(inputs, out):
+def county_keys(mapping_path):
+    if mapping_path is None:
+        return {}
+    county_map = {}
+    with mapping_path.open(newline="", encoding="utf-8-sig") as source:
+        for row in csv.DictReader(source):
+            key = (row["source_name"].casefold(), row["source_record_id"], row["category"])
+            code = row["county_geoid"]
+            if not re.fullmatch(r"\d{5}", code):
+                raise ValueError("County GEOID should contain five digits")
+            if key in county_map and county_map[key] != code:
+                raise ValueError("Conflicting county assignments for identical source key")
+            county_map[key] = code
+    return county_map
+
+
+def stage(inputs, out, county_map=None):
     out.mkdir(parents=True, exist_ok=True)
     coverage = defaultdict(Counter)
     skips = Counter()
     files = []
     seen = set()
     count = Counter()
+    used_counties = set()
+    county_map = county_map or {}
     with (out / "resource_review.csv").open("w", newline="", encoding="utf-8") as table, (
         out / "map_candidates.json"
     ).open("w", encoding="utf-8") as pins:
@@ -155,6 +174,9 @@ def stage(inputs, out):
                         skips[f"{src.name}:duplicate_id"] += 1
                         continue
                     seen.add(key)
+                    if record["review_status"] == "map_candidate" and key in county_map:
+                        record["county_geoid"] = county_map[key]
+                        used_counties.add(county_map[key])
                     writer.writerow(record)
                     status, category = record["review_status"], record["category"]
                     coverage[(category, status)][record["state"] or "UNSPECIFIED"] += 1
@@ -170,6 +192,7 @@ def stage(inputs, out):
         pins.write("\n]\n")
     summary = {
         "input_files": files, "counts": dict(count), "skipped": dict(skips),
+        "approximate_county_equivalents": len(used_counties) if county_map else None,
         "definitions": {
             "map_candidate": "Has source, postal address and usable coordinates. Draft-only, not individually verified.",
             "address_review": "Has postal address but missing exact coordinates, or the source marks it historical/temporary.",
@@ -194,8 +217,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("csv", type=Path, nargs="+")
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--county-map", type=Path, help="Optional conservative Census source-key county lookup CSV")
     args = p.parse_args()
-    result = stage(args.csv, args.output)
+    result = stage(args.csv, args.output, county_keys(args.county_map))
     print(json.dumps({"counts": result["counts"], "skipped": result["skipped"]}, indent=2))
 
 

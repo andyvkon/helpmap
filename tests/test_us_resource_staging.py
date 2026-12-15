@@ -41,10 +41,12 @@ class StagingTests(unittest.TestCase):
                 csv_writer = csv.DictWriter(file, fieldnames=list(rows[0]))
                 csv_writer.writeheader()
                 csv_writer.writerows(rows)
-            summary = stage([path / "source.csv"], path / "out")
+            summary = stage([path / "source.csv"], path / "out", {("dataset","A-12","medical"): "25025"})
             self.assertEqual(summary["counts"], {"map_candidate": 1, "address_review": 1})
             pin = json.loads((path / "out/map_candidates.json").read_text())[0]
             self.assertEqual(pin["status"], "draft")
+            self.assertEqual(pin["county_geoid"], "25025")
+            self.assertEqual(summary["approximate_county_equivalents"], 1)
             self.assertEqual(pin["_source_raw"]["source_id"], "A-12")
             self.assertNotIn("verification_date", pin)
             self.assertEqual(summary["categories"]["medical"]["map_candidate"]["by_jurisdiction"], {"MA": 1})

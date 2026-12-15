@@ -29,4 +29,4 @@ erDiagram
   }
 ```
 
-The new `(status, lat)` index narrows nearby queries before exact great-circle filtering. Existing indexes continue to serve status and source lookup. County, reliable organization IDs, translated eligibility and reliable standardized schedules are not guaranteed by current sources. A repeated import is idempotent for matching records. Cross-source co-location is not proof of an organization duplicate.
+The new `(status, lat)` index narrows nearby queries before exact great-circle filtering. Existing indexes continue to serve status and source lookup. County GEOIDs are optional approximate enrichments from Census polygons. Reliable organization IDs, translated eligibility and reliable standardized schedules are not guaranteed by current sources. A repeated import is idempotent for matching records. Cross-source co-location is not proof of an organization duplicate.

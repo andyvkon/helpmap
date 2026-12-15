@@ -39,6 +39,7 @@ def normalize_record(raw: dict[str, Any]) -> dict[str, Any]:
         'category': clean(raw.get('category')),
         'address': clean(raw.get('address')),
         'city': clean(raw.get('city')),
+        'county_geoid': clean(raw.get('county_geoid')) if re.fullmatch(r'[0-9]{5}', clean(raw.get('county_geoid'))) else None,
         'state': clean(raw.get('state')),
         'zip': clean(raw.get('zip')),
         'phone': clean(raw.get('phone')),
@@ -111,8 +112,8 @@ def import_records(records: Iterable[dict[str, Any]], dry_run: bool = False) -> 
     sql = """INSERT INTO grants (
         title, summary, status, lat, lng, category, working_hours, weekly_service_hours, url, address,
         source_name, source_url, source_record_id, phone, city, state, zip,
-        verification_date, imported_at
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"""
+        verification_date, imported_at, county_geoid
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"""
 
     source_index = {}
     location_index = {}
@@ -195,7 +196,7 @@ def import_records(records: Iterable[dict[str, Any]], dry_run: bool = False) -> 
                         name, record['source_url'], sid,
                         record['phone'], record['city'],
                         record['state'], record['zip'],
-                        record['verification_date'], imported_at,
+                        record['verification_date'], imported_at, record['county_geoid'],
                     ))
                     rid = cur.lastrowid
 
