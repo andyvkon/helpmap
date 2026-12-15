@@ -204,6 +204,10 @@
     }
 
     .resource-list { padding: 0 10px 12px; }
+    .empty-results { padding: 8px 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .empty-results ul { padding-left: 22px; }
+    .empty-results a { color: #a9c3ff; }
+    .search-results-link { color: #a9c3ff; }
 
     .resource-item {
       width: 100%;
@@ -462,7 +466,7 @@
 </head>
 <body>
   <div id="map"></div>
-  <div id="mapStatus" class="map-status">Loading resources...</div>
+  <div id="mapStatus" class="map-status hidden" role="status"></div>
 
   <aside class="sidebar" tabindex="0" aria-label="Find community resources">
     <div class="sidebar-header">
@@ -470,7 +474,7 @@
         <h1>Community Aid Map</h1>
         <span class="status-dot" aria-hidden="true"></span>
       </div>
-      <div class="subtitle">Illinois pilot · verified resource discovery</div>
+      <div class="subtitle">U.S. resource search · coverage varies by area</div>
     </div>
 
     <div class="search-wrap">
@@ -490,10 +494,10 @@
     </div>
     <div class="hm-search-action">
       <button id="findResources" type="button">Find Resources</button>
-      <div id="searchHint">Enter a ZIP code and choose a category to get started. Category is optional.</div>
+      <div id="searchHint" role="status">Enter a ZIP code and choose a category to get started. Category is optional.</div>
     </div>
     <div class="stats">
-      <span><strong id="count">0</strong> resources</span>
+      <a href="#resultsHeading" class="search-results-link" id="resultsLink"><strong id="count">0</strong> resources</a>
       <span id="areaLabel">All areas</span>
     </div>
 
@@ -543,7 +547,7 @@
       </button>
     </div>
 
-    <div class="list-title">Visible resources</div>
+    <div class="list-title" id="resultsHeading" tabindex="-1">Search results</div>
     <div id="resourceList" class="resource-list"></div>
   </aside>
 
@@ -554,7 +558,20 @@
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
   <script>
-    const DATA_URL = "/api/v2/grants/";
+    const NEARBY_URL = "/api/v2/resources/nearby";
+    const LEGACY_DATA_URL = "/api/v2/grants/";
+    const RESULT_LIMIT = 400;
+    const NATIONAL_HELP = ["Find local help through 211", "https://211.org/"];
+    const HUD_FINDER = ["Search HUD’s Find Shelter directory", "https://www.hud.gov/findshelter"];
+    const REFERRALS = {
+      food: HUD_FINDER,
+      shelter: HUD_FINDER,
+      clothing: HUD_FINDER,
+      medical: ["Find a health center through HRSA", "https://findahealthcenter.hrsa.gov/"],
+      legal: ["Find a civil legal aid provider through LSC", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"],
+      jobs: ["Search CareerOneStop’s American Job Center directory", "https://cloudfront.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx"],
+      wic: ["Find WIC contacts through USDA", "https://www.fns.usda.gov/wic/program-contacts"]
+    };
 
     const map = L.map("map", {
       zoomControl: true,
@@ -608,7 +625,12 @@
       other: `<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm-1 4h2v5h-2V8Zm0 7h2v2h-2v-2Z"/></svg>`
     };
 
-    let DATA = [];
+    const zipCache = new Map();
+    let results = [];
+    let searchState = "idle";
+    let searchController;
+    let legacyData;
+
     let currentType = "all";
     let currentQuery = "";
     let zipCenter = null;
@@ -654,6 +676,7 @@
       return {
         ...r,
         id: r.id ?? `resource_${index + 1}`,
+        distance: r.distance_miles == null ? null : Number(r.distance_miles),
         type: normalizeType(r.category ?? r.type),
         name: String(r.title ?? r.name ?? "Unnamed resource").trim(),
         lat,
@@ -688,60 +711,53 @@
       );
     }
 
-    function getFilteredData() {
-      if (!searchActivated) return [];
-      const q = currentQuery.trim().toLowerCase();
-      const isZip = /^[0-9]{5}$/.test(q);
-
-      const points = DATA.filter(r => {
-        if (currentType !== "all" && r.type !== currentType) return false;
-        if (!q) return true;
-
-        if (isZip) {
-          if (!zipCenter) return false;
-          return distanceMiles(
-            zipCenter.lat, zipCenter.lng, r.lat, r.lng
-          ) <= searchRadiusMiles;
-        }
-
-        return [r.name, r.zip, r.city, r.address].some(
-          value => String(value || "").toLowerCase().includes(q)
-        );
-      });
-
-      if (isZip && zipCenter) {
-        points.sort((a, b) =>
-          distanceMiles(zipCenter.lat, zipCenter.lng, a.lat, a.lng) -
-          distanceMiles(zipCenter.lat, zipCenter.lng, b.lat, b.lng)
-        );
+    async function resolveZip(zip, signal) {
+      if (zipCache.has(zip)) return zipCache.get(zip);
+      const response = await fetch("https://api.zippopotam.us/us/" + encodeURIComponent(zip), {signal});
+      if (response.status === 404) {
+        return null;
       }
-
-      return points;
-    }
-
-    async function resolveZip(zip) {
-      const local = DATA.filter(r => r.zip === zip);
-      if (local.length) {
-        return {
-          lat: local.reduce((s, r) => s + r.lat, 0) / local.length,
-          lng: local.reduce((s, r) => s + r.lng, 0) / local.length
-        };
-      }
-
-      const response = await fetch(
-        `https://api.zippopotam.us/us/${zip}`
-      );
-      if (!response.ok) throw new Error("ZIP not found");
-
-      const data = await response.json();
-      const place = data.places && data.places[0];
+      if (!response.ok) throw new Error("ZIP lookup unavailable");
+      const place = (await response.json()).places?.[0];
       const lat = Number(place?.latitude);
       const lng = Number(place?.longitude);
-
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
         throw new Error("Invalid ZIP coordinates");
       }
-      return {lat, lng};
+      const center = {lat, lng};
+      zipCache.set(zip, center);
+      return center;
+    }
+
+    async function loadNearby(center, radius, category, signal) {
+      const params = new URLSearchParams({
+        lat: center.lat, lng: center.lng, radius, category, limit: RESULT_LIMIT
+      });
+      const response = await fetch(NEARBY_URL + "?" + params, {cache: "no-store", signal});
+      if (response.status === 404) {
+        // Compatibility with an older HelpMap backend. The whole legacy dataset is
+        // fetched lazily on the first ZIP search only, never when the map opens.
+        if (!legacyData) {
+          const legacy = await fetch(LEGACY_DATA_URL, {cache: "no-store", signal});
+          if (!legacy.ok) throw new Error("Legacy resource lookup unavailable");
+          legacyData = flattenData(await legacy.json()).map(normalizeResource).filter(isValidResource);
+        }
+        const matches = legacyData
+          .filter(r => category === "all" || r.type === category)
+          .map(r => ({...r, distance: distanceMiles(center.lat, center.lng, r.lat, r.lng)}))
+          .filter(r => r.distance <= radius)
+          .sort((a, b) => a.distance - b.distance);
+        return {resources: matches.slice(0, RESULT_LIMIT), total: matches.length,
+                truncated: matches.length > RESULT_LIMIT};
+      }
+      if (!response.ok) throw new Error("Nearby resource lookup unavailable");
+      const data = await response.json();
+      if (!Array.isArray(data?.resources)) throw new Error("Invalid nearby response");
+      return {
+        resources: data.resources.map(normalizeResource).filter(isValidResource),
+        total: data.total,
+        truncated: data.truncated
+      };
     }
 
     function showSearchMessage(message) {
@@ -809,16 +825,44 @@
     function updateResourceList(points) {
       resourceListEl.innerHTML = "";
       if (!points.length) {
-        resourceListEl.innerHTML = `<div style="padding:10px;color:var(--muted);font-size:12px;">${searchActivated ? "No matching resources." : "Enter a ZIP code and press Find Resources to explore nearby assistance."}</div>`;
+        const empty = document.createElement("div");
+        empty.className = "empty-results";
+        if (searchState === "empty" || searchState === "error") {
+          empty.textContent = searchState === "empty"
+            ? "HelpMap has no listed matches here. Try a larger radius, or check these directories:"
+            : "While HelpMap search is unavailable, you can check these directories:";
+          const links = document.createElement("ul");
+          const categoryLink = REFERRALS[currentType];
+          for (const [text, url] of categoryLink ? [categoryLink, NATIONAL_HELP] : [NATIONAL_HELP]) {
+            const row = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = url;
+            link.textContent = text;
+            link.target = "_blank";
+            link.rel = "noopener";
+            row.appendChild(link);
+            links.appendChild(row);
+          }
+          empty.appendChild(links);
+        } else {
+          empty.textContent = searchState === "loading"
+            ? "Searching…" : "Enter a ZIP code and press Find Resources to explore nearby assistance.";
+        }
+        resourceListEl.appendChild(empty);
         return;
       }
       points.forEach(resource => {
         const btn = document.createElement("button");
         btn.className = "resource-item";
         btn.type = "button";
+        const location = [resource.city, resource.state, resource.zip].filter(Boolean).join(" ");
+        const distance = Number.isFinite(resource.distance)
+          ? new Intl.NumberFormat("en-US", {maximumFractionDigits: 1}).format(resource.distance) + " mi"
+          : "";
+        const meta = [distance, location].filter(Boolean).join(" · ");
         btn.innerHTML = `
           <div class="resource-name">${escapeHtml(resource.name)}</div>
-          <div class="resource-meta">${escapeHtml(resource.zip || "No ZIP")} · ${escapeHtml(resource.city || "")}</div>
+          <div class="resource-meta">${escapeHtml(meta)}</div>
         `;
         btn.addEventListener("click", () => {
           map.flyTo([resource.lat, resource.lng], Math.max(map.getZoom(), 14), { duration: .7 });
@@ -828,26 +872,18 @@
       });
     }
 
-    function updateAreaLabel(points) {
-      if (/^[0-9]{5}$/.test(currentQuery.trim())) {
-        areaLabelEl.textContent =
-          `Within ${searchRadiusMiles} mi of ${currentQuery.trim()}`;
-        return;
-      }
-      if (!currentQuery) {
-        areaLabelEl.textContent = currentType === "all" ? "All areas" : "Filtered";
-        return;
-      }
-      const zips = [...new Set(points.map(p => p.zip).filter(Boolean))];
-      areaLabelEl.textContent = zips.length === 1 ? `ZIP ${zips[0]}` : `${zips.length || 0} ZIPs`;
+    function updateAreaLabel() {
+      areaLabelEl.textContent = searchActivated && zipCenter
+        ? "Within " + searchRadiusMiles + " mi of " + currentQuery
+        : "All areas";
     }
 
     function render({ fit = false } = {}) {
       const token = ++activeRenderToken;
-      const points = getFilteredData();
+      const points = results;
       countEl.textContent = points.length;
       clearSearchEl.classList.toggle("enabled", Boolean(currentQuery));
-      updateAreaLabel(points);
+      updateAreaLabel();
       updateResourceList(points);
 
       // A short fade gap makes category changes feel intentional rather than abrupt.
@@ -861,17 +897,16 @@
         clusters.clearLayers();
         points.forEach(addMarker);
         // Density circles disabled; MarkerCluster handles density.
-        if (fit && zipCenter && /^[0-9]{5}$/.test(currentQuery.trim())) {
-          const bounds = L.latLngBounds(
-            points.map(p => [p.lat, p.lng])
-          );
+        if (fit && zipCenter && points.length) {
+          const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
           bounds.extend([zipCenter.lat, zipCenter.lng]);
+          const panel = document.querySelector(".sidebar").getBoundingClientRect();
+          const isBottomDrawer = panel.width > map.getSize().x * .66;
           map.fitBounds(bounds, {
-            padding: [35, 35],
+            paddingTopLeft: [25, 35],
+            paddingBottomRight: isBottomDrawer ? [25, panel.height + 15] : [panel.width + 25, 35],
             maxZoom: 12
           });
-        } else if (fit && points.length) {
-          fitToData(points);
         }
       }, 140);
     }
@@ -957,65 +992,83 @@
       });
     });
 
-    let searchTimer = null;
+    function cancelSearch() {
+      searchController?.abort();
+      ++zipRequestId;
+    }
+
+    function resetSearch() {
+      cancelSearch();
+      searchActivated = false;
+      searchState = "idle";
+      zipCenter = null;
+      results = [];
+      mapStatusEl.classList.add("hidden");
+      closeDetail();
+    }
 
     async function performSearch() {
       const query = searchEl.value.trim();
+      resetSearch();
       currentQuery = query;
-      const requestId = ++zipRequestId;
-      const isZip = query.length === 5 && /^[0-9]{5}$/.test(query);
-
-      if (!isZip) {
-        searchActivated = false;
-        zipCenter = null;
+      if (!/^[0-9]{5}$/.test(query)) {
         searchHintEl.textContent = "Please enter a valid 5-digit US ZIP code.";
         render();
         return;
       }
-
+      const requestId = zipRequestId;
+      const controller = new AbortController();
+      searchController = controller;
       searchActivated = true;
-      zipCenter = null;
-      searchHintEl.textContent = "Searching for nearby resources...";
-      showSearchMessage(`Finding resources near ZIP ${query}...`);
+      searchState = "loading";
+      searchHintEl.textContent = "Searching for nearby resources…";
+      render();
 
       try {
-        const center = await resolveZip(query);
+        const center = await resolveZip(query, controller.signal);
         if (requestId !== zipRequestId) return;
+        if (!center) {
+          searchState = "idle";
+          searchHintEl.textContent = "ZIP not found. Check your ZIP code.";
+          render();
+          return;
+        }
         zipCenter = center;
-        mapStatusEl.classList.add("hidden");
-      } catch (error) {
+        const match = await loadNearby(center, searchRadiusMiles, currentType, controller.signal);
         if (requestId !== zipRequestId) return;
-        searchActivated = false;
-        searchHintEl.textContent = "ZIP not found. Please check the code.";
-        showSearchMessage(`Could not locate ZIP ${query}.`);
+        results = match.resources;
+        searchState = results.length ? "ready" : "empty";
+        if (match.truncated) {
+          searchHintEl.textContent = "Showing the nearest " + results.length + " of " + match.total +
+            " matches. Choose a category or a smaller radius to narrow the results.";
+        } else {
+          searchHintEl.textContent = results.length
+            ? results.length + (results.length === 1 ? " resource" : " resources") +
+              " found within " + searchRadiusMiles + " miles."
+            : "No listed matches within " + searchRadiusMiles + " miles. See other directories in Search results.";
+        }
+        render({fit: true});
+        if (!results.length) map.setView([center.lat, center.lng], 11);
+      } catch {
+        if (requestId !== zipRequestId) return;
+        searchState = "error";
+        searchHintEl.textContent = "Search is temporarily unavailable. Try again, or see other directories in Search results.";
         render();
-        return;
-      }
-
-      if (requestId !== zipRequestId) return;
-      closeDetail();
-      const matches = getFilteredData();
-      searchHintEl.textContent = matches.length
-        ? `${matches.length} resources found within ${searchRadiusMiles} miles.`
-        : "No nearby resources found. Try a larger radius.";
-      render({ fit: true });
-
-      if (!matches.length) {
-        map.setView([zipCenter.lat, zipCenter.lng], 11);
-        showSearchMessage(
-          `No resources within ${searchRadiusMiles} miles of ${query}. Try a larger radius.`
-        );
       }
     }
 
     searchEl.addEventListener("input", () => {
-      ++zipRequestId;
-      searchActivated = false;
-      zipCenter = null;
-      clearTimeout(searchTimer);
-      mapStatusEl.classList.add("hidden");
+      resetSearch();
+      currentQuery = searchEl.value.trim();
       searchHintEl.textContent = "Press Find Resources to search near this ZIP.";
       render();
+    });
+
+    $("resultsLink").addEventListener("click", event => {
+      event.preventDefault();
+      const heading = $("resultsHeading");
+      heading.focus({preventScroll: true});
+      heading.scrollIntoView({block: "nearest"});
     });
 
     searchEl.addEventListener("keydown", event => {
@@ -1033,16 +1086,11 @@
     });
 
     clearSearchEl.addEventListener("click", () => {
-      ++zipRequestId;
-      clearTimeout(searchTimer);
+      resetSearch();
       currentQuery = "";
-      searchActivated = false;
-      zipCenter = null;
       searchEl.value = "";
       searchHintEl.textContent =
         "Enter a ZIP code and choose a category to get started. Category is optional.";
-      mapStatusEl.classList.add("hidden");
-      closeDetail();
       render();
       searchEl.focus();
     });
@@ -1060,33 +1108,7 @@
       );
     });
 
-    async function loadData() {
-      try {
-        const response = await fetch(DATA_URL, { cache: "no-store" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const raw = await response.json();
-        const normalized = flattenData(raw).map(normalizeResource);
-        const valid = normalized.filter(isValidResource);
-        const invalidCount = normalized.length - valid.length;
-
-        DATA = valid;
-        searchActivated = false;
-        render();
-
-        mapStatusEl.textContent = invalidCount
-          ? `Loaded ${valid.length} resources · skipped ${invalidCount} invalid record${invalidCount === 1 ? "" : "s"}`
-          : `Loaded ${valid.length} resources`;
-        setTimeout(() => mapStatusEl.classList.add("hidden"), 1800);
-      } catch (error) {
-        console.error("Failed to load resources:", error);
-        DATA = [];
-        render();
-        mapStatusEl.textContent = `Could not load ${DATA_URL}. Check the local server and JSON syntax.`;
-        mapStatusEl.classList.remove("hidden");
-      }
-    }
-
-    loadData();
+    render();
   </script>
 </body>
 </html>

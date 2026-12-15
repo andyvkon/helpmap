@@ -105,6 +105,30 @@ def main():
                     context = browser.new_context(**device, viewport={"width":width,"height":height})
                     try:
                         page = context.new_page()
+                        nearby_calls, legacy_calls, zip_calls = [], [], []
+
+                        def track_resources(request):
+                            path = urlparse(request.url).path
+                            if path == "/api/v2/resources/nearby":
+                                nearby_calls.append(request.url)
+                            if path == "/api/v2/grants/":
+                                legacy_calls.append(request.url)
+
+                        def geocode_fixture(route):
+                            zipcode = route.request.url.rsplit("/", 1)[-1]
+                            zip_calls.append(zipcode)
+                            points = {"60074": (42.115, -88.016), "99615": (57.790, -152.407)}
+                            headers = {"Access-Control-Allow-Origin": "*"}
+                            if zipcode not in points:
+                                route.fulfill(status=404, headers=headers, json={})
+                            else:
+                                lat, lng = points[zipcode]
+                                route.fulfill(headers=headers, json={"places": [
+                                    {"latitude": str(lat), "longitude": str(lng)}
+                                ]})
+
+                        page.on("request", track_resources)
+                        page.route("https://api.zippopotam.us/us/*", geocode_fixture)
                         if opts.leaflet_cache:
                             def fulfill_leaflet(route):
                                 filename = urlparse(route.request.url).path.rsplit("/",1)[-1]
@@ -116,7 +140,11 @@ def main():
                                     route.continue_()
                             page.route("https://unpkg.com/**", fulfill_leaflet)
                         page.goto(base, wait_until="domcontentloaded")
-                        expect(page.locator("#mapStatus")).to_have_text("Loaded 7 resources", timeout=12000)
+                        if opts.before:
+                            expect(page.locator("#mapStatus")).to_have_text("Loaded 7 resources", timeout=12000)
+                        else:
+                            expect(page.locator("#resourceList")).to_contain_text("Enter a ZIP code", timeout=12000)
+                            assert not (nearby_calls or legacy_calls or zip_calls), "Network fetch on map startup"
                         sidebar = page.locator(".sidebar")
                         initial = measure(sidebar)
                         if opts.before:
@@ -179,6 +207,40 @@ def main():
                         expect(page.locator("#detailCard.active")).to_have_count(0)
                         page.locator('.category-btn[data-type="all"]').click()
                         expect(page.locator("#count")).to_have_text("7")
+                        assert len(nearby_calls) == 9, nearby_calls
+                        assert not legacy_calls, legacy_calls
+                        assert zip_calls == ["60074"], zip_calls
+
+                        if name in ("iphone-14-portrait", "desktop"):
+                            page.locator("#search").fill("99615")
+                            page.locator("#findResources").click()
+                            expect(page.locator("#searchHint")).to_contain_text("No listed matches")
+                            page.locator('.category-btn[data-type="wic"]').click()
+                            expect(page.get_by_role("link", name="Find WIC contacts through USDA")).to_have_attribute(
+                                "href", "https://www.fns.usda.gov/wic/program-contacts"
+                            )
+                            expect(page.get_by_role("link", name="Find local help through 211")).to_be_attached()
+                            assert not legacy_calls
+                            page.locator("#resultsLink").click()
+                            expect(page.locator("#resultsHeading")).to_be_focused()
+                            if name == "iphone-14-portrait":
+                                capture(page, opts.screenshots, f"{opts.engine}-{name}-referrals-no-fixture-matches")
+
+                        if name == "desktop":
+                            page.route("**/api/v2/resources/nearby?*", lambda r: r.fulfill(status=500))
+                            page.locator("#search").fill("60074")
+                            page.locator("#findResources").click()
+                            expect(page.locator("#searchHint")).to_contain_text("temporarily unavailable")
+                            assert not legacy_calls
+                            page.unroute("**/api/v2/resources/nearby?*")
+                            page.route("**/api/v2/resources/nearby?*", lambda r: r.fulfill(status=404))
+                            page.locator("#findResources").click()
+                            expect(page.locator("#count")).to_have_text("1")
+                            assert len(legacy_calls) == 1, legacy_calls
+                            page.locator('.category-btn[data-type="all"]').click()
+                            expect(page.locator("#count")).to_have_text("7")
+                            assert len(legacy_calls) == 1, "Compatibility dataset should be fetched once"
+
                         print(json.dumps({"viewport":name,"stage":"after","dimensions":initial,
                                           "testedCategories":list(CATEGORIES)}))
                     finally:
