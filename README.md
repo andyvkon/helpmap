@@ -81,8 +81,8 @@ requirements.txt        Python dependencies
 Clone the repository and create a Python virtual environment:
 
 ```powershell
-git clone https://github.com/andyvkon/edu-grants.git
-cd edu-grants
+git clone https://github.com/andyvkon/helpmap.git
+cd helpmap
 
 python -m venv .venv
 .venv\Scripts\activate
@@ -93,6 +93,8 @@ uvicorn main:app --reload --port 8000
 ```
 
 Then open the HelpMap interface locally through the development server.
+
+For batch review of US source snapshots, see [US source staging](docs/us-source-staging.md).
 
 ## Development Roadmap
 
