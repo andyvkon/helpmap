@@ -1,0 +1,36 @@
+commit	actual_author_time	subject
+1047da7	2026-12-14T22:18:17-05:00	Session: add bounded nearby search for published HelpMap resources
+6f354b7	2026-12-14T22:18:17-05:00	Session: normalize US source snapshots and report coverage by category
+b9e4fea	2026-12-14T22:19:34-05:00	Session: verify Illinois provider pages and hold historical sites for review
+6e7f814	2026-12-14T22:20:05-05:00	Session: cross-check a local WIC clinic against Cook County Health
+3aaab14	2026-12-14T22:22:01-05:00	Session: add US source adapters and verify seven-category draft intake
+85b7da1	2026-12-14T22:22:06-05:00	Fix HelpMap mobile drawer and expose all resource filters
+d4574b0	2026-12-14T22:22:36-05:00	Docs: point HelpMap setup at the renamed repo and document intake
+0765090	2026-12-14T22:23:43-05:00	Use bounded nearby search and provide official fallback directories
+515947a	2026-12-14T22:26:21-05:00	feat: show actual resource coverage and protected draft intake statistics
+9f29c1d	2026-12-14T22:27:02-05:00	feat: add expanded assistance categories and official no-pin referral links
+9055d29	2026-12-14T22:25:40-05:00	Add guarded weekly resource snapshot preview and review queue
+f84014b	2026-12-14T22:24:50-05:00	Audit staged resource quality and reconcile national coverage
+df38bc1	2026-12-14T22:28:05-05:00	security: harden the HelpMap admin and add offline CI
+83c8841	2026-12-14T22:27:26-05:00	Improve keyboard and touch accessibility and cover 14 viewport profiles
+dec7bef	2026-12-14T22:28:56-05:00	feat: add a national directory for assistance without map pins
+241c21d	2026-12-14T22:28:40-05:00	Localize the public HelpMap map in four languages
+5fccd8e	2026-12-14T22:28:57-05:00	Add localized map links to services and statistics
+a740ead	2026-12-14T22:30:43-05:00	security: use tested patched FastAPI and Starlette versions
+ac2b248	2026-12-14T22:30:44-05:00	feat: normalize public contacts and withhold protected locations from staging
+24c1871	2026-12-14T22:30:36-05:00	Accept localized English ZIP label punctuation in browser checks
+eea7d81	2026-12-14T22:31:21-05:00	test: document four scale benchmarks and responsive accessibility evidence
+4d19670	2026-12-14T22:31:50-05:00	docs: add HelpMap architecture, QA and expanded acquisition methodology
+a5ab413	2026-12-14T22:31:39-05:00	Add a privacy-limited public map PWA offline shell
+14ac0a8	2026-12-14T22:32:11-05:00	feat: enable the HelpMap offline shell without caching user searches
+b0db1a7	2026-12-14T22:30:31-05:00	Search current map area only on explicit action
+75b2faa	2026-12-14T22:32:44-05:00	Add accessible advanced multi-category map filters
+3c80cd6	2026-12-14T22:38:32-05:00	feat: add conservative Census county assignment to scoped statistics
+77c6912	2026-12-14T22:38:32-05:00	feat: quarantine source rights holds from portable data exports
+e2a1e84	2026-12-14T22:38:32-05:00	feat: document and reproduce HUD assisted-property staging
+7a27240	2026-12-14T22:37:13-05:00	Add a local-only favorites pilot for public Job Corps centers
+f940a1b	2026-12-14T22:37:13-05:00	Connect favorites to the public map detail and navigation
+e1b22b6	2026-12-14T22:38:51-05:00	Build public locality reference index from 2026 Census Gazetteer
+084f04a	2026-12-14T22:38:51-05:00	Add city-and-state radius search while preserving ZIP and map area modes
+874f8a7	2026-12-14T22:39:23-05:00	test: distinguish offline checks from actual HUD snapshot integration
+baa787e	2026-12-14T22:43:42-05:00	fix: preserve keyboard drawer scrolling and isolate PWA from viewport mocks

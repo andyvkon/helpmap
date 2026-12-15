@@ -1,0 +1,30 @@
+## Before vs after
+
+| Item | Before | After |
+|:--|:--|:--|
+| iPhone 14 drawer | Clipping reproduced in local WebKit and Chromium | Scroll + controls reachable in emulation |
+| National data | No current national production inventory was verified | 50,752 draft rows in a disposable local database |
+| Data comparison | Legacy manual/draft ingestion | Fingerprints, review queue, dated backup and repeat-safe run |
+| Local map query at 100k synthetic rows | Full payload 54.06 MB, p50 10.92 s | Nearby payload 233 KB, p50 95.8 ms; capped to 400 points |
+| Coverage disclosure | No statistics page | Published and protected draft aggregates; approximate county equivalents and explicitly unknown organization totals |
+| Language | English interface | EN, ES, UK, RU map interface; source/provider text unchanged |
+| Automated checks | Earlier project tests | Latest application 37 passed, 0 failed; latest source 22 passed, 0 failed; browser results in QA appendix |
+| Accessibility | No comparable full baseline audit | 34 observed axe checks at a specified snapshot, 0 automated violations; manual contrast required |
+| Public release | Not assessed | Not production ready; no deployment |
+
+The benchmark paths return different result sets. Times do not represent internet, concurrent traffic, live availability or production guarantees.
+
+## Honest production-readiness assessment
+
+| Area | Current disposition |
+|:--|:--|
+| Frontend | Pilot candidate after real-device tests and UI regression on a staging deployment |
+| Backend | Local validated candidate; hosting, TLS, abuse limits and operational monitoring remain |
+| Database | SQLite prototype suitable for bounded local testing; test backups/recovery under realistic load |
+| Data quality | Real and traceable snapshots but mostly unverified at the individual-provider level |
+| Nationwide coverage | Nationwide aggregate coverage; portable food points and other specialties are limited; referrals are not pins |
+| Mobile and accessibility | Controlled browser evidence only, no full WCAG certification |
+| Security | Local hardening and tests; no production security assurance, policy review or live pen test |
+| Performance | Measured on 1k–100k synthetic rows in process; concurrent traffic and real-device tracing remain |
+| Documentation | Architecture, source method, QA, release gaps and actual Git evidence available |
+| Production readiness | Not authorized or deployed; start with a verified pilot instead of a bulk public launch |
