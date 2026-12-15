@@ -66,3 +66,20 @@ class GapPilotTest(unittest.TestCase):
                              {("DE", True): 9, ("VT", True): 6, ("VT", False): 3})
             self.assertTrue(all(not r["application_url"] for r in rows if r["state"] == "DE"))
             self.assertTrue(all(r["category"] == "rental-assistance" for r in rows))
+
+    def test_wyoming_shelter_requires_explicit_public_intake_and_seasonal_no_pin(self):
+        from collections import Counter
+        fixture = Path(__file__).resolve().parents[2] / "documentation/data/inputs"
+        f = fixture/"wyoming_priority_s34.tsv"
+        g = fixture/"wyoming_priority_s34_census.csv"
+        with TemporaryDirectory() as root:
+            p = Path(root)
+            build(f, g, p/"draft.csv", p/"county.csv", "2026-12-15")
+            with (p/"draft.csv").open(newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(Counter(r["category"] for r in rows if r["lat"]),
+                             {"rental-assistance":2,"food":2,"education":1,"emergency-shelter":1})
+            self.assertTrue(all(not r["lat"] for r in rows if r["detail_type"]=="seasonal"))
+            (p/"invalid.tsv").write_text(f.read_text().replace("public_shelter_intake", "confidential"))
+            with self.assertRaisesRegex(ValueError, "explicit public"):
+                build(p/"invalid.tsv", g, p/"invalid.csv", p/"invalid-counties.csv", "2026-12-15")

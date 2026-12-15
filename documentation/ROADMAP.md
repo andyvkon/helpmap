@@ -104,3 +104,7 @@ Six grocery sites and five dental sites cleared exact address and county checks 
 ## Session 33: extend state rental-help office coverage
 
 Delaware and Vermont yielded 15 additional public office candidates, with three Vermont addresses held without pins. The closed Milford Annex was excluded; Smyrna's current address is recorded. Expand only with program-level evidence and individual public intake locations.
+
+## Session 34: Wyoming priority and first public emergency shelter candidate
+
+Six Wyoming points cleared the geographic checks including the first national draft candidate classified as public emergency shelter intake. Eight other records were held for geography or seasonal schedules. Never add confidential shelter locations. Prioritize additional current public shelter intake and sanctioned local food and education sources.

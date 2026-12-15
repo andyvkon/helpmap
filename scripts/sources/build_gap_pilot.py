@@ -14,7 +14,8 @@ LOCAL_BOUNDS = BOUNDS | {"DE": ("10", -76, -74, 38, 40), "WY": ("56", -112, -103
     "ND": ("38", -105, -96, 45, 50), "VT": ("50", -74, -71, 42, 46),
     "HI": ("15", -161, -154, 18, 23)}
 SERVICES = {"food": "Food pantry", "rental-assistance": "Rent assistance intake",
-            "dental": "Low-cost dental intake", "education": "Adult education intake"}
+            "dental": "Low-cost dental intake", "education": "Adult education intake",
+            "emergency-shelter": "Public emergency shelter intake"}
 
 
 def build(facts, census, output, counties, checked):
@@ -29,13 +30,17 @@ def build(facts, census, output, counties, checked):
             index[r[0]] = r
     seen = set()
     with facts.open(newline="", encoding="utf-8") as f, output.open("x", newline="", encoding="utf-8") as o, counties.open("x", newline="", encoding="utf-8") as c:
-        out = csv.DictWriter(o, fieldnames=(*FIELDS, "working_hours"))
+        out = csv.DictWriter(o, fieldnames=(*FIELDS, "working_hours", "detail_type", "location_kind"))
         out.writeheader()
         cw = csv.writer(c)
         cw.writerow(("source_name","source_record_id","category","county_geoid"))
         for r in csv.DictReader(f, delimiter="\t"):
             geo_id, cat = r["id"], r["category"]
             identity = (geo_id, cat)
+            location_kind = r.get("location_kind") or ""
+            detail_type = r.get("detail_type") or ""
+            if cat == "emergency-shelter" and location_kind != "public_shelter_intake":
+                raise ValueError("only explicit public emergency shelter intake is permitted")
             source = clean_url(r["source_url"])
             sms = re.fullmatch(r"sms:(\d{10})", r["phone"])
             phone = "" if sms else normalize_public_phone(r["phone"])
@@ -45,13 +50,17 @@ def build(facts, census, output, counties, checked):
             seen.add(identity)
             service_id = geo_id + ":" + cat
             lat, lng = point(r, index.get(geo_id, []), LOCAL_BOUNDS)
+            if detail_type in ("temporary", "seasonal"):
+                lat = lng = ""
             if lat:
                 cw.writerow((r["organization"], service_id, cat, r["county"]))
             out.writerow({k:r[k] for k in ("title","category","address","city","state","zip","eligibility","working_hours")} |
                          dict(source_record_id=service_id, source_name=r["organization"], source_url=source,
                               organization_name=r["organization"], phone=phone, service_name=SERVICES[cat],
                               last_checked=checked, source_status="operator_reviewed_release_pending",
-                              summary=r["summary"]+(" SMS only; do not dial." if sms else "")+(" Approximate Census street-range point." if lat else " Address discrepancy; no pin."),
+                              summary=r["summary"]+(" SMS only; do not dial." if sms else "")+(" Approximate Census street-range point." if lat else
+                              " Time-limited service; no pin." if detail_type in ("temporary", "seasonal") else " Address discrepancy; no pin."),
+                              detail_type=detail_type, location_kind=location_kind,
                               lat=lat, lng=lng, application_url=r["application_url"]))
 
 
