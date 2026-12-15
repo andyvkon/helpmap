@@ -4,6 +4,7 @@ from fastapi.responses import RedirectResponse, JSONResponse
 from pathlib import Path
 from app import db
 from app.routes import router as api_router
+from app.nearby_resources import router as nearby_router
 
 # Путь к папке web
 WEB_PATH = Path(__file__).resolve().parents[1] / 'web'
@@ -15,6 +16,7 @@ def mount_static_and_routes(app: FastAPI):
     
     # 2. Подключаем API роутер с префиксом /api
     app.include_router(api_router, prefix="/api")
+    app.include_router(nearby_router, prefix="/api")
     
     # 3. Монтируем статику (папку web)
     if WEB_PATH.exists():

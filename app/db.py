@@ -68,6 +68,7 @@ def init_db():
         UNIQUE (source_name, source_record_id)
     )''')
     cur.execute('CREATE INDEX IF NOT EXISTS idx_grants_status ON grants(status)')
+    cur.execute('CREATE INDEX IF NOT EXISTS idx_grants_status_lat ON grants(status, lat)')
     cur.execute('CREATE INDEX IF NOT EXISTS idx_grants_source_record ON grants(source_name, source_record_id)')
     cur.execute('CREATE INDEX IF NOT EXISTS idx_grants_title_address ON grants(title, address)')
     conn.commit()

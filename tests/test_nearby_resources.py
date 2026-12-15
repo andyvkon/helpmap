@@ -1,0 +1,54 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from app import db
+from main import app
+
+
+class NearbyResourcesTest(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        change = patch.object(db, "DB_PATH", Path(tmp.name) / "test.db")
+        change.start()
+        self.addCleanup(change.stop)
+        db.init_db()
+        with db.get_conn() as conn:
+            conn.executemany(
+                "INSERT INTO grants(title, category, status, lat, lng) VALUES(?,?,?,?,?)",
+                [("Public pantry", "food", "published", 42, -88),
+                 ("Other pantry", "food", "published", 42.1, -88),
+                 ("Draft pantry", "food", "draft", 42, -88),
+                 ("Far pantry", "food", "published", 44, -88),
+                 ("Public clinic", "health clinic", "published", 42.01, -88),
+                 ("Housing office", "housing", "published", 42.01, -88),
+                 ("Near dateline", "food", "published", 52, -179.9)],
+            )
+        self.client = TestClient(app)
+
+    def get(self, **overrides):
+        params = {"lat": 42, "lng": -88, "radius": 10, **overrides}
+        return self.client.get("/api/v2/resources/nearby", params=params)
+
+    def test_nearest_category_count_limit_and_draft_privacy(self):
+        result = self.get(category="food", limit=1).json()
+        self.assertEqual(result["total"], 2)
+        self.assertTrue(result["truncated"])
+        self.assertEqual([r["title"] for r in result["resources"]], ["Public pantry"])
+        self.assertEqual(self.get(category="medical").json()["total"], 1)
+        self.assertEqual(self.get(category="shelter").json()["total"], 1)
+        self.assertEqual(self.get(radius=3).json()["total"], 3)
+
+    def test_dateline_and_validation(self):
+        self.assertEqual(self.get(lat=52, lng=179.95).json()["resources"][0]["title"], "Near dateline")
+        self.assertEqual(self.get(lat="NaN").status_code, 422)
+        self.assertEqual(self.get(radius=101).status_code, 422)
+        self.assertEqual(self.get(category="not-a-category").status_code, 422)
+
+
+if __name__ == "__main__":
+    unittest.main()

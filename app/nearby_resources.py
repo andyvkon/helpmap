@@ -1,0 +1,74 @@
+"""Read-only, bounded search of published map resources."""
+from math import asin, cos, degrees, isfinite, radians, sin, sqrt
+
+from fastapi import APIRouter, Query
+
+from app.db import get_conn
+
+router = APIRouter()
+EARTH_MILES = 3958.76
+ALIASES = {
+    "food": ("food",), "shelter": ("shelter", "housing"),
+    "medical": ("medical", "clinic", "health"),
+    "legal": ("legal",), "jobs": ("job", "employment", "workforce"),
+    "clothing": ("cloth",), "wic": ("wic",),
+}
+
+
+def distance_miles(lat, lng, other_lat, other_lng):
+    dlat = radians(other_lat - lat)
+    dlng = radians(other_lng - lng)
+    a = sin(dlat / 2) ** 2 + cos(radians(lat)) * cos(radians(other_lat)) * sin(dlng / 2) ** 2
+    return 2 * EARTH_MILES * asin(sqrt(min(1.0, max(0.0, a))))
+
+
+@router.get("/v2/resources/nearby")
+def nearby_resources(
+    lat: float = Query(ge=-90, le=90),
+    lng: float = Query(ge=-180, le=180),
+    radius: float = Query(default=10, gt=0, le=100),
+    category: str = Query(default="all", pattern="^(all|food|shelter|medical|legal|jobs|clothing|wic)$"),
+    limit: int = Query(default=400, ge=1, le=500),
+):
+    delta = radius / EARTH_MILES
+    span = degrees(delta)
+    params = [max(-90, lat - span), min(90, lat + span)]
+    sql = """SELECT id, title, summary, lat, lng, category, working_hours,
+               weekly_service_hours, url, address, source_name, source_url,
+               source_record_id, phone, city, state, zip, verification_date
+             FROM grants WHERE status = 'published'
+             AND lat BETWEEN ? AND ? AND lng BETWEEN -180 AND 180"""
+    # Longitude filter is omitted near poles; wrap bounds across the antimeridian.
+    if abs(lat) + span < 90:
+        span_lng = degrees(asin(min(1, sin(delta) / cos(radians(lat)))))
+        left, right = lng - span_lng, lng + span_lng
+        if left < -180:
+            sql += " AND (lng >= ? OR lng <= ?)"
+            params.extend((left + 360, right))
+        elif right > 180:
+            sql += " AND (lng >= ? OR lng <= ?)"
+            params.extend((left, right - 360))
+        else:
+            sql += " AND lng BETWEEN ? AND ?"
+            params.extend((left, right))
+    if category != "all":
+        fragments = ALIASES[category]
+        sql += " AND (" + " OR ".join("lower(category) LIKE ?" for _ in fragments) + ")"
+        params.extend("%" + alias + "%" for alias in fragments)
+    conn = get_conn()
+    try:
+        matches = []
+        for row in conn.execute(sql, params):
+            if not all(isinstance(row[k], (int, float)) and isfinite(row[k]) for k in ("lat", "lng")):
+                continue
+            miles = distance_miles(lat, lng, row["lat"], row["lng"])
+            if miles <= radius:
+                matches.append((miles, row["id"], row))
+    finally:
+        conn.close()
+    matches.sort(key=lambda match: (match[0], match[1]))
+    return {
+        "total": len(matches),
+        "truncated": len(matches) > limit,
+        "resources": [dict(row, distance_miles=round(miles, 3)) for miles, _, row in matches[:limit]],
+    }
