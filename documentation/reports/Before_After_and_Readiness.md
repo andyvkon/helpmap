@@ -8,7 +8,7 @@
 | Local map query at 100k synthetic rows | Full payload 54.06 MB, p50 10.92 s | Nearby payload 233 KB, p50 95.8 ms; capped to 400 points |
 | Coverage disclosure | No statistics page | Published and protected draft aggregates; approximate county equivalents and explicitly unknown organization totals |
 | Language | English interface | EN, ES, UK, RU map interface; source/provider text unchanged |
-| Automated checks | Earlier project tests | Latest application 37 passed, 0 failed; latest source 22 passed, 0 failed; browser results in QA appendix |
+| Automated checks | Earlier project tests | Latest application 46 passed, 0 failed; latest source 22 passed, 0 failed; browser results in QA appendix |
 | Accessibility | No comparable full baseline audit | 34 observed axe checks at a specified snapshot, 0 automated violations; manual contrast required |
 | Public release | Not assessed | Not production ready; no deployment |
 

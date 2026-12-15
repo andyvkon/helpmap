@@ -1,6 +1,6 @@
 # HelpMap overnight engineering handoff
 
-Snapshot: 2026-12-14 21:44:01 CST. Base 0b6c59e; tested branch dot/helpmap-2026-12-15. Current recorded head: baa787e.
+Snapshot: 2026-12-14 21:45:08 CST. Base 0b6c59e; tested branch dot/helpmap-2026-12-15. Current recorded head: 138cbcd.
 Status: local prototype / pilot candidate. No production deployment, no hosted CI run, and no verified remote branch push.
 
 ## Executive summary
@@ -8,7 +8,7 @@ Status: local prototype / pilot candidate. No production deployment, no hosted C
 - Portable review data: 56,152 records across 23 categories including referrals; 50,758 point candidates and 50,752 isolated drafts after deduplication. Overall point coverage spans 50 states and DC and about 2,977 Census county equivalents. This is not comprehensive in each category.
 - Internal research counted 65,331 rows, including 59,643 point candidates. Row-level exports for eight held sources are omitted. Neither stage establishes a public redistribution license or verified current services.
 - Mobile: restored drawer scrolling and reachable controls on iPhone 14 emulation; ten target sizes plus four landscapes tested. Device hardware, screen-reader compatibility and manual contrast remain gaps.
-- Data guardrails: actual source links, review statuses, protected-location withholding, idempotent import, a queue-only refresh and backups. Location, record presence and valid links do not verify service availability.
+- Data guardrails: actual source links, review statuses, protected-location withholding, idempotent import, a queue-only refresh, backups, and a default-deny prepublication report that makes no writes. Location, record presence and valid links do not verify service availability.
 - Product: published-only bounded map search, protected intake statistics, public program directories, multilingual core UI, Census place search, an explicit area query, a limited Job Corps favorites pilot, and a static-only offline fallback. No draft dataset was released.
 - Evidence: dated source and UI checks, technical architecture, individual AI-assisted work-session Markdown/PDF, English roadmap, local Git bundle and patches.
 
@@ -22,7 +22,7 @@ Status: local prototype / pilot candidate. No production deployment, no hosted C
 | Local map query at 100k synthetic rows | Full payload 54.06 MB, p50 10.92 s | Nearby payload 233 KB, p50 95.8 ms; capped to 400 points |
 | Coverage disclosure | No statistics page | Published and protected draft aggregates; approximate county equivalents and explicitly unknown organization totals |
 | Language | English interface | EN, ES, UK, RU map interface; source/provider text unchanged |
-| Automated checks | Earlier project tests | Latest application 37 passed, 0 failed; latest source 22 passed, 0 failed; browser results in QA appendix |
+| Automated checks | Earlier project tests | Latest application 46 passed, 0 failed; latest source 22 passed, 0 failed; browser results in QA appendix |
 | Accessibility | No comparable full baseline audit | 34 observed axe checks at a specified snapshot, 0 automated violations; manual contrast required |
 | Public release | Not assessed | Not production ready; no deployment |
 

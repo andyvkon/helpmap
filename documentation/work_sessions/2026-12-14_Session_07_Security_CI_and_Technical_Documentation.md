@@ -2,7 +2,7 @@
 
 - Session ID: HELPMAP-2026-12-14-07
 - Actual local commit interval (Chicago): Dec 14 21:28:05–21:31:50 CST
-- Report generated: 2026-12-14 21:44:01 CST
+- Report generated: 2026-12-14 21:45:08 CST
 - Relevant local Git commits: df38bc1, a740ead, 4d19670
 
 ## Development objective
@@ -22,7 +22,7 @@ Files: main.py; app/security.py; web/admin.html; .github/workflows/helpmap-ci.ym
 Public agency/nonprofit sources are listed in the data source manifest where relevant. QA used local, isolated databases or clearly identified browser fixtures, with no production writes.
 
 ## Results, before and after, and remaining limitations
-Latest collected test logs: application 37 passed, 0 failed; sources 22 passed, 0 failed. Hosted Actions have not run. GitHub write access did not allow the feature branch push and main is unchanged.
+Latest collected test logs: application 46 passed, 0 failed; sources 22 passed, 0 failed. Hosted Actions have not run. Lighthouse ran eight controlled local audits; automated accessibility improved in the recorded scenarios while performance scores varied and do not establish a page speed gain. GitHub write access did not allow the feature branch push and main is unchanged.
 
 ## Evidence and next steps
 Evidence: CI config, real local test logs, dated backups and local Git bundle plus patches. Reproduce from the tested branch and review any remaining deployment or data-quality gaps in documentation/ROADMAP.md.

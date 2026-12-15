@@ -1,6 +1,6 @@
 # Geographic coverage
 
-Snapshot recorded 2026-12-14 21:44:01 CST. States and DC with at least one portable-review point: 1/51. Territories remain separate in coverage.json. Approximate Census county equivalents: 2,977. A state count never implies that every city is covered.
+Snapshot recorded 2026-12-14 21:45:08 CST. States and DC with at least one portable-review point: 1/51. Territories remain separate in coverage.json. Approximate Census county equivalents: 2,977. A state count never implies that every city is covered.
 
 | Category | Point candidates | Point state/DC coverage | Address review | Non-map referrals |
 |:--|--:|--:|--:|--:|

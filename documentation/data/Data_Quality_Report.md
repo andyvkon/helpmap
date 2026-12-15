@@ -1,6 +1,6 @@
 # Data quality report
 
-Snapshot recorded 2026-12-14 21:44:01 CST; head at report generation: `baa787e`.
+Snapshot recorded 2026-12-14 21:45:08 CST; head at report generation: `138cbcd`.
 
 ## Stage and verification status
 

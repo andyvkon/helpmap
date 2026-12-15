@@ -34,3 +34,5 @@ e1b22b6	2026-12-14T22:38:51-05:00	Build public locality reference index from 202
 084f04a	2026-12-14T22:38:51-05:00	Add city-and-state radius search while preserving ZIP and map area modes
 874f8a7	2026-12-14T22:39:23-05:00	test: distinguish offline checks from actual HUD snapshot integration
 baa787e	2026-12-14T22:43:42-05:00	fix: preserve keyboard drawer scrolling and isolate PWA from viewport mocks
+9feabb3	2026-12-14T22:44:07-05:00	docs: record dated development sessions, measured outcomes and release limits
+138cbcd	2026-12-14T22:45:08-05:00	test: add a default-deny release review and preserve Lighthouse evidence
