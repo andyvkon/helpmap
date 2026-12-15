@@ -101,3 +101,20 @@ class GapPilotTest(unittest.TestCase):
             self.assertFalse(meal["lat"])
             cots=next(r for r in rows if r["source_record_id"].startswith("vt-cots"))
             self.assertIn("not a place to sleep overnight",cots["summary"])
+
+    def test_illinois_zero_category_pilot_and_withheld_address(self):
+        from collections import Counter
+        from scripts.stage_us_resources import normalize
+        fixture = Path(__file__).resolve().parents[2] / "documentation/data/inputs"
+        with TemporaryDirectory() as root:
+            p=Path(root)
+            build(fixture/"s36_illinois_intake.tsv", fixture/"s36_illinois_intake_census.csv",
+                  p/"draft.csv", p/"counties.csv", "2026-12-15")
+            with (p/"draft.csv").open() as stream:
+                rows=list(csv.DictReader(stream))
+            self.assertEqual(Counter(r["category"] for r in rows if r["lat"]),
+                             {"refugee":6,"transportation":4,"financial":3})
+        row={"title":"Synthetic fixture", "category":"medical", "source_name":"Test source",
+             "source_url":"https://example.com/", "address":"Anonymous", "lat":"41", "lng":"-87",
+             "zip":"60601","city":"Chicago","state":"IL"}
+        self.assertEqual(normalize(row,"fixture.csv",1),(None,"sensitive_location_withheld"))

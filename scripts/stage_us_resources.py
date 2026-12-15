@@ -90,7 +90,8 @@ def normalize(row, filename, line):
     safety_flags = " ".join(value(row, key).lower()
                             for key in ("location_type", "location_kind", "source_setting", "address_status"))
     # Keep confidential locations out of every generated staging artifact, not just the map.
-    if address and (category == "domestic-violence" or any(
+    if address and (address.casefold() in {"anonymous", "confidential", "undisclosed", "address withheld"}
+                    or category == "domestic-violence" or any(
         flag in safety_flags for flag in ("confidential", "protected shelter", "address withheld")
     )):
         return None, "sensitive_location_withheld"

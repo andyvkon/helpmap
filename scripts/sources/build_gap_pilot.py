@@ -14,7 +14,8 @@ LOCAL_BOUNDS = BOUNDS | {"DE": ("10", -76, -74, 38, 40), "WY": ("56", -112, -103
     "ND": ("38", -105, -96, 45, 50), "VT": ("50", -74, -71, 42, 46),
     "HI": ("15", -161, -154, 18, 23)}
 SERVICES = {"food": "Food pantry", "rental-assistance": "Rent assistance intake",
-            "dental": "Low-cost dental intake", "education": "Adult education intake",
+            "dental": "Low-cost dental intake", "education": "Adult education intake", "refugee": "Refugee support office",
+            "transportation": "Transit fare assistance registration", "financial": "Financial assistance intake",
             "emergency-shelter": "Public emergency shelter intake"}
 
 

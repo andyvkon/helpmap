@@ -112,3 +112,7 @@ Six Wyoming points cleared the geographic checks including the first national dr
 ## Session 35: public emergency shelter and pantry expansion
 
 Six public-intake shelter points in Wyoming, North Dakota and Vermont. Two new pantry sites and the corrected Laramie pantry join the draft map. Preserve intake-versus-overnight distinctions, hold conflicting addresses, and never include confidential shelters.
+
+## Session 36: priority zero categories and service taxonomy
+
+Refugee support, transportation and financial assistance now have initial draft pins in Illinois. Domestic violence gets a statewide hotline without a pin; discard withheld source addresses even in other categories. Prioritize American Job Centers, then launch Free Tax Preparation with explicit season dates and an IRS locator fallback. Keep food and clothing independently searchable; avoid organization-only grants in the resident directory.
