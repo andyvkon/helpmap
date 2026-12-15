@@ -39,6 +39,12 @@ VIEWPORTS = {
     "iphone-14-landscape": (844, 390, "iPhone 14"),
     "android-landscape": (800, 360, "Pixel 7"),
     "ipad-landscape": (1024, 768, "iPad Mini"),
+    "iphone-14-pro-max-landscape": (932, 430, "iPhone 14 Pro Max"),
+    "android-large-landscape": (915, 412, "Pixel 7"),
+    "tablet-landscape": (1366, 1024, "iPad Mini"),
+    "laptop-portrait": (768, 1366, None),
+    "desktop-portrait": (1080, 1920, None),
+    "large-desktop-portrait": (1440, 2560, None),
 }
 
 
