@@ -1,0 +1,10 @@
+# HelpMap Session 38: Public job-center intake in Vermont and Delaware
+
+- Pre-change local backup timestamp (UTC): 2026-12-15T22:31:41Z. Baseline restored from checksum-verified S29–S37 patches. No deployment or edits to main.
+- Objective: close gaps in public employment assistance using operator-published working locations, not job ads or administrative offices.
+- Sources: [Vermont Department of Labor job-center directory](https://labor.vermont.gov/workforce-development/job-centers) and [Delaware JobLink office listing](https://joblink.delaware.gov/contact). The Delaware address records use individual job-center pages. The current Dover and Georgetown operator listings supersede addresses on a conflicting, older Delaware employer-information page. Newark Special Programs shares the same address as the main office, so it is not a second job-center pin.
+- Validation: normalized known street suffixes, directions and St./Saint spellings only when address number, city, state, ZIP and county agreed with an exact Census match. 15 of 15 matched; coordinates are approximate Census street-range locations, not verified doors. Morrisville's limited on-site availability is noted. The White River Junction ZIP uses the current operator page and exact Census match, not a conflicting handbook ZIP.
+- Tax locations and existing shelter privacy rules are unchanged. Providers were not called; users should confirm their visit and eligibility directly. Draft candidates are not public records on the site.
+- Attribution: Andrii set priorities. Dot collected, normalized, staged, and tested the data with AI assistance.
+- Result: 15 new map candidates, 11 in Vermont and four in Delaware. Draft jobs increased from 150 to 165; all-category draft from 67,807 to 67,822. No exact repeats at the 15 new job addresses.
+- Testing: 14 targeted unittest cases passed. National staging smoke passed (details in smoke.json); release gate published 0. No browser test in this data-only session. UTC end: 2026-12-15T22:33:22Z.

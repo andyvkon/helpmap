@@ -120,3 +120,7 @@ Refugee support, transportation and financial assistance now have initial draft 
 ## Session 37: workforce and free tax preparation
 
 25 new workforce intake sites cleared the current address checks in WY, ND and IL. Continue with sanctioned statewide or federal workforce directory exports. Free tax preparation now falls back to the official IRS locator; five Illinois locations are listed for upcoming 2027 review, not active map points. Activate only after reconfirming season, public intake and address.
+
+## Session 38: workforce intake in Vermont and Delaware
+
+Added official state listings for 11 Vermont and four Delaware public job centers to the private draft. Keep state directory address checks, distinguish public in-person support from temporary job fairs and administrative-only sites, and label approximate street-range coordinates. Prioritize other states with no job-help pins before deepening existing coverage.
