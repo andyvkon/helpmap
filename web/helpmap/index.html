@@ -164,6 +164,18 @@
       max-width: 100%;
     }
     .category-label { min-width: 0; overflow-wrap: anywhere; }
+    .hm-related-pages {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      padding: 0 14px 8px;
+    }
+    .hm-related-pages a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: #a9c3ff;
+    }
 
     .search-wrap {
       padding: 14px;
@@ -635,6 +647,10 @@
 
     <h2 class="list-title" id="resultsHeading" data-i18n="results" tabindex="-1">Search results</h2>
     <ul id="resourceList" class="resource-list" role="list" aria-labelledby="resultsHeading"></ul>
+    <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
+      <a href="/services" data-i18n="servicesPage">Service directories</a>
+      <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
+    </nav>
   </section>
 
   <section id="detailCard" class="detail-card" aria-labelledby="resourceDetailTitle" inert></section>

@@ -15,6 +15,13 @@ COPY = {
     "ru": ("Найти помощь", "Продовольственная помощь", "Почтовый индекс США (ZIP)", "1 ресурс", "← Назад к карте"),
 }
 
+NAV = {
+    "en": ("Service directories", "Statistics"),
+    "es": ("Directorios de servicios", "Estadísticas"),
+    "uk": ("Довідники послуг", "Статистика"),
+    "ru": ("Справочники услуг", "Статистика"),
+}
+
 def assert_copy(page, language):
     find, food, label, _, _ = COPY[language]
     expect(page.locator("html")).to_have_attribute("lang", language)
@@ -22,6 +29,8 @@ def assert_copy(page, language):
     expect(page.locator("[data-type=food]")).to_have_text(food)
     expect(page.locator("#search")).to_have_attribute("aria-label", label)
     expect(page.locator("#helpmapLanguage")).to_have_value(language)
+    expect(page.locator(".hm-related-pages a[href='/services']")).to_have_text(NAV[language][0])
+    expect(page.locator(".hm-related-pages a[href='/statistics']")).to_have_text(NAV[language][1])
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

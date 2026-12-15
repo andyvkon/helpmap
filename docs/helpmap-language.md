@@ -4,7 +4,7 @@ The public map supports English, Spanish, Ukrainian and Russian. The native lang
 
 The translation catalog is in `web/helpmap/i18n.js`. Each row lists translations in the same order as `supported`. Use `data-i18n` only on app-authored fixed-text nodes, not nodes containing names or icons. Use `data-i18n-label`, `data-i18n-placeholder`, and `data-i18n-title` for existing assistive text, placeholders and tooltips. Dynamic messages use key-plus-parameters and are refreshed in place without asking the resource API again. Translation does not change ZIP syntax, miles-based distance inputs, filters, or URLs.
 
-Original provider names, source names, addresses, phone numbers, eligibility text, descriptions, and source notes are displayed as received: HelpMap does not pretend they have been translated or verified. Third-party basemap labels and attributions, external directory sites, the admin screen, and the separate statistics dashboard are outside this pass. A missing provider name can still show the original program's English “Unnamed resource” fallback.
+Original provider names, source names, addresses, phone numbers, eligibility text, descriptions, and source notes are displayed as received: HelpMap does not pretend they have been translated or verified. Third-party basemap labels and attributions, external directory sites, the admin screen, and the content of the separate service directory and statistics dashboard are outside this pass. The map footer links to the latter two pages with translated labels. A missing provider name can still show the original program's English “Unnamed resource” fallback.
 
 ## Verification
 
