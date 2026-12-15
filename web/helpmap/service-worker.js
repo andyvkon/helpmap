@@ -1,0 +1,57 @@
+"use strict";
+
+// A deliberately tiny offline shell. No map, API results, query-bearing requests,
+// user data, geolocation, external assets, or admin routes enter this cache.
+const CACHE_PREFIX = "helpmap-public-offline-";
+const CACHE_NAME = CACHE_PREFIX + "v1";
+const local = path => new URL(path, self.registration.scope).href;
+const OFFLINE_PAGE = local("./offline.html");
+const MAP_PAGE = local("./index.html");
+const STATIC_SHELL = new Set([
+  OFFLINE_PAGE,
+  local("./manifest.webmanifest"),
+  local("./icons/helpmap-192.png"),
+  local("./icons/helpmap-512.png")
+]);
+
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(Array.from(STATIC_SHELL, url =>
+      new Request(url, {cache: "reload", credentials: "omit", redirect: "error"})));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", event => {
+  const req = event.request;
+  // An exact match consequently rejects extra paths, query strings, cross-origin
+  // URLs, and API traffic. Runtime fetches are never written to Cache Storage.
+  if (req.method !== "GET") return;
+  if (req.mode === "navigate" && req.url === MAP_PAGE) {
+    event.respondWith((async () => {
+      try {
+        // Disable the browser HTTP cache for the map document as well.
+        return await fetch(req, {cache: "no-store"});
+      } catch {
+        const cache = await caches.open(CACHE_NAME);
+        return await cache.match(OFFLINE_PAGE) ?? Response.error();
+      }
+    })());
+  } else if (STATIC_SHELL.has(req.url)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      // Fall through without putting runtime responses in the cache.
+      return await cache.match(req.url) ?? fetch(req);
+    })());
+  }
+});

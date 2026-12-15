@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "HelpMap — Community Aid Map",
+  "short_name": "HelpMap",
+  "description": "Find community assistance and official service directories in the United States.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1624",
+  "theme_color": "#0d1624",
+  "icons": [
+    {"src": "./icons/helpmap-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "./icons/helpmap-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
