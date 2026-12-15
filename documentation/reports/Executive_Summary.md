@@ -88,3 +88,7 @@ The private export now has 72,115 records: 66,699 point candidates in 15 categor
 ### Session 23 checkpoint: Texas WIC intake
 
 72,150 private review records: 66,723 map candidates, 3,023 referrals and 2,404 address reviews. Verified exact street matches for 13 Texas WIC intake sites; eight exceptions have no map pin. Priority point counts: IL 4,307; TX 7,166; NV 663; CA 14,505. One test-database import created 66,717 drafts; no public records were released.
+
+### Session 24 checkpoint: disability employment intake
+
+72,152 private records include 66,725 map candidates, 3,023 referrals and 2,404 address reviews. Added 2 Nevada district offices (Nevada now 665) and raised overall private map-category representation to 17. Existing priority state counts: IL 4,307; TX 7,166; CA 14,505. No public release.

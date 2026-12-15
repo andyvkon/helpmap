@@ -1,0 +1,11 @@
+# Session 24 | Nevada disability employment assistance
+
+- Backup: 2026-12-15 11:17:55 UTC. The Session 23 source and Git bundle were preserved before changes.
+- Objective: provide an actionable service in a category that previously had only a referral in this private snapshot.
+- Sources: [current district listings](https://vrnevada.nv.gov/about-us/), [application instructions](https://vrnevada.nv.gov/applications/), and [2026 intake policy section 6](https://detr.nv.gov/content/media/VR_Participant_Services_Policy_Manual_v9_ADA508.pdf#page=17). The two district offices assist with accessibility accommodations or lack of internet access. Ordinary intake is online. The North and South office phone numbers came from the district listings, not from the generic site footer.
+- Implementation: separately record disability employment service and the online application route; require exact street, city, state, ZIP and county matching. Do not claim general benefits adjudication, eligibility, job placement, immediate walk-in intake, or accessible entrances. Other career hubs were not imported as district intake offices. Public release remains subject to source and per-record review.
+- Files: new factual input and reproducible Census geocoder output under documentation/data/inputs/; updated existing source builder, private inclusion manifest and regression tests. Clark and Washoe counties each gained one candidate.
+- QA: 47 source tests passed, one conditional skip. Chromium verified two intake links and no horizontal overflow at 390 × 844 and 1280 × 840 on the local evidence screen. Images in evidence/ show browser emulation only. The default release gate is closed. The isolated import and repeat are retained as machine-readable logs.
+- Outcome: 66,725 private map candidates, 3,023 referral records and 2,404 address-review records, totaling 72,152; 17 categories now have points, and Nevada has 665. No production deployment or public dataset update.
+- Next: extend with independently documented applicant-facing offices in other states, distinguish remote support from public locations, and verify current intake and authorized reuse before publication.
+- AI disclosure: Andrii set priorities and release constraints; the assistant researched, implemented, tested and reported the work.

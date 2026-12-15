@@ -26,6 +26,7 @@ INCLUDED = {
     "ca_dhcs_nonresidential_review.csv",
     "education_workforce_operator_review.csv",
     "tx_wic_operator_review.csv",
+    "nv_disability_operator_review.csv",
     "cook_county_food_provider_review.csv",
     "tx_food_pantry_operator_review.csv",
     "usda_snap_priority_grocery.csv", "cook_county_dental_provider_reviewed.csv",

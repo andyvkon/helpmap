@@ -65,3 +65,7 @@ Session 22 adds nine Chicago adult education locations and two San Antonio job c
 ## Session 23: Texas WIC clinic pilot
 
 Added 13 source-linked fixed WIC enrollment clinic candidates in three Texas counties. Kept eight unresolved addresses off-map, excluded mobile and closed sites, and did not count store vendors as clinics. See the Session 23 report for evidence and limitations.
+
+## Session 24: Nevada disability employment intake
+
+Added the first two disability-service map candidates, both state vocational rehabilitation district offices. Entry points explicitly link to the state application and accommodation instructions. An additional map category does not mean nationwide coverage within that category.

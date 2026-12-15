@@ -31,3 +31,15 @@ class IntakeCohortTest(unittest.TestCase):
             self.assertFalse(rows["far-south"]["lat"])  # Census returned East while the operator says West.
             self.assertIn("scheduling line", rows["st-john"]["summary"])
             self.assertNotIn("rosewood", rows)  # Recurring mobile stop excluded from the fixed-site cohort.
+
+    def test_disability_district_offices_are_application_assistance_not_general_jobs(self):
+        f = Path(__file__).resolve().parents[2] / "documentation" / "data" / "inputs"
+        with tempfile.TemporaryDirectory() as root:
+            d = Path(root)
+            counts=build(f/"nv_disability_intake_facts.tsv", f/"nv_disability_census.csv", d/"out.csv", d/"county.csv", "2026-12-15")
+            self.assertEqual(counts, {"disability_points": 2})
+            with (d/"out.csv").open(newline="", encoding="utf-8") as stream:
+                rows=list(csv.DictReader(stream))
+            self.assertEqual({row["category"] for row in rows}, {"disability"})
+            self.assertEqual({row["application_url"] for row in rows}, {"https://vrnevada.nv.gov/applications/"})
+            self.assertTrue(all("does not guarantee" in row["eligibility"] for row in rows))

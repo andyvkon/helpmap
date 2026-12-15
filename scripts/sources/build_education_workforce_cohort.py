@@ -10,7 +10,11 @@ from scripts.release_gate import clean_url
 from scripts.sources.build_pantry_cohort import point
 from scripts.stage_us_resources import normalize_public_phone
 
-OPTIONS = {"education": (
+OPTIONS = {"disability": (
+    "Vocational rehabilitation application assistance",
+    "Eligibility and any accommodations are determined by VR Nevada. An application does not guarantee enrollment, benefits, or employment.",
+    "https://vrnevada.nv.gov/applications/",
+), "education": (
     "Adult education intake",
     "CCC lists tuition-free adult education classes for eligible learners. Check placement, documentation and term dates; examination fees may apply.",
     "https://www.ccc.edu/site/enrollmentinfo/",
@@ -44,7 +48,7 @@ def build(facts, matches, output, assignments, checked):
         for row in csv.DictReader(f,delimiter="\t"):
             key, category, state = row["id"], row["category"], row["state"]
             url, phone = clean_url(row["source_url"]), normalize_public_phone(row["phone"])
-            if (not key or key in seen or (category,state) not in {("education","IL"),("jobs","TX"),("wic","TX")}
+            if (not key or key in seen or (category,state) not in {("education","IL"),("jobs","TX"),("wic","TX"),("disability","NV")}
                     or not url.startswith("https://") or not phone):
                 raise ValueError("invalid independently reviewed intake facts")
             seen.add(key)
