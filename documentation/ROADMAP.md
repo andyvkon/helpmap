@@ -61,3 +61,7 @@ Session 21 introduces the separate translated filter and privately stages Califo
 ### Public learner and job-seeker intake
 
 Session 22 adds nine Chicago adult education locations and two San Antonio job centers. Keep training-program listings distinct from public intake points and verify exact source-level reuse before importing bulk files. Continue with local operator cohorts where a national authorization is unavailable.
+
+## Session 23: Texas WIC clinic pilot
+
+Added 13 source-linked fixed WIC enrollment clinic candidates in three Texas counties. Kept eight unresolved addresses off-map, excluded mobile and closed sites, and did not count store vendors as clinics. See the Session 23 report for evidence and limitations.

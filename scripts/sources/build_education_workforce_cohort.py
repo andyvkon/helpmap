@@ -1,4 +1,4 @@
-"""Stage individually sourced public education and job service locations for review."""
+"""Stage individually sourced public program intake locations for review."""
 import argparse
 from collections import Counter
 import csv
@@ -17,6 +17,10 @@ OPTIONS = {"education": (
 ), "jobs": (
     "Public career center",
     "Contact the center for service-specific eligibility and appointment instructions; funding and placement are not guaranteed.",
+    "",
+), "wic": (
+    "WIC enrollment clinic",
+    "Call the operator to confirm appointment availability and application requirements. This site is a WIC clinic, not a food retailer.",
     "",
 )}
 FIELDS = ("title", "category", "address", "city", "state", "zip", "lat", "lng", "phone",
@@ -40,7 +44,7 @@ def build(facts, matches, output, assignments, checked):
         for row in csv.DictReader(f,delimiter="\t"):
             key, category, state = row["id"], row["category"], row["state"]
             url, phone = clean_url(row["source_url"]), normalize_public_phone(row["phone"])
-            if (not key or key in seen or (category,state) not in {("education","IL"),("jobs","TX")}
+            if (not key or key in seen or (category,state) not in {("education","IL"),("jobs","TX"),("wic","TX")}
                     or not url.startswith("https://") or not phone):
                 raise ValueError("invalid independently reviewed intake facts")
             seen.add(key)

@@ -84,3 +84,7 @@ The private export now has 72,115 records: 66,699 point candidates in 15 categor
 ### Session 22 checkpoint: actual learner and job-seeker intake
 
 72,129 private review records: 66,710 map candidates, 3,023 referrals and 2,396 address reviews. Illinois 4,307; Texas 7,153; Nevada 663; California 14,505. The first nine education map points and two workforce points raised coverage to 16 categories with points. No release. Texas ETPL rows remain aggregate research only.
+
+### Session 23 checkpoint: Texas WIC intake
+
+72,150 private review records: 66,723 map candidates, 3,023 referrals and 2,404 address reviews. Verified exact street matches for 13 Texas WIC intake sites; eight exceptions have no map pin. Priority point counts: IL 4,307; TX 7,166; NV 663; CA 14,505. One test-database import created 66,717 drafts; no public records were released.

@@ -1,0 +1,11 @@
+# Session 23 | Texas WIC enrollment clinics
+
+- Backup checkpoint (UTC): 2026-12-15 10:47:34. The previous committed source and bundle were independently restored before changes.
+- Objective: add a usable intake route for families, with clinic records clearly distinguished from grocery retailers and referral-only records.
+- Source A: [Austin Public Health](https://www.austintexas.gov/health/wic-locations). Source B: [Harris County Public Health](https://publichealth.harriscountytx.gov/About/Divisions/Community-Health-Wellness-Division/Women-Infants-and-Children/WIC-Center-Locations-Hours). Only individually reviewed factual fields are staged, not HTML, images, or copied explanatory text. No claim of redistribution approval. Austin’s page warns that updates can be delayed; verify schedules with the provider before release.
+- Of 21 fixed-clinic facts, 13 had exact Census matches in Harris (7), Travis (4), and Bastrop (2) counties. Eight stayed in address review, including a directional conflict (West Stassney vs. East), different street names, and no matches. The administration office does not create a separate point; closed, recurring mobile and lactation-only listings were excluded.
+- Reproducible inputs: `documentation/data/inputs/tx_wic_intake_facts.tsv`, `tx_wic_census.csv`; shared importer `scripts/sources/build_education_workforce_cohort.py`. Street-range coordinates are approximate, not entrances. The operator's suite notes remain in each applicable card.
+- QA: one targeted regression added. An actual local Chromium review screen displayed 13 clinic cards without horizontal overflow at 390 × 844 and 1280 × 840; the conflicting location was absent. These are local browser captures, not a physical iPhone or an already published site.
+- Outcome: 66,723 map candidates, 3,023 referrals, 2,404 address reviews (72,150 private records). Isolated import added 66,717 drafts after six duplicate rejections, zero errors; repeat inserted none. The default publication gate blocked all rows.
+- Next: resolve eight street-location exceptions and independently confirm up-to-date intake and release rights. Audit subtype counts separately from the WIC category total.
+- AI disclosure: Andrii directed the project priorities; the assistant performed research, implementation, QA, and reporting.

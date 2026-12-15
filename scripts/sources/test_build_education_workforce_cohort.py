@@ -18,3 +18,16 @@ class IntakeCohortTest(unittest.TestCase):
             self.assertEqual({r["category"] for r in rows if r["state"]=="TX"},{"jobs"})
             self.assertEqual({r["source_record_id"] for r in rows if not r["lat"]},{"dawson","alamo-nw","alamo-foodbank"})
             self.assertFalse(any(r["source_status"]=="verified" for r in rows))
+
+    def test_wic_enrollment_points_do_not_pin_non_exact_addresses(self):
+        f = Path(__file__).resolve().parents[2] / "documentation" / "data" / "inputs"
+        with tempfile.TemporaryDirectory() as root:
+            d=Path(root)
+            counts=build(f/"tx_wic_intake_facts.tsv", f/"tx_wic_census.csv", d/"out.csv", d/"counties.csv", "2026-12-15")
+            self.assertEqual(counts, {"wic_points": 13, "wic_address_review": 8})
+            with (d/"out.csv").open(newline="", encoding="utf-8") as stream:
+                rows={r["source_record_id"]: r for r in csv.DictReader(stream)}
+            self.assertEqual({row["service_name"] for row in rows.values()}, {"WIC enrollment clinic"})
+            self.assertFalse(rows["far-south"]["lat"])  # Census returned East while the operator says West.
+            self.assertIn("scheduling line", rows["st-john"]["summary"])
+            self.assertNotIn("rosewood", rows)  # Recurring mobile stop excluded from the fixed-site cohort.
