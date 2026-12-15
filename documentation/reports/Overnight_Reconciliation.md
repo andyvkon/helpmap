@@ -31,7 +31,7 @@ Partition: 66,795 map candidates, 3,023 off-map referrals, 2,419 address reviews
 
 | Area | Before | Evidence after | Release gap |
 |---|---|---|---|
-| Frontend / mobile | Drawer clipping reproduced locally | 20 Chromium viewport/orientation tests on accessibility revision, earlier 20 WebKit tests. iPhone 14 bottom reachable in emulation | Real device, native keyboard and staging deployment acceptance |
+| Frontend / mobile | Drawer clipping reproduced locally | 20 Chromium and 20 WebKit viewport/orientation cases passed on the final app source. iPhone 14 menu scroll passed in emulation | Real device, native keyboard and staging deployment acceptance |
 | Backend | No clean standalone signoff | Loopback startup, public pages HTTP 200 and private statistics protection | Hosting, TLS, operations and load testing |
 | Database and refresh | Manual review baseline | Isolated SQLite, repeat-safe import, dry-run and rollback; local workflow definitions | Live migration, recovery and scheduled external job not tested |
 | Data and coverage | Earlier draft snapshot | Source-linked draft counts, scope-aware categories, approximate county equivalents | Source and record rights, current service and intake, sparse categories |

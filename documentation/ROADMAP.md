@@ -80,3 +80,7 @@ Clean standalone unpack and startup passed without GitHub or an inherited databa
 
 ## Session 27: Texas vocational rehabilitation district pilot
 Added six exact-matched service leads in four Alamo-region counties. Three unresolved addresses stayed off-map. Intake links identify the Texas program, not the California or Nevada equivalents.
+
+## Session 28: final two-engine mobile regression
+
+40/40 controlled browser cases passed. The original screenshots and raw logs accompany the handoff; schedule separate real iOS and Android acceptance on controlled staging before launch.
