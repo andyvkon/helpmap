@@ -139,6 +139,16 @@
       "category": "domestic-violence",
       "title": "Department of Justice Resources for Survivors",
       "url": "https://www.justice.gov/ovw/resources-victims-and-survivors"
+    },
+    {
+      "category": "food",
+      "title": "USDA Emergency Food Assistance Program Contacts",
+      "url": "https://www.fna.usda.gov/tefap/program-contacts"
+    },
+    {
+      "category": "food",
+      "title": "USAGov Emergency Food Assistance",
+      "url": "https://www.usa.gov/emergency-food-assistance"
     }
   ]
 }
