@@ -57,11 +57,26 @@ def web_url(value):
         return ""
 
 
+def source_category(category, source_url, subtype):
+    """Read legacy HUD housing-office exports without creating shelter listings."""
+    hud_layers = {
+        "public_housing_authority": "Public_Housing_Authorities",
+        "housing_counseling": "Single_Family_Housing_Counseling_Agencies",
+    }
+    layer = hud_layers.get(subtype)
+    if layer and category == "shelter" and source_url == (
+        f"https://services.arcgis.com/VTyQ9soqVukalItT/arcgis/rest/services/{layer}/FeatureServer/0"
+    ):
+        return "affordable-housing"
+    return category
+
+
 def normalize(row, filename, line):
     title = collapse_spaces(value(row, "title", "name"))
     category = canonicalize(value(row, "category"))
     source_name = value(row, "source_name", "source")
     source_url = web_url(value(row, "source_url", "source_catalog_url", "provenance_url"))
+    category = source_category(category, source_url, value(row, "subtype"))
     state = value(row, "state").upper()
     address = collapse_spaces(value(row, "address", "street_address"))
     city = collapse_spaces(value(row, "city"))

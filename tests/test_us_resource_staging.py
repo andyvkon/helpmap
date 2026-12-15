@@ -33,6 +33,18 @@ class StagingTests(unittest.TestCase):
         self.assertEqual(normalize(provider(location_type="confidential"), "test", 2)[1], "sensitive_location_withheld")
         self.assertEqual(normalize(provider(last_checked=""), "test", 2)[0]["last_checked"], "")
 
+    def test_hud_housing_office_is_not_a_shelter(self):
+        row = provider(category="shelter", subtype="housing_counseling", source_url=(
+            "https://services.arcgis.com/VTyQ9soqVukalItT/arcgis/rest/services/"
+            "Single_Family_Housing_Counseling_Agencies/FeatureServer/0"
+        ))
+        result, error = normalize(row, "hud.csv", 2)
+        self.assertIsNone(error)
+        self.assertEqual(result["category"], "affordable-housing")
+        self.assertEqual(result["service_name"], "housing_counseling")
+        row.update(source_url="https://example.org/shelter")
+        self.assertEqual(normalize(row, "shelter.csv", 3)[0]["category"], "shelter")
+
     def test_pin_file_is_draft_and_preserves_provenance(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp)

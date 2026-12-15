@@ -13,6 +13,19 @@ git fetch /path/HelpMap_2026-12-15.bundle refs/heads/dot/helpmap-2026-12-15:refs
 git switch dot/helpmap-2026-12-15
 ```
 
+If the bundle is the only thing you have, first create an empty local checkout and fetch the exact prerequisite. It does not clone by itself:
+
+```bash
+mkdir helpmap-review && cd helpmap-review
+git init
+git fetch https://github.com/andyvkon/helpmap.git 0b6c59ee2f4d62d750d3dbd24cc0fddb054d45f3
+git bundle verify /path/HelpMap_2026-12-15.bundle
+git fetch /path/HelpMap_2026-12-15.bundle refs/heads/dot/helpmap-2026-12-15:refs/heads/dot/helpmap-2026-12-15
+git switch dot/helpmap-2026-12-15
+```
+
+This reads from GitHub only. To review the code without access to the original repository, extract `source_code/HelpMap_source.tar.gz` to an empty folder and run the app from there. It is a source snapshot without Git history, not an installer.
+
 An existing branch is not overwritten by force. Review the commits before a later optional push under your authorized GitHub account.
 
 ## Start a local copy
@@ -45,6 +58,7 @@ $env:ADMIN_TOKEN = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.
 
 ```bash
 python -m unittest discover -s tests -v
+python -m pip install -r requirements-source-tools.txt
 python -m unittest discover -s scripts/sources -v
 python -m scripts.check_us_staging /path/to/staging/map_candidates.json
 ```

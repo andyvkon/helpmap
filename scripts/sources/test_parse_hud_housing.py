@@ -15,7 +15,7 @@ class HudHousingTests(unittest.TestCase):
         self.assertEqual(why, "")
         self.assertEqual(row["zip"], "02111")
         self.assertEqual(row["phone"], "617-555-0100")
-        self.assertEqual(row["category"], "shelter")
+        self.assertEqual(row["category"], "affordable-housing")
         self.assertIn("Not an emergency shelter.", row["description"])
         self.assertEqual(row["verification_status"], "official_source_needs_provider_confirmation")
 

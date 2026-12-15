@@ -57,6 +57,26 @@ class NearbyResourcesTest(unittest.TestCase):
         self.assertTrue(result["truncated"])
         self.assertEqual([r["title"] for r in result["resources"]], ["Public pantry", "Housing office"])
 
+    def test_emergency_shelter_filter_does_not_show_housing_offices(self):
+        with db.get_conn() as conn:
+            conn.executemany(
+                "INSERT INTO grants(title, category, status, lat, lng) VALUES(?,?,?,?,?)",
+                [("Housing counseling office", "affordable-housing", "published", 42, -88),
+                 ("Public emergency intake", "emergency-shelter", "published", 42, -88)],
+            )
+        self.assertEqual(
+            [r["title"] for r in self.get(category="emergency-shelter").json()["resources"]],
+            ["Public emergency intake"],
+        )
+        self.assertEqual(
+            [r["title"] for r in self.get(category="affordable-housing").json()["resources"]],
+            ["Housing counseling office"],
+        )
+        self.assertEqual(
+            [r["title"] for r in self.get(category="shelter").json()["resources"]],
+            ["Housing office"],
+        )
+
     def test_multi_category_validation(self):
         self.assertEqual(self.get(categories=["invalid"]).status_code, 422)
         self.assertEqual(self.get(categories=["food", "all"]).status_code, 422)

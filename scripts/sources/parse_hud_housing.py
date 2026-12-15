@@ -77,7 +77,7 @@ def normalize(k, data, geom, layer, source_name, subtype, source_updated, retrie
     contact = phone(contact)
     if not contact and not url:
         return "missing public contact", None
-    return "", dict(title=title, category="shelter", subtype=subtype, description=desc,
+    return "", dict(title=title, category="affordable-housing", subtype=subtype, description=desc,
                     address=address, city=city, state=state, zip=match[1], lat=round(lat,6), lng=round(lng,6),
                     phone=contact, url=url, source_name=source_name, source_url=layer,
                     source_record_id=raw_id or str(data["OBJECTID"]), source_updated=source_updated,
