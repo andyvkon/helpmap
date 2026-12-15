@@ -11,6 +11,7 @@ HUD = "https://www.hud.gov/findshelter"
 ENERGY = "https://www.usa.gov/help-with-energy-bills"
 DOJ = "https://www.justice.gov/ovw/resources-victims-and-survivors"
 NATIONAL = "https://211.org/"
+IRS = "https://freetaxassistance.for.irs.gov/s/sitelocator"
 
 def run(args):
     args.evidence.mkdir(parents=True, exist_ok=True)
@@ -41,12 +42,12 @@ def run(args):
             links = page.locator("#resourceList .empty-results a")
             expect(links).to_have_count(0)
             page.locator("#advancedCategories summary").click()
-            for value in ("emergency-shelter", "utility", "domestic-violence"):
+            for value in ("emergency-shelter", "utility", "domestic-violence") + (() if args.before else ("tax-preparation",)):
                 page.locator(f'#advancedCategories input[value="{value}"]').check()
             page.locator("#applyCategories").click()
             page.locator("#search").fill("60074")
             page.locator("#findResources").click()
-            expected = [NATIONAL] if args.before else [HUD, ENERGY, DOJ, NATIONAL]
+            expected = [NATIONAL] if args.before else [HUD, ENERGY, DOJ, IRS, NATIONAL]
             expect(links).to_have_count(len(expected))
             marks = links.evaluate_all("(nodes) => nodes.map(node => [node.href, node.rel])")
             assert {it[0] for it in marks} == set(expected), marks
@@ -55,6 +56,8 @@ def run(args):
                 for language, phrase in (("es", "energía"), ("uk", "комунальних"), ("ru", "коммунальных"), ("en", "energy")):
                     page.evaluate("(lang) => HelpMapI18n.setLanguage(lang)", language)
                     expect(links.locator(f'xpath=self::a[@href="{ENERGY}"]')).to_contain_text(phrase)
+                    tax_text = {"en":"tax preparation","es":"impuestos","uk":"податкову","ru":"декларацией"}[language]
+                    expect(links.locator(f'xpath=self::a[@href="{IRS}"]')).to_contain_text(tax_text)
             page.locator("#resourceList .empty-results").scroll_into_view_if_needed()
             page.screenshot(path=args.evidence / ("01_before.png" if args.before else "02_after.png"), scale="css")
             if not args.before:
@@ -65,7 +68,7 @@ def run(args):
                 page.locator("#resourceList .empty-results").scroll_into_view_if_needed()
                 page.screenshot(path=args.evidence / "03_backend_unavailable.png", scale="css")
             assert not rejected, rejected
-            print("Before: only 211" if args.before else "After: all 4 distinct referrals, 4 languages, privacy, and outage fallback")
+            print("Before: only 211" if args.before else "After: all 5 distinct referrals including IRS, 4 languages, privacy, and outage fallback")
         finally:
             server.should_exit = True
             thread.join(timeout=10)

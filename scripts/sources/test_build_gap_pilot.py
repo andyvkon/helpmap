@@ -118,3 +118,24 @@ class GapPilotTest(unittest.TestCase):
              "source_url":"https://example.com/", "address":"Anonymous", "lat":"41", "lng":"-87",
              "zip":"60601","city":"Chicago","state":"IL"}
         self.assertEqual(normalize(row,"fixture.csv",1),(None,"sensitive_location_withheld"))
+
+    def test_workforce_cohort_has_no_tax_locations_before_season(self):
+        from collections import Counter
+        from app.resource_categories import LABELS
+        fixture = Path(__file__).resolve().parents[2] / "documentation/data/inputs"
+        with TemporaryDirectory() as root:
+            p=Path(root)
+            build(fixture/"s37_workforce_centers.tsv", fixture/"s37_workforce_census.csv",
+                  p/"draft.csv", p/"counties.csv", "2026-12-15")
+            with (p/"draft.csv").open() as stream:
+                rows=list(csv.DictReader(stream))
+            self.assertEqual(len(rows),29)
+            self.assertEqual(Counter(r["state"] for r in rows if r["lat"]),
+                             {"WY":14,"ND":8,"IL":3})
+            self.assertTrue(all(r["category"]=="jobs" for r in rows))
+        self.assertIn("tax-preparation", LABELS)
+        with (fixture/"tax_2027_upcoming_review.csv").open() as stream:
+            upcoming=list(csv.DictReader(stream))
+        self.assertEqual(len(upcoming),5)
+        self.assertTrue(all(r["service_starts"]>"2026-12-15" and
+                            r["review_status"]=="upcoming_review_not_open" for r in upcoming))

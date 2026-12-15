@@ -21,6 +21,7 @@ LABELS = {
     "transportation": "Transportation assistance",
     "education": "Education & ESL",
     "financial": "Financial assistance",
+    "tax-preparation": "Free tax preparation",
     "veterans": "Veterans assistance",
     "disability": "Disability services",
     "domestic-violence": "Domestic violence support",

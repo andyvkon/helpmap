@@ -116,3 +116,7 @@ Six public-intake shelter points in Wyoming, North Dakota and Vermont. Two new p
 ## Session 36: priority zero categories and service taxonomy
 
 Refugee support, transportation and financial assistance now have initial draft pins in Illinois. Domestic violence gets a statewide hotline without a pin; discard withheld source addresses even in other categories. Prioritize American Job Centers, then launch Free Tax Preparation with explicit season dates and an IRS locator fallback. Keep food and clothing independently searchable; avoid organization-only grants in the resident directory.
+
+## Session 37: workforce and free tax preparation
+
+25 new workforce intake sites cleared the current address checks in WY, ND and IL. Continue with sanctioned statewide or federal workforce directory exports. Free tax preparation now falls back to the official IRS locator; five Illinois locations are listed for upcoming 2027 review, not active map points. Activate only after reconfirming season, public intake and address.
