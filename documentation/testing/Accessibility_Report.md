@@ -57,3 +57,7 @@ This review used Chromium and WPE WebKit emulation, not a physical handset or Ap
 - 20261215T032805Z before-zoom-and-geolocation-qa: frontend and test snapshots with SHA-256 manifests.
 - 20261215T032831Z before-backend-regression: frontend and test snapshots with SHA-256 manifests.
 - 20261215T033035Z before-locale-test-compatibility: frontend and test snapshots with SHA-256 manifests.
+
+## Session 14 targeted contrast and keyboard spot check
+
+The measured ZIP input boundary improved from 1.36:1 to 4.29:1 at iPhone 14 size. Resource detail text labels improved from 4.20:1 to 7.21:1 against a deliberately bright map backdrop. Native category summary focus changed from 1 px / 1.32:1 to 3 px / 11.17:1. A desktop-size Chromium run independently exercised the same states. The real local UI confirmed skip-link and Escape focus transfer. See Session 14 for assumptions, procedure and screenshot evidence. This does not establish WCAG conformance.

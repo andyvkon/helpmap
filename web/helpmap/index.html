@@ -16,6 +16,7 @@
       --text: #f5f7fb;
       --muted: #a5adbd;
       --accent: #5a8fff;
+      --control-border: #8b9cbb;
       --accent-2: #2f6df6;
       --success: #5dd39e;
     }
@@ -57,7 +58,7 @@
       color: #fff;
     }
 
-    :where(button, a[href], input, select, [tabindex], [role="button"]):focus-visible {
+    :where(button, a[href], input, select, [tabindex], [role="button"], summary):focus-visible {
       outline: 3px solid #d3e4ff;
       outline-offset: -3px;
     }
@@ -188,7 +189,7 @@
       min-width: 0;
       padding: 11px 12px;
       border-radius: 13px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       background: rgba(255,255,255,.065);
       color: var(--text);
       min-height: 44px;
@@ -199,7 +200,7 @@
     #search::placeholder, #searchCity::placeholder { color: #abb5c9; opacity: 1; }
 
     #search:focus, #searchCity:focus, #searchState:focus {
-      border-color: rgba(90,143,255,.55);
+      border-color: var(--control-border);
       background: rgba(255,255,255,.085);
       box-shadow: 0 0 0 4px rgba(90,143,255,.1);
     }
@@ -366,7 +367,7 @@
     .detail-card h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
     .detail-card p { color: var(--muted); line-height: 1.45; font-size: 13px; }
     .detail-row { margin-top: 14px; }
-    .detail-label { color: #7f8aa0; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+    .detail-label { color: #aab7ce; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
     .detail-value { margin-top: 4px; color: var(--text); font-size: 13px; }
     .detail-card a { display: inline-flex; min-height: 28px; align-items: center; color: #a9c3ff; text-decoration: underline; }
     .detail-card h2, .detail-value { overflow-wrap: anywhere; }
@@ -600,7 +601,7 @@
       min-height: 44px;
       padding: 9px 28px 9px 9px;
       border-radius: 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       -webkit-appearance: none;
       appearance: none;
       color-scheme: dark;

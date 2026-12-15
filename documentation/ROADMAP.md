@@ -25,3 +25,7 @@ The priority expansion for IL, TX, NV and CA adds SNAP grocery redemption, indiv
 ### Illinois utility intake pilot
 
 Session 13 replaces a national bulk-data shortcut with individually reviewed application leads in Cook and DuPage counties: seven approximate Census matches and four public addresses awaiting geocode resolution. Keep this cohort private until operational and reuse checks pass. Next, reconcile direction and number discrepancies directly with municipal GIS or the provider; do not infer a pin from a matching street name alone.
+
+### Keyboard and contrast follow-up
+
+The search field boundary, advanced-category keyboard focus and detail labels now meet the measured spot-check contrast thresholds. Preserve this regression test. Before public rollout, review real map imagery, viewport zoom, OS forced colors and VoiceOver/TalkBack in person.
