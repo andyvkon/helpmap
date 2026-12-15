@@ -43,3 +43,5 @@ class PilotQueueTest(unittest.TestCase):
         self.assertNotIn('href="javascript:', markup)
         self.assertNotIn('href="http:', markup)
         self.assertIn("Not approved for publication", markup)
+        self.assertIn("Listed hours:", markup)
+        self.assertIn("Listed eligibility:", markup)

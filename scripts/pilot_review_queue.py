@@ -63,6 +63,8 @@ def render(queues, county, as_of):
                          f"<p>{escape(info)} · {escape(value(row, 'phone') or 'No phone listed')}</p>"
                          f"<p>{escape(value(row, 'source_name'))}{' · ' + links if links else ''}</p>"
                          f"<p>{escape(value(row, 'summary'))}</p>"
+                         f"<p><strong>Listed hours:</strong> {escape(value(row, 'working_hours') or 'Check with provider')}<br>"
+                         f"<strong>Listed eligibility:</strong> {escape(value(row, 'eligibility') or 'Check with provider')}</p>"
                          f"<small><code>{fingerprint(row)}</code></small></article>")
     return "\n".join(parts) + "\n</main></body></html>\n"
 
