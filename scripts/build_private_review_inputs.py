@@ -31,6 +31,7 @@ INCLUDED = {
     "de_wy_gap_operator_review.csv",
     "ssa_field_office_review.csv",
     "il_cunningham_rent_review.csv",
+    "weak_state_food_dental_review.csv",
     "ca_dor_operator_review.csv",
     "cook_county_food_provider_review.csv",
     "tx_food_pantry_operator_review.csv",

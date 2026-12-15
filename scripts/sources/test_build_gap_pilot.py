@@ -23,3 +23,15 @@ class GapPilotTest(unittest.TestCase):
             self.assertIn("stairs", next(r for r in rows if r["state"]=="IL")["eligibility"])
             self.assertIn("DE",LOCAL_BOUNDS)
             self.assertNotIn("DE",BOUNDS)
+
+    def test_sms_only_office_has_no_callable_number(self):
+        fixture = Path(__file__).resolve().parents[2] / "documentation/data/inputs"
+        with TemporaryDirectory() as root:
+            p = Path(root)
+            build(fixture/"weak_state_food_dental.tsv", fixture/"weak_state_food_dental_census.csv", p/"draft.csv", p/"county.csv", "2026-12-15")
+            with (p/"draft.csv").open(newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(len(rows), 16)
+            finley=next(r for r in rows if r["source_record_id"].startswith("nd-finley:"))
+            self.assertEqual(finley["phone"], "")
+            self.assertIn("SMS only", finley["summary"])

@@ -3,14 +3,18 @@ import argparse
 import csv
 from datetime import date
 from pathlib import Path
+import re
 
 from scripts.sources.build_education_workforce_cohort import FIELDS
 from scripts.sources.build_pantry_cohort import point, BOUNDS
 from scripts.release_gate import clean_url
 from scripts.stage_us_resources import normalize_public_phone
 
-LOCAL_BOUNDS = BOUNDS | {"DE": ("10", -76, -74, 38, 40), "WY": ("56", -112, -103, 41, 46)}
-SERVICES = {"food": "Food pantry", "rental-assistance": "Rent assistance intake"}
+LOCAL_BOUNDS = BOUNDS | {"DE": ("10", -76, -74, 38, 40), "WY": ("56", -112, -103, 41, 46),
+    "ND": ("38", -105, -96, 45, 50), "VT": ("50", -74, -71, 42, 46),
+    "HI": ("15", -161, -154, 18, 23)}
+SERVICES = {"food": "Food pantry", "rental-assistance": "Rent assistance intake",
+            "dental": "Low-cost dental intake"}
 
 
 def build(facts, census, output, counties, checked):
@@ -32,8 +36,11 @@ def build(facts, census, output, counties, checked):
         for r in csv.DictReader(f, delimiter="\t"):
             geo_id, cat = r["id"], r["category"]
             identity = (geo_id, cat)
-            source, phone = clean_url(r["source_url"]), normalize_public_phone(r["phone"])
-            if identity in seen or cat not in SERVICES or r["state"] not in ("DE","WY","IL") or not phone or not source.startswith("https://"):
+            source = clean_url(r["source_url"])
+            sms = re.fullmatch(r"sms:(\d{10})", r["phone"])
+            phone = "" if sms else normalize_public_phone(r["phone"])
+            if (identity in seen or cat not in SERVICES or r["state"] not in LOCAL_BOUNDS
+                    or not (phone or sms) or not source.startswith("https://")):
                 raise ValueError("invalid or duplicate operator fact")
             seen.add(identity)
             service_id = geo_id + ":" + cat
@@ -44,7 +51,7 @@ def build(facts, census, output, counties, checked):
                          dict(source_record_id=service_id, source_name=r["organization"], source_url=source,
                               organization_name=r["organization"], phone=phone, service_name=SERVICES[cat],
                               last_checked=checked, source_status="operator_reviewed_release_pending",
-                              summary=r["summary"]+(" Approximate Census street-range point." if lat else " Address discrepancy; no pin."),
+                              summary=r["summary"]+(" SMS only; do not dial." if sms else "")+(" Approximate Census street-range point." if lat else " Address discrepancy; no pin."),
                               lat=lat, lng=lng, application_url=r["application_url"]))
 
 

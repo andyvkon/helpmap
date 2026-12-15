@@ -92,3 +92,7 @@ Prioritize states without public pantry points and the smallest jurisdiction tot
 ## Session 30: compare every state and category to 100
 
 Use coverage_100_by_state.csv to report gaps. Prioritize adding one genuine applicant-facing location to a zero cell, then scale with sanctioned reusable directories. SSA supplies broad public Social Security office coverage only; the thresholds use independent counts, never nationwide totals.
+
+## Session 31: food and dental intake in low-count states
+
+Six grocery sites and five dental sites cleared exact address and county checks across five states; five exceptions remain off map. Finley uses SMS-only appointment intake and must never display that number in a call button. Keep improving sparse categories, using the per-state matrix as a measure rather than gross volume.
