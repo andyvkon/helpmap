@@ -9,3 +9,7 @@ Reference sources include USDA SNAP/WIC, HRSA, HUD, HHS Administration for Child
 ## Illinois utility assistance pilot
 
 The [DuPage County application sites](https://www.dupagecounty.gov/liheap) were compared with the county’s [2026 telephone and location announcement](https://211dupage.gov/dupage-to-start-taking-energy-assistance-program-liheap-applications-on-october-1/). When phone numbers differed, the dedicated county program page was used. The Palatine record uses the township’s [General Assistance service](https://palatinetownship-il.gov/services/general-assistance/) and [official contact page](https://palatinetownship-il.gov/contact-us/). These are manually transcribed factual intake contacts with original summaries, not a copied directory or implied publication license. See Session 13 for geocoding and retained exceptions.
+
+## Nevada intake sources
+
+Provider contacts and state EAP intake designations were individually reviewed. A valid Census address-range match does not resolve stale program location. See [Nevada intake conflicts](Nevada_Intake_Address_Conflicts.md) and Session 15 for references, exclusions and exact verification boundaries.

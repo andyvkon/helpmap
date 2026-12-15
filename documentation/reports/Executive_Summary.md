@@ -56,3 +56,7 @@ The project objectives and product decisions were supplied by Andrii Volivach. T
 ## Updated checkpoint: Session 13, December 14, 2026, Chicago
 
 The earlier checkpoint figures above are superseded by 71,125 portable review rows: 65,727 draft map candidates in 14 categories, 3,013 referrals and 2,385 address-review rows. Disposable import recorded 65,721 drafts after six duplicates; repeat inserted none. Aggregate geography: 50 states and D.C., 3,000 approximate county equivalents. IL 4,292; TX 7,145; NV 650; CA 13,558. No public release or deployment. Latest tests: 48 application passes and 29 source passes, one skip. Earlier responsive suite: 40 browser-emulated scenarios passed, no physical-device test.
+
+### Updated after Nevada intake (Session 15)
+
+71,143 portable reviews include 65,740 map candidates, 3,015 referrals, and 2,388 held address reviews. Nevada 663 map candidates; other priority counts unchanged. 14 map categories and 3,000 approximate county equivalents. Default public release remains blocked. The targeted contrast and fresh Chromium 20-viewport suite are documented in Session 14.

@@ -1,0 +1,4 @@
+# Nevada EAP physical address conflicts
+- Fernley: state intake list shows 460 W Main (which also appears in a 2017 lease); [current county location page](https://www.lyon-county.org/201/Locations) shows 105 Lois Lane but does not independently confirm that Energy Assistance intake moved to it. Keep the corroborated public phone only; do not substitute a map address.
+- Fallon: state intake list shows 485 W B (street-range geocodes), but [county Social Services](https://www.churchillcountynv.gov/171/Social-Services) and the county's move notice show 270 S Maine. EAP service at the new address was not independently established. Keep the corroborated public phone only.
+- Pahrump was evaluated but was not included: [current Nye County directory](https://www.nyecountynv.gov/m/directory/department?did=57) disagrees with the state EAP list. Tonopah's address and phone do agree.

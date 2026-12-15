@@ -1,0 +1,19 @@
+id	organization	name	address	unit	city	zip	phone	category	source	intake
+eap-carson	Nevada Division of Social Services	Energy Assistance Program — Carson City	2527 N Carson St	Ste 260	Carson City	89706	7756840730	utility	eap-office-north	program-office
+eap-las-vegas	Nevada Division of Social Services	Energy Assistance Program — Las Vegas	3330 E Flamingo Rd	Ste 55	Las Vegas	89121	7024861404	utility	eap-office-south	program-office
+lyon-dayton	Lyon County Human Services	Lyon County Human Services — Dayton	5 Pine Cone Rd	Ste 103	Dayton	89403	7752466326	utility	north	county-intake
+lyon-fernley	Lyon County Human Services	Lyon County Human Services — Fernley	460 W Main St	Ste 110	Fernley	89408	7755751703	utility	north	county-intake
+lyon-silver-springs	Lyon County Human Services	Lyon County Human Services — Silver Springs	620 Lake Ave		Silver Springs	89429	7755775009	utility	north	county-intake
+lyon-yerington	Lyon County Human Services	Lyon County Human Services — Yerington	26 Nevin Way		Yerington	89447	7754636583	utility	north	county-intake
+elko-county	Elko County Human & Social Services	Elko County Human & Social Services	540 Court St	Ste 105	Elko	89801	7757384375	utility	north	county-intake
+white-pine	White Pine County Social Services	White Pine County Social Services	297 11th St East	Ste 7	Ely	89301	7752936528	utility	north	county-intake
+eureka	Eureka County Social Services	Eureka County Social Services	20 W Gold St		Eureka	89316	7752375597	utility	north	county-intake
+churchill	Churchill County Social Services	Churchill County Social Services	485 W B St	Ste 105	Fallon	89406	7754236695	utility	north	county-intake
+douglas	Douglas County Social Services	Douglas County Social Services	1133 Spruce St		Gardnerville	89410	7757829825	utility	north	county-intake
+henderson	City of Henderson	Heritage Park Senior Facility	300 S Racetrack Rd		Henderson	89015	7022672956	utility	south	county-intake
+nye-tonopah	Nye County Health & Human Services	Nye County Health & Human Services — Tonopah	101 Radar Rd		Tonopah	89049	7754828125	utility	south	county-intake
+nls-las-vegas	Nevada Legal Services	Nevada Legal Services — Las Vegas	701 E Bridger Ave	Ste 400	Las Vegas	89101	7023860404	legal	nls	call-first
+nls-reno	Nevada Legal Services	Nevada Legal Services — Reno	449 S Virginia St	3rd Floor	Reno	89501	7752843491	legal	nls	call-first
+nls-carson	Nevada Legal Services	Nevada Legal Services — Carson City	209 N Pratt Ave		Carson City	89701	7752843491	legal	nls	appointment-only
+nls-elko	Nevada Legal Services	Nevada Legal Services — Elko	790 Commercial St	Ste B	Elko	89801	7757535880	legal	nls	call-first
+lacsn	Legal Aid Center of Southern Nevada	Legal Aid Center of Southern Nevada — Immigration Intake	725 E Charleston Blvd		Las Vegas	89104	7023861070 x4	legal	lacsn	call-first

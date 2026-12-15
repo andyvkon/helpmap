@@ -40,3 +40,13 @@ The benchmark paths return different result sets. Times do not represent interne
 | Draft database import | 65,714 | 65,721 |
 | Address-review records | 2,381 | 2,385 |
 | Public releases | 0 | 0 |
+
+### Session 14 → Session 15
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Portable review rows | 71,125 | 71,143 |
+| Map candidates | 65,727 | 65,740 |
+| Nevada map candidates | 650 | 663 |
+| Utility map candidates | 7 | 16 |
+| Release to public | 0 | 0 |

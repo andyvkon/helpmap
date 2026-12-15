@@ -29,3 +29,7 @@ Session 13 replaces a national bulk-data shortcut with individually reviewed app
 ### Keyboard and contrast follow-up
 
 The search field boundary, advanced-category keyboard focus and detail labels now meet the measured spot-check contrast thresholds. Preserve this regression test. Before public rollout, review real map imagery, viewport zoom, OS forced colors and VoiceOver/TalkBack in person.
+
+### Nevada utility and legal intake pilot
+
+Session 15 adds 13 privately staged service points and two phone-only referrals where authorities disagree about addresses. Never display a geocoded point simply because the address is valid: it may be a stale intake location. Confirm program-at-address before launch.
