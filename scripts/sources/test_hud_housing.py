@@ -1,4 +1,4 @@
-import csv,json,unittest
+import csv,json,os,unittest
 from pathlib import Path
 from collect_hud_housing import choose_geocode,normalized_address
 
@@ -16,8 +16,9 @@ class HudTests(unittest.TestCase):
            'STD_ST':'IL','STD_ZIP5':'60612','coords':('41.886012','-87.703575')}
         b=dict(a,OBJECTID=2,coords=('42.0','-87.7'))
         self.assertIsNone(choose_geocode(('271 N. Albany Avenue','IL','60612'),[a,b]))
+    @unittest.skipUnless(os.environ.get('HELPMAP_HUD_SNAPSHOT_DIR'), 'requires actual HUD snapshot; set HELPMAP_HUD_SNAPSHOT_DIR')
     def test_output_matches_manifest_and_status(self):
-        d=Path('staging')
+        d=Path(os.environ['HELPMAP_HUD_SNAPSHOT_DIR'])
         report=json.loads((d/'coverage_hud.json').read_text())
         with (d/'hud_assisted_rental.csv').open() as f:
             rows=list(csv.DictReader(f))
