@@ -18,6 +18,7 @@ HOLDS = {
     "helpmap_clothing_us_candidates.csv": "Use manually checked regional sources only; affiliate directory is excluded.",
 }
 INCLUDED = {
+    "va_priority_facilities.csv",
     "usda_snap_priority_grocery.csv", "cook_county_dental_provider_reviewed.csv",
     "public_university_dental_provider_reviewed.csv",
     "cms_mental_health.csv", "federal_benefit_referrals.csv", "federal_care_referrals.csv", "fta_ntd_referrals.csv",

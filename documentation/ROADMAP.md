@@ -17,3 +17,7 @@ Draft source staging, bounded map search, mobile drawer fix, source provenance a
 ### Housing data release boundary
 
 HUD public housing authorities and counseling offices are housing-assistance leads, not overnight beds. The portable review rebuild places them in Affordable housing and keeps their service type. The emergency shelter category has a directory referral and no vetted point inventory in this review snapshot. Prioritize public, up-to-date intake referrals; do not scrape protected residential addresses or imply availability.
+
+### Priority-state intake checkpoint
+
+The priority expansion for IL, TX, NV and CA adds SNAP grocery redemption, individually reviewed dental sites, and VA health care points in draft form. All four states were previously present; the change is greater listing density and two additional service categories with points plus veterans coverage, not coverage of four new states. See `Priority_State_Storefront_Expansion.md`, the session notes, and the verified aggregate JSON in the review kit. All agency approvals, direct public contacts, physical-device acceptance and live data checks remain separate release steps.

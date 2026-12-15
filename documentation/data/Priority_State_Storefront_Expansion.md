@@ -9,3 +9,7 @@ The USDA grocery cohort is separate from the pre-existing nationwide snapshot. I
 - California WIC stores, Nevada WIC clinic candidates and the Dallas WIC city extract are held from portable review pending publisher-specific rights decisions. A catalog license or a page being visible does not establish current vendor participation or permission in a conflicting case. Retail sites are not clinics.
 
 The review gate requires a dated rights decision and row-level approval. There was no production import or deployment.
+
+### Veterans health care cohort
+
+The [VA facility index](https://discover.va.gov/va-locator-facility-list/) led to public VA.gov health care detail pages. The adapter matched each branch ID with source-provided street, state, postal code and coordinates, excluding mobile facilities, mismatches, failures and duplicate address identities. Retain the exact individual listing and the [VA federal reuse policy](https://department.va.gov/copyright-policy/). The data describe fixed veterans health care sites, not general clinics or guaranteed care. An independent state polygon check guarded against obvious assignment errors. The normalized CSV stays in private draft review; any operational use remains behind the release gate.
