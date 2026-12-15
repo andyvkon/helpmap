@@ -1557,6 +1557,16 @@
     $("resultsLink").addEventListener("click", jumpToResults);
     $("skipToResults").addEventListener("click", jumpToResults);
 
+    const resourceDrawer = document.querySelector(".sidebar");
+    resourceDrawer.addEventListener("keydown", (event) => {
+      if (event.target !== resourceDrawer || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (resourceDrawer.scrollHeight <= resourceDrawer.clientHeight) return;
+      if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        resourceDrawer.scrollTop = event.key === "Home" ? 0 : resourceDrawer.scrollHeight;
+      }
+    });
+
     searchFormEl.addEventListener("submit", event => {
       event.preventDefault();
       performSearch();

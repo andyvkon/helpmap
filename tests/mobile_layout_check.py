@@ -157,7 +157,7 @@ def main():
                         if k not in ("default_browser_type", "viewport", "screen")
                     } if mobile else {}
                     context = browser.new_context(**device, viewport={"width": width, "height": height},
-                                                  reduced_motion="reduce")
+                                                  reduced_motion="reduce", service_workers="block")
                     try:
                         if opts.offline:
                             def block_external(route):
