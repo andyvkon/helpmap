@@ -41,3 +41,7 @@ Session 16 established a Dallas / Travis County core of three private points and
 ### California energy assistance routes
 
 Session 17 stages eight locations with source-specific intake context and four non-map referrals. Add independent operator confirmation and a freshness schedule before publishing. Do not portray application drop-off as staffed application processing.
+
+### Cook County pilot review queue
+
+Session 18 adds a read-only export for 14 first-pass candidates in six service categories. Review source reuse rights and operator-level availability independently. Do not use the shortlist as approval or publish it as a new directory.
