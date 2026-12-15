@@ -1,0 +1,56 @@
+"""Build private review rows for individually checked food and rent services."""
+import argparse
+import csv
+from datetime import date
+from pathlib import Path
+
+from scripts.sources.build_education_workforce_cohort import FIELDS
+from scripts.sources.build_pantry_cohort import point, BOUNDS
+from scripts.release_gate import clean_url
+from scripts.stage_us_resources import normalize_public_phone
+
+LOCAL_BOUNDS = BOUNDS | {"DE": ("10", -76, -74, 38, 40), "WY": ("56", -112, -103, 41, 46)}
+SERVICES = {"food": "Food pantry", "rental-assistance": "Rent assistance intake"}
+
+
+def build(facts, census, output, counties, checked):
+    date.fromisoformat(checked)
+    with census.open(newline="", encoding="utf-8") as f:
+        index = {}
+        for r in csv.reader(f):
+            if not r:
+                continue
+            if r[0] in index:
+                raise ValueError("duplicate Census identifier")
+            index[r[0]] = r
+    seen = set()
+    with facts.open(newline="", encoding="utf-8") as f, output.open("x", newline="", encoding="utf-8") as o, counties.open("x", newline="", encoding="utf-8") as c:
+        out = csv.DictWriter(o, fieldnames=(*FIELDS, "working_hours"))
+        out.writeheader()
+        cw = csv.writer(c)
+        cw.writerow(("source_name","source_record_id","category","county_geoid"))
+        for r in csv.DictReader(f, delimiter="\t"):
+            geo_id, cat = r["id"], r["category"]
+            identity = (geo_id, cat)
+            source, phone = clean_url(r["source_url"]), normalize_public_phone(r["phone"])
+            if identity in seen or cat not in SERVICES or r["state"] not in ("DE","WY","IL") or not phone or not source.startswith("https://"):
+                raise ValueError("invalid or duplicate operator fact")
+            seen.add(identity)
+            lat, lng = point(r, index.get(geo_id, []), LOCAL_BOUNDS)
+            if lat:
+                cw.writerow((r["organization"], geo_id, cat, r["county"]))
+            out.writerow({k:r[k] for k in ("title","category","address","city","state","zip","eligibility","working_hours")} |
+                         dict(source_record_id=geo_id, source_name=r["organization"], source_url=source,
+                              organization_name=r["organization"], phone=phone, service_name=SERVICES[cat],
+                              last_checked=checked, source_status="operator_reviewed_release_pending",
+                              summary=r["summary"]+(" Approximate Census street-range point." if lat else " Address discrepancy; no pin."),
+                              lat=lat, lng=lng, application_url=r["application_url"]))
+
+
+if __name__ == "__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    for name in ("facts","census","output","counties"):
+        parser.add_argument(name,type=Path)
+    parser.add_argument("--checked",required=True)
+    args=parser.parse_args()
+    build(args.facts,args.census,args.output,args.counties,args.checked)

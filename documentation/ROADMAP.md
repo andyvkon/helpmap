@@ -84,3 +84,7 @@ Added six exact-matched service leads in four Alamo-region counties. Three unres
 ## Session 28: final two-engine mobile regression
 
 40/40 controlled browser cases passed. The original screenshots and raw logs accompany the handoff; schedule separate real iOS and Android acceptance on controlled staging before launch.
+
+## Session 29: dietary access and rent intake gaps
+
+Prioritize states without public pantry points and the smallest jurisdiction totals, with separate metrics for real intake, provider directory, and address exceptions. Use the IDHS Homeless Prevention list to confirm applicant-facing locations with current providers; keep the Supportive Housing program separate. Extend Delaware intake by verifying each remaining center and use NYC HRA partner leads after a source-use decision.

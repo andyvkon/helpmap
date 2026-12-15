@@ -16,9 +16,9 @@ BOUNDS = {"TX": ("48", -107, -93, 25, 37), "CA": ("06", -125, -113, 32, 43),
           "IL": ("17", -92, -87, 36, 43), "NV": ("32", -121, -113, 34, 43)}
 
 
-def point(row, match):
+def point(row, match, bounds=BOUNDS):
     expected = f"{row['address']}, {row['city']}, {row['state']}, {row['zip']}".upper()
-    fips, west, east, south, north = BOUNDS[row["state"]]
+    fips, west, east, south, north = bounds[row["state"]]
     if (len(match) < 10 or match[2:4] != ["Match", "Exact"] or match[4].upper() != expected
             or match[8] != fips or len(row["county"]) != 5 or ''.join(match[8:10]) != row["county"]):
         return "", ""
