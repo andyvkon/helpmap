@@ -68,3 +68,5 @@ The last command uses a new temporary SQLite database and destroys it after vali
 ## Before a production deployment
 
 Confirm licensing and attribution per source; verify selected programs with providers; set approved authentication, TLS, network rules, observability and disaster recovery; perform physical device and accessibility acceptance testing. No scheduled external refresh or production deployment was enabled for this handoff.
+
+For the latest figures use ../reports/Overnight_Reconciliation.md. Older incremental reports and PDFs are preserved as historical evidence. The standalone archive was independently extracted and launched with fresh requirements on Python 3.12 in Session 26.

@@ -73,3 +73,7 @@ Added the first two disability-service map candidates, both state vocational reh
 ## Session 25: California state rehabilitation offices
 
 64 general vocational rehabilitation office candidates passed address and county checks across 36 California counties. 12 disputed addresses were held without pins. The intake card links to the current state instructions, not an unavailable application portal.
+
+## Session 26: independent delivery rehearsal
+
+Clean standalone unpack and startup passed without GitHub or an inherited database. Use Overnight_Reconciliation.md for the consolidated before/after and current category counts.
