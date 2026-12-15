@@ -612,6 +612,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/helpmap-192.png">
   <script src="./pwa-register.js" defer></script>
+  <link rel="stylesheet" href="./favorites.css">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -723,6 +724,7 @@
     <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
       <a href="/services" data-i18n="servicesPage">Service directories</a>
       <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
+      <a href="./favorites.html" id="helpmapFavoritesLink">Favorites</a>
     </nav>
   </section>
 
@@ -737,6 +739,7 @@
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
   <script src="./i18n.js"></script>
+  <script src="./favorites.js"></script>
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
@@ -1206,12 +1209,14 @@
         ${verified}
         ${eligibility}
         ${notes}
+        <div id="favoriteAction"></div>
         <div class="detail-row">
           <div class="detail-label" data-i18n="photos">Photos & Reviews</div>
           <div class="detail-value"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.title + " " + (r.address || "") + " " + (r.city || "") + " " + (r.state || ""))}" target="_blank" rel="noopener" data-i18n="googleMaps">Open in Google Maps</a></div>
         </div>
       `;
       i18n.updateText(detailCardEl);
+      window.HelpMapFavorites?.mountAction($("favoriteAction"), r);
       detailCardEl.removeAttribute("inert");
       detailCardEl.classList.add("active");
       detailCardEl.scrollTop = 0;
