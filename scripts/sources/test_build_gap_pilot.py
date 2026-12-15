@@ -35,3 +35,20 @@ class GapPilotTest(unittest.TestCase):
             finley=next(r for r in rows if r["source_record_id"].startswith("nd-finley:"))
             self.assertEqual(finley["phone"], "")
             self.assertIn("SMS only", finley["summary"])
+
+    def test_adult_learning_and_vermont_general_assistance(self):
+        from collections import Counter
+        fixture = Path(__file__).resolve().parents[2] / "documentation/data/inputs"
+        with TemporaryDirectory() as root:
+            p = Path(root)
+            build(fixture/"weak_state_education_rent.tsv", fixture/"weak_state_education_rent_census.csv",
+                  p/"draft.csv", p/"county.csv", "2026-12-15")
+            with (p/"draft.csv").open(newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(len(rows), 42)
+            counts = Counter((r["state"], r["category"]) for r in rows if r["lat"])
+            self.assertEqual(counts, {("DE","education"):7, ("ND","education"):8,
+                                      ("HI","education"):7, ("VT","education"):5,
+                                      ("WY","education"):2, ("VT","rental-assistance"):3})
+            self.assertTrue(all(r["application_url"].endswith("/Incidentals")
+                                for r in rows if r["category"] == "rental-assistance"))

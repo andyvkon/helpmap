@@ -1,4 +1,4 @@
-"""Build private review rows for individually checked food and rent services."""
+"""Build private review rows for individually checked public services."""
 import argparse
 import csv
 from datetime import date
@@ -14,7 +14,7 @@ LOCAL_BOUNDS = BOUNDS | {"DE": ("10", -76, -74, 38, 40), "WY": ("56", -112, -103
     "ND": ("38", -105, -96, 45, 50), "VT": ("50", -74, -71, 42, 46),
     "HI": ("15", -161, -154, 18, 23)}
 SERVICES = {"food": "Food pantry", "rental-assistance": "Rent assistance intake",
-            "dental": "Low-cost dental intake"}
+            "dental": "Low-cost dental intake", "education": "Adult education intake"}
 
 
 def build(facts, census, output, counties, checked):

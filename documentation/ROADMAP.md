@@ -96,3 +96,7 @@ Use coverage_100_by_state.csv to report gaps. Prioritize adding one genuine appl
 ## Session 31: food and dental intake in low-count states
 
 Six grocery sites and five dental sites cleared exact address and county checks across five states; five exceptions remain off map. Finley uses SMS-only appointment intake and must never display that number in a call button. Keep improving sparse categories, using the per-state matrix as a measure rather than gross volume.
+
+## Session 32: adult education and rent intake in five low-count states
+
+29 adult education sites and three Vermont General Assistance intake offices cleared the exact geocode and county check. Ten addresses remain review-only. Expand with official program and distinct in-person intake evidence; label each education campus by its own confirmed class offerings.
