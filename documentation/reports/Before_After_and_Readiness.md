@@ -70,3 +70,16 @@ The benchmark paths return different result sets. Times do not represent interne
 | California map candidates | 13,558 | 13,566 |
 | Utility map candidates | 19 | 27 |
 | Public records released | 0 | 0 |
+
+### Sessions 18–19 follow-up
+
+| Metric | Session 17 | Session 19 |
+|---|---:|---:|
+| Total private review rows | 71,165 | 71,172 |
+| Map candidates | 65,751 | 65,757 |
+| Illinois map candidates | 4,292 | 4,298 |
+| Food pantry points in Illinois | 1 | 7 |
+| Total isolated draft inserts | 65,745 | 65,751 |
+| Application tests passed | 48 | 52 |
+| Source tests passed / skipped | 36 / 1 | 38 / 1 |
+| Public release | 0 | 0 |

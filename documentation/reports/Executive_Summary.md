@@ -68,3 +68,7 @@ Current portable review set: 71,153 total, 65,743 point candidates, 3,018 referr
 ### Session 17 snapshot
 
 71,165 private review rows: 65,751 point candidates, 3,022 referrals and 2,392 address-review items. California 13,566; Texas 7,148; Illinois 4,292; Nevada 663. Coverage aggregate 50 states + D.C. and 14 point categories. No publication. California's eight new cards preserve the difference between application drop-off, telephone referral and scheduled availability; this increment covers utility assistance only.
+
+### Most recent checkpoint: Cook County food intake (Session 19)
+
+Private review total: 71,172 (65,757 point candidates, 3,022 referrals, 2,393 address reviews). Illinois 4,298; Texas 7,148; Nevada 663; California 13,566. Six new points are public-operator grocery distribution leads, not SNAP stores; one unmatched location remains off-map. Coverage is 50 states and D.C. in aggregate, not in every category. No production release. Latest QA: 52 application tests passed, 38 source tests passed and one skipped.
