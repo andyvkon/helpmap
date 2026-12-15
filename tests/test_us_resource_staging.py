@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from scripts.stage_us_resources import normalize, stage
+from scripts.stage_us_resources import normalize, normalize_public_phone, stage
 
 
 def provider(**kwargs):
@@ -24,6 +24,14 @@ class StagingTests(unittest.TestCase):
         self.assertEqual(normalize(provider(address="PO Box 123"), "test", 2)[0]["review_status"], "referral_only")
         self.assertEqual(normalize(provider(status="referral_only"), "test", 2)[0]["review_status"], "referral_only")
         self.assertEqual(normalize(provider(source_url="javascript:alert(1)"), "test", 2)[1], "missing_required_identity")
+
+    def test_contact_normalization_and_private_location_withhold(self):
+        self.assertEqual(normalize_public_phone("(847) 555-1010 ext 5"), "+18475551010 x5")
+        self.assertEqual(normalize_public_phone("211", allow_short_code=True), "211")
+        self.assertEqual(normalize_public_phone("suspect"), "")
+        self.assertEqual(normalize(provider(category="domestic-violence"), "test", 2)[1], "sensitive_location_withheld")
+        self.assertEqual(normalize(provider(location_type="confidential"), "test", 2)[1], "sensitive_location_withheld")
+        self.assertEqual(normalize(provider(last_checked=""), "test", 2)[0]["last_checked"], "")
 
     def test_pin_file_is_draft_and_preserves_provenance(self):
         with TemporaryDirectory() as tmp:

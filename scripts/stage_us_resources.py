@@ -19,11 +19,34 @@ TERRITORIES = frozenset("AS GU MP PR VI".split())
 CATEGORIES = tuple(LABELS)
 FIELDS = ("title", "category", "address", "city", "state", "zip", "lat", "lng", "phone", "url",
           "source_name", "source_url", "source_record_id", "source_updated", "retrieved", "summary", "working_hours",
-          "review_status", "input_file", "input_row")
+          "organization_name", "service_name", "email", "eligibility", "languages", "application_url",
+          "last_checked", "source_status", "review_status", "input_file", "input_row")
 
 
 def value(row, *keys):
     return next((str(row[k]).strip() for k in keys if row.get(k) is not None and str(row[k]).strip()), "")
+
+
+def normalize_public_phone(raw, allow_short_code=False):
+    if not raw:
+        return ""
+    if allow_short_code and raw in {"211", "311", "511", "711", "988"}:
+        return raw
+    extension = re.search(r"(?i)\s*(?:ext\.?|x|extension)\s*(\d{1,8})$", raw)
+    body = raw[:extension.start()] if extension else raw
+    if re.search(r"[^0-9+().\s-]", body):
+        return ""
+    digits = re.sub(r"\D", "", body)
+    if len(digits) != 10 and not (len(digits) == 11 and digits[0] == "1"):
+        return ""
+    national = digits[-10:]
+    if national[0] in "01" or national[3] in "01":
+        return ""
+    return "+1" + national + (f" x{extension.group(1)}" if extension else "")
+
+
+def collapse_spaces(text):
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def web_url(value):
@@ -35,13 +58,13 @@ def web_url(value):
 
 
 def normalize(row, filename, line):
-    title = value(row, "title", "name")
+    title = collapse_spaces(value(row, "title", "name"))
     category = canonicalize(value(row, "category"))
     source_name = value(row, "source_name", "source")
     source_url = web_url(value(row, "source_url", "source_catalog_url", "provenance_url"))
     state = value(row, "state").upper()
-    address = value(row, "address", "street_address")
-    city = value(row, "city")
+    address = collapse_spaces(value(row, "address", "street_address"))
+    city = collapse_spaces(value(row, "city"))
     zipcode = value(row, "zip", "zip_code", "zipcode")
     if re.fullmatch(r"\d{5}(-\d{4})?", zipcode):
         zipcode = zipcode[:5]
@@ -49,6 +72,13 @@ def normalize(row, filename, line):
         return None, "missing_required_identity"
     if state and state not in STATES | TERRITORIES:
         return None, "invalid_jurisdiction"
+    safety_flags = " ".join(value(row, key).lower()
+                            for key in ("location_type", "location_kind", "source_setting", "address_status"))
+    # Keep confidential locations out of every generated staging artifact, not just the map.
+    if address and (category == "domestic-violence" or any(
+        flag in safety_flags for flag in ("confidential", "protected shelter", "address withheld")
+    )):
+        return None, "sensitive_location_withheld"
     record_id = value(row, "source_record_id", "source_id", "id")
     if not record_id:
         key = "\x1f".join([category, title, address, city, state, zipcode, source_url]).casefold()
@@ -77,12 +107,22 @@ def normalize(row, filename, line):
         summary = "WIC directory listing. Contact the local agency to confirm eligibility and clinic visits."
     record = dict(
         title=title, category=category, address=address, city=city, state=state, zip=zipcode,
-        lat=lat, lng=lng, phone=value(row, "phone", "telephone"), url=web_url(value(row, "url", "website", "referral_url")),
+        lat=lat, lng=lng,
+        phone=normalize_public_phone(value(row, "phone", "telephone"), allow_short_code=status == "referral_only"),
+        url=web_url(value(row, "url", "website", "referral_url")),
         source_name=source_name, source_url=source_url, source_record_id=record_id,
         source_updated=value(row, "source_updated", "source_date"),
         retrieved=value(row, "retrieved", "source_retrieved_at", "retrieved_at", "last_checked"),
         summary=summary,
         working_hours=value(row, "working_hours", "hours"),
+        organization_name=value(row, "organization_name", "operator_name", "organization", "grantee_name"),
+        service_name=value(row, "service_name", "source_program", "detail_type", "subtype"),
+        email=value(row, "public_email", "email"),
+        eligibility=value(row, "eligibility", "eligibility_requirements"),
+        languages=value(row, "languages", "languages_supported"),
+        application_url=web_url(value(row, "application_url", "apply_url")),
+        last_checked=value(row, "last_checked", "provider_checked_at"),
+        source_status=value(row, "source_status", "provider_status", "verification_status"),
         review_status=status, input_file=filename, input_row=line,
     )
     return record, None
