@@ -17,3 +17,7 @@ Provider contacts and state EAP intake designations were individually reviewed. 
 ## Texas utility intake
 
 For operational status favor the program-specific notice over a directory or older facility page. Session 16 preserves matched field facts and omitted closures under separate input/QA evidence; it does not redistribute a state directory or certify future availability. Physical county contact and municipal telephone-only processes are not interchangeable.
+
+## California energy assistance
+
+CSD program pages establish the service context, not specific physical intake. The California pilot instead uses explicit provider instructions. Keep access modes and any provider outage distinct; El Dorado's reported funding exhaustion was excluded, and Alpine was not inferred from the same page.

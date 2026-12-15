@@ -1,0 +1,14 @@
+id	organization	title	address	unit	city	zip	phone	source_url	mode
+maravilla-commerce	Maravilla Foundation	Maravilla HEAP application drop box	5729 Union Pacific Ave		Commerce	90022	3237214162	https://www.maravilla.org/utilityassistance	dropbox
+pace-la	Pacific Asian Consortium in Employment	PACE LIHEAP application drop-off	350 S Bixel St	Ste 100	Los Angeles	90017	2133533982	https://pacela.org/our-work/energy/utility-bill-assistance/	pace_dropoff
+capk-bakersfield	Community Action Partnership of Kern	CAPK Energy Program application drop-off	300 19th St		Bakersfield	93301		https://energy.capk.org/	office_dropoff
+capk-ridgecrest	Community Action Partnership of Kern	Oasis Family Resource Center LIHEAP drop-off	814 N Norma St		Ridgecrest	93555		https://www.capk.org/energycontact/	office_dropoff
+capk-mojave	Community Action Partnership of Kern	East Kern Family Resource Center LIHEAP drop-off	16804 Highway 14	Unit C	Mojave	93501		https://www.capk.org/energycontact/	office_dropoff
+capk-delano	Community Action Partnership of Kern	Community Connection Family Resource Center LIHEAP assistance	1842 Norwalk St		Delano	93215		https://www.capk.org/energycontact/	scheduled
+capk-lake-isabella	Community Action Partnership of Kern	Kern River Valley Family Resource Center LIHEAP assistance	5109 Lake Isabella Blvd		Lake Isabella	93240		https://www.capk.org/energycontact/	scheduled
+cap-orange	Community Action Partnership of Orange County	CAP OC energy assistance application drop-off	11870 Monarch St		Garden Grove	92841	7148396199	https://www.capoc.org/addressing-immediate-needs/	office_dropoff
+maac	MAAC	MAAC energy assistance contact			Chula Vista		6194343829	https://maacproject.org/energy-assistance/	outage_referral
+riverside	Community Action Partnership of Riverside County	Riverside County utility intake screening			Riverside		9519554900	https://capriverside.org/utility-assistance-program	call_first_referral
+fresno	Fresno EOC	Fresno EOC Energy Services			Fresno			https://fresnoeoc.org/energy/	web_referral
+statewide	California Department of Community Services and Development	California LIHEAP provider finder						https://www.csd.ca.gov/Pages/FindServicesInYourArea.aspx?ct=Energy_Bill	web_referral
+el-dorado	El Dorado County	El Dorado County HEAP 2026 intake			Placerville			https://www.eldoradocounty.ca.gov/Services/Assistance-Programs/Housing-Energy-Assistance/Home-Energy-Assistance-Program	paused

@@ -60,3 +60,13 @@ The benchmark paths return different result sets. Times do not represent interne
 | Texas point candidates | 7,145 | 7,148 |
 | Referrals | 3,015 | 3,018 |
 | Public records released | 0 | 0 |
+
+### Session 16 → Session 17
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Portable review rows | 71,153 | 71,165 |
+| Total map candidates | 65,743 | 65,751 |
+| California map candidates | 13,558 | 13,566 |
+| Utility map candidates | 19 | 27 |
+| Public records released | 0 | 0 |

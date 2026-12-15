@@ -1,0 +1,12 @@
+# Session 17 — California Energy Assistance Intake
+
+- Date: December 15, 2026, Chicago time, 01:47 wake.
+- Objective: identify real energy assistance access points without confusing secure drop boxes, scheduled support, partner offices and state directory entries.
+- Primary sources: [Maravilla](https://www.maravilla.org/utilityassistance), [PACE](https://pacela.org/our-work/energy/utility-bill-assistance/), [CAPK Energy](https://energy.capk.org/) and [CAPK site contacts](https://www.capk.org/energycontact/), [CAP OC](https://www.capoc.org/addressing-immediate-needs/) and its 2026 LIHEAP application, plus [MAAC](https://maacproject.org/energy-assistance/), [Fresno EOC](https://fresnoeoc.org/energy/), [Riverside County CAP](https://capriverside.org/utility-assistance-program), the official [state provider locator](https://www.csd.ca.gov/Pages/FindServicesInYourArea.aspx?ct=Energy_Bill), and the [El Dorado/Alpine program status page](https://www.eldoradocounty.ca.gov/Services/Assistance-Programs/Housing-Energy-Assistance/Home-Energy-Assistance-Program).
+- Implementation: eight source-confirmed contact locations, all exact Census street/ZIP matches and checked against county polygons: five Kern, two Los Angeles and one Orange. Data distinguish paper drop-off, physical drop box, emergency-only in-person assistance, and intermittent support. Four web or phone contacts have no map coordinates. MAAC reports an online intake interruption, so its link is guidance, not a claim of availability. El Dorado's paused program was not included; the separately reported Alpine status does not imply a verified active local address.
+- Results: California 13,558 → 13,566 map candidates. Full portable totals: 71,165 reviews, 65,751 map candidates, 3,022 referrals, 2,392 address-review records. Six duplicates on local import; zero public records.
+- Files: source facts and geocode responses, conservative adapter and tests, review allow-list, source register, roadmap, and actual local QA table screenshot.
+- Verification: 48 app and 36 source tests passed, one conditional source test skipped. Evidence is of software and source checks; office access, timing, staff presence, funding, consent, and publication rights require subsequent verification.
+- AI-assisted development disclosure: Andrii Volivach selected California as a priority and specified the product outcome; AI-assisted research, code and QA are described here.
+
+Disposable SQLite inserted 65,745 drafts and rejected six duplicates. Repeat inserted none. Default release blocked all 71,165.

@@ -37,3 +37,7 @@ Session 15 adds 13 privately staged service points and two phone-only referrals 
 ### Texas utility intake and current-availability check
 
 Session 16 established a Dallas / Travis County core of three private points and three current no-map referral routes. Three programs with paused intake were left out; four addresses await coordinate reconciliation. Before public release, reconfirm funding and appointments at each site, including any reopening notice.
+
+### California energy assistance routes
+
+Session 17 stages eight locations with source-specific intake context and four non-map referrals. Add independent operator confirmation and a freshness schedule before publishing. Do not portray application drop-off as staffed application processing.
