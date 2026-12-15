@@ -1,0 +1,144 @@
+{
+  "categories": {
+    "food": "Food banks & pantries",
+    "shelter": "Housing & shelter (legacy umbrella)",
+    "medical": "Free & low-cost clinics",
+    "legal": "Immigration & legal aid",
+    "jobs": "Employment & workforce",
+    "clothing": "Clothing assistance",
+    "wic": "WIC",
+    "emergency-shelter": "Emergency shelters",
+    "affordable-housing": "Affordable housing",
+    "rental-assistance": "Rental assistance",
+    "mental-health": "Mental health services",
+    "dental": "Dental assistance",
+    "refugee": "Refugee assistance",
+    "childcare": "Childcare assistance",
+    "snap": "SNAP",
+    "utility": "Utility assistance",
+    "transportation": "Transportation assistance",
+    "education": "Education & ESL",
+    "financial": "Financial assistance",
+    "veterans": "Veterans assistance",
+    "disability": "Disability services",
+    "domestic-violence": "Domestic violence support",
+    "benefits": "Government grants & benefits"
+  },
+  "directories": [
+    {
+      "category": "food",
+      "title": "USDA National Hunger Hotline and local food help",
+      "url": "https://www.fns.usda.gov/national-hunger-hotline"
+    },
+    {
+      "category": "shelter",
+      "title": "HUD Find Shelter and local resources",
+      "url": "https://www.hud.gov/findshelter"
+    },
+    {
+      "category": "medical",
+      "title": "HRSA Find a Health Center",
+      "url": "https://findahealthcenter.hrsa.gov/"
+    },
+    {
+      "category": "legal",
+      "title": "Legal Services Corporation: find civil legal help",
+      "url": "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"
+    },
+    {
+      "category": "jobs",
+      "title": "CareerOneStop American Job Center Finder",
+      "url": "https://www.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx"
+    },
+    {
+      "category": "clothing",
+      "title": "United Way: find your local 211",
+      "url": "https://211.org/about-us/your-local-211"
+    },
+    {
+      "category": "wic",
+      "title": "USDA WIC state program contacts",
+      "url": "https://www.fna.usda.gov/wic/program-contacts"
+    },
+    {
+      "category": "mental-health",
+      "title": "SAMHSA treatment locator",
+      "url": "https://findtreatment.gov/"
+    },
+    {
+      "category": "dental",
+      "title": "National Institute of Dental and Craniofacial Research: finding low-cost dental care",
+      "url": "https://www.nidcr.nih.gov/health-info/finding-dental-care"
+    },
+    {
+      "category": "veterans",
+      "title": "Department of Veterans Affairs location finder",
+      "url": "https://www.va.gov/find-locations/"
+    },
+    {
+      "category": "disability",
+      "title": "Administration for Community Living: DIAL",
+      "url": "https://dial.acl.gov/"
+    },
+    {
+      "category": "childcare",
+      "title": "ChildCare.gov: resources by state or territory",
+      "url": "https://childcare.gov/state-resources"
+    },
+    {
+      "category": "snap",
+      "title": "USDA state SNAP directory",
+      "url": "https://www.fna.usda.gov/snap/state-directory"
+    },
+    {
+      "category": "utility",
+      "title": "HHS LIHEAP local contacts and help",
+      "url": "https://www.acf.hhs.gov/ocs/programs/liheap"
+    },
+    {
+      "category": "transportation",
+      "title": "National Aging and Disability Transportation Center",
+      "url": "https://www.nadtc.org/"
+    },
+    {
+      "category": "emergency-shelter",
+      "title": "HUD Find Shelter",
+      "url": "https://www.hud.gov/findshelter"
+    },
+    {
+      "category": "affordable-housing",
+      "title": "HUD Resource Locator",
+      "url": "https://resources.hud.gov/"
+    },
+    {
+      "category": "rental-assistance",
+      "title": "HUD Rental Assistance Resources",
+      "url": "https://www.hud.gov/topics/rental_assistance"
+    },
+    {
+      "category": "refugee",
+      "title": "Office of Refugee Resettlement State Program Directory",
+      "url": "https://acf.hhs.gov/orr/map/find-resources-and-contacts-your-state"
+    },
+    {
+      "category": "education",
+      "title": "USAGov English and ESL Class Finder",
+      "url": "https://www.usa.gov/learn-english"
+    },
+    {
+      "category": "financial",
+      "title": "USAGov Benefit Finder for Financial Help",
+      "url": "https://www.usa.gov/benefit-finder"
+    },
+    {
+      "category": "benefits",
+      "title": "Grants.gov Eligibility Information",
+      "url": "https://grants.gov/learn-grants/grant-eligibility"
+    },
+    {
+      "category": "domestic-violence",
+      "title": "Department of Justice Resources for Survivors",
+      "url": "https://www.justice.gov/ovw/resources-victims-and-survivors"
+    }
+  ]
+}

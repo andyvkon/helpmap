@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HelpMap | National service directories</title>
+  <link rel="stylesheet" href="statistics.css">
+  <script src="services.js" defer></script>
+</head>
+<body>
+  <main>
+    <a href="index.html">← Back to HelpMap</a>
+    <header>
+      <p class="eyebrow">HelpMap / Find assistance</p>
+      <h1>National service directories</h1>
+      <p>Use the official and nonprofit directories below if you cannot find a nearby point on the map. These links do not represent individual providers, locations, availability, or guaranteed assistance.</p>
+    </header>
+    <section class="block" aria-labelledby="directory-heading">
+      <h2 id="directory-heading">Search by type of help</h2>
+      <div class="controls"><label for="directory-category">Category</label>
+        <select id="directory-category"><option value="">All categories</option></select>
+      </div>
+      <p id="directory-status" role="status">Loading directory…</p>
+      <ul id="directory-links"></ul>
+    </section>
+    <footer>If you are in immediate danger, call 911. Separate directories may have their own privacy policies and eligibility rules.</footer>
+  </main>
+</body>
+</html>

@@ -28,6 +28,10 @@ def mount_static_and_routes(app: FastAPI):
     async def statistics_page():
         return RedirectResponse(url="/web/helpmap/statistics.html")
 
+    @app.get("/services", include_in_schema=False)
+    async def services_page():
+        return RedirectResponse(url="/web/helpmap/services.html")
+
     # 4. Редирект с главной на карту
     @app.get("/")
     async def root():
