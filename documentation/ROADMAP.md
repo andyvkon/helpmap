@@ -100,3 +100,7 @@ Six grocery sites and five dental sites cleared exact address and county checks 
 ## Session 32: adult education and rent intake in five low-count states
 
 29 adult education sites and three Vermont General Assistance intake offices cleared the exact geocode and county check. Ten addresses remain review-only. Expand with official program and distinct in-person intake evidence; label each education campus by its own confirmed class offerings.
+
+## Session 33: extend state rental-help office coverage
+
+Delaware and Vermont yielded 15 additional public office candidates, with three Vermont addresses held without pins. The closed Milford Annex was excluded; Smyrna's current address is recorded. Expand only with program-level evidence and individual public intake locations.

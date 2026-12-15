@@ -1,0 +1,12 @@
+# HelpMap Session 33: Rental-assistance public offices
+
+- Actual start/checkpoint UTC: 2026-12-15T21:01:41Z. Backup: local Git bundle before adding the cohort. Work remained on the local feature branch.
+- Objective: improve the sparse rental-assistance category with resident-facing offices, not building inventories or disconnected old application forms.
+- Sources: [Delaware DHSS State Service Centers](https://dhss.delaware.gov/dss/division-of-social-services/state-service-centers/) and individual office pages; [Vermont General Assistance rental benefit](https://dcf.vermont.gov/benefits/Incidentals) and [ESD district office list](https://dcf.vermont.gov/esd/contact/districts).
+- Implementation: added public location facts plus an exact Census street/ZIP/county result for each mapped address; captured original geocoder output. Delaware rows provide the office's public contact for assistance guidance rather than claiming that a generic online benefits portal directly accepts these rent requests.
+- Results: 18 sourced offices, 15 private map candidates, three address-review holds. Delaware +9 (Bridgeville, Dover Williams, Frankford, Laurel, Middletown, Newark, Seaford, Smyrna, Wilmington Porter); Vermont +6 (Hartford/White River Junction, Morrisville, Newport, Rutland, Springfield, St. Albans). Previous category count 8, now 23; the combined map-candidate total increases from 67,740 to 67,755.
+- Data safeguards: excluded the temporarily closed Milford Annex; did not treat its fallback office as rent intake merely because the notice says emergency services. Belvedere lists utility and pantry support but not rent; left it out. Used Smyrna's current Prickett Building after the move, rather than the former DuPont Boulevard address. Retained Brattleboro, Middlebury and St. Johnsbury without pins after exact matching did not clear.
+- Testing: cohort regression validates state counts, the exact geocoding gate and the missing Delaware direct application URL. Full private import smoke and release-gate evidence accompany the archive. No UI change, public publication or provider contact.
+- Limitations: no claim of available funds, successful application or universal eligibility; call the office before traveling. A map point is an intake/contact location, not a unique program or recipient.
+- Next: find comparable publicly documented offices in additional low-coverage states and separate phone/online-only support from physical sites.
+- Attribution: Andrii set product priorities; Dot performed AI-assisted collection and verification.

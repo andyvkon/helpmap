@@ -52,3 +52,17 @@ class GapPilotTest(unittest.TestCase):
                                       ("WY","education"):2, ("VT","rental-assistance"):3})
             self.assertTrue(all(r["application_url"].endswith("/Incidentals")
                                 for r in rows if r["category"] == "rental-assistance"))
+
+    def test_delaware_and_vermont_delivery_keeps_failed_geocodes_off_map(self):
+        from collections import Counter
+        fixture = Path(__file__).resolve().parents[2] / "documentation/data/inputs"
+        with TemporaryDirectory() as root:
+            p = Path(root)
+            build(fixture/"public_rent_offices_de_vt.tsv", fixture/"public_rent_offices_de_vt_census.csv",
+                  p/"draft.csv", p/"county.csv", "2026-12-15")
+            with (p/"draft.csv").open(newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(Counter((r["state"], bool(r["lat"])) for r in rows),
+                             {("DE", True): 9, ("VT", True): 6, ("VT", False): 3})
+            self.assertTrue(all(not r["application_url"] for r in rows if r["state"] == "DE"))
+            self.assertTrue(all(r["category"] == "rental-assistance" for r in rows))
