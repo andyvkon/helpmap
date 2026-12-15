@@ -8,6 +8,7 @@ For an accessibility scan, additionally pass --axe-core PATH to a pinned axe.min
 import argparse
 import json
 import os
+import re
 import socket
 import sys
 import tempfile
@@ -230,8 +231,9 @@ def main():
                         assert scroll_width <= width, (name, scroll_width, initial)
                         assert initial["overflow"] == "auto", initial
                         assert page.get_by_role("main", name="Community resource finder").count() == 1
-                        expect(page.get_by_role("textbox", name="US ZIP code").or_(
-                            page.get_by_role("searchbox", name="US ZIP code"))).to_have_count(1)
+                        zip_label = re.compile(r"U\.?S\.? ZIP code", re.IGNORECASE)
+                        expect(page.get_by_role("textbox", name=zip_label).or_(
+                            page.get_by_role("searchbox", name=zip_label))).to_have_count(1)
 
                         page.keyboard.press("Tab")
                         skip = page.get_by_role("link", name="Skip to search results")
