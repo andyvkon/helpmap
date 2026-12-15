@@ -93,3 +93,12 @@ The benchmark paths return different result sets. Times do not represent interne
 | Categories with points | 14 | 15 |
 | Nonresidential substance use treatment points | 0 | 939 |
 | Public releases | 0 | 0 |
+
+### Session 22 increment
+
+| Metric | Session 21 | Session 22 |
+|---|---:|---:|
+| Point candidates | 66,699 | 66,710 |
+| Education point candidates | 0 | 9 |
+| Map categories | 15 | 16 |
+| Public releases | 0 | 0 |

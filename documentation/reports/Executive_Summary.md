@@ -80,3 +80,7 @@ The private export includes 71,176 review rows: 65,760 map candidates, 3,023 ref
 ### Session 21 checkpoint: California DHCS nonresidential program locations
 
 The private export now has 72,115 records: 66,699 point candidates in 15 categories, 3,023 referral records, and 2,393 address reviews. State counts: IL 4,298; TX 7,151; NV 663; CA 14,505. Added 939 distinct street locations in 57 California counties under a separate substance-use category. Certification and county checks do not establish current intake, eligibility, cost or public release. No records published.
+
+### Session 22 checkpoint: actual learner and job-seeker intake
+
+72,129 private review records: 66,710 map candidates, 3,023 referrals and 2,396 address reviews. Illinois 4,307; Texas 7,153; Nevada 663; California 14,505. The first nine education map points and two workforce points raised coverage to 16 categories with points. No release. Texas ETPL rows remain aggregate research only.

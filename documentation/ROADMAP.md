@@ -57,3 +57,7 @@ Session 20 adds three operator-listed food pantries in Dallas and Austin, retain
 ### Nonresidential substance use treatment
 
 Session 21 introduces the separate translated filter and privately stages California DHCS certified NON programs only. Continue with verified public operator intake, freshness checks, and other state or federal sources. Do not merge into general mental health, label residences, or infer free care from certification.
+
+### Public learner and job-seeker intake
+
+Session 22 adds nine Chicago adult education locations and two San Antonio job centers. Keep training-program listings distinct from public intake points and verify exact source-level reuse before importing bulk files. Continue with local operator cohorts where a national authorization is unavailable.
