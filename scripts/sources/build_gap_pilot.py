@@ -56,7 +56,7 @@ def build(facts, census, output, counties, checked):
                 cw.writerow((r["organization"], service_id, cat, r["county"]))
             out.writerow({k:r[k] for k in ("title","category","address","city","state","zip","eligibility","working_hours")} |
                          dict(source_record_id=service_id, source_name=r["organization"], source_url=source,
-                              organization_name=r["organization"], phone=phone, service_name=SERVICES[cat],
+                              organization_name=r["organization"], phone=phone, service_name="Public community meal" if cat == "food" and location_kind == "public_community_meal" else SERVICES[cat],
                               last_checked=checked, source_status="operator_reviewed_release_pending",
                               summary=r["summary"]+(" SMS only; do not dial." if sms else "")+(" Approximate Census street-range point." if lat else
                               " Time-limited service; no pin." if detail_type in ("temporary", "seasonal") else " Address discrepancy; no pin."),

@@ -108,3 +108,7 @@ Delaware and Vermont yielded 15 additional public office candidates, with three 
 ## Session 34: Wyoming priority and first public emergency shelter candidate
 
 Six Wyoming points cleared the geographic checks including the first national draft candidate classified as public emergency shelter intake. Eight other records were held for geography or seasonal schedules. Never add confidential shelter locations. Prioritize additional current public shelter intake and sanctioned local food and education sources.
+
+## Session 35: public emergency shelter and pantry expansion
+
+Six public-intake shelter points in Wyoming, North Dakota and Vermont. Two new pantry sites and the corrected Laramie pantry join the draft map. Preserve intake-versus-overnight distinctions, hold conflicting addresses, and never include confidential shelters.

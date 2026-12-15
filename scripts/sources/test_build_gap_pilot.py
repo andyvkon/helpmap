@@ -83,3 +83,21 @@ class GapPilotTest(unittest.TestCase):
             (p/"invalid.tsv").write_text(f.read_text().replace("public_shelter_intake", "confidential"))
             with self.assertRaisesRegex(ValueError, "explicit public"):
                 build(p/"invalid.tsv", g, p/"invalid.csv", p/"invalid-counties.csv", "2026-12-15")
+
+    def test_public_meal_preserves_service_type_and_cots_is_intake(self):
+        from collections import Counter
+        fixture = Path(__file__).resolve().parents[2] / "documentation/data/inputs"
+        with TemporaryDirectory() as root:
+            p=Path(root)
+            build(fixture/"s35_shelter_food.tsv", fixture/"s35_shelter_food_census.csv",
+                  p/"draft.csv", p/"counties.csv", "2026-12-15")
+            with (p/"draft.csv").open() as stream:
+                rows=list(csv.DictReader(stream))
+            self.assertEqual(len(rows),12)
+            self.assertEqual(Counter(r["category"] for r in rows if r["lat"]),
+                             {"emergency-shelter":6,"food":3})
+            meal=next(r for r in rows if r["source_record_id"]=="de-wilmington-sbm:food")
+            self.assertEqual(meal["service_name"],"Public community meal")
+            self.assertFalse(meal["lat"])
+            cots=next(r for r in rows if r["source_record_id"].startswith("vt-cots"))
+            self.assertIn("not a place to sleep overnight",cots["summary"])
