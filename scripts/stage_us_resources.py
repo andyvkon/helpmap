@@ -13,7 +13,7 @@ STATES = frozenset("AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA 
 TERRITORIES = frozenset("AS GU MP PR VI".split())
 CATEGORIES = ("food", "shelter", "medical", "legal", "jobs", "clothing", "wic")
 FIELDS = ("title", "category", "address", "city", "state", "zip", "lat", "lng", "phone", "url",
-          "source_name", "source_url", "source_record_id", "source_updated", "retrieved", "summary",
+          "source_name", "source_url", "source_record_id", "source_updated", "retrieved", "summary", "working_hours",
           "review_status", "input_file", "input_row")
 
 
@@ -56,10 +56,11 @@ def normalize(row, filename, line):
             raise ValueError("non-coordinate")
     except ValueError:
         lat = lng = None
-    hint = " ".join(value(row, key).lower() for key in ("record_type", "status", "review_status", "verification_status", "geocode_status"))
-    directory = any(flag in hint for flag in ("referral_only", "directory_only", "service_area_only", "non_pin"))
+    hint = " ".join(value(row, key).lower() for key in ("record_type", "record_status", "status", "review_status", "verification_status", "geocode_status", "location_kind", "location_type"))
+    directory = any(flag in hint for flag in ("referral_only", "directory_only", "service_area_only", "service_area_referral", "non_pin"))
     has_address = address and city and state and re.fullmatch(r"\d{5}", zipcode) and not re.match(r"(?i)^P\.?\s*O\.?\s+BOX\b", address)
-    status = "referral_only" if directory or not has_address else "address_review" if lat is None else "map_candidate"
+    stale_or_temporary = "historical" in hint or "legacy" in hint or value(row, "detail_type").lower() in ("temporary", "seasonal")
+    status = "referral_only" if directory or not has_address else "address_review" if lat is None or stale_or_temporary else "map_candidate"
     if status != "map_candidate":
         lat = lng = None
     record = dict(
@@ -68,7 +69,8 @@ def normalize(row, filename, line):
         source_name=source_name, source_url=source_url, source_record_id=record_id,
         source_updated=value(row, "source_updated", "source_date"),
         retrieved=value(row, "retrieved", "source_retrieved_at", "retrieved_at", "last_checked"),
-        summary=value(row, "summary", "service_note", "notes", "description"),
+        summary=value(row, "summary", "service_note", "notes", "description", "intake_notes"),
+        working_hours=value(row, "working_hours", "hours"),
         review_status=status, input_file=filename, input_row=line,
     )
     return record, None
@@ -118,7 +120,7 @@ def stage(inputs, out):
         "input_files": files, "counts": dict(count), "skipped": dict(skips),
         "definitions": {
             "map_candidate": "Has source, postal address and usable coordinates. Draft-only, not individually verified.",
-            "address_review": "Has a source and postal address, but no reliable geographic point.",
+            "address_review": "Has postal address but missing exact coordinates, or the source marks it historical/temporary.",
             "referral_only": "Not suitable as a physical map pin; may represent a directory or service area.",
         },
         "categories": {

@@ -19,6 +19,8 @@ class StagingTests(unittest.TestCase):
     def test_separates_referrals_and_bad_coordinates(self):
         self.assertEqual(normalize(provider(), "test", 2)[0]["zip"], "02121")
         self.assertEqual(normalize(provider(lat="nan"), "test", 2)[0]["review_status"], "address_review")
+        self.assertEqual(normalize(provider(detail_type="Temporary"), "test", 2)[0]["review_status"], "address_review")
+        self.assertEqual(normalize(provider(record_status="historical"), "test", 2)[0]["review_status"], "address_review")
         self.assertEqual(normalize(provider(address="PO Box 123"), "test", 2)[0]["review_status"], "referral_only")
         self.assertEqual(normalize(provider(status="referral_only"), "test", 2)[0]["review_status"], "referral_only")
         self.assertEqual(normalize(provider(source_url="javascript:alert(1)"), "test", 2)[1], "missing_required_identity")
