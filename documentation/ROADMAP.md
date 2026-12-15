@@ -49,3 +49,7 @@ Session 18 adds a read-only export for 14 first-pass candidates in six service c
 ### Cook County grocery access
 
 Session 19 separates real pantry access from SNAP retail and donation hours. Keep seven independently sourced new contacts private (six mapped drafts, one unresolved). Reconcile Maine Township through an authoritative location source and confirm operator eligibility and holiday access before publication.
+
+### Texas food pantry intake and large-source next steps
+
+Session 20 adds three operator-listed food pantries in Dallas and Austin, retaining one address-conflict case as phone-only. Next advance the scarce categories using official state and federal datasets. The California DHCS register is a distinct substance-use cohort, not general mental health; filter out residential or otherwise restricted locations and check program-code definitions before staging. Keep protected shelter locations off the public map.

@@ -72,3 +72,7 @@ Current portable review set: 71,153 total, 65,743 point candidates, 3,018 referr
 ### Most recent checkpoint: Cook County food intake (Session 19)
 
 Private review total: 71,172 (65,757 point candidates, 3,022 referrals, 2,393 address reviews). Illinois 4,298; Texas 7,148; Nevada 663; California 13,566. Six new points are public-operator grocery distribution leads, not SNAP stores; one unmatched location remains off-map. Coverage is 50 states and D.C. in aggregate, not in every category. No production release. Latest QA: 52 application tests passed, 38 source tests passed and one skipped.
+
+### Session 20 checkpoint: first reviewed Texas pantry cohort
+
+The private export includes 71,176 review rows: 65,760 map candidates, 3,023 referrals, and 2,393 address reviews. Priority states: IL 4,298; TX 7,151; NV 663; CA 13,566. Ten food pantry locations in two states; 14 map categories overall. 52 app tests and 40 source tests passed, one conditional skip. No release. The 2,287 California DHCS source rows under research are not added to these totals.
