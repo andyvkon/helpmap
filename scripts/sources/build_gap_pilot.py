@@ -36,11 +36,12 @@ def build(facts, census, output, counties, checked):
             if identity in seen or cat not in SERVICES or r["state"] not in ("DE","WY","IL") or not phone or not source.startswith("https://"):
                 raise ValueError("invalid or duplicate operator fact")
             seen.add(identity)
+            service_id = geo_id + ":" + cat
             lat, lng = point(r, index.get(geo_id, []), LOCAL_BOUNDS)
             if lat:
-                cw.writerow((r["organization"], geo_id, cat, r["county"]))
+                cw.writerow((r["organization"], service_id, cat, r["county"]))
             out.writerow({k:r[k] for k in ("title","category","address","city","state","zip","eligibility","working_hours")} |
-                         dict(source_record_id=geo_id, source_name=r["organization"], source_url=source,
+                         dict(source_record_id=service_id, source_name=r["organization"], source_url=source,
                               organization_name=r["organization"], phone=phone, service_name=SERVICES[cat],
                               last_checked=checked, source_status="operator_reviewed_release_pending",
                               summary=r["summary"]+(" Approximate Census street-range point." if lat else " Address discrepancy; no pin."),

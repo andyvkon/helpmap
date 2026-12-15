@@ -16,6 +16,7 @@ class GapPilotTest(unittest.TestCase):
             with (p/"draft.csv").open(newline="") as stream:
                 rows = list(csv.DictReader(stream))
             self.assertEqual(len(rows), 11)
+            self.assertEqual(len({r["source_record_id"] for r in rows}), 11)
             self.assertEqual(sum(bool(r["lat"]) for r in rows), 8)
             self.assertEqual(sum(r["category"]=="rental-assistance" and bool(r["lat"]) for r in rows), 4)
             self.assertFalse(next(r for r in rows if r["state"]=="WY")["lat"])

@@ -8,3 +8,6 @@
 - New private result: eight exact-match service candidates (four food, four rent) and three held address reviews. Fresh app and source regression logs, gate and repeat import included. The earlier baseline had 10 food points across IL/TX and no rental-assistance points. Unchanged production.
 - Mobile: repeated the existing final app across 20 Chromium and 20 WebKit profiles. Four extra cramped profile cases and four exact-bottom checks passed. See Responsive_Retest.md in the evidence folder. Actual local FastAPI, synthetic QA fixture, cached map assets; no physical iPhone or live mapping supplier validation.
 - AI disclosure: Andrii identified priorities and the specific Illinois sources; extraction, matching, implementation, QA and reporting were AI-assisted.
+
+### Isolated import correction
+The first isolated load merged three legitimate rent/food service pairs because the two services shared one source record ID. The source adapter now uses a stable site-plus-service ID; it still assigns both services to one physical address. The re-test compares duplicate rejection to the six pre-existing rejections and verifies zero rows on a repeated run. No database schema migration required.
