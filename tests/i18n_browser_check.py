@@ -15,6 +15,12 @@ COPY = {
     "ru": ("Найти помощь", "Продовольственная помощь", "Почтовый индекс США (ZIP)", "1 ресурс", "← Назад к карте"),
 }
 
+SUD_LABEL = {
+    "en": "Substance use treatment", "es": "Tratamiento por consumo de sustancias",
+    "uk": "Лікування розладів, пов’язаних із вживанням речовин",
+    "ru": "Лечение расстройств, связанных с употреблением веществ",
+}
+
 NAV = {
     "en": ("Service directories", "Statistics"),
     "es": ("Directorios de servicios", "Estadísticas"),
@@ -29,6 +35,7 @@ def assert_copy(page, language):
     expect(page.locator("[data-type=food]")).to_have_text(food)
     expect(page.locator("#search")).to_have_attribute("aria-label", label)
     expect(page.locator("#helpmapLanguage")).to_have_value(language)
+    expect(page.locator("#advancedOptions label").filter(has=page.locator("input[value=substance-use]"))).to_have_text(SUD_LABEL[language])
     expect(page.locator(".hm-related-pages a[href='/services']")).to_have_text(NAV[language][0])
     expect(page.locator(".hm-related-pages a[href='/statistics']")).to_have_text(NAV[language][1])
 
@@ -77,6 +84,11 @@ def main():
             for language in ("es", "uk", "ru", "en"):
                 selector.select_option(language)
                 assert_copy(page, language)
+            if opts.screenshots:
+                page.locator("#advancedCategories summary").click()
+                page.locator("input[value=substance-use]").scroll_into_view_if_needed()
+                page.screenshot(path=opts.screenshots / "chromium-iphone14-substance-use-filter.png", animations="disabled", scale="css")
+                page.locator("#advancedCategories summary").click()
             assert not searches, "Changing language must not make a resource API request"
             page.locator("#findResources").click()
             expect(page.locator("#searchHint")).to_contain_text("5-digit")

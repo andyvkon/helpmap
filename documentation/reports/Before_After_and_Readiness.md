@@ -83,3 +83,13 @@ The benchmark paths return different result sets. Times do not represent interne
 | Application tests passed | 48 | 52 |
 | Source tests passed / skipped | 36 / 1 | 38 / 1 |
 | Public release | 0 | 0 |
+
+### Session 21 increment
+
+| Metric | Session 20 | Session 21 |
+|---|---:|---:|
+| Point candidates | 65,760 | 66,699 |
+| California point candidates | 13,566 | 14,505 |
+| Categories with points | 14 | 15 |
+| Nonresidential substance use treatment points | 0 | 939 |
+| Public releases | 0 | 0 |

@@ -1,3 +1,4 @@
+from app.resource_categories import LABELS
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -80,8 +81,9 @@ class NearbyResourcesTest(unittest.TestCase):
     def test_multi_category_validation(self):
         self.assertEqual(self.get(categories=["invalid"]).status_code, 422)
         self.assertEqual(self.get(categories=["food", "all"]).status_code, 422)
+        self.assertEqual(self.get(categories=["substance-use"]).status_code, 200)
         self.assertEqual(self.get(category="food", categories=["medical"]).status_code, 422)
-        self.assertEqual(self.get(categories=["medical"] * 24).status_code, 422)
+        self.assertEqual(self.get(categories=["medical"] * (len(LABELS) + 1)).status_code, 422)
 
     def test_dateline_and_validation(self):
         self.assertEqual(self.get(lat=52, lng=179.95).json()["resources"][0]["title"], "Near dateline")

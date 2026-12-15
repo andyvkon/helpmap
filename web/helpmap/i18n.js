@@ -75,6 +75,7 @@
     catAffordableHousing: ["Affordable housing", "Vivienda asequible", "Доступне житло", "Доступное жильё"],
     catRentalAssistance: ["Rental assistance", "Ayuda con el alquiler", "Допомога з орендою", "Помощь с арендой"],
     catMentalHealth: ["Mental health services", "Atención de salud mental", "Допомога з психічного здоров’я", "Помощь в области психического здоровья"],
+    catSubstanceUse: ["Substance use treatment", "Tratamiento por consumo de sustancias", "Лікування розладів, пов’язаних із вживанням речовин", "Лечение расстройств, связанных с употреблением веществ"],
     catDental: ["Dental assistance", "Atención dental", "Стоматологічна допомога", "Стоматологическая помощь"],
     catRefugee: ["Refugee assistance", "Ayuda para refugiados", "Допомога біженцям", "Помощь беженцам"],
     catChildcare: ["Childcare assistance", "Ayuda con el cuidado de niños", "Допомога з доглядом за дітьми", "Помощь с уходом за детьми"],

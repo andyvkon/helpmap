@@ -12,6 +12,7 @@ LABELS = {
     "affordable-housing": "Affordable housing",
     "rental-assistance": "Rental assistance",
     "mental-health": "Mental health services",
+    "substance-use": "Substance use treatment",
     "dental": "Dental assistance",
     "refugee": "Refugee assistance",
     "childcare": "Childcare assistance",

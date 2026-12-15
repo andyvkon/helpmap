@@ -53,3 +53,7 @@ Session 19 separates real pantry access from SNAP retail and donation hours. Kee
 ### Texas food pantry intake and large-source next steps
 
 Session 20 adds three operator-listed food pantries in Dallas and Austin, retaining one address-conflict case as phone-only. Next advance the scarce categories using official state and federal datasets. The California DHCS register is a distinct substance-use cohort, not general mental health; filter out residential or otherwise restricted locations and check program-code definitions before staging. Keep protected shelter locations off the public map.
+
+### Nonresidential substance use treatment
+
+Session 21 introduces the separate translated filter and privately stages California DHCS certified NON programs only. Continue with verified public operator intake, freshness checks, and other state or federal sources. Do not merge into general mental health, label residences, or infer free care from certification.
