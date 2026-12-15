@@ -63,13 +63,21 @@ def normalize(row, filename, line):
     status = "referral_only" if directory or not has_address else "address_review" if lat is None or stale_or_temporary else "map_candidate"
     if status != "map_candidate":
         lat = lng = None
+    summary = value(row, "summary", "service_note", "notes", "description", "intake_notes")
+    detail = value(row, "detail_type", "subtype")
+    if not summary and category == "food":
+        summary = "Directory listing. Call ahead or check the operator website before visiting."
+        if detail.lower() == "food bank":
+            summary += " This may be a distribution hub rather than a public pantry."
+    if not summary and category == "wic":
+        summary = "WIC directory listing. Contact the local agency to confirm eligibility and clinic visits."
     record = dict(
         title=title, category=category, address=address, city=city, state=state, zip=zipcode,
         lat=lat, lng=lng, phone=value(row, "phone", "telephone"), url=web_url(value(row, "url", "website", "referral_url")),
         source_name=source_name, source_url=source_url, source_record_id=record_id,
         source_updated=value(row, "source_updated", "source_date"),
         retrieved=value(row, "retrieved", "source_retrieved_at", "retrieved_at", "last_checked"),
-        summary=value(row, "summary", "service_note", "notes", "description", "intake_notes"),
+        summary=summary,
         working_hours=value(row, "working_hours", "hours"),
         review_status=status, input_file=filename, input_row=line,
     )

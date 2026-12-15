@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -6,7 +7,8 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app import db
-from main import app
+with patch.dict(os.environ, {"ADMIN_TOKEN": "test-only-nearby"}):
+    from main import app
 
 
 class NearbyResourcesTest(unittest.TestCase):
