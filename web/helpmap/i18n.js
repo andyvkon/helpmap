@@ -88,6 +88,8 @@
     catDomesticViolence: ["Domestic violence support", "Apoyo ante la violencia doméstica", "Допомога в разі домашнього насильства", "Помощь при домашнем насилии"],
     catBenefits: ["Government grants & benefits", "Prestaciones y ayudas del gobierno", "Державні виплати й гранти", "Государственные пособия и гранты"],
     referral211: ["Find local help through 211", "Busca ayuda local con 211", "Знайти місцеву допомогу через 211", "Найти местную помощь через 211"],
+    referralEnergy: ["Find help with energy bills through USAGov", "Encuentra ayuda para pagar la energía en USAGov", "Дізнайтеся про допомогу з оплатою комунальних послуг на USAGov", "Узнайте о помощи с оплатой коммунальных услуг на USAGov"],
+    referralSurvivors: ["Find support for survivors through the U.S. Department of Justice", "Encuentra apoyo para sobrevivientes en el Departamento de Justicia de EE. UU.", "Знайдіть допомогу для постраждалих через Міністерство юстиції США", "Найдите помощь пострадавшим через Министерство юстиции США"],
     referralHud: ["Search HUD’s Find Shelter directory", "Consulta el directorio Find Shelter de HUD", "Переглянути довідник Find Shelter від HUD", "Посмотреть справочник Find Shelter от HUD"],
     referralMedical: ["Find a health center through HRSA", "Busca un centro de salud con HRSA", "Знайти медичний центр через HRSA", "Найти медицинский центр через HRSA"],
     referralLegal: ["Find a civil legal aid provider through LSC", "Busca asistencia legal civil con LSC", "Знайти допомогу з цивільних справ через LSC", "Найти помощь по гражданским делам через LSC"],

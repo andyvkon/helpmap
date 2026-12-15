@@ -842,6 +842,9 @@
     const REFERRALS = {
       food: HUD_FINDER,
       shelter: HUD_FINDER,
+      "emergency-shelter": HUD_FINDER,
+      utility: ["referralEnergy", "https://www.usa.gov/help-with-energy-bills"],
+      "domestic-violence": ["referralSurvivors", "https://www.justice.gov/ovw/resources-victims-and-survivors"],
       clothing: HUD_FINDER,
       medical: ["referralMedical", "https://findahealthcenter.hrsa.gov/"],
       legal: ["referralLegal", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"],
@@ -1196,7 +1199,7 @@
             link.href = url;
             link.textContent = t(text);
             link.target = "_blank";
-            link.rel = "noopener";
+            link.rel = "noopener noreferrer";
             row.appendChild(link);
             links.appendChild(row);
           }
