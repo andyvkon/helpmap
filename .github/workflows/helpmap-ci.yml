@@ -2,7 +2,7 @@ name: HelpMap QA
 
 on:
   push:
-    branches: [main]
+    branches: [main, dot-review]
   pull_request:
   workflow_dispatch:
 
