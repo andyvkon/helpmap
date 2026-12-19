@@ -85,6 +85,21 @@ class NearbyResourcesTest(unittest.TestCase):
         self.assertEqual(self.get(category="food", categories=["medical"]).status_code, 422)
         self.assertEqual(self.get(categories=["medical"] * (len(LABELS) + 1)).status_code, 422)
 
+    def test_viewport_only_published_bounded_and_limited(self):
+        url = "/api/v2/resources/viewport"
+        params = dict(south=41.9, north=42.2, west=-88.5, east=-87.5, limit=1)
+        result = self.client.get(url, params={**params, "categories": ["food"]}).json()
+        self.assertEqual(result["total"], 2)
+        self.assertTrue(result["truncated"])
+        self.assertEqual(len(result["resources"]), 1)
+        all_rows = self.client.get(url, params={**params, "limit": 10}).json()
+        self.assertEqual(all_rows["total"], 5)
+        self.assertNotIn("Draft pantry", [r["title"] for r in all_rows["resources"]])
+        self.assertEqual(self.client.get(url, params={**params, "west": -120}).status_code, 422)
+        self.assertEqual(self.client.get(url, params={**params, "categories": ["invalid"]}).status_code, 422)
+        across = self.client.get(url, params=dict(south=51, north=53, west=179, east=-179)).json()
+        self.assertEqual(across["resources"][0]["title"], "Near dateline")
+
     def test_dateline_and_validation(self):
         self.assertEqual(self.get(lat=52, lng=179.95).json()["resources"][0]["title"], "Near dateline")
         self.assertEqual(self.get(lat="NaN").status_code, 422)
