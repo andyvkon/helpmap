@@ -93,7 +93,7 @@ jobs:
     steps:
       - name: Verify restricted staging access
         env:
-          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY_B64 }}
           SSH_HOST: ${{ secrets.STAGING_HOST }}
           SSH_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
         run: |
@@ -101,6 +101,7 @@ jobs:
           umask 077
           dir=$(mktemp -d)
           trap 'rm -rf "$dir"' EXIT
-          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          printf '%s' "$SSH_KEY" | base64 --decode > "$dir/key"
+          ssh-keygen -y -P '' -f "$dir/key" > /dev/null
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
           ssh -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o ConnectTimeout=15 "deploy@$SSH_HOST" 'test "$(whoami)" = deploy && test -w /srv/helpmap-staging/app && curl -fsS -o /dev/null http://127.0.0.1:8001/openapi.json'
