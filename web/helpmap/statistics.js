@@ -39,12 +39,15 @@ function renderBreakdown() {
   const records = grouping === "field"
     ? Object.entries(data.coverage_fields).map(([label,count]) => ({label,count}))
     : data.breakdown[grouping];
+  const mapped = new Map((data.mapped_breakdown?.[grouping] || []).map(item => [item.label, item.count]));
+  const hasMapped = grouping !== "field" && Array.isArray(data.mapped_breakdown?.[grouping]);
+  $("mapped-col").hidden = !hasMapped;
   const body = $("rows");
   body.replaceChildren();
   if (!records.length) {
     const line = document.createElement("tr");
     const cell = text("td","No matching records.");
-    cell.colSpan = 2;
+    cell.colSpan = hasMapped ? 3 : 2;
     line.append(cell); body.append(line);
   }
   records.forEach(({label,count}) => {
@@ -52,6 +55,7 @@ function renderBreakdown() {
     const header = text("th",grouping === "state" ? stateLabel(label) : label.replace(/_/g," "));
     header.scope = "row";
     line.append(header,text("td",nf.format(count)));
+    if (hasMapped) line.append(text("td",nf.format(mapped.get(label) || 0)));
     body.append(line);
   });
 }
@@ -79,7 +83,8 @@ function render() {
     cell.append(text("dt",label),text("dd",val));
     metrics.append(cell);
   });
-  const counts = new Map(data.breakdown.state.map((item) => [item.label,item.count]));
+  const stateData = data.mapped_breakdown?.state;
+  const counts = new Map((stateData || data.breakdown.state).map((item) => [item.label,item.count]));
   const map = $("state-tiles");
   map.replaceChildren();
   Object.keys(tiles).sort().forEach((code) => {
@@ -88,7 +93,7 @@ function render() {
     tile.className = "tile"; tile.type = "button";
     tile.style.gridColumn = tiles[code][0]; tile.style.gridRow = tiles[code][1];
     tile.dataset.density = amount >= 100 ? "3" : amount >= 10 ? "2" : amount ? "1" : "0";
-    const label = stateLabel(code) + ": " + nf.format(amount) + " records";
+    const label = stateLabel(code) + ": " + nf.format(amount) + (stateData ? " mapped points" : " records");
     tile.setAttribute("aria-label",label);
     tile.addEventListener("click",() => { $("selected-state").textContent = label; });
     map.append(tile);
