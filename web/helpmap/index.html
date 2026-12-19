@@ -236,6 +236,26 @@
       max-width: 100%;
     }
     .category-label { min-width: 0; overflow-wrap: anywhere; }
+
+    .hm-coverage { margin-top: 10px; padding: 10px 12px 4px; border: 1px solid #375373;
+      border-radius: 14px; background: rgba(39,65,95,.32); }
+    .hm-coverage-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 8px; }
+    .hm-coverage-main strong { font-size: 23px; color: #baf4cd; font-variant-numeric: tabular-nums; }
+    .hm-coverage-main span { color: #e2ebf9; font-size: 12px; }
+    .hm-coverage-meta { color: #bdc9d9; font-size: 12px; margin-top: 2px; }
+    .hm-coverage-links { display: flex; gap: 12px; flex-wrap: wrap; }
+    .hm-coverage-links a { color: #b5d0ff; min-height: 44px; display: inline-flex; align-items: center; font-size: 12px; }
+    .hm-coverage-links a[hidden] { display: none; }
+    .hm-coverage details summary { color: #b5d0ff; min-height: 44px; display: list-item; padding: 12px 0; cursor: pointer; font-size: 12px; }
+    .hm-coverage-list { list-style: none; margin: 0 0 6px; padding: 0; font-size: 12px; }
+    .hm-coverage-list li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+    .hm-coverage-list li span { min-width: 0; overflow-wrap: anywhere; }
+    .hm-coverage-list li strong { color: #baf4cd; font-variant-numeric: tabular-nums; }
+    .hm-coverage-list li.is-empty strong { color: #e6b3a4; }
+    .hm-category-count { margin-left: auto; flex: none; padding: 3px 7px; border-radius: 8px;
+      background: rgba(93,211,158,.14); color: #baf4cd; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .hm-category-count.is-empty { background: rgba(220,160,142,.12); color: #e6b3a4; }
+
     .hm-related-pages {
       display: flex;
       flex-wrap: wrap;
@@ -712,6 +732,21 @@
         <span class="status-dot" aria-hidden="true"></span>
       </div>
       <div class="subtitle" data-i18n="subtitle">U.S. resource search · coverage varies by area</div>
+
+      
+      <section class="hm-coverage" aria-label="Nationwide coverage" data-i18n-label="coverageTitle">
+        <div class="hm-coverage-main"><strong id="coverageTotal">—</strong>
+          <span data-i18n="coverageMapped">mapped nationwide</span></div>
+        <div class="hm-coverage-meta" id="coverageMeta" role="status">Loading coverage…</div>
+        <details id="coverageCategories" hidden>
+          <summary data-i18n="coverageCategories">All category totals</summary>
+          <ul class="hm-coverage-list" id="coverageCategoryList"></ul>
+        </details>
+        <div class="hm-coverage-links">
+          <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
+          <a href="/web/admin.html" id="coverageAdminLink" data-i18n="coverageAdmin" hidden>Admin panel</a>
+        </div>
+      </section>
 
       <section class="staging-updates" id="stagingUpdates" aria-label="Latest staging updates" hidden>
         <strong>Latest staging update</strong>
@@ -1706,6 +1741,63 @@
     });
     renderHint();
     render();
+
+    // Nationwide totals are separate from the current local search result count.
+    let coverageSnapshot = null;
+    let coverageUnavailable = false;
+    function drawCoverage() {
+      const total = $("coverageTotal"), meta = $("coverageMeta"), list = $("coverageCategoryList");
+      if (!coverageSnapshot) {
+        meta.textContent = t(coverageUnavailable ? "coverageUnavailable" : "coverageLoading");
+        return;
+      }
+      const data = coverageSnapshot;
+      total.textContent = i18n.number(data.mapped_resources);
+      meta.textContent = t("coverageMeta", {
+        published: i18n.number(data.total_resources), states: i18n.number(data.states_and_dc_covered)
+      }) + (coverageUnavailable ? " · " + t("coverageStale") : "");
+      const counts = new Map((data.mapped_breakdown?.category || []).map(item => [item.label, item.count]));
+      if (!Array.isArray(data.mapped_breakdown?.category)) return;
+      document.querySelectorAll(".category-btn").forEach(button => {
+        const count = button.dataset.type === "all" ? data.mapped_resources : counts.get(button.dataset.type) || 0;
+        let badge = button.querySelector(".hm-category-count");
+        if (!badge) { badge = document.createElement("span"); badge.className = "hm-category-count"; button.append(badge); }
+        badge.textContent = i18n.number(count);
+        badge.title = t("coverageMapped");
+        badge.classList.toggle("is-empty", count === 0);
+      });
+      list.replaceChildren();
+      const keys = new Set([...Object.keys(CATEGORY_KEYS), ...counts.keys()]);
+      [...keys].sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0) || a.localeCompare(b)).forEach(key => {
+        const count = counts.get(key) || 0;
+        const line = document.createElement("li"), name = document.createElement("span"), value = document.createElement("strong");
+        name.textContent = CATEGORY_KEYS[key] ? t(CATEGORY_KEYS[key]) : key;
+        value.textContent = i18n.number(count);
+        line.classList.toggle("is-empty", count === 0);
+        line.append(name, value);
+        list.append(line);
+      });
+      $("coverageCategories").hidden = false;
+    }
+    async function loadCoverage() {
+      try {
+        const response = await fetch("/api/v2/statistics", {cache: "no-store"});
+        if (!response.ok) throw new Error("Coverage unavailable");
+        const result = await response.json();
+        if (!Number.isSafeInteger(result.mapped_resources) || !Number.isSafeInteger(result.total_resources)
+          || !Number.isSafeInteger(result.states_and_dc_covered)) throw new Error("Invalid coverage");
+        coverageSnapshot = result;
+        coverageUnavailable = false;
+      } catch (_) { coverageUnavailable = true; }
+      drawCoverage();
+    }
+    $("coverageAdminLink").hidden = location.hostname !== "staging.myhelpmap.com";
+    document.addEventListener("helpmap:languagechange", drawCoverage);
+    drawCoverage();
+    loadCoverage();
+    // Only the test site auto-refreshes while open; the public site loads once per visit.
+    if (location.hostname === "staging.myhelpmap.com") setInterval(loadCoverage, 60000);
+
   </script>
 
 
