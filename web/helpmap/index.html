@@ -144,6 +144,25 @@
       font-size: 12px;
     }
 
+
+    .staging-updates {
+      margin: 10px 0 4px;
+      padding: 9px 10px;
+      border: 1px solid #357d60;
+      border-radius: 10px;
+      background: #12382c;
+      color: #baf4cd;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .staging-updates[hidden] { display: none; }
+    .staging-updates strong { display: block; color: #d4ffe3; }
+    .staging-updates time { display: block; color: #baf4cd; font-size: 11px; }
+    .staging-updates ul { margin: 4px 0; padding-left: 18px; }
+    .staging-updates details { margin-top: 4px; }
+    .staging-updates summary { cursor: pointer; min-height: 28px; }
+
     .hm-language {
       display: flex;
       align-items: center;
@@ -641,6 +660,17 @@
         <span class="status-dot" aria-hidden="true"></span>
       </div>
       <div class="subtitle" data-i18n="subtitle">U.S. resource search · coverage varies by area</div>
+
+      <section class="staging-updates" id="stagingUpdates" aria-label="Latest staging updates" hidden>
+        <strong>Latest staging update</strong>
+        <time id="stagingUpdateTime"></time>
+        <ul id="stagingUpdateChanges"></ul>
+        <div id="stagingUpdateCount"></div>
+        <details id="stagingUpdateHistory" hidden>
+          <summary>Previous updates</summary>
+          <ul id="stagingUpdateHistoryList"></ul>
+        </details>
+      </section>
       <div class="hm-language">
         <label for="helpmapLanguage" data-i18n="language">Language</label>
         <select id="helpmapLanguage">
@@ -1623,6 +1653,61 @@
     });
     renderHint();
     render();
+  </script>
+
+  <script>
+    // Operational release notes are published only on the authenticated test host.
+    (() => {
+      if (location.hostname !== "staging.myhelpmap.com") return;
+      const panel = document.getElementById("stagingUpdates");
+      const clock = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Chicago", month: "short", day: "numeric",
+        hour: "numeric", minute: "2-digit", timeZoneName: "short"
+      });
+      const formatTime = value => clock.format(new Date(value));
+      let lastRendered = "";
+      async function loadRelease() {
+        try {
+          const response = await fetch("./staging-release.json?t=" + Date.now(), {cache: "no-store"});
+          if (!response.ok) return;
+          const data = await response.json();
+          if (!Array.isArray(data.releases) || !data.releases.length) return;
+          const first = data.releases[0];
+          if (typeof first.deployed_at !== "string" || !Number.isFinite(Date.parse(first.deployed_at))) return;
+          if (JSON.stringify(data) === lastRendered) return;
+          const time = document.getElementById("stagingUpdateTime");
+          time.dateTime = first.deployed_at;
+          time.textContent = formatTime(first.deployed_at);
+          const changes = document.getElementById("stagingUpdateChanges");
+          changes.replaceChildren();
+          for (const message of (first.changes || []).slice(0, 3)) {
+            const li = document.createElement("li");
+            li.textContent = String(message).slice(0, 180);
+            changes.append(li);
+          }
+          const count = document.getElementById("stagingUpdateCount");
+          count.textContent = Number.isSafeInteger(first.mapped_resources)
+            ? first.mapped_resources.toLocaleString("en-US") + " mapped resources at deployment"
+            : "Mapped resource count unavailable";
+          const history = document.getElementById("stagingUpdateHistoryList");
+          history.replaceChildren();
+          for (const item of data.releases.slice(1, 4)) {
+            if (!Number.isFinite(Date.parse(item.deployed_at))) continue;
+            const li = document.createElement("li");
+            li.textContent = formatTime(item.deployed_at) + " — " +
+              (Array.isArray(item.changes) ? item.changes.join("; ").slice(0, 200) : "Code deployment");
+            history.append(li);
+          }
+          document.getElementById("stagingUpdateHistory").hidden = !history.children.length;
+          panel.hidden = false;
+          lastRendered = JSON.stringify(data);
+        } catch (_) {
+          // A missing or invalid release feed must never interfere with the map.
+        }
+      }
+      loadRelease();
+      setInterval(loadRelease, 60000);
+    })();
   </script>
 </body>
 </html>
