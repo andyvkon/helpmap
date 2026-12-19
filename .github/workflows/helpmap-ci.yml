@@ -131,7 +131,7 @@ jobs:
           echo "Deploying $sha (previous $old)"
           git diff --quiet "$old" "$sha" -- requirements.txt requirements-source-tools.txt app/db.py app/init_db.py app/migrations || { echo "Dependency/schema change requires separate migration review"; exit 1; }
           [[ "$(git cat-file -t "$sha:data")" == tree ]]
-          [[ -z "$(git ls-tree --name-only "$sha" -- .venv .env .env.staging data/data.db data/preview.db)" ]]
+          [[ -z "$(git ls-tree --name-only "$sha" -- .venv .env .env.staging data/data.db data/preview.db web/helpmap/staging-release.json)" ]]
           check_links() {
             for name in data.db preview.db; do
               [[ -L "data/$name" && "$(readlink -f "data/$name")" == "$data/$name" && -f "$data/$name" ]]
@@ -191,6 +191,38 @@ jobs:
                   n = live.execute("SELECT COUNT(*) FROM grants").fetchone()[0]
                   assert n >= saved.execute("SELECT COUNT(*) FROM grants").fetchone()[0], "Record count went down"
                   print(f"Verified {name}: {n} records")
+          PY
+          # Publish a timestamped operational note only after successful verification.
+          python3 - "$old" "$sha" <<'PY'
+          import datetime, json, os, pathlib, subprocess, sys, tempfile, urllib.request
+          old, sha = sys.argv[1:]
+          target = pathlib.Path("web/helpmap/staging-release.json")
+          with urllib.request.urlopen("http://127.0.0.1:8001/api/v2/statistics", timeout=10) as response:
+              stats = json.load(response)
+          changes = subprocess.check_output(
+              ["git", "log", "-3", "--format=%s", old + ".." + sha], text=True
+          ).splitlines()
+          event = {
+              "deployed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "commit": sha,
+              "changes": changes or ["Code deployment verified"],
+              "mapped_resources": stats.get("mapped_resources"),
+              "total_published": stats.get("total_resources")
+          }
+          previous = []
+          if target.is_file() and not target.is_symlink():
+              try:
+                  previous = json.loads(target.read_text()).get("releases", [])
+              except (OSError, ValueError, AttributeError):
+                  pass
+          records = [event] + [r for r in previous if isinstance(r, dict) and r.get("commit") != sha][:3]
+          with tempfile.NamedTemporaryFile(mode="w", dir=target.parent, delete=False, encoding="utf-8") as f:
+              json.dump({"releases": records}, f, ensure_ascii=False)
+              f.write("\n")
+              name = f.name
+          os.chmod(name, 0o640)
+          os.replace(name, target)
+          print("Staging release summary published")
           PY
           trap - EXIT INT TERM HUP
           echo "STAGING DEPLOYED $sha"
