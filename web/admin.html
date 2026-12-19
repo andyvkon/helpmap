@@ -9,10 +9,20 @@
   </head>
   <body>
     <main>
-      <header><h1>Админка</h1><a href="/web/helpmap/index.html">Публичная карта</a></header>
+      <header><h1>HelpMap — админка</h1><a href="/web/helpmap/index.html">Публичная карта</a></header>
       <section>
         <label for="token">X-Admin-Token</label>
         <input id="token" type="password" autocomplete="off" spellcheck="false" required>
+        <div id="reviewImport" hidden>
+          <h2>Импорт черновиков — только Staging</h2>
+          <p>Загрузите CSV для предварительной проверки. Дубликаты и записи на удержании пропускаются. Новые записи сохраняются только как черновики.</p>
+          <label for="reviewFile">CSV с предварительно проверенными точками</label>
+          <input id="reviewFile" type="file" accept=".csv,text/csv">
+          <button id="reviewPreview" type="button">Проверить CSV</button>
+          <button id="reviewApply" type="button" disabled>Добавить черновики</button>
+          <p id="reviewStatus" role="status" aria-live="polite"></p>
+          <details id="reviewDetails" hidden><summary>Результаты проверки по строкам</summary><pre id="reviewOutcomes"></pre></details>
+        </div>
         <label for="filter">Статус</label>
         <select id="filter">
           <option value="draft">Черновики</option>
