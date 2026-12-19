@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: helpmap-qa-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   python:
@@ -83,15 +83,15 @@ jobs:
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
 
-  staging-connection:
-    name: Staging SSH smoke test
+  staging-deploy:
+    name: Staging code deployment
     needs: [python, browser]
     if: github.event_name == 'push' && github.ref == 'refs/heads/dot-review'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     environment: staging
     steps:
-      - name: Verify restricted staging access
+      - name: Backup, deploy tested commit and verify staging
         env:
           SSH_KEY: ${{ secrets.STAGING_SSH_KEY_B64 }}
           SSH_HOST: ${{ secrets.STAGING_HOST }}
@@ -104,4 +104,94 @@ jobs:
           printf '%s' "$SSH_KEY" | base64 --decode > "$dir/key"
           ssh-keygen -y -P '' -f "$dir/key" > /dev/null
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
-          ssh -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o ConnectTimeout=15 "helpmap-deploy@$SSH_HOST" 'test "$(whoami)" = helpmap-deploy && test -w /srv/helpmap-staging/app && curl -fsS -o /dev/null http://127.0.0.1:8001/openapi.json'
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          ssh -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o ConnectTimeout=15 "helpmap-deploy@$SSH_HOST" bash -s -- "$GITHUB_SHA" <<'DEPLOY'
+          set -Eeuo pipefail
+          umask 027
+          [[ "$(id -un)" == helpmap-deploy ]]
+          sha="$1"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          app=/srv/helpmap-staging/app
+          data=/srv/helpmap-staging/data
+          cd "$app"
+          [[ "$(pwd -P)" == "$app" && -d .git && ! -L .git ]]
+          [[ "$(git rev-parse --absolute-git-dir)" == "$app/.git" ]]
+          umask 077
+          mkdir -p "$HOME/staging-backups"
+          chmod 700 "$HOME/staging-backups"
+          exec 9>"$HOME/staging-backups/deploy.lock"
+          flock -n 9
+          umask 027
+          git diff --quiet
+          git diff --cached --quiet
+          export GIT_TERMINAL_PROMPT=0
+          git fetch --no-tags https://github.com/andyvkon/helpmap.git refs/heads/dot-review
+          [[ "$(git rev-parse FETCH_HEAD)" == "$sha" ]] || { echo "Stale commit; newer branch tip exists"; exit 1; }
+          old=$(git rev-parse HEAD)
+          echo "Deploying $sha (previous $old)"
+          git diff --quiet "$old" "$sha" -- requirements.txt requirements-source-tools.txt app/db.py app/init_db.py app/migrations || { echo "Dependency/schema change requires separate migration review"; exit 1; }
+          [[ "$(git cat-file -t "$sha:data")" == tree ]]
+          [[ -z "$(git ls-tree --name-only "$sha" -- .venv .env .env.staging data/data.db data/preview.db)" ]]
+          check_links() {
+            for name in data.db preview.db; do
+              [[ -L "data/$name" && "$(readlink -f "data/$name")" == "$data/$name" && -f "$data/$name" ]]
+            done
+          }
+          check_links
+          backup=$(mktemp -d "$HOME/staging-backups/$(date -u +%Y%m%dT%H%M%S)-XXXXXXXX")
+          printf '%s\n' "$old" > "$backup/previous-commit"
+          git update-ref refs/helpmap-staging/rollback "$old"
+          timeout 45s python3 - "$data" "$backup" <<'PY'
+          import pathlib, sqlite3, sys
+          source, dest = map(pathlib.Path, sys.argv[1:])
+          for name in ("data.db", "preview.db"):
+              with sqlite3.connect((source / name).as_uri() + "?mode=ro", uri=True) as src, sqlite3.connect(dest / name) as dst:
+                  src.backup(dst)
+                  assert dst.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+                  print(f"Backup {name}: {dst.execute('SELECT COUNT(*) FROM grants').fetchone()[0]} records")
+          PY
+          health() {
+            for i in $(seq 1 20); do
+              if curl -fsSL --max-time 5 -o /dev/null http://127.0.0.1:8001/ &&
+                 curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:8001/openapi.json &&
+                 curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:8001/api/v2/statistics; then
+                return 0
+              fi
+              sleep 2
+            done
+            return 1
+          }
+          health
+          find . \( -path './.git' -o -path './.venv' \) -prune -o -type d -exec chgrp helpmap-staging {} + -exec chmod g+rx,g+s {} +
+          rollback() {
+            rc=$?
+            trap - EXIT
+            if [[ "$rc" != 0 ]]; then
+              echo "Deployment failed; restoring code $old" >&2
+              git -c core.hooksPath=/dev/null checkout --force --detach "$old" &&
+                check_links &&
+                sudo -n /usr/bin/systemctl restart helpmap-staging.service &&
+                health || echo "ROLLBACK NEEDS MANUAL ATTENTION" >&2
+            fi
+            exit "$rc"
+          }
+          trap rollback EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM HUP
+          git -c core.hooksPath=/dev/null checkout --detach "$sha"
+          check_links
+          sudo -n /usr/bin/systemctl restart helpmap-staging.service
+          health
+          timeout 45s python3 - "$data" "$backup" <<'PY'
+          import pathlib, sqlite3, sys
+          source, dest = map(pathlib.Path, sys.argv[1:])
+          for name in ("data.db", "preview.db"):
+              with sqlite3.connect((source / name).as_uri() + "?mode=ro", uri=True) as live, sqlite3.connect((dest / name).as_uri() + "?mode=ro", uri=True) as saved:
+                  assert live.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+                  n = live.execute("SELECT COUNT(*) FROM grants").fetchone()[0]
+                  assert n >= saved.execute("SELECT COUNT(*) FROM grants").fetchone()[0], "Record count went down"
+                  print(f"Verified {name}: {n} records")
+          PY
+          trap - EXIT INT TERM HUP
+          echo "STAGING DEPLOYED $sha"
+          DEPLOY
