@@ -19,6 +19,22 @@ def distance_miles(lat, lng, other_lat, other_lng):
     return 2 * EARTH_MILES * asin(sqrt(min(1.0, max(0.0, a))))
 
 
+def filter_categories(sql, params, selected):
+    if selected:
+        fragments = tuple(dict.fromkeys(alias for item in selected for alias in LEGACY_ALIASES.get(item, ())))
+        selected_args = ",".join("?" for _ in selected)
+        sql += f" AND (lower(trim(category)) IN ({selected_args})"
+        params.extend(selected)
+        if fragments:
+            canonical_args = ",".join("?" for _ in LABELS)
+            legacy_comparison = " OR ".join("lower(category) LIKE ?" for _ in fragments)
+            sql += f" OR (lower(trim(category)) NOT IN ({canonical_args}) AND ({legacy_comparison}))"
+            params.extend(LABELS)
+            params.extend("%" + alias + "%" for alias in fragments)
+        sql += ")"
+    return sql, params
+
+
 @router.get("/v2/resources/nearby")
 def nearby_resources(
     lat: float = Query(ge=-90, le=90),
@@ -52,18 +68,7 @@ def nearby_resources(
         else:
             sql += " AND lng BETWEEN ? AND ?"
             params.extend((left, right))
-    if selected:
-        fragments = tuple(dict.fromkeys(alias for item in selected for alias in LEGACY_ALIASES.get(item, ())))
-        selected_args = ",".join("?" for _ in selected)
-        sql += f" AND (lower(trim(category)) IN ({selected_args})"
-        params.extend(selected)
-        if fragments:
-            canonical_args = ",".join("?" for _ in LABELS)
-            legacy_comparison = " OR ".join("lower(category) LIKE ?" for _ in fragments)
-            sql += f" OR (lower(trim(category)) NOT IN ({canonical_args}) AND ({legacy_comparison}))"
-            params.extend(LABELS)
-            params.extend("%" + alias + "%" for alias in fragments)
-        sql += ")"
+    sql, params = filter_categories(sql, params, selected)
     conn = get_conn()
     try:
         matches = []
@@ -81,3 +86,34 @@ def nearby_resources(
         "truncated": len(matches) > limit,
         "resources": [dict(row, distance_miles=round(miles, 3)) for miles, _, row in matches[:limit]],
     }
+
+
+@router.get("/v2/resources/viewport")
+def viewport_resources(
+    south: float = Query(ge=-90, le=90),
+    north: float = Query(ge=-90, le=90),
+    west: float = Query(ge=-180, le=180),
+    east: float = Query(ge=-180, le=180),
+    limit: int = Query(default=400, ge=1, le=500),
+    categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
+):
+    """Return bounded public markers only; never send the complete national dataset."""
+    width = (east - west) % 360
+    if not (0 < north - south <= 12 and 0 < width <= 18):
+        raise HTTPException(422, "Zoom in to request a smaller viewport.")
+    if categories and any(item not in LABELS for item in categories):
+        raise HTTPException(422, "Use canonical categories.")
+    where = """ FROM grants WHERE status='published'
+        AND lat BETWEEN ? AND ? AND lng BETWEEN -180 AND 180 AND (lat<>0 OR lng<>0)"""
+    params = [south, north, west, east]
+    where += " AND lng BETWEEN ? AND ?" if west < east else " AND (lng >= ? OR lng <= ?)"
+    where, params = filter_categories(where, params, tuple(dict.fromkeys(categories or ())))
+    fields = """id, title, summary, lat, lng, category, working_hours, weekly_service_hours,
+        url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date"""
+    conn = get_conn()
+    try:
+        total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
+        rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ?", [*params, limit]).fetchall()
+        return {"total": total, "truncated": total > limit, "resources": [dict(row) for row in rows]}
+    finally:
+        conn.close()
