@@ -237,6 +237,11 @@
     }
     .category-label { min-width: 0; overflow-wrap: anywhere; }
 
+    .hm-state-bubble { background: transparent; border: 0; }
+    .hm-state-bubble span { display: flex; align-items: center; flex-direction: column; padding: 3px 7px; min-width: 36px; color: #e1f9ff; line-height: 1.15; border: 1px solid #79cfee; border-radius: 9px; background: #12384fe8; box-shadow: 0 2px 9px #0008; font-size: 10px; }
+    .hm-state-bubble b { font-size: 13px; color: #fff; }
+    .hm-state-rows button { border: none; color: #b5d0ff; background: transparent; padding: 4px; font: inherit; cursor: pointer; }
+    #nationalOverview { background: none; border: 0; color: #b5d0ff; font: inherit; cursor: pointer; min-height: 44px; padding: 0; text-decoration: underline; }
     .hm-coverage { margin-top: 10px; padding: 10px 12px 4px; border: 1px solid #375373;
       border-radius: 14px; background: rgba(39,65,95,.32); }
     .hm-coverage-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 8px; }
@@ -742,7 +747,10 @@
           <summary data-i18n="coverageCategories">All category totals</summary>
           <ul class="hm-coverage-list" id="coverageCategoryList"></ul>
         </details>
+        <details id="coverageStates" hidden><summary data-i18n="stateTotals">Map points by state</summary><ul class="hm-coverage-list hm-state-rows" id="coverageStateList"></ul></details>
         <div class="hm-coverage-links">
+          <button type="button" id="nationalOverview" data-i18n="nationalOverview">U.S. overview</button>
+          <a href="/docs" id="swaggerLink" hidden data-i18n="swaggerDocs">Swagger API</a>
           <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
           <a href="/web/admin.html" id="coverageAdminLink" data-i18n="coverageAdmin" hidden>Admin panel</a>
         </div>
@@ -772,7 +780,7 @@
 
     <form id="resourceSearch">
     <div class="search-wrap" id="zipSearchFields">
-      <input id="search" data-i18n-label="zip" data-i18n-placeholder="zipPlaceholder" type="search" inputmode="numeric" aria-label="US ZIP code" aria-describedby="searchHint" maxlength="5" autocomplete="postal-code" placeholder="Enter ZIP code (e.g. 90012)" />
+      <input id="search" data-i18n-label="zip" data-i18n-placeholder="zipPlaceholder" type="search" inputmode="numeric" aria-label="US ZIP code" aria-describedby="searchHint" maxlength="5" autocomplete="postal-code" placeholder="Enter ZIP code" />
       <button id="clearSearch" data-i18n="clear" data-i18n-label="clearSearch" type="button" aria-label="Clear search">Clear</button>
     </div>
 
@@ -980,7 +988,7 @@
       markerZoomAnimation: !reduceMotion,
       attributionControl: true,
       preferCanvas: true
-    }).setView([42.055, -88.02], 11);
+    }).setView([39, -94], window.innerWidth < 700 ? 3 : 4);
 
     map.attributionControl.setPrefix("");
     for (const [selector, key] of [[".leaflet-control-zoom-in", "zoomIn"], [".leaflet-control-zoom-out", "zoomOut"]]) {
@@ -1357,7 +1365,8 @@
     }
 
     function updateAreaLabel() {
-      if (searchActivated && searchMode === "area") {
+      if (searchMode === "browse") { areaLabelEl.textContent = t("browseArea"); }
+      else if (searchActivated && searchMode === "area") {
         areaLabelEl.textContent = t("mapArea", {distance: i18n.number(searchRadiusMiles)});
       } else {
         const distance = i18n.number(searchRadiusMiles);
@@ -1552,6 +1561,7 @@
     }
 
     function resetSearch() {
+      stopBrowse();
       cancelSearch();
       searchActivated = false;
       searchMode = null;
@@ -1563,7 +1573,8 @@
     }
 
     function searchOptionsChanged() {
-      if (searchMode === "area") {
+      if (browseEnabled && browseInteracted) { queueBrowse(); }
+      else if (searchMode === "area") {
         // Do not resend the user's map position just because a filter or radius changed.
         resetSearch();
         searchMode = "area";
@@ -1712,6 +1723,7 @@
     });
 
     $("locateBtn").addEventListener("click", () => {
+      stopBrowse(); // Device position stays local until an explicit search.
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition(
         pos => map.flyTo([pos.coords.latitude, pos.coords.longitude], 13, { animate: !reduceMotion, duration: .8 }),
@@ -1745,6 +1757,115 @@
     // Nationwide totals are separate from the current local search result count.
     let coverageSnapshot = null;
     let coverageUnavailable = false;
+
+    // State positions below are approximate label anchors, never resource locations.
+    const STATE_ANCHORS = Object.freeze({
+      AL:[32.7,-86.8], AK:[64,-152], AZ:[34.3,-111.7], AR:[34.8,-92.4],
+      CA:[36.7,-119], CO:[39,-105.5], CT:[41.6,-72.7], DC:[38.9,-77.0],
+      DE:[39,-75.5], FL:[27.8,-81.7], GA:[32.6,-83.4], HI:[20.8,-157],
+      ID:[44.4,-114.8], IL:[40,-89], IN:[40,-86], IA:[42,-93.5], KS:[38.5,-98],
+      KY:[37.6,-85.3], LA:[31,-92], ME:[45.3,-69], MD:[39.1,-76.8],
+      MA:[42.3,-71.8], MI:[44,-85], MN:[46,-94.5], MS:[32.7,-89.7],
+      MO:[38.5,-92.5], MT:[47,-110.5], NE:[41.5,-99.6], NV:[39,-117],
+      NH:[43.7,-71.6], NJ:[40.1,-74.5], NM:[34.4,-106], NY:[43,-75.5],
+      NC:[35.5,-79.4], ND:[47.5,-100.4], OH:[40.3,-82.8], OK:[35.6,-97.4],
+      OR:[44,-120.5], PA:[41,-77.8], RI:[41.7,-71.5], SC:[33.8,-80.9],
+      SD:[44.5,-100], TN:[35.8,-86.2], TX:[31,-99], UT:[39.4,-111.7],
+      VT:[44,-72.7], VA:[37.5,-79], WA:[47.4,-120.6], WV:[38.6,-80.6],
+      WI:[44.6,-89.9], WY:[43,-107.5]
+    });
+    const stateLayer = L.layerGroup().addTo(map);
+    let browseEnabled = true, browseInteracted = false, browseTimer, browseController;
+    let browseSeq = 0;
+    function viewportParams() {
+      const bounds = map.getBounds();
+      const south = Math.max(-90, Math.floor(bounds.getSouth()*100)/100);
+      const north = Math.min(90, Math.ceil(bounds.getNorth()*100)/100);
+      const w = Math.floor(bounds.getWest()*100)/100, e = Math.ceil(bounds.getEast()*100)/100;
+      if (map.getZoom() < 7 || north-south > 12 || e-w > 18 || e<=w) return null;
+      const wrap = x => ((x+180)%360+360)%360-180;
+      const p = new URLSearchParams({south,north,west:wrap(w).toFixed(2),east:wrap(e).toFixed(2),limit:RESULT_LIMIT});
+      selectedCategories.forEach(c => p.append("categories",c));
+      return p;
+    }
+    function stopBrowse() {
+      browseEnabled = false; browseInteracted = false;
+      ++browseSeq; clearTimeout(browseTimer); browseController?.abort();
+      stateLayer.clearLayers();
+    }
+    function focusState(code) {
+      if (!STATE_ANCHORS[code]) return;
+      cancelSearch(); closeDetail(false);
+      browseEnabled = browseInteracted = true;
+      searchActivated = false; searchMode = "browse";
+      map.setView(STATE_ANCHORS[code], 8, {animate: !reduceMotion});
+      queueBrowse();
+    }
+    function drawStateTotals() {
+      stateLayer.clearLayers();
+      if (!coverageSnapshot || !Array.isArray(coverageSnapshot.mapped_breakdown?.state)) return;
+      const counts = new Map(coverageSnapshot.mapped_breakdown.state.map(v => [v.label,v.count]));
+      const list = $("coverageStateList");
+      list.replaceChildren();
+      for (const [code, coords] of Object.entries(STATE_ANCHORS)) {
+        const count = counts.get(code) || 0;
+        const li = document.createElement("li"), btn = document.createElement("button"), n = document.createElement("strong");
+        btn.type="button"; btn.textContent=code; btn.addEventListener("click",()=>focusState(code));
+        n.textContent=i18n.number(count); li.classList.toggle("is-empty",!count);
+        li.append(btn,n); list.append(li);
+        if (browseEnabled && !viewportParams() && count>0) {
+          const icon=L.divIcon({className:"hm-state-bubble",html:"<span>"+code+"<b>"+i18n.number(count)+"</b></span>",iconSize:[46,34],iconAnchor:[23,17]});
+          L.marker(coords,{icon,keyboard:true,title:code+" · "+i18n.number(count)+" "+t("coverageMapped")})
+            .on("click",()=>focusState(code)).addTo(stateLayer);
+        }
+      }
+      $("coverageStates").hidden=false;
+    }
+    function queueBrowse() {
+      clearTimeout(browseTimer); browseController?.abort(); ++browseSeq;
+      if (!browseEnabled) return;
+      drawStateTotals();
+      if (!browseInteracted) return;
+      const params=viewportParams();
+      if (!params) {
+        if (searchMode==="browse") {results=[];searchState="idle";render();}
+        setHint("stateOverviewHint");
+        return;
+      }
+      browseTimer=setTimeout(async()=>{
+        const seq=++browseSeq; browseController=new AbortController();
+        searchMode="browse";searchActivated=false;searchState="loading";
+        results=[];setHint("browseLoading");render();
+        try {
+          const response=await fetch("/api/v2/resources/viewport?"+params,{cache:"no-store",signal:browseController.signal});
+          if (!response.ok) throw new Error("Viewport unavailable");
+          const data=await response.json();
+          if (seq!==browseSeq || !browseEnabled) return;
+          results=data.resources.map(normalizeResource).filter(isValidResource);
+          searchState=results.length?"ready":"empty";
+          setHint(data.truncated?"browseLimited":"browseFound",{count:results.length,total:data.total});
+          render();
+        } catch (_) {
+          if(seq!==browseSeq || !browseEnabled)return;
+          searchState="error";setHint("searchError");render();
+        }
+      },300);
+    }
+    // Only intentional map interaction arms auto-loading. Programmatic zoom and
+    // device geolocation do not silently send coordinates to the backend.
+    const armBrowse = () => {if(browseEnabled) browseInteracted=true;};
+    $("map").addEventListener("pointerdown",armBrowse,{passive:true});
+    $("map").addEventListener("wheel",armBrowse,{passive:true});
+    $("map").addEventListener("keydown",e=>{if(["+","-","=","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))armBrowse();});
+    map.on("moveend",()=>{if(browseEnabled)queueBrowse();});
+    $("nationalOverview").addEventListener("click",()=>{
+      resetSearch();browseEnabled=true;browseInteracted=false;
+      setHint("stateOverviewHint");render();
+      map.setView([39,-94],window.innerWidth<700?3:4,{animate:!reduceMotion});
+      drawStateTotals();
+    });
+    $("swaggerLink").hidden=location.hostname!=="staging.myhelpmap.com";
+
     function drawCoverage() {
       const total = $("coverageTotal"), meta = $("coverageMeta"), list = $("coverageCategoryList");
       if (!coverageSnapshot) {
@@ -1778,6 +1899,7 @@
         list.append(line);
       });
       $("coverageCategories").hidden = false;
+      drawStateTotals();
     }
     async function loadCoverage() {
       try {
