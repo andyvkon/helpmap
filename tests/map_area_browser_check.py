@@ -37,10 +37,13 @@ def main():
                             {k: v for k, v in pw.devices["iPhone 14"].items() if k != "default_browser_type"})
                 context = browser.new_context(**viewport, locale="en-US", reduced_motion="reduce")
                 page = context.new_page()
-                errors, requests = [], []
+                errors, requests, viewports = [], [], []
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
                 page.on("request", lambda req: requests.append(parse_qs(urlparse(req.url).query))
                         if "/api/v2/resources/nearby?" in req.url else None)
+
+                page.on("request", lambda req: viewports.append(parse_qs(urlparse(req.url).query))
+                        if "/api/v2/resources/viewport?" in req.url else None)
 
                 def leaflet(route):
                     filename = urlparse(route.request.url).path.rsplit("/", 1)[-1]
@@ -58,7 +61,7 @@ def main():
                                                        headers={"Access-Control-Allow-Origin": "*"}))
                 page.goto(base + "/web/helpmap/index.html")
                 page.evaluate("map.setView([40.23424, -75.6789], 13, {animate:false})")
-                assert not requests, requests
+                assert not requests and not viewports, (requests, viewports)
                 summary = page.locator("#advancedCategories summary")
                 summary.focus()
                 page.keyboard.press("Enter")
@@ -110,6 +113,16 @@ def main():
                 page.get_by_role("button", name="Use my location").click()
                 page.wait_for_function("Math.abs(map.getCenter().lat - 40.3012) < 0.001")
                 assert len(requests) == request_count, requests
+                assert not viewports, viewports
+                page.locator("#nationalOverview").click()
+                page.locator("[data-type=all]").click()
+                page.locator("#coverageStates summary").click()
+                page.locator("#coverageStateList button").filter(has_text="PA").click()
+                page.wait_for_function("searchMode === 'browse' && searchState !== 'loading' && searchState !== 'idle'")
+                page.evaluate("map.setView([40.23424, -75.6789], 12, {animate:false})")
+                expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
+                expect(page.locator("#resourceList")).not_to_contain_text("Draft area QA")
+                assert viewports, viewports
                 assert not errors, errors
                 print(f"{args.engine}/{profile}: exact category union, coarse on-demand coordinates, "
                       "no location storage or automatic area requests, ZIP flow, focus restoration passed")
