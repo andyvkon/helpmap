@@ -79,3 +79,42 @@ def import_nyc_esol_batch():
         "Staging NYC ESOL review batch: rows=%s inserted=%s duplicate=%s held=%s",
         result["rows"], result["inserted"], result["duplicate"], result["held"],
     )
+
+
+WORKFORCE_FILE = "nyc_sbs_20261219_workforce1_projection.csv"
+WORKFORCE_SHA256 = "3d6c9e6d23229224b392a7374bc884eeebd3d35dd9de022a60b76ec40e6de7b4"
+WORKFORCE_ROWS = 11
+WORKFORCE_SOURCE = "https://data.cityofnewyork.us/d/6smc-7mk6"
+
+
+def workforce_batch_text():
+    raw = (DATA / WORKFORCE_FILE).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != WORKFORCE_SHA256:
+        raise RuntimeError("NYC Workforce1 facts projection hash mismatch")
+    rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8"))))
+    if len(rows) != WORKFORCE_ROWS or len({r["site_id"] for r in rows}) != WORKFORCE_ROWS:
+        raise RuntimeError("NYC Workforce1 facts projection row count mismatch")
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=intake.FIELDS)
+    writer.writeheader()
+    for r in rows:
+        writer.writerow(dict(source_record_id=r["site_id"], category="jobs",
+            title=r["name"], state="NY", city=r["city"],
+            address=r["address"], zip=r["zip"], lat=r["latitude"], lng=r["longitude"],
+            source_name="NYC SBS Center & Service Locations", source_url=WORKFORCE_SOURCE,
+            location_kind="public_workforce_center", preview_review=intake.PENDING,
+            last_checked="2026-12-19"))
+    return out.getvalue()
+
+
+def import_workforce_batch():
+    if db.DB_PATH.resolve() != intake.STAGING_DB:
+        return
+    intake.staging_only()
+    text = workforce_batch_text()
+    planned = intake.preview(intake.Intake(csv_text=text))
+    result = intake.apply(intake.Intake(csv_text=text, preview_digest=planned["preview_digest"]))
+    logging.getLogger("uvicorn.error").info(
+        "Staging NYC Workforce1 review batch: rows=%s inserted=%s duplicate=%s held=%s",
+        result["rows"], result["inserted"], result["duplicate"], result["held"],
+    )
