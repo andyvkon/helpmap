@@ -199,6 +199,10 @@ jobs:
           target = pathlib.Path("web/helpmap/staging-release.json")
           with urllib.request.urlopen("http://127.0.0.1:8001/api/v2/statistics", timeout=10) as response:
               stats = json.load(response)
+          with urllib.request.urlopen("http://127.0.0.1:8001/api/v2/statistics?scope=staging", timeout=10) as response:
+              preview = json.load(response)
+          assert preview["scope"] == "staging"
+          print("Staging map verified:", json.dumps({k: preview[k] for k in ("mapped_resources", "published_resources", "pending_resources", "states_and_dc_covered")}))
           changes = subprocess.check_output(
               ["git", "log", "-3", "--format=%s", old + ".." + sha], text=True
           ).splitlines()
@@ -206,7 +210,8 @@ jobs:
               "deployed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
               "commit": sha,
               "changes": changes or ["Code deployment verified"],
-              "mapped_resources": stats.get("mapped_resources"),
+              "mapped_resources": preview.get("mapped_resources"),
+              "pending_resources": preview.get("pending_resources"),
               "total_published": stats.get("total_resources")
           }
           previous = []

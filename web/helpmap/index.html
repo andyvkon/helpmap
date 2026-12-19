@@ -242,6 +242,8 @@
     .hm-state-bubble b { font-size: 13px; color: #fff; }
     .hm-state-rows button { border: none; color: #b5d0ff; background: transparent; padding: 4px; font: inherit; cursor: pointer; }
     #nationalOverview { background: none; border: 0; color: #b5d0ff; font: inherit; cursor: pointer; min-height: 44px; padding: 0; text-decoration: underline; }
+    .hm-pending { display: inline-block; margin: 3px 0; border-radius: 6px; padding: 3px 7px; color: #ffdc91; background: rgba(139,84,11,.3); font-size: 12px; font-weight: 700; }
+    .hm-pending-marker { outline: 3px dashed #ffce72; outline-offset: 2px; }
     .hm-coverage { margin-top: 10px; padding: 10px 12px 4px; border: 1px solid #375373;
       border-radius: 14px; background: rgba(39,65,95,.32); }
     .hm-coverage-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 8px; }
@@ -951,6 +953,7 @@
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
+    const STAGING_PREVIEW = location.hostname === "staging.myhelpmap.com";
     const NEARBY_URL = "/api/v2/resources/nearby";
     const LEGACY_DATA_URL = "/api/v2/grants/";
     const RESULT_LIMIT = 400;
@@ -1159,7 +1162,7 @@
     async function resolveZip(zip, signal) {
       if (zipCache.has(zip)) return zipCache.get(zip);
       const response = await fetch("https://api.zippopotam.us/us/" + encodeURIComponent(zip), {signal});
-      if (response.status === 404) {
+      if (response.status === 404 && !STAGING_PREVIEW) {
         return null;
       }
       if (!response.ok) throw new Error("ZIP lookup unavailable");
@@ -1208,13 +1211,14 @@
       const params = new URLSearchParams({
         lat: center.lat, lng: center.lng, radius, limit: RESULT_LIMIT
       });
+      if (STAGING_PREVIEW) params.set("include_pending", "true");
       if (categories.length <= 1) {
         params.set("category", categories[0] || "all");
       } else {
         categories.forEach(category => params.append("categories", category));
       }
       const response = await fetch(NEARBY_URL + "?" + params, {cache: "no-store", signal});
-      if (response.status === 404) {
+      if (response.status === 404 && !STAGING_PREVIEW) {
         // Compatibility with an older HelpMap backend. The whole legacy dataset is
         // fetched lazily on the first explicit search only, never when the map opens.
         if (!legacyData) {
@@ -1245,10 +1249,10 @@
       mapStatusEl.classList.remove("hidden");
     }
 
-    function createMarkerIcon(type) {
+    function createMarkerIcon(type, pending = false) {
       return L.divIcon({
         className: "",
-        html: `<div class="apple-marker ${type}">${ICONS[type] || ICONS.other}</div>`,
+        html: `<div class="apple-marker ${type}${pending ? " hm-pending-marker" : ""}">${ICONS[type] || ICONS.other}</div>`,
         iconSize: [42, 42],
         iconAnchor: [21, 21]
       });
@@ -1256,9 +1260,9 @@
 
     function addMarker(resource) {
       const marker = L.marker([resource.lat, resource.lng], {
-        icon: createMarkerIcon(resource.type),
+        icon: createMarkerIcon(resource.type, resource.status === "draft"),
         keyboard: true,
-        title: resource.name
+        title: resource.name + (resource.status === "draft" ? " · Unverified" : "")
       });
       marker.on("click", () => showDetail(resource, marker.getElement()));
       clusters.addLayer(marker);
@@ -1346,8 +1350,10 @@
         const meta = resourceMeta(resource);
         btn.innerHTML = `
           <div class="resource-name">${escapeHtml(resource.name)}</div>
+          ${resource.status === "draft" ? '<span class="hm-pending" data-i18n="pendingReview">Unverified · pending review</span>' : ""}
           <div class="resource-meta">${escapeHtml(meta)}</div>
         `;
+        i18n.updateText(btn);
         btn.addEventListener("click", () => {
           clearTimeout(detailOpenTimer);
           map.flyTo([resource.lat, resource.lng], Math.max(map.getZoom(), 14),
@@ -1449,11 +1455,12 @@
       const source = r.source || sourceUrl
         ? `<div class="detail-row"><div class="detail-label" data-i18n="source">Source</div><div class="detail-value">${sourceValue}</div></div>`
         : "";
-      const verified = r.verified ? `<div class="detail-row"><div class="detail-label" data-i18n="verified">Verified</div><div class="detail-value">${escapeHtml(r.verified)}</div></div>` : "";
+      const verified = r.status !== "draft" && r.verified ? `<div class="detail-row"><div class="detail-label" data-i18n="verified">Verified</div><div class="detail-value">${escapeHtml(r.verified)}</div></div>` : "";
 
       detailCardEl.innerHTML = `
         <button class="detail-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
+        ${r.status === "draft" ? '<div class="hm-pending" data-i18n="pendingReview">Unverified · pending review</div><p data-i18n="pendingAdvice">Confirm location, service availability, eligibility and fees before visiting.</p>' : ""}
         <p>${escapeHtml([r.address, r.city, r.zip].filter(Boolean).join(", "))}</p>
         ${phone}
         ${website}
@@ -1785,6 +1792,7 @@
       if (map.getZoom() < 7 || north-south > 12 || e-w > 18 || e<=w) return null;
       const wrap = x => ((x+180)%360+360)%360-180;
       const p = new URLSearchParams({south,north,west:wrap(w).toFixed(2),east:wrap(e).toFixed(2),limit:RESULT_LIMIT});
+      if (STAGING_PREVIEW) p.set("include_pending","true");
       selectedCategories.forEach(c => p.append("categories",c));
       return p;
     }
@@ -1874,7 +1882,7 @@
       }
       const data = coverageSnapshot;
       total.textContent = i18n.number(data.mapped_resources);
-      meta.textContent = t("coverageMeta", {
+      meta.textContent = STAGING_PREVIEW && data.scope === "staging" ? t("stagingCoverageMeta", {published:i18n.number(data.published_resources), pending:i18n.number(data.pending_resources), states:i18n.number(data.states_and_dc_covered)}) + (coverageUnavailable ? " · " + t("coverageStale") : "") : t("coverageMeta", {
         published: i18n.number(data.total_resources), states: i18n.number(data.states_and_dc_covered)
       }) + (coverageUnavailable ? " · " + t("coverageStale") : "");
       const counts = new Map((data.mapped_breakdown?.category || []).map(item => [item.label, item.count]));
@@ -1903,7 +1911,7 @@
     }
     async function loadCoverage() {
       try {
-        const response = await fetch("/api/v2/statistics", {cache: "no-store"});
+        const response = await fetch("/api/v2/statistics" + (STAGING_PREVIEW ? "?scope=staging" : ""), {cache: "no-store"});
         if (!response.ok) throw new Error("Coverage unavailable");
         const result = await response.json();
         if (!Number.isSafeInteger(result.mapped_resources) || !Number.isSafeInteger(result.total_resources)

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Header, Query
 
 from app.db import get_conn
 from app.security import require_admin
+from app.staging_preview import scope as staging_scope
 
 router = APIRouter()
 STATES_DC = frozenset("AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY".split())
@@ -12,7 +13,7 @@ FIELDS = ("title", "summary", "category", "address", "city", "state", "zip", "ph
 
 @router.get("/v2/statistics")
 def resource_statistics(
-    scope: str = Query(default="public", pattern="^(public|review)$"),
+    scope: str = Query(default="public", pattern="^(public|review|staging)$"),
     x_admin_token: str = Header(default=""),
 ):
     if scope == "review":
@@ -23,6 +24,8 @@ def resource_statistics(
     metrics = ", ".join(f"COUNT({present(field)}) AS has_{field}" for field in FIELDS)
     conn = get_conn()
     try:
+        if scope == "staging":
+            where, statuses = " WHERE " + staging_scope(conn), ()
         row = conn.execute(
             f"""SELECT COUNT(*) AS total, COUNT(DISTINCT lower({present("title")})) AS title_proxy,
                        COUNT(DISTINCT upper({present("state")}) || ':' || lower({present("city")})) AS cities,
@@ -67,7 +70,9 @@ def resource_statistics(
         "categories_covered": len(breakdown["category"]),
         "data_sources": len(breakdown["source"]),
         "verification_dates_recorded": fields["verification_date"],
-        "records_requiring_review": row["drafts"] if scope == "review" else None,
+        "records_requiring_review": row["drafts"] if scope in ("review", "staging") else None,
+        "published_resources": total - row["drafts"],
+        "pending_resources": row["drafts"] if scope == "staging" else None,
         "duplicate_records_removed": None,
         "last_recorded_import": row["last_recorded_import"],
         "field_completeness_percent": round(100 * sum(fields.values()) / (total * len(FIELDS)), 1) if total else None,

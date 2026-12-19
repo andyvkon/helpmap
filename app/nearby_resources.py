@@ -5,6 +5,7 @@ from math import asin, cos, degrees, isfinite, radians, sin, sqrt
 from fastapi import APIRouter, HTTPException, Query
 
 from app.db import get_conn
+from app.staging_preview import scope as staging_scope
 from app.resource_categories import LABELS, LEGACY_ALIASES
 
 router = APIRouter()
@@ -43,6 +44,7 @@ def nearby_resources(
     category: str = Query(default="all", pattern=CATEGORY_PATTERN),
     limit: int = Query(default=400, ge=1, le=500),
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
+    include_pending: bool = Query(default=False),
 ):
     if categories and (category != "all" or any(item not in LABELS for item in categories)):
         raise HTTPException(422, "Use either category or repeated canonical categories, without 'all' in categories.")
@@ -52,7 +54,7 @@ def nearby_resources(
     params = [max(-90, lat - span), min(90, lat + span)]
     sql = """SELECT id, title, summary, lat, lng, category, working_hours,
                weekly_service_hours, url, address, source_name, source_url,
-               source_record_id, phone, city, state, zip, verification_date
+               source_record_id, phone, city, state, zip, verification_date, status
              FROM grants WHERE status = 'published'
              AND lat BETWEEN ? AND ? AND lng BETWEEN -180 AND 180"""
     # Longitude filter is omitted near poles; wrap bounds across the antimeridian.
@@ -71,6 +73,8 @@ def nearby_resources(
     sql, params = filter_categories(sql, params, selected)
     conn = get_conn()
     try:
+        if include_pending:
+            sql = sql.replace("status = 'published'", staging_scope(conn), 1)
         matches = []
         for row in conn.execute(sql, params):
             if not all(isinstance(row[k], (int, float)) and isfinite(row[k]) for k in ("lat", "lng")):
@@ -96,6 +100,7 @@ def viewport_resources(
     east: float = Query(ge=-180, le=180),
     limit: int = Query(default=400, ge=1, le=500),
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
+    include_pending: bool = Query(default=False),
 ):
     """Return bounded public markers only; never send the complete national dataset."""
     width = (east - west) % 360
@@ -109,9 +114,11 @@ def viewport_resources(
     where += " AND lng BETWEEN ? AND ?" if west < east else " AND (lng >= ? OR lng <= ?)"
     where, params = filter_categories(where, params, tuple(dict.fromkeys(categories or ())))
     fields = """id, title, summary, lat, lng, category, working_hours, weekly_service_hours,
-        url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date"""
+        url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date, status"""
     conn = get_conn()
     try:
+        if include_pending:
+            where = where.replace("status='published'", staging_scope(conn), 1)
         total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
         rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ?", [*params, limit]).fetchall()
         return {"total": total, "truncated": total > limit, "resources": [dict(row) for row in rows]}

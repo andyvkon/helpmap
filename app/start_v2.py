@@ -14,6 +14,8 @@ def mount_static_and_routes(app: FastAPI):
     """Инициализирует БД, роуты и статику"""
     # 1. Инициализация БД. HelpMap never auto-seeds fake/demo resources.
     db.init_db()
+    from app.staging_open_batch import import_open_batch
+    import_open_batch()
     
     # 2. Подключаем API роутер с префиксом /api
     app.include_router(api_router, prefix="/api")
