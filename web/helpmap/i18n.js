@@ -18,7 +18,7 @@
     categories: ["Resource categories", "Categorías de recursos", "Категорії допомоги", "Категории помощи"],
     skip: ["Skip to search results", "Ir a los resultados", "Перейти до результатів пошуку", "Перейти к результатам поиска"],
     zip: ["U.S. ZIP code", "Código postal de EE. UU.", "Поштовий індекс США (ZIP)", "Почтовый индекс США (ZIP)"],
-    zipPlaceholder: ["Enter ZIP code (e.g. 60074)", "Código postal (p. ej., 60074)", "Введіть індекс (наприклад, 60074)", "Введите индекс (например, 60074)"],
+    zipPlaceholder: ["Enter ZIP code (e.g. 90012)", "Código postal (p. ej., 90012)", "Введіть індекс (наприклад, 90012)", "Введите индекс (например, 90012)"],
     clear: ["Clear", "Borrar", "Очистити", "Очистить"],
     clearSearch: ["Clear search", "Borrar la búsqueda", "Очистити пошук", "Очистить поиск"],
     radius: ["Search radius", "Radio de búsqueda", "Радіус пошуку", "Радиус поиска"],
