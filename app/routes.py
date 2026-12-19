@@ -78,3 +78,6 @@ def unpublish_grant(id: int, _ = Depends(require_admin)):
     cur.execute('UPDATE grants SET status = "draft" WHERE id = ?', (id,))
     conn.commit(); conn.close()
     return {'ok': True}
+
+from app.staging_review_import import router as staging_review_router
+router.include_router(staging_review_router)
