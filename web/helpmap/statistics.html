@@ -35,19 +35,19 @@
     </section>
     <section aria-labelledby="map-title" class="block">
       <h2 id="map-title">Coverage by state</h2>
-      <p>Choose a state tile for its count, or read the table below. Tiles suggest location; boundaries are not to scale.</p>
+      <p>Choose a state tile for its mapped point count, or read the table below. Tiles suggest location; boundaries are not to scale.</p>
       <div id="state-tiles" class="tiles" aria-label="US states and DC coverage tiles"></div>
       <p id="selected-state" role="status">Choose a state to see its count.</p>
       <div class="controls">
         <label for="breakdown">Show breakdown</label>
         <select id="breakdown">
-          <option value="state">By state or territory</option><option value="category">By category</option>
+          <option value="category" selected>By category</option><option value="state">By state or territory</option>
           <option value="source">By source</option><option value="field">By field presence</option>
         </select>
       </div>
       <table>
-        <caption id="table-title">Counts by state or territory</caption>
-        <thead><tr><th scope="col">Label</th><th scope="col">Records</th></tr></thead>
+        <caption id="table-title">Counts by category</caption>
+        <thead><tr><th scope="col">Label</th><th scope="col">Records</th><th scope="col" id="mapped-col">Map points</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </section>
