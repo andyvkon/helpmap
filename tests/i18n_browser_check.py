@@ -32,7 +32,8 @@ def assert_copy(page, language):
     find, food, label, _, _ = COPY[language]
     expect(page.locator("html")).to_have_attribute("lang", language)
     expect(page.locator("#findResources")).to_have_text(find)
-    expect(page.locator("[data-type=food]")).to_have_text(food)
+    expect(page.locator("[data-type=food] .category-label")).to_have_text(food)
+    expect(page.locator("[data-type=food] .hm-category-count")).to_have_text("1")
     expect(page.locator("#search")).to_have_attribute("aria-label", label)
     expect(page.locator("#helpmapLanguage")).to_have_value(language)
     expect(page.locator("#advancedOptions label").filter(has=page.locator("input[value=substance-use]"))).to_have_text(SUD_LABEL[language])
