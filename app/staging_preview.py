@@ -22,9 +22,13 @@ def scope(conn):
     """Only importer-approved ledger rows or explicitly fingerprinted review rows."""
     intake.staging_only()
     approved = set((DATA / "approved_draft_fingerprints.txt").read_text().splitlines())
-    ids = []
+    withdrawn = set((DATA / "withdrawn_draft_fingerprints.txt").read_text().splitlines())
+    ids, held = [], []
     for row in conn.execute("SELECT id," + ",".join(IDENTITY_FIELDS) + ",lat,lng FROM grants WHERE status='draft'"):
-        if identity(row) in approved:
+        fingerprint = identity(row)
+        if fingerprint in withdrawn:
+            held.append(int(row["id"]))
+        elif fingerprint in approved:
             ids.append(int(row["id"]))
     # Intake ledger entry must be created by the guarded review importer.
     ledger = """EXISTS (SELECT 1 FROM resource_source_records AS s
@@ -33,4 +37,5 @@ def scope(conn):
       AND CASE WHEN json_valid(s.raw_data) THEN json_extract(s.raw_data,'$.preview_review') END
         = 'REVIEW_ONLY_RELEASE_PENDING')"""
     explicit = " OR id IN (" + ",".join(map(str, ids)) + ")" if ids else ""
-    return "(status='published' OR (status='draft' AND category NOT IN ('domestic-violence','shelter') AND (" + ledger + explicit + ")))"
+    not_held = " AND id NOT IN (" + ",".join(map(str, held)) + ")" if held else ""
+    return "(status='published' OR (status='draft' AND category NOT IN ('domestic-violence','shelter') " + not_held + " AND (" + ledger + explicit + ")))"
