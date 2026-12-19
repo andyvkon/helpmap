@@ -34,18 +34,22 @@ def resource_statistics(
                 FROM grants""" + where, statuses,
         ).fetchone()
         breakdown = {}
+        mapped_breakdown = {}
         for group, expr in {
             "state": f"upper({present('state')})",
             "category": f"lower({present('category')})",
             "source": present("source_name"),
         }.items():
-            breakdown[group] = [
-                {"label": label, "count": amount}
-                for label, amount in conn.execute(
-                    f"SELECT {expr}, COUNT(*) FROM grants" + where +
-                    " GROUP BY 1 ORDER BY 2 DESC, 1 ASC", statuses
-                ) if label is not None
-            ]
+            grouped = conn.execute(
+                f"SELECT {expr}, COUNT(*), "
+                "COUNT(CASE WHEN lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180 "
+                "AND (lat<>0 OR lng<>0) THEN 1 END) FROM grants" + where +
+                " GROUP BY 1 ORDER BY 2 DESC, 1 ASC", statuses
+            ).fetchall()
+            breakdown[group] = [{"label": label, "count": amount}
+                                for label, amount, mapped in grouped if label is not None]
+            mapped_breakdown[group] = [{"label": label, "count": mapped}
+                                      for label, amount, mapped in grouped if label is not None]
     finally:
         conn.close()
     total = row["total"]
@@ -69,6 +73,7 @@ def resource_statistics(
         "field_completeness_percent": round(100 * sum(fields.values()) / (total * len(FIELDS)), 1) if total else None,
         "coverage_fields": fields,
         "breakdown": breakdown,
+        "mapped_breakdown": mapped_breakdown,
         "definitions": {
             "unique_organizations": "Not tracked as stable organization IDs; distinct titles are a separate proxy.",
             "counties_covered": "Count of known Census county GEOIDs assigned by conservative spatial join; unknown if no records are enriched.",
