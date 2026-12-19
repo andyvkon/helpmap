@@ -46,6 +46,20 @@ class StatisticsTest(unittest.TestCase):
         self.assertNotIn("Draft site", result.text)
         self.assertEqual(self.client.get("/statistics").status_code, 200)
 
+    def test_mapped_breakdowns_distinguish_unmapped_and_drafts(self):
+        with db.get_conn() as conn:
+            conn.execute("""INSERT INTO grants(title,category,status,state,city,lat,lng)
+                          VALUES('Unmapped site','food','published','CA','Los Angeles',NULL,NULL)""")
+        public = self.client.get("/api/v2/statistics").json()
+        self.assertEqual(public["total_resources"], 2)
+        self.assertEqual(public["mapped_resources"], 1)
+        self.assertEqual(dict((item["label"], item["count"]) for item in public["breakdown"]["category"]), {"food": 2})
+        self.assertEqual(dict((item["label"], item["count"]) for item in public["mapped_breakdown"]["category"]), {"food": 1})
+        self.assertEqual(dict((item["label"], item["count"]) for item in public["mapped_breakdown"]["state"]), {"CA": 0, "IL": 1})
+        review = self.client.get("/api/v2/statistics?scope=review",
+            headers={"X-Admin-Token": "test-only-statistics"}).json()
+        self.assertEqual(dict((item["label"], item["count"]) for item in review["mapped_breakdown"]["category"]), {"food": 1, "wic": 1})
+ 
     def test_derived_counties_are_scoped_to_record_visibility(self):
         with db.get_conn() as conn:
             conn.execute("UPDATE grants SET county_geoid = '17031' WHERE status='published'")
