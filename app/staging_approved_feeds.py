@@ -149,6 +149,10 @@ FEEDS = (
          '0152102110ece51f1f1a1678d77726add1a27ed82772066a06cb32e9a9429d2c', 1258,
          'HHS Office of Head Start — Service Location Dataset', 'https://headstart.gov/about-us/article/head-start-service-location-datasets',
          'childcare', 'public_school_head_start_service_location', '2026-12-20'),
+    Feed('doj_eoir_20261220_pro_bono_referrals_ca.csv',
+         '134e3d3fd4c8f9d11eb26ffd5d2f5582e459e9d6f931b86b005d89c526dabebc', 2,
+         'U.S. DOJ EOIR Pro Bono Legal Service Providers', 'https://www.justice.gov/eoir/list-pro-bono-legal-service-providers',
+         "legal", 'public_pro_bono_referral', '2026-12-20'),
 )
 
 
