@@ -23,6 +23,16 @@
           <p id="reviewStatus" role="status" aria-live="polite"></p>
           <details id="reviewDetails" hidden><summary>Результаты проверки по строкам</summary><pre id="reviewOutcomes"></pre></details>
         </div>
+        <details id="accuracyFeedback">
+          <summary>Отзывы о точности информации</summary>
+          <p>Анонимные ответы пользователей. Не меняют статус точек автоматически.</p>
+          <label for="feedbackFilter">Очередь</label>
+          <select id="feedbackFilter"><option value="new">Новые</option><option value="reviewed">Рассмотренные</option></select>
+          <button id="feedbackLoad" type="button">Загрузить отзывы</button>
+          <button id="feedbackNext" type="button" disabled>Следующие</button>
+          <p id="feedbackStatus" role="status" aria-live="polite"></p>
+          <ul id="feedbackList"></ul>
+        </details>
         <label for="filter">Статус</label>
         <select id="filter">
           <option value="draft">Черновики</option>
@@ -35,3 +45,4 @@
     </main>
   </body>
 </html>
+

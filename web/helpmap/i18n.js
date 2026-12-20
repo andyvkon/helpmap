@@ -5,6 +5,27 @@
   const supported = Object.freeze(["en", "es", "uk", "ru"]);
   const storageKey = "helpmap.language";
   const strings = {
+    feedbackQuestion: ["Is this information accurate?", "¿Es correcta esta información?", "Чи правильна ця інформація?", "Эта информация верна?"],
+    feedbackIntro: ["Help us keep resource information up to date.", "Ayúdanos a mantener la información actualizada.", "Допоможіть нам підтримувати інформацію актуальною.", "Помогите нам поддерживать информацию в актуальном состоянии."],
+    feedbackYes: ["Yes", "Sí", "Так", "Да"],
+    feedbackNo: ["No", "No", "Ні", "Нет"],
+    feedbackWhy: ["What information is incorrect?", "¿Qué información es incorrecta?", "Яка інформація неправильна?", "Какая информация неверна?"],
+    feedbackContact: ["Address or contact details", "Dirección o datos de contacto", "Адреса або контакти", "Адрес или контакты"],
+    feedbackServices: ["Available services", "Servicios disponibles", "Доступні послуги", "Доступные услуги"],
+    feedbackCost: ["Cost or eligibility", "Costo o requisitos", "Вартість або умови участі", "Стоимость или условия участия"],
+    feedbackClosed: ["Location closed", "Centro cerrado", "Заклад зачинено", "Организация закрыта"],
+    feedbackHours: ["Opening hours", "Horario de atención", "Години роботи", "Часы работы"],
+    feedbackOther: ["Other", "Otro", "Інше", "Другое"],
+    feedbackDetail: ["Additional details (optional)", "Detalles adicionales (opcional)", "Додаткові відомості (необов’язково)", "Дополнительные сведения (необязательно)"],
+    feedbackPlaceholder: ["Describe what needs correcting", "Describe qué se debe corregir", "Опишіть, що потрібно виправити", "Опишите, что нужно исправить"],
+    feedbackPrivacy: ["Please don't include your name, contact details, or private medical or legal information.", "No incluyas tu nombre, datos de contacto ni información médica o legal privada.", "Не зазначайте своє ім’я, контакти або приватну медичну чи юридичну інформацію.", "Не указывайте своё имя, контакты или личную медицинскую либо юридическую информацию."],
+    feedbackSend: ["Send correction", "Enviar corrección", "Надіслати виправлення", "Отправить исправление"],
+    feedbackThanks: ["Thank you for your feedback!", "¡Gracias por tu comentario!", "Дякуємо за відгук!", "Спасибо за отзыв!"],
+    feedbackChoose: ["Choose at least one reason.", "Elige al menos un motivo.", "Оберіть хоча б одну причину.", "Выберите хотя бы одну причину."],
+    feedbackSending: ["Sending…", "Enviando…", "Надсилання…", "Отправка…"],
+    feedbackRate: ["Too many submissions. Please try again later.", "Demasiados envíos. Inténtalo más tarde.", "Забагато відгуків. Спробуйте пізніше.", "Слишком много ответов. Попробуйте позже."],
+    feedbackInvalid: ["Check your correction and remove personal information.", "Revisa la corrección y elimina los datos personales.", "Перевірте виправлення та видаліть особисті дані.", "Проверьте исправление и удалите личные данные."],
+    feedbackError: ["Feedback couldn't be sent. Please try again.", "No se pudo enviar el comentario. Inténtalo de nuevo.", "Не вдалося надіслати відгук. Спробуйте знову.", "Не удалось отправить отзыв. Попробуйте снова."],
     title: ["Community Aid Map", "Mapa de ayuda comunitaria", "Карта допомоги громадам", "Карта помощи сообществам"],
     subtitle: ["U.S. resource search · coverage varies by area", "Recursos en EE. UU. · la cobertura varía por zona", "Пошук допомоги в США · покриття залежить від місцевості", "Поиск помощи в США · охват зависит от района"],
     language: ["Language", "Idioma", "Мова", "Язык"],
@@ -253,5 +274,6 @@
   window.HelpMapI18n = Object.freeze({t, number, resourceNoun, setLanguage, updateText, get language() { return current; }});
   apply();
 })();
+
 
 
