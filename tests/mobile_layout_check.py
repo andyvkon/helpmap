@@ -257,7 +257,7 @@ def main():
                         expect(page.get_by_role("heading", name="Search results")).to_be_focused()
                         scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
 
-                        # Portrait phones keep at least two thirds of the viewport
+                        # Portrait phones keep approximately half of the viewport
                         # available to the map. The toggle is outside the
                         # scrollable content and preserves user input / scroll position.
                         toggle = page.locator("#sidebarToggle")
@@ -265,9 +265,9 @@ def main():
                             expect(toggle).to_be_visible()
                             expect(toggle).to_have_attribute("aria-expanded", "true")
                             if not side_drawer:
-                                assert sidebar.bounding_box()["height"] <= height * .32 + 2, initial
+                                assert height * .48 <= sidebar.bounding_box()["height"] <= height * .50 + 2, initial
                                 assert page.evaluate("""() =>
-                                    Boolean(document.elementFromPoint(innerWidth/2, innerHeight*.60)?.closest('#map'))
+                                    Boolean(document.elementFromPoint(innerWidth/2, innerHeight*.40)?.closest('#map'))
                                 """), "Map is obstructed above the compact drawer"
                             assert toggle.bounding_box()["height"] >= 44
                             page.evaluate("""() => {
