@@ -124,3 +124,40 @@ def viewport_resources(
         return {"total": total, "truncated": total > limit, "resources": [dict(row) for row in rows]}
     finally:
         conn.close()
+
+
+
+@router.get("/v2/resources/state-coverage")
+def state_coverage(
+    categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
+    include_pending: bool = Query(default=False),
+    state: str | None = Query(default=None, pattern=r"^[A-Z]{2}$"),
+    limit: int = Query(default=400, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+):
+    """Category-aware state counts or a page of exact-state results, not a radius."""
+    from app.statistics import STATES_DC
+    if categories and any(item not in LABELS for item in categories):
+        raise HTTPException(422, "Use canonical categories.")
+    if state is not None and state not in STATES_DC:
+        raise HTTPException(422, "Use a US state or DC code.")
+    where = """ FROM grants WHERE status='published'
+        AND lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180 AND (lat<>0 OR lng<>0)"""
+    where, params = filter_categories(where, [], tuple(dict.fromkeys(categories or ())))
+    conn = get_conn()
+    try:
+        conn.execute("BEGIN")
+        if include_pending:
+            where = where.replace("status='published'", staging_scope(conn), 1)
+        if state is None:
+            rows = conn.execute("SELECT upper(trim(state)), COUNT(*)" + where + " GROUP BY 1", params)
+            return {"states": [{"state": code, "count": count} for code, count in rows if code in STATES_DC]}
+        where += " AND upper(trim(state))=?"
+        params.append(state)
+        total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
+        fields = """id, title, summary, lat, lng, category, working_hours, weekly_service_hours,
+            url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date, status"""
+        rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ? OFFSET ?", [*params, limit, offset])
+        return {"state": state, "total": total, "offset": offset, "resources": [dict(row) for row in rows]}
+    finally:
+        conn.close()

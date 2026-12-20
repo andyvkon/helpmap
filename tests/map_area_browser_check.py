@@ -24,12 +24,16 @@ def main():
         server, thread, base = start_local_app(Path(work) / "area-fixture.db")
         try:
             with db.get_conn() as conn:
+                conn.execute("DELETE FROM grants WHERE category='clothing'")
                 conn.executemany("""INSERT INTO grants (title, category, status, lat, lng, state, city, zip)
                    VALUES (?,?,?,?,?,?,?,?)""", [
                         ("Dental area QA", "dental", "published", 40.239, -75.681, "PA", "Test", "18000"),
                         ("Mental area QA", "mental-health", "published", 40.241, -75.681, "PA", "Test", "18000"),
                         ("Medical area QA", "medical", "published", 40.235, -75.681, "PA", "Test", "18000"),
-                        ("Draft area QA", "dental", "draft", 40.232, -75.681, "PA", "Test", "18000")])
+                        ("Draft area QA", "dental", "draft", 40.232, -75.681, "PA", "Test", "18000"),
+                        ("Remote clothing QA", "clothing", "published", 47.60, -122.33, "WA", "Seattle", "98101"),
+                        ("Remote clothing QA 2", "clothing", "published", 46.06, -118.34, "WA", "Walla Walla", "99362"),
+                        ("Draft clothing QA", "clothing", "draft", 42.11, -88.01, "IL", "Test", "60000")])
             browser = getattr(pw, args.engine).launch(**({"executable_path": args.executable}
                                                         if args.executable else {}))
             for profile in ("desktop", "iphone14"):
@@ -123,6 +127,23 @@ def main():
                 expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
                 expect(page.locator("#resourceList")).not_to_contain_text("Draft area QA")
                 assert viewports, viewports
+                # The chosen ZIP has no public clothing points. State listing must
+                # identify remote resources without guessing a ZIP or map center.
+                page.locator("#search").fill("60074")
+                page.get_by_role("button", name="Find Resources").click()
+                page.locator("[data-type=clothing]").click()
+                expect(page.locator("#searchHint")).to_contain_text("No listed matches")
+                expect(page.locator("#categoryStateList button")).to_have_count(1)
+                expect(page.locator("#categoryStateList")).to_contain_text("Washington (WA)")
+                expect(page.locator("#categoryStatesMeta")).to_contain_text("2 listed resources")
+                if args.screenshots:
+                    page.locator("#categoryStates").scroll_into_view_if_needed()
+                    page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-category-state-coverage-fixture.png",animations="disabled",scale="css")
+                page.locator("#categoryStateList button").click()
+                expect(page.locator("#resourceList")).to_contain_text("Remote clothing QA")
+                expect(page.locator("#resourceList")).to_contain_text("Remote clothing QA 2")
+                expect(page.locator("#areaLabel")).to_have_text("Washington")
+                expect(page.locator("#resourceList")).not_to_contain_text("Draft clothing QA")
                 assert not errors, errors
                 print(f"{args.engine}/{profile}: exact category union, coarse on-demand coordinates, "
                       "no location storage or automatic area requests, ZIP flow, focus restoration passed")
@@ -135,3 +156,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

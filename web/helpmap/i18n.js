@@ -18,6 +18,14 @@
     servicesPage: ["Service directories", "Directorios de servicios", "Довідники послуг", "Справочники услуг"],
     coverageTitle: ["Nationwide coverage", "Cobertura nacional", "Покриття по США", "Покрытие по США"],
 
+    categoryStates: ["Where this help is listed", "Dónde se ofrece esta ayuda", "Де є така допомога", "Где есть такая помощь"],
+    categoryStatesMeta: ["{count} listed resources in {states} states/DC · outside your local radius too", "{count} recursos en {states} estados/DC · también fuera del radio local", "{count} ресурсів у {states} штатах/DC · також поза місцевим радіусом", "{count} ресурсов в {states} штатах/DC · в том числе за пределами радиуса"],
+    categoryStatesEmpty: ["No mapped resources in this category yet.", "Aún no hay recursos de esta categoría en el mapa.", "Поки немає точок цієї категорії.", "Пока нет точек этой категории."],
+    showCategoryMap: ["Show on U.S. map", "Mostrar en el mapa de EE. UU.", "Показати на карті США", "Показать на карте США"],
+    stateResults: ["{count} listed resources in {state} · statewide, no radius", "{count} recursos en {state} · en todo el estado, sin radio", "{count} ресурсів у {state} · по всьому штату, без радіуса", "{count} ресурсов в {state} · по всему штату, без радиуса"],
+    statePage: ["{start}–{end} of {total}", "{start}–{end} de {total}", "{start}–{end} з {total}", "{start}–{end} из {total}"],
+    previousPage: ["Previous", "Anterior", "Попередня", "Предыдущая"],
+    nextPage: ["Next", "Siguiente", "Наступна", "Следующая"],
     stateTotals: ["Map points by state", "Puntos por estado", "Точки за штатами", "Точки по штатам"],
     nationalOverview: ["U.S. overview", "Vista de EE. UU.", "Огляд США", "Обзор США"],
     swaggerDocs: ["Swagger API", "API Swagger", "Swagger API", "Swagger API"],
@@ -192,3 +200,4 @@
   window.HelpMapI18n = Object.freeze({t, number, resourceNoun, setLanguage, updateText, get language() { return current; }});
   apply();
 })();
+

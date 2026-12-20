@@ -100,6 +100,30 @@ class NearbyResourcesTest(unittest.TestCase):
         across = self.client.get(url, params=dict(south=51, north=53, west=179, east=-179)).json()
         self.assertEqual(across["resources"][0]["title"], "Near dateline")
 
+    def test_state_coverage_and_exact_state_pages(self):
+        with db.get_conn() as conn:
+            conn.executemany("INSERT INTO grants(title,category,status,lat,lng,state) VALUES(?,?,?,?,?,?)",[
+                ("Remote clothing A","clothing","published",47.5,-122.3,"WA"),
+                ("Remote clothing B","clothing","published",46.0,-117.4,"WA"),
+                ("Legacy clothing","clothes","published",32,-97,"TX"),
+                ("Draft clothing","clothing","draft",42,-88,"IL"),
+                ("Unmapped clothing","clothing","published",None,None,"CA"),
+                ("Food in WA","food","published",47,-119,"WA")])
+        endpoint="/api/v2/resources/state-coverage"
+        params={"categories":["clothing"]}
+        counts=self.client.get(endpoint,params=params)
+        self.assertEqual(counts.status_code,200,counts.text)
+        self.assertEqual({row["state"]:row["count"] for row in counts.json()["states"]},{"WA":2,"TX":1})
+        first=self.client.get(endpoint,params={**params,"state":"WA","limit":1}).json()
+        second=self.client.get(endpoint,params={**params,"state":"WA","limit":1,"offset":1}).json()
+        self.assertEqual(first["total"],2)
+        self.assertEqual(second["total"],2)
+        self.assertEqual([first["resources"][0]["title"],second["resources"][0]["title"]],["Remote clothing A","Remote clothing B"])
+        self.assertEqual(self.client.get(endpoint,params={**params,"state":"IL"}).json()["total"],0)
+        self.assertEqual(self.client.get(endpoint,params={**params,"state":"ZZ"}).status_code,422)
+        self.assertEqual(self.client.get(endpoint,params={"categories":["invalid"]}).status_code,422)
+        self.assertEqual(self.client.get(endpoint,params={"include_pending":"true"}).status_code,404)
+
     def test_dateline_and_validation(self):
         self.assertEqual(self.get(lat=52, lng=179.95).json()["resources"][0]["title"], "Near dateline")
         self.assertEqual(self.get(lat="NaN").status_code, 422)
@@ -109,3 +133,4 @@ class NearbyResourcesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

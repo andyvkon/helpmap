@@ -67,6 +67,22 @@ class StagingReviewImportTests(unittest.TestCase):
         self.assertEqual(new["new_draft"],0)
         self.assertEqual(self.post("apply",text,new["preview_digest"]).json()["inserted"],0)
 
+    def test_cross_category_and_suite_collision_live_recheck(self):
+        text=batch(self.row)
+        planned=self.post("preview",text).json()
+        self.assertEqual(planned["new_draft"],1)
+        with db.get_conn() as c:
+            c.execute("""INSERT INTO grants(title,category,status,address,city,state,zip)
+                VALUES('Different provider','medical','draft','100 Test St Suite 10','Test','IL','60000')""")
+        self.assertEqual(self.post("apply",text,planned["preview_digest"]).status_code,409)
+        new=self.post("preview",text).json()
+        self.assertEqual(new["held"],1)
+        self.assertEqual(new["new_draft"],0)
+        self.assertIn("shared building",new["outcomes"][0][2])
+        self.assertEqual(self.post("apply",text,new["preview_digest"]).json()["inserted"],0)
+        with db.get_conn() as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM grants").fetchone()[0],2)
+
     def test_auth_production_guard_and_shelter_hold(self):
         text=batch(self.row)
         self.assertEqual(self.post("preview",text,headers={}).status_code,401)
@@ -80,3 +96,4 @@ class StagingReviewImportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

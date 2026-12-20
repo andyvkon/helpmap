@@ -78,11 +78,18 @@ jobs:
           python tests/browser_admin_check.py
           python tests/mobile_layout_check.py --engine chromium --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js"
           python tests/i18n_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
-          python tests/map_area_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/map_area_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-fixture-screenshots"
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/staging_update_history_browser_check.py
+      - name: Save category discovery screenshots (offline QA fixtures only)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: category-discovery-qa-fixtures
+          path: ${{ runner.temp }}/helpmap-fixture-screenshots/*-category-state-coverage-fixture.png
+          if-no-files-found: error
+          retention-days: 30
 
   staging-deploy:
     name: Staging code deployment
@@ -235,3 +242,4 @@ jobs:
           trap - EXIT INT TERM HUP
           echo "STAGING DEPLOYED $sha"
           DEPLOY
+

@@ -292,6 +292,17 @@
     .hm-state-bubble { background: transparent; border: 0; }
     .hm-state-bubble span { display: flex; align-items: center; flex-direction: column; padding: 3px 7px; min-width: 36px; color: #e1f9ff; line-height: 1.15; border: 1px solid #79cfee; border-radius: 9px; background: #12384fe8; box-shadow: 0 2px 9px #0008; font-size: 10px; }
     .hm-state-bubble b { font-size: 13px; color: #fff; }
+    .hm-category-states { margin: 10px 0 4px; padding: 12px; border: 1px solid rgba(131,174,231,.28); border-radius: 14px; background: rgba(39,65,95,.32); }
+    .hm-category-states[hidden], .hm-state-pagination[hidden] { display: none; }
+    .hm-category-states h3 { font-size: 14px; margin: 0 0 5px; color: #e1ebfa; }
+    .hm-category-states p { font-size: 12px; color: #bdc9d9; margin: 0 0 8px; }
+    .hm-category-states ul { max-height: 240px; overflow-y: auto; margin-bottom: 8px; }
+    .hm-category-states .hm-state-rows li { padding: 0; align-items: center; }
+    .hm-category-states .hm-state-rows button { min-height: 44px; text-align: left; flex: 1; }
+    .hm-category-states strong { padding-right: 4px; }
+    .hm-category-states > button, .hm-state-pagination button { border: 1px solid rgba(131,174,231,.45); background: rgba(85,129,185,.16); color: #c8ddff; padding: 9px 11px; border-radius: 10px; cursor: pointer; min-height: 44px; }
+    .hm-state-pagination { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 8px 14px; font-size: 12px; }
+    .hm-state-pagination button:disabled { opacity: .4; cursor: default; }
     .hm-state-rows button { border: none; color: #b5d0ff; background: transparent; padding: 4px; font: inherit; cursor: pointer; }
     #nationalOverview { background: none; border: 0; color: #b5d0ff; font: inherit; cursor: pointer; min-height: 44px; padding: 0; text-decoration: underline; }
     .hm-pending { display: inline-block; margin: 3px 0; border-radius: 6px; padding: 3px 7px; color: #ffdc91; background: rgba(139,84,11,.3); font-size: 12px; font-weight: 700; }
@@ -1009,8 +1020,19 @@
       <button id="applyCategories" data-i18n="applyCategories" type="button">Apply categories</button>
     </details>
 
+    <section class="hm-category-states" id="categoryStates" hidden aria-labelledby="categoryStatesHeading">
+      <h3 id="categoryStatesHeading" data-i18n="categoryStates">Where this help is listed</h3>
+      <p id="categoryStatesMeta" role="status"></p>
+      <ul id="categoryStateList" class="hm-coverage-list hm-state-rows"></ul>
+      <button id="categoryNationalOverview" type="button" data-i18n="showCategoryMap">Show on U.S. map</button>
+    </section>
     <h2 class="list-title" id="resultsHeading" data-i18n="results" tabindex="-1">Search results</h2>
     <ul id="resourceList" class="resource-list" role="list" aria-labelledby="resultsHeading"></ul>
+    <div class="hm-state-pagination" id="statePagination" hidden>
+      <button id="statePrevious" type="button" data-i18n="previousPage">Previous</button>
+      <span id="statePageLabel" role="status"></span>
+      <button id="stateNext" type="button" data-i18n="nextPage">Next</button>
+    </div>
     <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
       <a href="/services" data-i18n="servicesPage">Service directories</a>
       <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
@@ -1140,6 +1162,7 @@
     let searchRadiusMiles = 10;
     let searchActivated = false;
     let searchMode = null;
+    let selectedState = null, stateOffset = 0, stateTotal = 0;
     let locationMode = "zip";
     let densityLayer = null;
     let activeRenderToken = 0;
@@ -1452,7 +1475,8 @@
     }
 
     function updateAreaLabel() {
-      if (searchMode === "browse") { areaLabelEl.textContent = t("browseArea"); }
+      if (searchMode === "state") { areaLabelEl.textContent = stateDisplayName(selectedState); }
+      else if (searchMode === "browse") { areaLabelEl.textContent = t("browseArea"); }
       else if (searchActivated && searchMode === "area") {
         areaLabelEl.textContent = t("mapArea", {distance: i18n.number(searchRadiusMiles)});
       } else {
@@ -1478,6 +1502,7 @@
       $("clearCitySearch").classList.toggle("enabled", Boolean(cityEl.value || stateEl.value) || searchMode === "area");
       updateAreaLabel();
       updateResourceList(points);
+      renderStatePagination();
 
       // A short fade gap makes category changes feel intentional rather than abrupt.
       clusters.eachLayer(layer => {
@@ -1629,6 +1654,7 @@
       if (before !== categories.join(",")) {
         closeDetail(false);
         searchOptionsChanged();
+        loadCategoryCoverage();
       }
     }
 
@@ -1653,6 +1679,7 @@
       cancelSearch();
       searchActivated = false;
       searchMode = null;
+      selectedState = null; stateOffset = 0; stateTotal = 0;
       searchState = "idle";
       searchCenter = null;
       results = [];
@@ -1661,7 +1688,8 @@
     }
 
     function searchOptionsChanged() {
-      if (browseEnabled && browseInteracted) { queueBrowse(); }
+      if (searchMode === "state" && selectedState) { openStateResults(selectedState); }
+      else if (browseEnabled && browseInteracted) { queueBrowse(); }
       else if (searchMode === "area") {
         // Do not resend the user's map position just because a filter or radius changed.
         resetSearch();
@@ -1859,6 +1887,7 @@
       renderFilterCount();
       updateCount(results.length);
       updateAreaLabel();
+      renderStatePagination();
       if (!results.length) {
         updateResourceList(results);
       } else {
@@ -1874,6 +1903,91 @@
     // Nationwide totals are separate from the current local search result count.
     let coverageSnapshot = null;
     let coverageUnavailable = false;
+
+    // State listing is separate from radius search. Counts and pages share the backend filter.
+    let categoryStateCounts = null, categoryCoverageFailed = false, categoryCoverageSeq = 0, categoryCoverageController;
+    function stateDisplayName(code) {
+      return Array.from(stateEl.options).find(o => o.value === code)?.textContent || code || "";
+    }
+    function stateQuery() {
+      const params = new URLSearchParams();
+      if (STAGING_PREVIEW) params.set("include_pending", "true");
+      selectedCategories.forEach(c => params.append("categories", c));
+      return params;
+    }
+    async function loadCategoryCoverage() {
+      const seq = ++categoryCoverageSeq;
+      categoryCoverageController?.abort();
+      categoryStateCounts = null; categoryCoverageFailed = false;
+      drawCategoryStates(); drawStateTotals();
+      if (!selectedCategories.length) return;
+      categoryCoverageController = new AbortController();
+      try {
+        const response = await fetch("/api/v2/resources/state-coverage?" + stateQuery(), {cache:"no-store", signal:categoryCoverageController.signal});
+        if (!response.ok) throw new Error("Coverage unavailable");
+        const data = await response.json();
+        if (!Array.isArray(data.states)) throw new Error("Invalid state coverage");
+        if (seq !== categoryCoverageSeq) return;
+        categoryStateCounts = new Map(data.states.filter(r => Object.hasOwn(STATE_ANCHORS,r.state) && Number.isSafeInteger(r.count) && r.count>0).map(r => [r.state,r.count]));
+      } catch (_) {
+        if (seq !== categoryCoverageSeq) return;
+        categoryCoverageFailed = true;
+      }
+      drawCategoryStates(); drawStateTotals();
+    }
+    function drawCategoryStates() {
+      const panel = $("categoryStates"), list = $("categoryStateList"), meta = $("categoryStatesMeta");
+      panel.hidden = !selectedCategories.length;
+      list.replaceChildren();
+      if (panel.hidden) return;
+      $("categoryNationalOverview").disabled = !categoryStateCounts?.size;
+      if (!categoryStateCounts) {
+        meta.textContent = t(categoryCoverageFailed ? "coverageUnavailable" : "coverageLoading");
+        return;
+      }
+      const entries = [...categoryStateCounts.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+      meta.textContent = entries.length ? t("categoryStatesMeta", {states:i18n.number(entries.length),count:i18n.number(entries.reduce((n,v)=>n+v[1],0))}) : t("categoryStatesEmpty");
+      for (const [code,count] of entries) {
+        const li = document.createElement("li"), btn = document.createElement("button"), n = document.createElement("strong");
+        btn.type="button"; btn.textContent=stateDisplayName(code)+" ("+code+")"; btn.dataset.state=code;
+        btn.addEventListener("click",()=>openStateResults(code,0,true));
+        n.textContent=i18n.number(count);
+        li.append(btn,n); list.append(li);
+      }
+    }
+    function renderStatePagination() {
+      const pagination = $("statePagination");
+      pagination.hidden = searchMode !== "state" || stateTotal <= RESULT_LIMIT || searchState === "loading";
+      $("statePrevious").disabled = stateOffset === 0;
+      $("stateNext").disabled = stateOffset + RESULT_LIMIT >= stateTotal;
+      $("statePageLabel").textContent = pagination.hidden ? "" : t("statePage", {start:i18n.number(stateOffset+1),end:i18n.number(Math.min(stateOffset+RESULT_LIMIT,stateTotal)),total:i18n.number(stateTotal)});
+    }
+    async function openStateResults(code, offset=0, jump=false) {
+      if (!Object.hasOwn(STATE_ANCHORS,code)) return;
+      resetSearch();
+      selectedState = code; stateOffset = offset; searchMode = "state"; searchState = "loading";
+      const seq = zipRequestId, controller = new AbortController();
+      searchController = controller;
+      setHint("browseLoading"); render();
+      const params = stateQuery();
+      params.set("state",code); params.set("offset",offset); params.set("limit",RESULT_LIMIT);
+      try {
+        const response = await fetch("/api/v2/resources/state-coverage?" + params, {cache:"no-store",signal:controller.signal});
+        if (!response.ok) throw new Error("State lookup unavailable");
+        const data = await response.json();
+        if (seq !== zipRequestId) return;
+        results = data.resources.map(normalizeResource).filter(isValidResource);
+        stateTotal = data.total;
+        searchState = results.length ? "ready" : "empty";
+        setHint("stateResults",{count:stateTotal,state:stateDisplayName(code)});
+        render();
+        if (results.length) fitToData(results);
+        if (jump) $("resultsHeading").scrollIntoView({block:"start"});
+      } catch (_) {
+        if (seq !== zipRequestId) return;
+        searchState="error"; setHint("searchError"); render();
+      }
+    }
 
     // State positions below are approximate label anchors, never resource locations.
     const STATE_ANCHORS = Object.freeze({
@@ -1913,6 +2027,7 @@
     }
     function focusState(code) {
       if (!STATE_ANCHORS[code]) return;
+      if (selectedCategories.length) { openStateResults(code,0,true); return; }
       cancelSearch(); closeDetail(false);
       browseEnabled = browseInteracted = true;
       searchActivated = false; searchMode = "browse";
@@ -1922,13 +2037,15 @@
     function drawStateTotals() {
       stateLayer.clearLayers();
       if (!coverageSnapshot || !Array.isArray(coverageSnapshot.mapped_breakdown?.state)) return;
-      const counts = new Map(coverageSnapshot.mapped_breakdown.state.map(v => [v.label,v.count]));
+      const counts = selectedCategories.length ? categoryStateCounts : new Map(coverageSnapshot.mapped_breakdown.state.map(v => [v.label,v.count]));
+      if (!counts) { $("coverageStateList").replaceChildren(); return; }
       const list = $("coverageStateList");
       list.replaceChildren();
       for (const [code, coords] of Object.entries(STATE_ANCHORS)) {
         const count = counts.get(code) || 0;
         const li = document.createElement("li"), btn = document.createElement("button"), n = document.createElement("strong");
-        btn.type="button"; btn.textContent=code; btn.addEventListener("click",()=>focusState(code));
+        btn.type="button"; btn.textContent=code; btn.disabled=!count;
+        btn.addEventListener("click",()=>focusState(code));
         n.textContent=i18n.number(count); li.classList.toggle("is-empty",!count);
         li.append(btn,n); list.append(li);
         if (browseEnabled && !viewportParams() && count>0) {
@@ -1982,6 +2099,9 @@
       map.setView([39,-94],window.innerWidth<700?3:4,{animate:!reduceMotion});
       drawStateTotals();
     });
+    $("categoryNationalOverview").addEventListener("click",()=>$("nationalOverview").click());
+    $("statePrevious").addEventListener("click",()=>openStateResults(selectedState,Math.max(0,stateOffset-RESULT_LIMIT),true));
+    $("stateNext").addEventListener("click",()=>openStateResults(selectedState,stateOffset+RESULT_LIMIT,true));
     $("swaggerLink").hidden=location.hostname!=="staging.myhelpmap.com";
 
     function drawCoverage() {
@@ -2030,9 +2150,10 @@
         coverageUnavailable = false;
       } catch (_) { coverageUnavailable = true; }
       drawCoverage();
+      if (selectedCategories.length) loadCategoryCoverage();
     }
     $("coverageAdminLink").hidden = location.hostname !== "staging.myhelpmap.com";
-    document.addEventListener("helpmap:languagechange", drawCoverage);
+    document.addEventListener("helpmap:languagechange", () => { drawCoverage(); drawCategoryStates(); });
     drawCoverage();
     loadCoverage();
     // Only the test site auto-refreshes while open; the public site loads once per visit.
@@ -2187,3 +2308,4 @@
   </script>
 </body>
 </html>
+

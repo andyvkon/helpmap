@@ -28,7 +28,7 @@ STREET_WORDS = {
     "north":"n", "south":"s", "east":"e", "west":"w", "northeast":"ne",
     "northwest":"nw", "southeast":"se", "southwest":"sw", "street":"st",
     "avenue":"ave", "road":"rd", "way":"way", "drive":"dr", "boulevard":"blvd",
-    "place":"pl", "lane":"ln", "court":"ct",
+    "place":"pl", "lane":"ln", "court":"ct", "parkway":"pkwy", "highway":"hwy", "terrace":"ter",
 }
 PENDING = "REVIEW_ONLY_RELEASE_PENDING"
 REQUIRED = {"source_record_id", "category", "title", "state", "city", "address", "zip", "lat", "lng", "source_name", "source_url", "location_kind", "preview_review"}
@@ -110,6 +110,24 @@ def seattle_address(value):
     return "".join(words)
 
 
+def building_address(value):
+    # Hold possible shared buildings across categories, rather than silently merge.
+    street = re.split(r"[,#]|\b(?:suite|unit|ste|floor|apt|apartment|room|rm|fl)\b", str(value or ""), maxsplit=1, flags=re.I)[0]
+    return seattle_address(street)
+
+
+def building_collision(row, addresses):
+    state, zip5, city = seattle_place(row)
+    for other_state, other_zip, other_city in addresses.get(building_address(row["address"]), ()):
+        if other_state == state and (not other_zip or not other_city or other_zip == zip5 or other_city == city):
+            return True
+        if (not other_state or other_state != state) and other_zip == zip5:
+            return True
+        if not other_state and (not other_city or other_city == city):
+            return True
+    return False
+
+
 def seattle_place(row):
     z = str(row["zip"] or "").strip()
     return (key(row["state"]), z[:5] if re.fullmatch(r"\d{5}(?:-\d{4})?", z) else "", key(row["city"]))
@@ -131,8 +149,10 @@ def plan(conn, text):
     seen_source, seen_location, seen_title = set(), set(), set()
     parsed = parse_csv(text)
     piloting = any(key(row["source_name"]) == key(SEATTLE_SOURCE) for _, row in parsed)
-    addresses, seattle_payloads = {}, {}
+    addresses, buildings, seattle_payloads = {}, {}, {}
     for row in conn.execute("SELECT source_name,source_record_id,category,title,address,city,state,zip FROM grants"):
+        if row["address"]:
+            buildings.setdefault(building_address(row["address"]), []).append(seattle_place(row))
         if piloting and row["address"]:
             addresses.setdefault(seattle_address(row["address"]), []).append(seattle_place(row))
         if row["source_name"] and row["source_record_id"]:
@@ -175,6 +195,10 @@ def plan(conn, text):
         if sk in seen_source or lk in seen_location or tk in seen_title:
             outcome.append([line, "duplicate", "existing or repeated source/address"])
             continue
+        if building_collision(row, buildings):
+            outcome.append([line, "held", "possible shared building or conflicting location across categories"])
+            continue
+        buildings.setdefault(building_address(row["address"]), []).append(seattle_place(row))
         if piloting:
             addresses.setdefault(seattle_address(row["address"]), []).append(seattle_place(row))
         seen_source.add(sk)
@@ -236,3 +260,4 @@ def apply(payload: Intake):
         except Exception:
             conn.rollback()
             raise
+
