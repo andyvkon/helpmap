@@ -1,0 +1,192 @@
+{
+  "master_sha256": "e4507de7e82b1e38483cc312b928f2470d4dbb9888c993901bd7ac333a308a3e",
+  "master_rows": 73862,
+  "boundary_sha256": "aa976c00b181939755d0da757f4c7c2dc0103c3b3b4530fb2a91c2bb62fc777c",
+  "feeds": [
+    {
+      "file": "master_20261220_ssa_field_offices.csv.gz",
+      "sha256": "23e3c55b25e6cc3fe11262808128ea46c28b7449c7db53443d6345a01d5b735d",
+      "rows": 893,
+      "source_name": "Social Security Administration",
+      "source_url": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "category": "benefits",
+      "kind": "public_social_security_field_office",
+      "checked": "2026-12-15",
+      "screening": {
+        "source_candidates": 1140,
+        "missing_location_or_facts": 247
+      },
+      "states": {
+        "AK": 2,
+        "AL": 16,
+        "AR": 9,
+        "AZ": 12,
+        "CA": 106,
+        "CO": 11,
+        "CT": 11,
+        "DC": 1,
+        "DE": 2,
+        "FL": 27,
+        "GA": 25,
+        "HI": 4,
+        "IA": 15,
+        "ID": 6,
+        "IL": 37,
+        "IN": 22,
+        "KS": 9,
+        "KY": 13,
+        "LA": 15,
+        "MA": 23,
+        "MD": 18,
+        "ME": 8,
+        "MI": 32,
+        "MN": 11,
+        "MO": 20,
+        "MS": 15,
+        "MT": 7,
+        "NC": 31,
+        "ND": 4,
+        "NE": 5,
+        "NH": 5,
+        "NJ": 16,
+        "NM": 8,
+        "NV": 4,
+        "NY": 56,
+        "OH": 44,
+        "OK": 14,
+        "OR": 13,
+        "PA": 44,
+        "RI": 4,
+        "SC": 14,
+        "SD": 3,
+        "TN": 25,
+        "TX": 43,
+        "UT": 4,
+        "VA": 24,
+        "VT": 3,
+        "WA": 19,
+        "WI": 21,
+        "WV": 10,
+        "WY": 2
+      }
+    },
+    {
+      "file": "master_20261220_ny_wic_permanent.csv.gz",
+      "sha256": "2017a93bde7d872e2cfb8799d5b202b7cb7ac85b1c76c63e179fd11fe838bb37",
+      "rows": 191,
+      "source_name": "New York State Department of Health",
+      "source_url": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "category": "wic",
+      "kind": "public_permanent_wic_clinic",
+      "checked": "2026-12-20",
+      "screening": {
+        "source_candidates": 296,
+        "wrong_service_scope": 105
+      },
+      "states": {
+        "NY": 191
+      }
+    },
+    {
+      "file": "master_20261220_ca_vocational_rehab.csv",
+      "sha256": "2a5188641275881fe4b33f2260a0bb103616fefb242dc33c21bb6d023eb567eb",
+      "rows": 64,
+      "source_name": "California Department of Rehabilitation",
+      "source_url": "https://www.dor.ca.gov/Home/ContactUs",
+      "category": "disability",
+      "kind": "public_vocational_rehabilitation_office",
+      "checked": "2026-12-15",
+      "screening": {
+        "source_candidates": 76,
+        "missing_location_or_facts": 12
+      },
+      "states": {
+        "CA": 64
+      }
+    },
+    {
+      "file": "master_20261220_wy_workforce.csv",
+      "sha256": "6a5feb62febf8f6c7ca9ec7e8be99c6d6e8d6756e4c0677b677befb61db2f600",
+      "rows": 14,
+      "source_name": "Wyoming Department of Workforce Services",
+      "source_url": "https://dws.wyo.gov/dws-division/workforce-centers-and-program-operations/contact/",
+      "category": "jobs",
+      "kind": "public_workforce_center",
+      "checked": "2026-12-15",
+      "screening": {
+        "source_candidates": 17,
+        "missing_location_or_facts": 3
+      },
+      "states": {
+        "WY": 14
+      }
+    },
+    {
+      "file": "master_20261220_vt_workforce.csv",
+      "sha256": "b472a4f35cc2b3adbeb9e26c042602af3f48920fd7f7779b952f9c30df2c1eb8",
+      "rows": 9,
+      "source_name": "Vermont Department of Labor",
+      "source_url": "https://labor.vermont.gov/workforce-development/job-centers",
+      "category": "jobs",
+      "kind": "public_workforce_center",
+      "checked": "2026-12-15",
+      "screening": {
+        "source_candidates": 11,
+        "border_or_overlap": 2
+      },
+      "states": {
+        "VT": 9
+      }
+    },
+    {
+      "file": "master_20261220_tx_gulf_workforce.csv",
+      "sha256": "863fe39d87c57dbbb6efc1917df3f0c9e27fb020a170c1e6e5fe9c226467e450",
+      "rows": 13,
+      "source_name": "Workforce Solutions Gulf Coast",
+      "source_url": "https://www.wrksolutions.com/find-a-career-office",
+      "category": "jobs",
+      "kind": "public_workforce_center",
+      "checked": "2026-12-16",
+      "screening": {
+        "source_candidates": 24,
+        "missing_location_or_facts": 11
+      },
+      "states": {
+        "TX": 13
+      }
+    },
+    {
+      "file": "master_20261220_nv_workforce.csv",
+      "sha256": "f99b5e6a91b5cce7769b537220a5a78afc2782904a4f770e4a5a9067e0e15870",
+      "rows": 8,
+      "source_name": "Nevadaworks",
+      "source_url": "https://nevadaworks.com/career-seekers/",
+      "category": "jobs",
+      "kind": "public_workforce_center",
+      "checked": "2026-12-16",
+      "screening": {
+        "source_candidates": 8
+      },
+      "states": {
+        "NV": 8
+      }
+    },
+    {
+      "file": "master_20261220_nd_liheap.csv",
+      "sha256": "835e9dae69efbeba47bf67525dbdc6eb8c8840c393f25c72c5e60d128f446645",
+      "rows": 10,
+      "source_name": "North Dakota Health and Human Services",
+      "source_url": "https://www.hhs.nd.gov/applyforhelp/liheap",
+      "category": "utility",
+      "kind": "public_energy_assistance_intake",
+      "checked": "2026-12-16",
+      "screening": {
+        "source_candidates": 13,
+        "missing_location_or_facts": 3
+      },
+      "states": {
+        "ND": 10
+      }
+    }
+  ]
+}
