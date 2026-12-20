@@ -64,6 +64,26 @@ def main():
                            lambda route: route.fulfill(json={"places": [{"latitude": "42.115", "longitude": "-88.016"}]},
                                                        headers={"Access-Control-Allow-Origin": "*"}))
                 page.goto(base + "/web/helpmap/index.html")
+                floor = 4 if profile == "desktop" else 3
+                assert page.evaluate("map.getZoom()") == floor
+                expect(page.locator(".leaflet-control-zoom-out")).to_have_class("leaflet-control-zoom-out leaflet-disabled")
+                page.evaluate("map.zoomOut(10)")
+                assert page.evaluate("map.getZoom()") == floor
+                page.locator("#map").focus()
+                page.keyboard.press("-")
+                assert page.evaluate("map.getZoom()") == floor
+                page.evaluate("map.zoomIn()")
+                assert page.evaluate("map.getZoom()") == floor + 1
+                page.evaluate("map.zoomOut(10)")
+                assert page.evaluate("map.getZoom()") == floor
+                expect(page.locator(".leaflet-control-attribution")).to_contain_text("Stadia Maps")
+                if profile == "desktop":
+                    page.set_viewport_size({"width": 600, "height": 800})
+                    page.wait_for_function("map.getMinZoom() === 3")
+                    page.evaluate("map.zoomOut(10)")
+                    assert page.evaluate("map.getZoom()") == 3
+                    page.set_viewport_size({"width": 1440, "height": 900})
+                    page.wait_for_function("map.getZoom() === 4")
                 page.evaluate("map.setView([40.23424, -75.6789], 13, {animate:false})")
                 assert not requests and not viewports, (requests, viewports)
                 summary = page.locator("#advancedCategories summary")

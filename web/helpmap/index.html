@@ -1088,14 +1088,18 @@
     };
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const nationalViewport = window.matchMedia("(max-width: 699px)");
+    const nationalZoom = () => nationalViewport.matches ? 3 : 4;
     const map = L.map("map", {
+      minZoom: nationalZoom(),
       zoomControl: true,
       zoomAnimation: !reduceMotion,
       fadeAnimation: !reduceMotion,
       markerZoomAnimation: !reduceMotion,
       attributionControl: true,
       preferCanvas: true
-    }).setView([39, -94], window.innerWidth < 700 ? 3 : 4);
+    }).setView([39, -94], nationalZoom());
+    nationalViewport.addEventListener("change", () => map.setMinZoom(nationalZoom()));
 
     map.attributionControl.setPrefix("");
     for (const [selector, key] of [[".leaflet-control-zoom-in", "zoomIn"], [".leaflet-control-zoom-out", "zoomOut"]]) {
@@ -2098,7 +2102,7 @@
     $("nationalOverview").addEventListener("click",()=>{
       resetSearch();browseEnabled=true;browseInteracted=false;
       setHint("stateOverviewHint");render();
-      map.setView([39,-94],window.innerWidth<700?3:4,{animate:!reduceMotion});
+      map.setView([39, -94], nationalZoom(), {animate: !reduceMotion});
       drawStateTotals();
     });
     $("categoryNationalOverview").addEventListener("click",()=>$("nationalOverview").click());
