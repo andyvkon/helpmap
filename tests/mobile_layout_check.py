@@ -328,7 +328,9 @@ def main():
                             toggle.click()
                             expect(page.locator("#sidebarReopen")).to_be_visible()
                             expect(page.locator("#sidebarReopen")).to_be_focused()
-                            page.wait_for_function("document.querySelector('.sidebar').getBoundingClientRect().left >= innerWidth")
+                            page.wait_for_function("getComputedStyle(document.querySelector('.sidebar')).visibility === 'hidden'")
+                            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                            assert page.evaluate("""() => Boolean(document.elementFromPoint(innerWidth - 100, innerHeight * .50)?.closest('#map'))"""), "Collapsed desktop menu still obstructs map"
                             assert sidebar.evaluate("e => e.inert")
                             page.locator("#sidebarReopen").click()
                             expect(toggle).to_have_attribute("aria-expanded", "true")
