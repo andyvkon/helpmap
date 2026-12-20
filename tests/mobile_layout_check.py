@@ -125,8 +125,10 @@ def measure(panel):
     return panel.evaluate("""e => {
         const last = e.querySelector('.category-btn:last-child');
         const ebox = e.getBoundingClientRect(), lastBox = last.getBoundingClientRect();
-        return {clientHeight: e.clientHeight, scrollHeight: e.scrollHeight,
-                scrollTop: e.scrollTop, overflow: getComputedStyle(e).overflowY,
+        const inner = e.querySelector('#sidebarContent');
+        const scroller = inner && getComputedStyle(inner).overflowY === 'auto' ? inner : e;
+        return {clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight,
+                scrollTop: scroller.scrollTop, overflow: getComputedStyle(scroller).overflowY,
                 panelBottom: Math.round(ebox.bottom), lastCategoryBottom: Math.round(lastBox.bottom),
                 panelWidth: Math.round(ebox.width), windowWidth: innerWidth};
     }""")
@@ -216,6 +218,9 @@ def main():
                             expect(page.locator("#resourceList")).to_contain_text("Enter a ZIP code", timeout=12000)
                             assert not (nearby_calls or legacy_calls or zip_calls), "Network fetch on map startup"
                         sidebar = page.locator(".sidebar")
+                        compact = width <= 820 or (width <= 950 and height <= 500 and width > height)
+                        side_drawer = width <= 950 and height <= 500 and width > height
+                        scroll_surface = page.locator("#sidebarContent") if compact and not opts.before else sidebar
                         initial = measure(sidebar)
                         if opts.before:
                             assert initial["overflow"] == "hidden", initial
@@ -249,12 +254,12 @@ def main():
                             capture(page, opts.screenshots, f"{opts.engine}-{name}-keyboard-focus")
                         page.keyboard.press("Enter")
                         expect(page.get_by_role("heading", name="Search results")).to_be_focused()
-                        sidebar.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
+                        scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
 
                         scroll_mode = "not needed at initial fit"
                         if initial["scrollHeight"] > initial["clientHeight"]:
                             if opts.engine == "chromium" and mobile:
-                                touch_scroll(context, page, sidebar)
+                                touch_scroll(context, page, scroll_surface)
                                 scroll_mode = "browser touch swipe"
                             elif opts.engine == "webkit" and mobile:
                                 # Playwright WebKit does not implement mouse-wheel input in touch mode.
@@ -263,19 +268,17 @@ def main():
                                 scroll_mode = "keyboard End (WebKit touch swipe unavailable)"
                             else:
                                 scroll_mode = "mouse wheel"
-                                box = sidebar.bounding_box()
+                                box = scroll_surface.bounding_box()
                                 page.mouse.move(box["x"] + box["width"]*.6, box["y"]+box["height"]*.6)
                                 page.mouse.wheel(0, 280)
-                            page.wait_for_function("document.querySelector('.sidebar').scrollTop > 0", timeout=3000)
+                            page.wait_for_function("selector => document.querySelector(selector).scrollTop > 0", arg="#sidebarContent" if compact else ".sidebar", timeout=3000)
                             if name == "iphone-14-portrait":
                                 capture(page, opts.screenshots, f"{opts.engine}-{name}-scrolled-menu")
-                            sidebar.evaluate("e => {e.scrollTop = 0; e.blur();}")
+                            scroll_surface.evaluate("e => {e.scrollTop = 0; document.activeElement.blur();}")
                         # Portrait phones keep at least two thirds of the viewport
-                        # available to the map. The toggle remains at the top of the
-                        # scrollable menu and preserves user input / scroll position.
+                        # available to the map. The toggle is outside the
+                        # scrollable content and preserves user input / scroll position.
                         toggle = page.locator("#sidebarToggle")
-                        compact = width <= 820 or (width <= 950 and height <= 500 and width > height)
-                        side_drawer = width <= 950 and height <= 500 and width > height
                         if compact:
                             expect(toggle).to_be_visible()
                             expect(toggle).to_have_attribute("aria-expanded", "true")
@@ -286,7 +289,8 @@ def main():
                                 """), "Map is obstructed above the compact drawer"
                             assert toggle.bounding_box()["height"] >= 44
                             page.locator("#search").fill("60074")
-                            sidebar.evaluate("e => { e.scrollTop = Math.min(220, e.scrollHeight - e.clientHeight); }")
+                            scroll_surface.evaluate("e => { document.activeElement.blur(); e.scrollTop = Math.min(220, e.scrollHeight - e.clientHeight); }")
+                            page.wait_for_timeout(150)
                             scroll = measure(sidebar)["scrollTop"]
                             assert scroll > 0
                             # A stationary, scroll-independent toggle must actually be hit-testable.
@@ -299,23 +303,23 @@ def main():
                             expect(page.locator("#sidebarContent")).to_be_hidden()
                             expect(page.locator("#search")).to_be_hidden()
                             assert sidebar.bounding_box()["height"] <= 82, sidebar.bounding_box()
-                            assert page.evaluate("""() =>
-                                Boolean(document.elementFromPoint(innerWidth*.5, innerHeight*.83)?.closest('#map'))
-                            """), "Map still obstructed with the drawer collapsed"
+                            assert page.evaluate("""landscape =>
+                                Boolean(document.elementFromPoint(innerWidth * (landscape ? .25 : .5), innerHeight*.83)?.closest('#map'))
+                            """, side_drawer), "Map still obstructed with the drawer collapsed"
                             capture(page, opts.screenshots, f"{opts.engine}-{name}-collapsed-menu")
                             toggle.tap() if mobile else toggle.click()
                             expect(toggle).to_have_attribute("aria-expanded", "true")
                             expect(page.locator("#search")).to_have_value("60074")
                             assert abs(measure(sidebar)["scrollTop"] - scroll) <= 3
                             page.locator("#search").fill("")
-                            sidebar.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
+                            scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
                             # Skip navigation also works from a collapsed state.
                             toggle.tap() if mobile else toggle.click()
                             page.locator("#skipToResults").focus()
                             page.keyboard.press("Enter")
                             expect(toggle).to_have_attribute("aria-expanded", "true")
                             expect(page.locator("#resultsHeading")).to_be_focused()
-                            sidebar.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
+                            scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
                         else:
                             expect(toggle).to_be_hidden()
 
