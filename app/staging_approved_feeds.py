@@ -87,6 +87,11 @@ FEEDS = (
          4, "U.S. SBA Illinois District Resource Partners",
          "https://legacy.sba.gov/local-assistance/district?district=30",
          "jobs", "public_small_business_advising_office", "2026-12-20"),
+    Feed("sba_tx_20261220_small_business_counseling.csv",
+         "1a0462822e8bb87371dcd77bbb80c7fd40cdeace053587923ec535322962b280",
+         7, "U.S. SBA Dallas / Fort Worth District Resource Partners",
+         "https://legacy.sba.gov/local-assistance/district?district=33",
+         "jobs", "public_small_business_advising_office", "2026-12-20"),
 )
 
 
