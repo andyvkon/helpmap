@@ -7,9 +7,9 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 source = (ROOT / "web/helpmap/index.html").read_text(encoding="utf-8")
 styles = re.search(r"<style>(.*?)</style>", source, re.S).group(1)
-sidebar = re.search(r'<section class="staging-updates".*?</section>', source, re.S).group(0)
+assert 'id="stagingUpdates"' not in source
 widget = source[source.index('  <button type="button" class="staging-history-toggle"'):source.index("</body>")]
-fixture = "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'><style>" + styles + "</style></head><body>" + sidebar + widget + "</body></html>"
+fixture = "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'><style>" + styles + "</style></head><body>" + widget + "</body></html>"
 releases = [
     {"deployed_at": f"2026-12-{19-i:02d}T20:00:00Z", "commit": str(i),
      "changes": [f"Release {i} — a confirmed update", "<b>not HTML</b>"],
@@ -40,6 +40,9 @@ def main():
         toast = page.locator("#stagingToast")
         toggle = page.locator("#stagingHistoryToggle")
         history = page.locator("#stagingToastHistory")
+        expect(toggle).to_be_visible()
+        expect(toast).to_be_hidden()
+        toggle.click()
         expect(toast).to_be_visible()
         expect(history.locator("article")).to_have_count(12)
         expect(history.locator("article").first).to_contain_text("2,011 mapped resources at update")
@@ -68,7 +71,7 @@ def main():
         page.reload()
         expect(toggle).to_be_visible()
         expect(toast).to_be_hidden()
-        page.locator("#stagingToastReopen").evaluate("(el) => el.click()")
+        toggle.click()
         expect(toast).to_be_visible()
         context.close()
         # Mobile starts compact; both close button and independent scrolling are accessible.
@@ -98,3 +101,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

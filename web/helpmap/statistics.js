@@ -25,6 +25,8 @@ const stateNames = {
 const stateLabel = (code) => stateNames[code] || (region && /^[A-Z]{2}$/.test(code) ? region.of(code) : code);
 let data = null;
 let activeRequest = 0;
+let selectedState = null;
+const stagingHost = location.hostname === "staging.myhelpmap.com";
 function text(tag, value) {
   const node = document.createElement(tag);
   node.textContent = value;
@@ -35,7 +37,7 @@ function renderBreakdown() {
   if (!data) return;
   const grouping = $("breakdown").value;
   const labels = {state:"state or territory",category:"category",source:"source",field:"field presence"};
-  $("table-title").textContent = "Counts by " + labels[grouping];
+  $("table-title").textContent = "Nationwide counts by " + labels[grouping];
   const records = grouping === "field"
     ? Object.entries(data.coverage_fields).map(([label,count]) => ({label,count}))
     : data.breakdown[grouping];
@@ -71,7 +73,8 @@ function render() {
     ["Unique organizations",numeric(data.unique_organizations)],
     ["Distinct resource titles (proxy)",numeric(data.distinct_resource_titles_proxy)],
     ["Verification dates recorded",numeric(data.verification_dates_recorded)],
-    ["Drafts requiring review",data.scope === "review" ? numeric(data.records_requiring_review) : "Admin view"],
+    ["Published records",numeric(data.published_resources)],
+    ["Pending review",["review","staging"].includes(data.scope) ? numeric(data.records_requiring_review) : "Admin view"],
     ["Duplicates removed",data.duplicate_records_removed === null ? "See import reports" : numeric(data.duplicate_records_removed)],
     ["Last recorded import",data.last_recorded_import || "Not recorded"],
     ["Field presence",data.field_completeness_percent === null ? "No records" : numeric(data.field_completeness_percent) + "%"]
@@ -95,21 +98,28 @@ function render() {
     tile.dataset.density = amount >= 100 ? "3" : amount >= 10 ? "2" : amount ? "1" : "0";
     const label = stateLabel(code) + ": " + nf.format(amount) + (stateData ? " mapped points" : " records");
     tile.setAttribute("aria-label",label);
-    tile.addEventListener("click",() => { $("selected-state").textContent = label; });
+    tile.setAttribute("aria-pressed",String(selectedState === code));
+    tile.addEventListener("click",() => {
+      selectedState = code;
+      map.querySelectorAll(".tile").forEach(item => item.setAttribute("aria-pressed",String(item === tile)));
+      $("selected-state").textContent = label;
+    });
     map.append(tile);
   });
-  $("selected-state").textContent = "Choose a state to see its count.";
-  $("public-mode").hidden = data.scope !== "review";
+  $("selected-state").textContent = selectedState && tiles[selectedState]
+    ? stateLabel(selectedState) + ": " + nf.format(counts.get(selectedState) || 0) + (stateData ? " mapped points" : " records")
+    : "Choose a state to see its count.";
+  $("public-mode").hidden = !["review","staging"].includes(data.scope);
   $("status").textContent = data.scope === "review"
     ? "Administrator view: includes drafts and published records. Drafts have not been released."
-    : "Public view: published records only.";
+    : data.scope === "staging" ? "Closed Staging preview: published and map-eligible pending-review records. Not public release." : "Public view: published records only.";
   renderBreakdown();
 }
-async function load(token = "") {
+async function load(token = "", publicOnly = false) {
   const request = ++activeRequest;
   $("status").textContent = "Loading coverage…";
   try {
-    const res = await fetch("/api/v2/statistics" + (token ? "?scope=review" : ""), {
+    const res = await fetch("/api/v2/statistics" + (token ? "?scope=review" : stagingHost && !publicOnly ? "?scope=staging" : ""), {
       cache:"no-store", headers: token ? {"X-Admin-Token":token} : {}
     });
     if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Access was not authorized." : "Statistics are currently unavailable.");
@@ -127,7 +137,8 @@ $("public-mode").addEventListener("click",() => {
   ["state-tiles","rows","metrics"].forEach((id) => $(id).replaceChildren());
   $("public-mode").hidden = true;
   $("selected-state").textContent = "";
-  load();
+  selectedState = null;
+  load("", true);
 });
 $("review-form").addEventListener("submit",(event) => {
   event.preventDefault();
@@ -136,3 +147,4 @@ $("review-form").addEventListener("submit",(event) => {
   if (token) load(token);
 });
 load();
+

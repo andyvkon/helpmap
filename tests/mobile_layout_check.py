@@ -321,7 +321,27 @@ def main():
                             expect(page.locator("#resultsHeading")).to_be_focused()
                             scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
                         else:
-                            expect(toggle).to_be_hidden()
+                            expect(toggle).to_be_visible()
+                            page.locator("#search").fill("60074")
+                            scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop = Math.min(160, e.scrollHeight - e.clientHeight);}")
+                            scroll_before = measure(sidebar)["scrollTop"]
+                            toggle.click()
+                            expect(page.locator("#sidebarReopen")).to_be_visible()
+                            expect(page.locator("#sidebarReopen")).to_be_focused()
+                            page.wait_for_function("document.querySelector('.sidebar').getBoundingClientRect().left >= innerWidth")
+                            assert sidebar.evaluate("e => e.inert")
+                            page.locator("#sidebarReopen").click()
+                            expect(toggle).to_have_attribute("aria-expanded", "true")
+                            expect(page.locator("#search")).to_have_value("60074")
+                            assert not sidebar.evaluate("e => e.inert")
+                            assert abs(measure(sidebar)["scrollTop"] - scroll_before) <= 3
+                            page.locator("#search").fill("")
+                            scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
+                        assert page.evaluate("map.getMinZoom() >= 3")
+                        page.evaluate("map.setZoom(0)")
+                        assert page.evaluate("map.getZoom() >= map.getMinZoom()")
+                        assert page.locator("#helpmapLanguage").evaluate("e => e.compareDocumentPosition(document.querySelector('.hm-coverage')) & Node.DOCUMENT_POSITION_FOLLOWING")
+                        expect(page.locator(".hm-coverage a[href='/statistics']")).to_have_count(0)
 
 
                         scroll_mode = "not needed at initial fit"
@@ -373,8 +393,10 @@ def main():
                         expect(page.locator("#detailCard.active h2")).to_have_text("Wic QA Fixture")
                         expect(page.get_by_role("region", name="Wic QA Fixture")).to_be_visible()
                         expect(page.locator("#resourceDetailTitle")).to_be_focused()
-                        expect(page.locator("#detailCard a[href='https://example.com/source']")).to_have_text("QA fixture only")
+                        expect(page.locator("#detailCard .detail-row a[href='https://example.com/source']")).to_have_text("QA fixture only")
                         expect(page.locator("#detailCard")).to_contain_text("2026-12-14")
+                        expect(page.locator(".hm-review-info summary")).to_contain_text("Published")
+                        assert page.locator(".hm-review-info .is-verified").count() == 0
                         if name == "iphone-14-portrait":
                             capture(page, opts.screenshots, f"{opts.engine}-{name}-wic-details-fixture")
                         if name in ("iphone-14-portrait", "desktop"):
@@ -392,6 +414,21 @@ def main():
                         assert len(nearby_calls) == 9, nearby_calls
                         assert not legacy_calls, legacy_calls
                         assert zip_calls == ["60074"], zip_calls
+                        if name in ("iphone-14-portrait", "desktop"):
+                            activate(page.locator("#resetFilters"))
+                            expect(page.locator("#search")).to_have_value("")
+                            expect(page.locator("#searchRadius")).to_have_value("10")
+                            expect(page.locator('[data-type="all"]')).to_have_attribute("aria-pressed", "true")
+                            expect(page.locator("#count")).to_have_text("0")
+                            assert len(nearby_calls) == 9
+                            page.evaluate("""() => showDetail(normalizeResource({title:"Pending QA fixture", status:"draft", category:"affordable-housing", source_name:"QA registry", source_url:"https://example.com/registry", lat:42.1,lng:-88},0),null)""")
+                            expect(page.locator(".hm-review-info summary")).to_contain_text("Pending review")
+                            page.locator(".hm-review-info").evaluate("e=>e.open=true")
+                            expect(page.locator(".hm-review-explanation a")).to_have_attribute("href","https://example.com/registry")
+                            expect(page.locator(".hm-review-explanation")).to_contain_text("individual review is pending")
+                            assert "hm-pending-marker" not in page.evaluate("createMarkerIcon('affordable-housing').options.html")
+                            close = page.get_by_role("button", name="Back to map")
+                            activate(close)
 
                         if name in ("iphone-14-portrait", "desktop"):
                             page.locator("#search").fill("99615")
@@ -449,3 +486,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

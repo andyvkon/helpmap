@@ -39,8 +39,15 @@
     browseFound: ["{count} resources in this map area", "{count} recursos en esta zona", "{count} ресурсів у цій області", "{count} ресурсов в этой области"],
     browseLimited: ["Showing {count} of {total} · zoom in for more detail", "Mostrando {count} de {total} · amplía para más detalles", "Показано {count} із {total} · збільште карту", "Показано {count} из {total} · приблизьте карту"],
     coverageMapped: ["mapped nationwide", "en el mapa nacional", "точок на карті США", "точек на карте США"],
-    stagingCoverageMeta: ["{published} published · {pending} unverified · {states}/51 states and DC", "{published} publicados · {pending} sin verificar · {states}/51 estados y DC", "{published} опубліковано · {pending} неперевірено · {states}/51 штатів і DC", "{published} опубликовано · {pending} не проверено · {states}/51 штатов и DC"],
-    pendingReview: ["Unverified · pending review","Sin verificar · revisión pendiente","Не перевірено · очікує перевірки","Не проверено · ожидает проверки"],
+    stagingCoverageMeta: ["{published} published · {pending} pending review · {states}/51 states and DC", "{published} publicados · {pending} pendientes de revisión · {states}/51 estados y DC", "{published} опубліковано · {pending} очікують перевірки · {states}/51 штатів і DC", "{published} опубликовано · {pending} ожидают проверки · {states}/51 штатов и DC"],
+    pendingReview: ["Pending review","Revisión pendiente","Очікує перевірки","Ожидает проверки"],
+    resetFilters: ["Reset filters","Restablecer filtros","Скинути фільтри","Сбросить фильтры"],
+    pendingExplanation: ["Imported from a source listing; individual review is pending. Confirm location, availability, eligibility and fees with the provider.","Importado de un listado; pendiente de revisión individual. Confirme ubicación, disponibilidad, requisitos y tarifas.","Імпортовано з джерела; індивідуальна перевірка ще триває. Уточніть адресу, доступність, умови та оплату.","Импортировано из источника; индивидуальная проверка ещё не завершена. Уточните адрес, доступность, условия и стоимость."],
+    verifiedExplanation: ["Verification is recorded. Confirm current availability and eligibility before visiting.","La verificación está registrada. Confirme disponibilidad y requisitos.","Перевірку зафіксовано. Уточніть доступність та умови.","Проверка зафиксирована. Уточните доступность и условия."],
+    publishedExplanation: ["This listing is published; publication alone does not establish a completed individual verification. Confirm current service details.","Listado publicado; la publicación no acredita verificación individual. Confirme los detalles actuales.","Запис опубліковано; це не підтверджує індивідуальну перевірку. Уточніть актуальні дані.","Запись опубликована; это не подтверждает индивидуальную проверку. Уточните актуальные сведения."],
+    publishedStatus: ["Published","Publicado","Опубліковано","Опубликовано"],
+    reviewDate: ["Review date on record","Fecha de revisión registrada","Дата перевірки в записі","Дата проверки в записи"],
+    sourceUnavailable: ["Source link unavailable.","Enlace de fuente no disponible.","Посилання на джерело недоступне.","Ссылка на источник недоступна."],
     pendingAdvice: ["Confirm location, service availability, eligibility and fees before visiting.","Confirme ubicación, disponibilidad, requisitos y tarifas antes de visitar.","Перед візитом уточніть адресу, доступність послуг, умови та оплату.","Перед посещением уточните адрес, наличие услуги, условия и стоимость."],
     coverageMeta: ["{published} published · {states}/51 states and DC", "{published} publicados · {states}/51 estados y DC", "{published} опубліковано · {states}/51 штатів і DC", "{published} опубликовано · {states}/51 штатов и DC"],
     coverageCategories: ["All category totals", "Totales por categoría", "Кількість за категоріями", "Количество по категориям"],
@@ -205,4 +212,5 @@
   window.HelpMapI18n = Object.freeze({t, number, resourceNoun, setLanguage, updateText, get language() { return current; }});
   apply();
 })();
+
 

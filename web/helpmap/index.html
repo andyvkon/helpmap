@@ -144,7 +144,7 @@
     }
 
     .sidebar-toggle {
-      display: none;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       width: 44px;
@@ -159,6 +159,34 @@
     }
     .sidebar-toggle svg { width: 22px; height: 22px; }
     .sidebar-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
+    .sidebar-reopen { position:absolute; top:16px; right:16px; z-index:1001;
+      min-height:44px; padding:0 14px; border-radius:14px; border:1px solid #70d9ab;
+      color:#d7ffea; background:#1c4b3b; cursor:pointer; font:inherit; font-weight:600; }
+    .sidebar-reopen[hidden] { display:none; }
+    @media (min-width: 821px) {
+      .sidebar { transition:transform .26s cubic-bezier(.22,.8,.22,1); scroll-padding-top:76px; }
+      .sidebar > .title-row { position:sticky; top:0; z-index:2; padding:12px 14px;
+        background:#121b2a; border-bottom:1px solid var(--border); }
+      .sidebar-toggle svg { transform:rotate(-90deg); }
+      .sidebar.is-desktop-collapsed { transform:translateX(calc(100% + 28px)); pointer-events:none; }
+    }
+    @media (max-width:820px), (max-width:950px) and (max-height:500px) and (orientation:landscape) {
+      .sidebar-toggle svg { transform:none; }
+      .sidebar-toggle[aria-expanded="false"] svg { transform:rotate(180deg); }
+      .sidebar-reopen { display:none; }
+    }
+    .hm-review-label { display:inline-flex; align-items:center; gap:4px; color:#bac5d8;
+      font-size:12px; font-weight:500; margin:2px 0; }
+    .hm-review-label.is-verified { color:#a8e3c2; }
+    .hm-review-info { margin:6px 0 12px; color:#c4cddd; font-size:13px; }
+    .hm-review-info summary { display:flex; align-items:center; gap:8px; cursor:pointer; min-height:34px; }
+    .hm-review-info .hm-question { display:inline-grid; place-items:center; width:24px; height:24px;
+      border:1px solid #8291ab; border-radius:50%; font-weight:600; color:#dbe6f7; }
+    .hm-review-info .hm-review-explanation { margin:4px 0 0; padding:10px; border:1px solid #475875;
+      border-radius:10px; background:#202b3e; }
+    #resetFilters { border:1px solid #71809f; background:#202a3d; color:#dbe6f7;
+      border-radius:10px; min-height:44px; padding:6px 12px; font:inherit; cursor:pointer; width:100%; margin-top:8px; }
+
 
     .subtitle {
       margin-top: 6px;
@@ -305,8 +333,7 @@
     .hm-state-pagination button:disabled { opacity: .4; cursor: default; }
     .hm-state-rows button { border: none; color: #b5d0ff; background: transparent; padding: 4px; font: inherit; cursor: pointer; }
     #nationalOverview { background: none; border: 0; color: #b5d0ff; font: inherit; cursor: pointer; min-height: 44px; padding: 0; text-decoration: underline; }
-    .hm-pending { display: inline-block; margin: 3px 0; border-radius: 6px; padding: 3px 7px; color: #ffdc91; background: rgba(139,84,11,.3); font-size: 12px; font-weight: 700; }
-    .hm-pending-marker { outline: 3px dashed #ffce72; outline-offset: 2px; }
+
     .hm-coverage { margin-top: 10px; padding: 10px 12px 4px; border: 1px solid #375373;
       border-radius: 14px; background: rgba(39,65,95,.32); }
     .hm-coverage-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 8px; }
@@ -350,6 +377,7 @@
       gap: 4px 12px;
       padding: 0 2px;
     }
+    .hm-related-pages a[hidden] { display:none; }
     .hm-related-pages a {
       display: inline-flex;
       align-items: center;
@@ -837,7 +865,7 @@
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
   <main class="map-page" data-i18n-label="main" aria-label="Community resource finder">
-  <section class="sidebar" data-i18n-label="panel" tabindex="0" aria-label="Find community resources">
+  <section id="resourceSidebar" class="sidebar" data-i18n-label="panel" tabindex="0" aria-label="Find community resources">
     <div class="title-row">
       <h1 data-i18n="title">Community Aid Map</h1>
       <span class="status-dot" aria-hidden="true"></span>
@@ -851,6 +879,15 @@
     </div>
     <div id="sidebarContent" class="sidebar-content">
     <div class="sidebar-header">
+      <div class="hm-language">
+        <label for="helpmapLanguage" data-i18n="language">Language</label>
+        <select id="helpmapLanguage">
+          <option value="en" lang="en">🇺🇸 English</option>
+          <option value="es" lang="es">🇪🇸 Español</option>
+          <option value="uk" lang="uk">🇺🇦 Українська</option>
+          <option value="ru" lang="ru">🇷🇺 Русский</option>
+        </select>
+      </div>
       <div class="subtitle" data-i18n="subtitle">U.S. resource search · coverage varies by area</div>
 
       
@@ -865,28 +902,9 @@
         <details id="coverageStates" hidden><summary data-i18n="stateTotals">Map points by state</summary><ul class="hm-coverage-list hm-state-rows" id="coverageStateList"></ul></details>
         <div class="hm-coverage-links">
           <button type="button" id="nationalOverview" data-i18n="nationalOverview">U.S. overview</button>
-          <a href="/docs" id="swaggerLink" hidden data-i18n="swaggerDocs">Swagger API</a>
-          <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
-          <a href="/web/admin.html" id="coverageAdminLink" data-i18n="coverageAdmin" hidden>Admin panel</a>
         </div>
       </section>
 
-      <section class="staging-updates" id="stagingUpdates" aria-label="Latest staging updates" hidden>
-        <strong>Latest staging update</strong>
-        <time id="stagingUpdateTime"></time>
-        <ul id="stagingUpdateChanges"></ul>
-        <div id="stagingUpdateCount"></div>
-        <button type="button" class="staging-toast-reopen" id="stagingToastReopen" aria-controls="stagingToast" aria-expanded="false">Show update history</button>
-      </section>
-      <div class="hm-language">
-        <label for="helpmapLanguage" data-i18n="language">Language</label>
-        <select id="helpmapLanguage">
-          <option value="en" lang="en">English</option>
-          <option value="es" lang="es">Español</option>
-          <option value="uk" lang="uk">Українська</option>
-          <option value="ru" lang="ru">Русский</option>
-        </select>
-      </div>
     </div>
 
     <form id="resourceSearch">
@@ -975,6 +993,7 @@
         <button id="findResources" data-i18n="find" type="submit">Find Resources</button>
         <button id="searchThisArea" data-i18n="searchThisArea" type="button" aria-describedby="searchHint">Search this area</button>
       </div>
+      <button id="resetFilters" type="button" data-i18n="resetFilters">Reset filters</button>
       <div id="searchHint" role="status">Enter a ZIP code and choose a category to get started. Category is optional.</div>
     </div>
     </form>
@@ -1059,6 +1078,8 @@
         <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
           <a href="/services" data-i18n="servicesPage">Service directories</a>
           <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
+          <a href="/docs" id="swaggerLink" hidden data-i18n="swaggerDocs">Swagger API</a>
+          <a href="/web/admin.html" id="coverageAdminLink" data-i18n="coverageAdmin" hidden>Admin panel</a>
           <a href="./favorites.html" id="helpmapFavoritesLink" data-i18n="favoritesLink">Favorites</a>
         </nav>
       </details>
@@ -1066,6 +1087,7 @@
     </div>
   </section>
 
+  <button id="sidebarReopen" class="sidebar-reopen" type="button" hidden aria-controls="resourceSidebar" aria-expanded="false" data-i18n="expandMenu">Expand menu</button>
   <section id="detailCard" class="detail-card" aria-labelledby="resourceDetailTitle" inert></section>
   <div id="map" data-i18n-label="map" role="region" aria-label="Interactive map" aria-describedby="mapInstructions"></div>
   <p class="visually-hidden" id="mapInstructions" data-i18n="mapInstructions">Use the search results to explore resources without the map. With the map focused, use arrow keys to pan and the plus or minus keys to zoom.</p>
@@ -1114,9 +1136,11 @@
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const nationalViewport = window.matchMedia("(max-width: 699px)");
-    const nationalZoom = () => nationalViewport.matches ? 3 : 4;
+    const nationalZoom = () => Math.max(nationalViewport.matches ? 3 : 4, Math.ceil(Math.log2(Math.max(innerWidth, innerHeight) / 256)));
     const map = L.map("map", {
       minZoom: nationalZoom(),
+      maxBounds: [[-85,-180],[85,180]],
+      maxBoundsViscosity: 1,
       zoomControl: true,
       zoomAnimation: !reduceMotion,
       fadeAnimation: !reduceMotion,
@@ -1125,6 +1149,7 @@
       preferCanvas: true
     }).setView([39, -94], nationalZoom());
     nationalViewport.addEventListener("change", () => map.setMinZoom(nationalZoom()));
+    map.on("resize", () => map.setMinZoom(nationalZoom()));
 
     map.attributionControl.setPrefix("");
     for (const [selector, key] of [[".leaflet-control-zoom-in", "zoomIn"], [".leaflet-control-zoom-out", "zoomOut"]]) {
@@ -1142,7 +1167,8 @@
         updateWhenZooming: false,
         keepBuffer: 1,
         detectRetina: false,
-        attribution: "&copy; Stadia Maps &copy; OpenMapTiles &copy; OpenStreetMap contributors"
+        noWrap: true,
+        attribution: '&copy; <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' 
       }
     ).addTo(map);
 
@@ -1383,10 +1409,24 @@
       mapStatusEl.classList.remove("hidden");
     }
 
-    function createMarkerIcon(type, pending = false) {
+    function markerGlyph(type) {
+      if (ICONS[type] && type !== "other") return ICONS[type];
+      if (["affordable-housing","rental-assistance","emergency-shelter"].includes(type)) return ICONS.shelter;
+      if (["mental-health","substance-use","dental"].includes(type)) return ICONS.medical;
+      if (type === "education") return '<svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5-10-5zm4 4 6 3 6-3v5l-6 3-6-3z"/></svg>';
+      return '<svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7c0 5 7 11 7 11s7-6 7-11a7 7 0 0 0-7-7zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>';
+    }
+    function hasVerifiedStatus(r) {
+      return r.status !== "draft" && (r.status === "verified" || r.verification_status === "verified");
+    }
+    function reviewLabel(r) {
+      return r.status === "draft" ? '<span class="hm-review-label" data-i18n="pendingReview">Pending review</span>'
+        : hasVerifiedStatus(r) ? '<span class="hm-review-label is-verified">✓ <span data-i18n="verified">Verified</span></span>' : "";
+    }
+    function createMarkerIcon(type) {
       return L.divIcon({
         className: "",
-        html: `<div class="apple-marker ${type}${pending ? " hm-pending-marker" : ""}">${ICONS[type] || ICONS.other}</div>`,
+        html: `<div class="apple-marker ${type}">${markerGlyph(type)}</div>`,
         iconSize: [42, 42],
         iconAnchor: [21, 21]
       });
@@ -1394,9 +1434,9 @@
 
     function addMarker(resource) {
       const marker = L.marker([resource.lat, resource.lng], {
-        icon: createMarkerIcon(resource.type, resource.status === "draft"),
+        icon: createMarkerIcon(resource.type),
         keyboard: true,
-        title: resource.name + (resource.status === "draft" ? " · Unverified" : "")
+        title: resource.name + (resource.status === "draft" ? " · " + t("pendingReview") : "")
       });
       marker.on("click", () => showDetail(resource, marker.getElement()));
       clusters.addLayer(marker);
@@ -1430,7 +1470,7 @@
     function fitToData(points, options = {}) {
       if (!points.length) return;
       const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
-      const rightPad = window.innerWidth > 820 ? 360 : 40;
+      const rightPad = window.innerWidth > 820 && !drawerCollapsed ? 360 : 40;
       map.fitBounds(bounds, {
         paddingTopLeft: [50, 50],
         paddingBottomRight: [rightPad, 60],
@@ -1485,7 +1525,7 @@
         const meta = resourceMeta(resource);
         btn.innerHTML = `
           <div class="resource-name">${escapeHtml(resource.name)}</div>
-          ${resource.status === "draft" ? '<span class="hm-pending" data-i18n="pendingReview">Unverified · pending review</span>' : ""}
+          ${reviewLabel(resource)}
           <div class="resource-meta">${escapeHtml(meta)}</div>
         `;
         i18n.updateText(btn);
@@ -1549,7 +1589,7 @@
         if (fit && searchCenter && points.length) {
           const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
           bounds.extend([searchCenter.lat, searchCenter.lng]);
-          const panel = document.querySelector(".sidebar").getBoundingClientRect();
+          const panel = drawerCollapsed ? {width:0,height:0} : document.querySelector(".sidebar").getBoundingClientRect();
           const isBottomDrawer = panel.width > map.getSize().x * .66;
           map.fitBounds(bounds, {
             paddingTopLeft: [25, 35],
@@ -1592,12 +1632,15 @@
       const source = r.source || sourceUrl
         ? `<div class="detail-row"><div class="detail-label" data-i18n="source">Source</div><div class="detail-value">${sourceValue}</div></div>`
         : "";
-      const verified = r.status !== "draft" && r.verified ? `<div class="detail-row"><div class="detail-label" data-i18n="verified">Verified</div><div class="detail-value">${escapeHtml(r.verified)}</div></div>` : "";
+      const verified = r.status !== "draft" && r.verified ? `<div class="detail-row"><div class="detail-label" data-i18n="reviewDate">Review date on record</div><div class="detail-value">${escapeHtml(r.verified)}</div></div>` : "";
+      const statusKey = r.status === "draft" ? "pendingReview" : hasVerifiedStatus(r) ? "verified" : "publishedStatus";
+      const explanationKey = r.status === "draft" ? "pendingExplanation" : hasVerifiedStatus(r) ? "verifiedExplanation" : "publishedExplanation";
+      const reviewInfo = `<details class="hm-review-info"><summary><span class="hm-review-label${hasVerifiedStatus(r) ? " is-verified" : ""}">${hasVerifiedStatus(r) ? "✓ " : ""}<span data-i18n="${statusKey}"></span></span><span class="hm-question" aria-hidden="true">?</span></summary><div class="hm-review-explanation"><span data-i18n="${explanationKey}"></span> ${sourceUrl ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener">${sourceLabel}</a>` : '<span data-i18n="sourceUnavailable"></span>'}</div></details>`;
 
       detailCardEl.innerHTML = `
         <button class="detail-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
-        ${r.status === "draft" ? '<div class="hm-pending" data-i18n="pendingReview">Unverified · pending review</div><p data-i18n="pendingAdvice">Confirm location, service availability, eligibility and fees before visiting.</p>' : ""}
+        ${reviewInfo}
         <p>${escapeHtml([r.address, r.city, r.zip].filter(Boolean).join(", "))}</p>
         ${phone}
         ${website}
@@ -1612,6 +1655,15 @@
         </div>
       `;
       i18n.updateText(detailCardEl);
+      const reviewDetails = detailCardEl.querySelector(".hm-review-info");
+      let hoverOpened = false;
+      reviewDetails.addEventListener("pointerenter", e => {
+        if (e.pointerType === "mouse" && !reviewDetails.open) { reviewDetails.open = true; hoverOpened = true; }
+      });
+      reviewDetails.addEventListener("pointerleave", () => {
+        if (hoverOpened && !reviewDetails.contains(document.activeElement)) { reviewDetails.open = false; hoverOpened = false; }
+      });
+      reviewDetails.querySelector("summary").addEventListener("click", () => { hoverOpened = false; });
       window.HelpMapFavorites?.mountAction($("favoriteAction"), r);
       detailCardEl.removeAttribute("inert");
       detailCardEl.classList.add("active");
@@ -1831,7 +1883,7 @@
 
     function jumpToResults(event) {
       event.preventDefault();
-      if (drawerContent.hidden) setDrawerCollapsed(false);
+      if (drawerCollapsed) setDrawerCollapsed(false);
       const heading = $("resultsHeading");
       heading.focus({preventScroll: true});
       heading.scrollIntoView({block: "start"});
@@ -1845,32 +1897,39 @@
     const mobileDrawerQuery = window.matchMedia(
       "(max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape)"
     );
-    let drawerScroll = 0;
-    function setDrawerCollapsed(collapsed) {
-      collapsed = Boolean(collapsed && mobileDrawerQuery.matches);
-      if (collapsed === drawerContent.hidden) return;
-      if (collapsed) {
-        drawerScroll = drawerContent.scrollTop;
-        if (drawerContent.contains(document.activeElement)) drawerToggle.focus({preventScroll:true});
+    const drawerReopen = $("sidebarReopen");
+    let drawerScroll = 0, drawerCollapsed = false;
+    function setDrawerCollapsed(collapsed, moveFocus = false) {
+      const compact = mobileDrawerQuery.matches;
+      const surface = compact ? drawerContent : resourceDrawer;
+      if (collapsed && !drawerCollapsed) drawerScroll = surface.scrollTop;
+      drawerCollapsed = Boolean(collapsed);
+      drawerContent.hidden = drawerCollapsed && compact;
+      resourceDrawer.classList.toggle("is-collapsed", drawerCollapsed && compact);
+      resourceDrawer.classList.toggle("is-desktop-collapsed", drawerCollapsed && !compact);
+      drawerReopen.hidden = !drawerCollapsed || compact;
+      if (drawerCollapsed && !compact) {
+        if (moveFocus || resourceDrawer.contains(document.activeElement)) drawerReopen.focus({preventScroll:true});
+        resourceDrawer.inert = true;
+      } else {
+        resourceDrawer.inert = false;
+        if (moveFocus || drawerReopen === document.activeElement) drawerToggle.focus({preventScroll:true});
       }
-      drawerContent.hidden = collapsed;
-      resourceDrawer.classList.toggle("is-collapsed", collapsed);
-      drawerToggle.setAttribute("aria-expanded", String(!collapsed));
-      const key = collapsed ? "expandMenu" : "collapseMenu";
+      drawerToggle.setAttribute("aria-expanded", String(!drawerCollapsed));
+      const key = drawerCollapsed ? "expandMenu" : "collapseMenu";
       drawerToggle.dataset.i18nLabel = key;
       drawerToggle.dataset.i18nTitle = key;
       drawerToggle.setAttribute("aria-label", t(key));
       drawerToggle.title = t(key);
-      if (!collapsed && mobileDrawerQuery.matches) drawerContent.scrollTop = drawerScroll;
+      if (!drawerCollapsed) surface.scrollTop = drawerScroll;
     }
-    drawerToggle.addEventListener("click", () => setDrawerCollapsed(!drawerContent.hidden));
-    mobileDrawerQuery.addEventListener("change", () => {
-      if (!mobileDrawerQuery.matches) setDrawerCollapsed(false);
-    });
+    drawerToggle.addEventListener("click", () => setDrawerCollapsed(!drawerCollapsed, true));
+    drawerReopen.addEventListener("click", () => setDrawerCollapsed(false, true));
+    mobileDrawerQuery.addEventListener("change", () => setDrawerCollapsed(false));
     resourceDrawer.addEventListener("keydown", (event) => {
       if (event.target !== resourceDrawer || event.altKey || event.ctrlKey || event.metaKey) return;
       const scrollSurface = mobileDrawerQuery.matches ? drawerContent : resourceDrawer;
-      if (drawerContent.hidden || scrollSurface.scrollHeight <= scrollSurface.clientHeight) return;
+      if (drawerCollapsed || scrollSurface.scrollHeight <= scrollSurface.clientHeight) return;
       if (event.key === "Home" || event.key === "End") {
         event.preventDefault();
         scrollSurface.scrollTop = event.key === "Home" ? 0 : scrollSurface.scrollHeight;
@@ -2131,6 +2190,17 @@
       drawStateTotals();
     });
     $("categoryNationalOverview").addEventListener("click",()=>$("nationalOverview").click());
+    $("resetFilters").addEventListener("click", () => {
+      resetSearch();
+      currentQuery = "";
+      searchEl.value = cityEl.value = stateEl.value = "";
+      if (locationMode === "city") cityToggle.click();
+      searchRadiusEl.value = "10";
+      searchRadiusMiles = 10;
+      setCategories([]);
+      advancedCategories.open = false;
+      $("nationalOverview").click();
+    });
     $("statePrevious").addEventListener("click",()=>openStateResults(selectedState,Math.max(0,stateOffset-RESULT_LIMIT),true));
     $("stateNext").addEventListener("click",()=>openStateResults(selectedState,stateOffset+RESULT_LIMIT,true));
     $("swaggerLink").hidden=location.hostname!=="staging.myhelpmap.com";
@@ -2213,10 +2283,8 @@
     (() => {
       if (location.hostname !== "staging.myhelpmap.com") return;
       const $ = id => document.getElementById(id);
-      const panel = $("stagingUpdates");
       const toast = $("stagingToast");
       const toggle = $("stagingHistoryToggle");
-      const reopen = $("stagingToastReopen");
       const history = $("stagingToastHistory");
       const close = $("stagingToastClose");
       const clock = new Intl.DateTimeFormat("en-US", {
@@ -2226,9 +2294,6 @@
       const formatTime = value => clock.format(new Date(value));
       const integer = n => Number.isSafeInteger(n) && n >= 0;
       const number = n => n.toLocaleString("en-US");
-      const compactScreen = window.matchMedia(
-        "(max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape)"
-      );
       const preferenceKey = "helpmap-staging-history-collapsed";
       let preference = null;
       let lastRendered = "";
@@ -2238,7 +2303,6 @@
         toast.hidden = !open;
         toggle.hidden = open || !loaded;
         toggle.setAttribute("aria-expanded", String(open));
-        reopen.setAttribute("aria-expanded", String(open));
         if (remember) {
           preference = open ? "no" : "yes";
           try { sessionStorage.setItem(preferenceKey, preference); } catch (_) {}
@@ -2247,7 +2311,6 @@
       }
       close.addEventListener("click", () => setExpanded(false, true, true));
       toggle.addEventListener("click", () => setExpanded(true, true, true));
-      reopen.addEventListener("click", () => setExpanded(true, true, true));
       toast.addEventListener("keydown", event => {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -2310,12 +2373,6 @@
           if (!releases.length) return;
           const signature = JSON.stringify(releases);
           if (signature === lastRendered) return;
-          const first = releases[0];
-          $("stagingUpdateTime").dateTime = first.deployed_at;
-          $("stagingUpdateTime").textContent = formatTime(first.deployed_at);
-          $("stagingUpdateChanges").replaceChildren();
-          appendChanges($("stagingUpdateChanges"), first);
-          $("stagingUpdateCount").textContent = countText(first);
           const scrollTop = history.scrollTop;
           const fragment = document.createDocumentFragment();
           releases.forEach((item, index) => fragment.append(renderEntry(item, releases[index + 1], index === 0)));
@@ -2324,10 +2381,9 @@
           const label = number(releases.length) + (releases.length === 1 ? " update" : " updates");
           $("stagingHistoryTitle").textContent = label + " · newest first";
           $("stagingHistoryToggleCount").textContent = number(releases.length);
-          panel.hidden = false;
           const firstLoad = !loaded;
           loaded = true;
-          if (firstLoad) setExpanded(preference === "no" || (preference !== "yes" && !compactScreen.matches));
+          if (firstLoad) setExpanded(preference === "no");
           lastRendered = signature;
         } catch (_) {
           // A missing or invalid release feed must never interfere with the map.
@@ -2339,4 +2395,5 @@
   </script>
 </body>
 </html>
+
 
