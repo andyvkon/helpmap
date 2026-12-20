@@ -1,4 +1,5 @@
 """Pinned public-facts feeds; closed Staging drafts only."""
+import gzip
 import hashlib
 import logging
 from dataclasses import dataclass
@@ -29,11 +30,60 @@ FEEDS = (
          89, "NYC DYCD Program Sites",
          "https://data.cityofnewyork.us/Social-Services/DYCD-Program-Sites/ebkm-iyma",
          "education", "public_adult_education_site", "2026-12-20"),
+    Feed("pa_careerlink_20261220_workforce_projection.csv",
+         "97b4f3619ef5613cf33d0dfb89ce352e2845959d78285260cc3cd97242e284cf",
+         22, "Pennsylvania DLI CareerLink Locations", "https://data.pa.gov/d/6p38-7dgx",
+         "jobs", "public_workforce_center", "2026-12-20"),
+    Feed('doj_eoir_20261220_legal_geoscreened.csv.gz',
+         'be09926e447ee2db62d15a1c7f8f155747108db22604e257fad1feb3ca346797',
+         636, 'U.S. DOJ EOIR Recognized Organizations Roster',
+         'https://www.justice.gov/eoir/media/1398081/dl?inline=',
+         'legal', 'public_nonprofit_immigration_legal_office', '2026-12-20'),
+    Feed('hud_mf_assisted_20261220_batch_01.csv.gz',
+         '497b0f5a371f949470f54098ab1d937c9476abccf84477dace0b6aadbfbd0093',
+         2000, 'HUD Multifamily Properties - Assisted',
+         'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',
+         'affordable-housing', 'hud_project_based_assisted_rental_property', '2026-12-20'),
+    Feed('hud_mf_assisted_20261220_batch_02.csv.gz',
+         '9438af7938b0f6a49aa4d98133ba67016e0b7193bde1fcdcb3db094b29f5106d',
+         2000, 'HUD Multifamily Properties - Assisted',
+         'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',
+         'affordable-housing', 'hud_project_based_assisted_rental_property', '2026-12-20'),
+    Feed('hud_mf_assisted_20261220_batch_03.csv.gz',
+         '2f64a90c40a388fc72b2edde3212c423e1a02d99d427fb1eb0561281a349e79a',
+         2000, 'HUD Multifamily Properties - Assisted',
+         'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',
+         'affordable-housing', 'hud_project_based_assisted_rental_property', '2026-12-20'),
+    Feed('hud_mf_assisted_20261220_batch_04.csv.gz',
+         '04180245580e4cdcd8b3bd12a0a945d82f1edf6a08567bc854d1621f4693234e',
+         2000, 'HUD Multifamily Properties - Assisted',
+         'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',
+         'affordable-housing', 'hud_project_based_assisted_rental_property', '2026-12-20'),
+    Feed('hud_mf_assisted_20261220_batch_05.csv.gz',
+         '35eff1a668a9d6c158c0053c050fc288a2ea5447842e54290d279b4c39a18bd7',
+         2000, 'HUD Multifamily Properties - Assisted',
+         'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',
+         'affordable-housing', 'hud_project_based_assisted_rental_property', '2026-12-20'),
+    Feed('hud_mf_assisted_20261220_batch_06.csv.gz',
+         'a6e81050419e66aa6e431e2e6f803589975201cf8e668b87e940d652e11769d0',
+         202, 'HUD Multifamily Properties - Assisted',
+         'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',
+         'affordable-housing', 'hud_project_based_assisted_rental_property', '2026-12-20'),
 )
 
 
 def read_feed(feed):
-    raw = (DATA / feed.file).read_bytes()
+    # A pinned artifact can use gzip to avoid storing repeated strings in Git.
+    # Cap expanded size before hashing/decoding; use the same cap as CSV intake.
+    path = DATA / feed.file
+    limit = 2_000_000
+    if path.stat().st_size > limit:
+        raise RuntimeError("Staging feed exceeds size limit")
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise RuntimeError("Staging feed exceeds expanded size limit")
     if hashlib.sha256(raw).hexdigest() != feed.sha256:
         raise RuntimeError("Staging feed checksum mismatch")
     txt = raw.decode("utf-8")
