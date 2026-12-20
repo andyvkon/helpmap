@@ -97,6 +97,10 @@ FEEDS = (
          6, "U.S. SBA Nevada District Resource Partners",
          "https://legacy.sba.gov/local-assistance/district?district=52",
          "jobs", "public_small_business_advising_office", "2026-12-20"),
+    Feed("nyc_aging_20261220_legal_referrals.csv",
+         "ed2bc76ed9ed5482343eb7923246e3e7144c22d9193107253b721adfa36af371",
+         2, "NYC Aging Contracted Providers", "https://data.cityofnewyork.us/d/cqc8-am9x",
+         "legal", "public_older_adult_legal_referral", "2026-12-20"),
 )
 
 

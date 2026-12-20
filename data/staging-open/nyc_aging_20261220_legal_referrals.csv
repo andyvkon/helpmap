@@ -1,0 +1,3 @@
+source_record_id,category,title,state,city,address,zip,lat,lng,phone,source_name,source_url,location_kind,preview_review,last_checked
+40A01,legal,Free legal help 60+ (call first) — JASA Queens,NY,Rego Park,97-77 Queens Boulevard,11374,40.729266334389,-73.859283365121,,NYC Aging Contracted Providers,https://data.cityofnewyork.us/d/cqc8-am9x,public_older_adult_legal_referral,REVIEW_ONLY_RELEASE_PENDING,2026-12-20
+20I01,legal,Free legal help 60+ (call first) — Brooklyn Legal Services,NY,Brooklyn,"105 Court Street, 4th Floor",11201,40.690799513884,-73.991754478798,,NYC Aging Contracted Providers,https://data.cityofnewyork.us/d/cqc8-am9x,public_older_adult_legal_referral,REVIEW_ONLY_RELEASE_PENDING,2026-12-20
