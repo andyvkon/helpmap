@@ -147,6 +147,44 @@ def main():
                 expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
                 expect(page.locator("#resourceList")).not_to_contain_text("Draft area QA")
                 assert viewports, viewports
+                # Small zoom changes within a loaded region must reuse data and
+                # retain the exact same Leaflet marker objects, rather than blink.
+                page.wait_for_function("searchState === 'ready'")
+                page.evaluate("window.__qaMarker = [...displayedMarkers.values()].find(v => v.marker.options.title.startsWith('Dental area QA')).marker")
+                cached_requests = len(viewports)
+                page.evaluate("map.setZoom(13, {animate:false}); map.setZoom(12, {animate:false})")
+                page.wait_for_timeout(450)
+                expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
+                assert len(viewports) == cached_requests, viewports
+                assert page.evaluate("[...displayedMarkers.values()].some(v => v.marker === window.__qaMarker)")
+                # Expired cache: hold the network response and prove the marker
+                # stays present while the next region is being loaded.
+                held = []
+                def hold_viewport(route):
+                    held.append(route)
+                page.route("**/api/v2/resources/viewport?*", hold_viewport)
+                page.evaluate("viewportCache.splice(0); map.setZoom(11, {animate:false})")
+                page.wait_for_function("searchState === 'loading' && browseRequest !== null")
+                assert page.evaluate("[...displayedMarkers.values()].some(v => v.marker === window.__qaMarker)")
+                expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
+                page.wait_for_timeout(350)
+                assert held, "Expected a held viewport request"
+                page.unroute("**/api/v2/resources/viewport?*", hold_viewport)
+                for route in held:
+                    route.continue_()
+                page.wait_for_function("searchState === 'ready'")
+                expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
+                # At regional scale, bounded requests return actual coordinates;
+                # state bubbles are removed only once the results are available.
+                page.evaluate("map.setView([40.23424, -75.6789], 6, {animate:false})")
+                page.wait_for_function("searchState === 'ready' && !browseWaitingForDetail")
+                expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
+                assert page.evaluate("stateLayer.getLayers().length === 0")
+                for q in viewports:
+                    assert 0 < float(q["north"][0])-float(q["south"][0]) <= 12.000001, q
+                    assert 0 < (float(q["east"][0])-float(q["west"][0]))%360 <= 18.000001, q
+                if args.screenshots:
+                    page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-regional-clusters-fixture.png",animations="disabled",scale="css")
                 # The chosen ZIP has no public clothing points. State listing must
                 # identify remote resources without guessing a ZIP or map center.
                 page.locator("#search").fill("60074")

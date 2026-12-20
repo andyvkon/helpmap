@@ -1222,7 +1222,7 @@
     let selectedState = null, stateOffset = 0, stateTotal = 0;
     let locationMode = "zip";
     let densityLayer = null;
-    let activeRenderToken = 0;
+    const displayedMarkers = new Map();
     let detailReturnFocus = null;
     let detailOpenTimer = null;
 
@@ -1433,14 +1433,13 @@
       });
     }
 
-    function addMarker(resource) {
+    function makeMarker(resource) {
       const marker = L.marker([resource.lat, resource.lng], {
         icon: createMarkerIcon(resource.type),
         keyboard: true,
         title: resource.name + (resource.status === "draft" ? " · " + t("pendingReview") : "")
       });
       marker.on("click", () => showDetail(resource, marker.getElement()));
-      clusters.addLayer(marker);
       return marker;
     }
 
@@ -1566,8 +1565,31 @@
       $("countNoun").textContent = " " + i18n.resourceNoun(length);
     }
 
-    function render({ fit = false } = {}) {
-      const token = ++activeRenderToken;
+    // Retain unchanged markers and let Leaflet recluster them continuously on zoom.
+    // Never hide every marker just to replace a viewport response.
+    function syncMarkers(points) {
+      const wanted = new Set(), additions = [], removals = [];
+      for (const resource of points) {
+        const id = String(resource.id), signature = JSON.stringify(resource);
+        wanted.add(id);
+        const existing = displayedMarkers.get(id);
+        if (existing?.signature === signature) continue;
+        const marker = makeMarker(resource);
+        additions.push(marker);
+        if (existing) removals.push(existing.marker);
+        displayedMarkers.set(id, {marker, signature});
+      }
+      for (const [id, existing] of displayedMarkers) {
+        if (!wanted.has(id)) {
+          removals.push(existing.marker);
+          displayedMarkers.delete(id);
+        }
+      }
+      if (additions.length) clusters.addLayers(additions);
+      if (removals.length) clusters.removeLayers(removals);
+    }
+
+    function render({ fit = false, markerPoints = results } = {}) {
       const points = results;
       updateCount(points.length);
       clearSearchEl.classList.toggle("enabled", Boolean(searchEl.value) || searchMode === "area");
@@ -1575,31 +1597,19 @@
       updateAreaLabel();
       updateResourceList(points);
       renderStatePagination();
-
-      // A short fade gap makes category changes feel intentional rather than abrupt.
-      clusters.eachLayer(layer => {
-        const el = layer.getElement && layer.getElement();
-        if (el) el.style.opacity = "0";
-      });
-
-      window.setTimeout(() => {
-        if (token !== activeRenderToken) return;
-        clusters.clearLayers();
-        points.forEach(addMarker);
-        // Density circles disabled; MarkerCluster handles density.
-        if (fit && searchCenter && points.length) {
-          const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
-          bounds.extend([searchCenter.lat, searchCenter.lng]);
-          const panel = drawerCollapsed ? {width:0,height:0} : document.querySelector(".sidebar").getBoundingClientRect();
-          const isBottomDrawer = panel.width > map.getSize().x * .66;
-          map.fitBounds(bounds, {
-            paddingTopLeft: [25, 35],
-            paddingBottomRight: isBottomDrawer ? [25, panel.height + 15] : [panel.width + 25, 35],
-            maxZoom: 12,
-            animate: !reduceMotion
-          });
-        }
-      }, reduceMotion ? 0 : 140);
+      syncMarkers(markerPoints);
+      if (fit && searchCenter && points.length) {
+        const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
+        bounds.extend([searchCenter.lat, searchCenter.lng]);
+        const panel = drawerCollapsed ? {width:0,height:0} : document.querySelector(".sidebar").getBoundingClientRect();
+        const isBottomDrawer = panel.width > map.getSize().x * .66;
+        map.fitBounds(bounds, {
+          paddingTopLeft: [25, 35],
+          paddingBottomRight: isBottomDrawer ? [25, panel.height + 15] : [panel.width + 25, 35],
+          maxZoom: 12,
+          animate: !reduceMotion
+        });
+      }
     }
 
     function safeWebsiteUrl(value) {
@@ -2097,23 +2107,77 @@
       WI:[44.6,-89.9], WY:[43,-107.5]
     });
     const stateLayer = L.layerGroup().addTo(map);
-    let browseEnabled = true, browseInteracted = false, browseTimer, browseController;
-    let browseSeq = 0;
-    function viewportParams() {
-      const bounds = map.getBounds();
-      const south = Math.max(-90, Math.floor(bounds.getSouth()*100)/100);
-      const north = Math.min(90, Math.ceil(bounds.getNorth()*100)/100);
-      const w = Math.floor(bounds.getWest()*100)/100, e = Math.ceil(bounds.getEast()*100)/100;
-      if (map.getZoom() < 7 || north-south > 12 || e-w > 18 || e<=w) return null;
-      const wrap = x => ((x+180)%360+360)%360-180;
-      const p = new URLSearchParams({south,north,west:wrap(w).toFixed(2),east:wrap(e).toFixed(2),limit:RESULT_LIMIT});
-      if (STAGING_PREVIEW) p.set("include_pending","true");
-      selectedCategories.forEach(c => p.append("categories",c));
-      return p;
+    let browseEnabled = true, browseInteracted = false, browseTimer, browseRequest;
+    let browseSeq = 0, browseSnapshot = null, browseWaitingForDetail = false;
+    const viewportCache = [];
+    const VIEWPORT_CACHE_TTL = 120000, VIEWPORT_CACHE_LIMIT = 12;
+    const BROWSE_ZOOM_MIN = 6;
+    const categoryCacheKey = () => [...selectedCategories].sort().join(",");
+    const wrapLongitude = x => ((x + 180) % 360 + 360) % 360 - 180;
+    function viewportBounds() {
+      const b = map.getBounds();
+      const south = Math.max(-90, Math.floor(b.getSouth()*100)/100);
+      const north = Math.min(90, Math.ceil(b.getNorth()*100)/100);
+      const west = Math.floor(b.getWest()*100)/100, east = Math.ceil(b.getEast()*100)/100;
+      // A regional view may use up to four bounded API requests, not a national download.
+      if (map.getZoom() < BROWSE_ZOOM_MIN || north-south >= 24 || east-west >= 36 ||
+          north<=south || east<=west) return null;
+      return {south,north,west,east};
+    }
+    function boundsContains(outer, inner) {
+      const shift = 360*Math.round(((outer.west+outer.east)-(inner.west+inner.east))/720);
+      return outer.south<=inner.south && outer.north>=inner.north &&
+        outer.west<=inner.west+shift && outer.east>=inner.east+shift;
+    }
+    function sameBounds(a,b) { return boundsContains(a,b) && boundsContains(b,a); }
+    function pointsInBounds(points,b) {
+      return points.filter(r => {
+        const lng = r.lng + 360*Math.round(((b.west+b.east)/2-r.lng)/360);
+        return r.lat>=b.south && r.lat<=b.north && lng>=b.west && lng<=b.east;
+      });
+    }
+    function bufferedBounds(b) {
+      const height=b.north-b.south, width=b.east-b.west;
+      const maxH=height<=12?12:24, maxW=width<=18?18:36;
+      const padH=Math.max(0,Math.min(height*.20,(maxH-height)/2-.000001));
+      const padW=Math.max(0,Math.min(width*.20,(maxW-width)/2-.000001));
+      return {south:Math.max(-90,b.south-padH),north:Math.min(90,b.north+padH),
+        west:b.west-padW,east:b.east+padW};
+    }
+    function viewportPieces(b,categories) {
+      const rows=Math.min(2,Math.max(1,Math.ceil((b.north-b.south-1e-9)/12)));
+      const cols=Math.min(2,Math.max(1,Math.ceil((b.east-b.west-1e-9)/18)));
+      const params=[];
+      for(let row=0;row<rows;row++) for(let col=0;col<cols;col++) {
+        const south=b.south+(b.north-b.south)*row/rows;
+        const north=b.south+(b.north-b.south)*(row+1)/rows;
+        const west=b.west+(b.east-b.west)*col/cols;
+        const east=b.west+(b.east-b.west)*(col+1)/cols;
+        const p=new URLSearchParams({south:south.toFixed(7),north:north.toFixed(7),
+          west:wrapLongitude(west).toFixed(7),east:wrapLongitude(east).toFixed(7),limit:RESULT_LIMIT});
+        if(STAGING_PREVIEW)p.set("include_pending","true");
+        categories.forEach(c=>p.append("categories",c));
+        params.push(p);
+      }
+      return params;
+    }
+    function rememberViewport(entry) {
+      viewportCache.unshift(entry);
+      if(viewportCache.length>VIEWPORT_CACHE_LIMIT)viewportCache.pop();
+    }
+    function cachedViewport(b,key) {
+      const now=Date.now();
+      return viewportCache.find(e => e.key===key && now-e.at<VIEWPORT_CACHE_TTL &&
+        (e.truncated?sameBounds(e.bounds,b):boundsContains(e.bounds,b)));
+    }
+    function cancelBrowseRequest() {
+      ++browseSeq; clearTimeout(browseTimer);
+      browseRequest?.controller.abort(); browseRequest=null;
     }
     function stopBrowse() {
       browseEnabled = false; browseInteracted = false;
-      ++browseSeq; clearTimeout(browseTimer); browseController?.abort();
+      cancelBrowseRequest(); browseSnapshot=null; browseWaitingForDetail=false;
+      // Keep only a small in-memory cache; no device location is persisted.
       stateLayer.clearLayers();
     }
     function focusState(code) {
@@ -2139,7 +2203,7 @@
         btn.addEventListener("click",()=>focusState(code));
         n.textContent=i18n.number(count); li.classList.toggle("is-empty",!count);
         li.append(btn,n); list.append(li);
-        if (browseEnabled && !viewportParams() && count>0) {
+        if (browseEnabled && (!viewportBounds() || browseWaitingForDetail) && count>0) {
           const icon=L.divIcon({className:"hm-state-bubble",html:"<span>"+code+"<b>"+i18n.number(count)+"</b></span>",iconSize:[46,34],iconAnchor:[23,17]});
           L.marker(coords,{icon,keyboard:true,title:code+" · "+i18n.number(count)+" "+t("coverageMapped")})
             .on("click",()=>focusState(code)).addTo(stateLayer);
@@ -2147,35 +2211,86 @@
       }
       $("coverageStates").hidden=false;
     }
-    function queueBrowse() {
-      clearTimeout(browseTimer); browseController?.abort(); ++browseSeq;
-      if (!browseEnabled) return;
+    function presentBrowse(entry,b,loading=false) {
+      browseSnapshot=entry;
+      searchMode="browse";searchActivated=false;
+      results=entry?pointsInBounds(entry.resources,b):[];
+      searchState=loading?"loading":results.length?"ready":"empty";
+      browseWaitingForDetail=loading && !entry;
+      if(loading) setHint("browseLoading");
+      else if(entry?.truncated) setHint("browsePartial",{count:results.length});
+      else setHint(results.length?"browseFound":"browseEmpty",{count:results.length});
+      // Buffer markers remain in Leaflet; the list/count is only the actual viewport.
+      render({markerPoints:entry?.resources||[]});
       drawStateTotals();
-      if (!browseInteracted) return;
-      const params=viewportParams();
-      if (!params) {
-        if (searchMode==="browse") {results=[];searchState="idle";render();}
-        setHint("stateOverviewHint");
-        return;
+    }
+    async function fetchViewport(b,categories,signal) {
+      const payloads=await Promise.all(viewportPieces(b,categories).map(async params=>{
+        const response=await fetch("/api/v2/resources/viewport?"+params,{cache:"no-store",signal});
+        if(!response.ok)throw new Error("Viewport unavailable");
+        const data=await response.json();
+        if(!Array.isArray(data.resources))throw new Error("Invalid viewport response");
+        return data;
+      }));
+      const unique=new Map();
+      payloads.forEach(data=>data.resources.map(normalizeResource).filter(isValidResource)
+        .forEach(r=>unique.set(String(r.id),r)));
+      return {resources:[...unique.values()],truncated:payloads.some(data=>data.truncated)};
+    }
+    function queueBrowse() {
+      clearTimeout(browseTimer);
+      if(!browseEnabled || !browseInteracted){drawStateTotals();return;}
+      const b=viewportBounds(),key=categoryCacheKey();
+      if(!b){
+        cancelBrowseRequest();browseWaitingForDetail=false;browseSnapshot=null;
+        if(searchMode==="browse"){results=[];searchState="idle";render();}
+        setHint("stateOverviewHint");drawStateTotals();return;
       }
+      const cached=cachedViewport(b,key);
+      if(cached){
+        cancelBrowseRequest();presentBrowse(cached,b);return;
+      }
+      // A movement within an in-flight buffered region can use that same request.
+      if(browseRequest?.key===key && boundsContains(browseRequest.bounds,b)){
+        presentBrowse(browseSnapshot?.key===key?browseSnapshot:null,b,true);return;
+      }
+      cancelBrowseRequest();
+      const snapshot=browseSnapshot?.key===key?browseSnapshot:null;
+      presentBrowse(snapshot,b,true);
+      const seq=browseSeq,categories=[...selectedCategories];
       browseTimer=setTimeout(async()=>{
-        const seq=++browseSeq; browseController=new AbortController();
-        searchMode="browse";searchActivated=false;searchState="loading";
-        results=[];setHint("browseLoading");render();
-        try {
-          const response=await fetch("/api/v2/resources/viewport?"+params,{cache:"no-store",signal:browseController.signal});
-          if (!response.ok) throw new Error("Viewport unavailable");
-          const data=await response.json();
-          if (seq!==browseSeq || !browseEnabled) return;
-          results=data.resources.map(normalizeResource).filter(isValidResource);
-          searchState=results.length?"ready":"empty";
-          setHint(data.truncated?"browseLimited":"browseFound",{count:results.length,total:data.total});
-          render();
-        } catch (_) {
+        if(seq!==browseSeq || !browseEnabled)return;
+        const controller=new AbortController();
+        const requested=bufferedBounds(b);
+        browseRequest={key,bounds:requested,controller};
+        try{
+          let data=await fetchViewport(requested,categories,controller.signal);
           if(seq!==browseSeq || !browseEnabled)return;
-          searchState="error";setHint("searchError");render();
+          let covered=requested;
+          // A truncated buffer cannot prove smaller views are complete; fetch
+          // the exact current view instead of trusting a partial wide result.
+          if(data.truncated && !sameBounds(requested,b)){
+            const latest=viewportBounds();
+            if(!latest || !boundsContains(requested,latest)){queueBrowse();return;}
+            covered=latest;browseRequest.bounds=covered;
+            data=await fetchViewport(covered,categories,controller.signal);
+            if(seq!==browseSeq || !browseEnabled)return;
+          }
+          const entry={...data,bounds:covered,key,at:Date.now()};
+          rememberViewport(entry);browseRequest=null;
+          const latest=viewportBounds();
+          if(!latest || !boundsContains(covered,latest) ||
+             (entry.truncated&&!sameBounds(covered,latest))){queueBrowse();return;}
+          presentBrowse(entry,latest);
+        }catch(_){
+          if(seq!==browseSeq || !browseEnabled)return;
+          browseRequest=null;browseWaitingForDetail=!snapshot;
+          searchState="error";
+          // Do not erase previous valid data on transient network failure.
+          setHint(snapshot?"browseRefreshFailed":"searchError");
+          drawStateTotals();
         }
-      },300);
+      }, 160);
     }
     // Only intentional map interaction arms auto-loading. Programmatic zoom and
     // device geolocation do not silently send coordinates to the backend.
