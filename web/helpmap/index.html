@@ -326,11 +326,29 @@
       background: rgba(93,211,158,.14); color: #baf4cd; font-size: 11px; font-variant-numeric: tabular-nums; }
     .hm-category-count.is-empty { background: rgba(220,160,142,.12); color: #e6b3a4; }
 
+    .hm-footer {
+      border-top: 1px solid var(--border);
+      padding: 0 14px max(8px, env(safe-area-inset-bottom));
+    }
+    .hm-footer summary {
+      min-height: 44px;
+      padding: 12px 2px;
+      color: #c6d8ff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hm-footer p {
+      margin: 0 2px 8px;
+      color: #c1c8d6;
+      font-size: 13px;
+      line-height: 1.5;
+    }
     .hm-related-pages {
       display: flex;
       flex-wrap: wrap;
       gap: 4px 12px;
-      padding: 0 14px 8px;
+      padding: 0 2px;
     }
     .hm-related-pages a {
       display: inline-flex;
@@ -1033,11 +1051,18 @@
       <span id="statePageLabel" role="status"></span>
       <button id="stateNext" type="button" data-i18n="nextPage">Next</button>
     </div>
-    <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
-      <a href="/services" data-i18n="servicesPage">Service directories</a>
-      <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
-      <a href="./favorites.html" id="helpmapFavoritesLink">Favorites</a>
-    </nav>
+    <footer class="hm-footer">
+      <details id="aboutHelpMap">
+        <summary data-i18n="aboutHelpMap">About HelpMap</summary>
+        <p data-i18n="aboutHelpMapMission">Find nearby help, from food and shelter to job training, English classes and free tax preparation. You can search without an account.</p>
+        <p data-i18n="aboutHelpMapAvailability">Coverage varies by area. Check with the provider before visiting: hours, availability and eligibility can change.</p>
+        <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
+          <a href="/services" data-i18n="servicesPage">Service directories</a>
+          <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
+          <a href="./favorites.html" id="helpmapFavoritesLink" data-i18n="favoritesLink">Favorites</a>
+        </nav>
+      </details>
+    </footer>
     </div>
   </section>
 

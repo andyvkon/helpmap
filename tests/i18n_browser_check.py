@@ -28,6 +28,13 @@ NAV = {
     "ru": ("Справочники услуг", "Статистика"),
 }
 
+ABOUT = {
+    "en": ("About HelpMap", "without an account", "Favorites"),
+    "es": ("Acerca de HelpMap", "sin una cuenta", "Favoritos"),
+    "uk": ("Про HelpMap", "не потрібен обліковий запис", "Обране"),
+    "ru": ("О HelpMap", "не нужен аккаунт", "Избранное"),
+}
+
 def assert_copy(page, language):
     find, food, label, _, _ = COPY[language]
     expect(page.locator("html")).to_have_attribute("lang", language)
@@ -39,6 +46,11 @@ def assert_copy(page, language):
     expect(page.locator("#advancedOptions label").filter(has=page.locator("input[value=substance-use]"))).to_have_text(SUD_LABEL[language])
     expect(page.locator(".hm-related-pages a[href='/services']")).to_have_text(NAV[language][0])
     expect(page.locator(".hm-related-pages a[href='/statistics']")).to_have_text(NAV[language][1])
+
+    about, mission, favorites = ABOUT[language]
+    expect(page.locator("#aboutHelpMap summary")).to_have_text(about)
+    expect(page.locator("[data-i18n=aboutHelpMapMission]")).to_contain_text(mission)
+    expect(page.locator("#helpmapFavoritesLink")).to_have_text(favorites)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -80,6 +92,23 @@ def main():
             page.route("https://tiles.stadiamaps.com/**", lambda route: route.abort())
             page.goto(base + "/web/helpmap/index.html")
             assert_copy(page, "en")
+            about = page.locator("#aboutHelpMap")
+            disclosure = about.locator("summary")
+            favorites = page.locator("#helpmapFavoritesLink")
+            expect(favorites).to_be_hidden()
+            disclosure.focus()
+            expect(disclosure).to_be_focused()
+            disclosure.press("Enter")
+            expect(about).to_have_attribute("open", "")
+            expect(favorites).to_be_visible()
+            if opts.screenshots:
+                favorites.scroll_into_view_if_needed()
+                page.screenshot(path=opts.screenshots / "chromium-iphone14-about-expanded.png", scale="css")
+            disclosure.press("Space")
+            expect(favorites).to_be_hidden()
+            if opts.screenshots:
+                disclosure.scroll_into_view_if_needed()
+                page.screenshot(path=opts.screenshots / "chromium-iphone14-about-collapsed.png", scale="css")
             expect(page.locator("#resourceList")).to_contain_text("Enter a ZIP code")
             selector = page.locator("#helpmapLanguage")
             for language in ("es", "uk", "ru", "en"):
