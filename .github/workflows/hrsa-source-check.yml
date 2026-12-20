@@ -1,0 +1,18 @@
+name: HRSA public workbook check
+on:
+  push:
+    branches: [dot-review]
+    paths: [.github/workflows/hrsa-source-check.yml]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check availability and checksum of official registry
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 100 --retry 1 https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.xlsx -o registry.xlsx
+          sha256sum registry.xlsx
+          unzip -tq registry.xlsx
