@@ -35,3 +35,16 @@ From the repository root, set a local secret in the same shell before starting t
 | Bash (Linux/macOS) | `source .venv/bin/activate` | `export ADMIN_TOKEN="<generated-token>"` |
 
 In each shell create the environment once (`python -m venv .venv`), install the requirements (`python -m pip install -r requirements.txt`) and start `python -m uvicorn main:app --host 127.0.0.1 --port 8000`. Open `http://127.0.0.1:8000/`. An example env file is not automatically loaded by this command; use an exported variable. Windows also has `start_api.bat`, which expects `ADMIN_TOKEN` already set. If activation policy blocks PowerShell, invoke `.\.venv\Scripts\python.exe` directly rather than weakening execution policy. A phone on the network is not localhost; use authorized local-network testing separately from public deployment.
+
+## Read-only transfer preflight
+For an operator-curated batch of 1–250 reviewed rows, run locally with private, stable copies. Use new output filenames, restrict the directory to the reviewer, and stop if either command returns a nonzero exit code. Do not upload these inputs to Git or copy a Staging SQLite database into Production.
+
+```bash
+umask 077
+python -m scripts.release_preflight build --staging selected.csv --sources source-decisions.json --reviews record-decisions.json > preflight.json
+python -m scripts.release_preflight verify --staging selected.csv --sources source-decisions.json --reviews record-decisions.json --manifest preflight.json
+```
+
+The manifest binds the exact input bytes, ordered CSV arguments, gate version, and the current UTC day. Verification recomputes the release gate instead of trusting values in the manifest. It rejects partial approval, stale or altered evidence, and unused approvals. The checksums are integrity records, not a signature or proof that a reviewer was authorized. Keep evidence in access-controlled storage; never regenerate approvals as an operator shortcut.
+
+This tool does not confirm source rights independently, compare against the live destination, back up a database, publish, or authorize Production. Before any future write, a separately authorized operator must check target identity, rehearse a restored backup and rollback on an isolated database, and confirm the approved batch still matches the live destination without duplicates. The existing publish endpoints are not protected by this CLI.
