@@ -333,6 +333,7 @@ def main():
                             assert page.evaluate("""() => Boolean(document.elementFromPoint(innerWidth - 100, innerHeight * .50)?.closest('#map'))"""), "Collapsed desktop menu still obstructs map"
                             assert sidebar.evaluate("e => e.inert")
                             page.locator("#sidebarReopen").click()
+                            page.wait_for_function("() => document.querySelector('.sidebar').getBoundingClientRect().right <= innerWidth + 1")
                             expect(toggle).to_have_attribute("aria-expanded", "true")
                             expect(page.locator("#search")).to_have_value("60074")
                             assert not sidebar.evaluate("e => e.inert")
@@ -347,7 +348,8 @@ def main():
 
 
                         scroll_mode = "not needed at initial fit"
-                        if initial["scrollHeight"] > initial["clientHeight"]:
+                        scroll_dimensions = measure(sidebar)
+                        if scroll_dimensions["scrollHeight"] > scroll_dimensions["clientHeight"] + 1:
                             if opts.engine == "chromium" and mobile:
                                 touch_scroll(context, page, scroll_surface)
                                 scroll_mode = "browser touch swipe"
