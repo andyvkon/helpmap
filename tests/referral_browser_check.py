@@ -11,6 +11,7 @@ HUD = "https://www.hud.gov/findshelter"
 ENERGY = "https://www.usa.gov/help-with-energy-bills"
 DOJ = "https://www.justice.gov/ovw/resources-victims-and-survivors"
 NATIONAL = "https://211.org/"
+TAX_AIDE = "https://taxaide.aarpfoundation.org/"
 IRS = "https://freetaxassistance.for.irs.gov/s/sitelocator"
 
 def run(args):
@@ -47,7 +48,7 @@ def run(args):
             page.locator("#applyCategories").click()
             page.locator("#search").fill("60074")
             page.locator("#findResources").click()
-            expected = [NATIONAL] if args.before else [HUD, ENERGY, DOJ, IRS, NATIONAL]
+            expected = [NATIONAL] if args.before else [HUD, ENERGY, DOJ, IRS, TAX_AIDE, NATIONAL]
             expect(links).to_have_count(len(expected))
             marks = links.evaluate_all("(nodes) => nodes.map(node => [node.href, node.rel])")
             assert {it[0] for it in marks} == set(expected), marks
@@ -58,6 +59,8 @@ def run(args):
                     expect(links.locator(f'xpath=self::a[@href="{ENERGY}"]')).to_contain_text(phrase)
                     tax_text = {"en":"tax preparation","es":"impuestos","uk":"податкову","ru":"декларацией"}[language]
                     expect(links.locator(f'xpath=self::a[@href="{IRS}"]')).to_contain_text(tax_text)
+                    aide_text = "tributaria" if language == "es" else tax_text if language != "en" else "free tax help"
+                    expect(links.locator(f'xpath=self::a[@href="{TAX_AIDE}"]')).to_contain_text(aide_text)
             page.locator("#resourceList .empty-results").scroll_into_view_if_needed()
             page.screenshot(path=args.evidence / ("01_before.png" if args.before else "02_after.png"), scale="css")
             if not args.before:
@@ -68,7 +71,7 @@ def run(args):
                 page.locator("#resourceList .empty-results").scroll_into_view_if_needed()
                 page.screenshot(path=args.evidence / "03_backend_unavailable.png", scale="css")
             assert not rejected, rejected
-            print("Before: only 211" if args.before else "After: all 5 distinct referrals including IRS, 4 languages, privacy, and outage fallback")
+            print("Before: only 211" if args.before else "After: all 6 distinct referrals including IRS and AARP, 4 languages, privacy, and outage fallback")
         finally:
             server.should_exit = True
             thread.join(timeout=10)

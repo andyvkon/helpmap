@@ -1071,6 +1071,7 @@
       disability: "catDisability", "domestic-violence": "catDomesticViolence", benefits: "catBenefits"
     });
     const NATIONAL_HELP = ["referral211", "https://211.org/"];
+    const TAX_AIDE = ["referralTaxAide", "https://taxaide.aarpfoundation.org/"];
     const HUD_FINDER = ["referralHud", "https://www.hud.gov/findshelter"];
     const REFERRALS = {
       food: HUD_FINDER,
@@ -1427,7 +1428,8 @@
           empty.textContent = searchState === "empty"
             ? t("emptyDirectory") : t("errorDirectory");
           const links = document.createElement("ul");
-          const referrals = [...selectedCategories.map(category => REFERRALS[category]).filter(Boolean),
+          const referrals = [...selectedCategories.flatMap(category => category === "tax-preparation"
+            ? [REFERRALS[category], TAX_AIDE] : (REFERRALS[category] ? [REFERRALS[category]] : [])),
                              NATIONAL_HELP];
           for (const [url, text] of new Map(referrals.map(([text, url]) => [url, text]))) {
             const row = document.createElement("li");

@@ -119,6 +119,7 @@
     catDomesticViolence: ["Domestic violence support", "Apoyo ante la violencia doméstica", "Допомога в разі домашнього насильства", "Помощь при домашнем насилии"],
     catTaxPreparation: ["Free tax preparation", "Preparación gratuita de impuestos", "Безкоштовна підготовка податкової декларації", "Бесплатная подготовка налоговой декларации"],
     referralTaxPreparation: ["Find free tax preparation through the IRS", "Encuentra preparación gratuita de impuestos con el IRS", "Знайдіть безкоштовну податкову допомогу через IRS", "Найдите бесплатную помощь с декларацией через IRS"],
+    referralTaxAide: ["Find free tax help through AARP Foundation Tax-Aide", "Encuentra ayuda tributaria gratuita con Tax-Aide de AARP Foundation", "Знайдіть безкоштовну податкову допомогу через AARP Foundation Tax-Aide", "Найдите бесплатную помощь с декларацией через AARP Foundation Tax-Aide"],
     catBenefits: ["Government grants & benefits", "Prestaciones y ayudas del gobierno", "Державні виплати й гранти", "Государственные пособия и гранты"],
     referral211: ["Find local help through 211", "Busca ayuda local con 211", "Знайти місцеву допомогу через 211", "Найти местную помощь через 211"],
     referralEnergy: ["Find help with energy bills through USAGov", "Encuentra ayuda para pagar la energía en USAGov", "Дізнайтеся про допомогу з оплатою комунальних послуг на USAGov", "Узнайте о помощи с оплатой коммунальных услуг на USAGov"],
