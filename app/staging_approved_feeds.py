@@ -82,6 +82,11 @@ FEEDS = (
          4, "U.S. SBA Illinois District Resource Partners",
          "https://legacy.sba.gov/local-assistance/district?district=30",
          "jobs", "public_small_business_advising_office", "2026-12-20"),
+    Feed("sba_il_20261220_small_business_counseling_02.csv",
+         "0ab26a0f9c6697f2c25f26ea0a5e5766528f3514e8ca6954aadfa6db2994320f",
+         4, "U.S. SBA Illinois District Resource Partners",
+         "https://legacy.sba.gov/local-assistance/district?district=30",
+         "jobs", "public_small_business_advising_office", "2026-12-20"),
 )
 
 
