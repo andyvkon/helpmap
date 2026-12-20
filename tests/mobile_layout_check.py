@@ -175,6 +175,7 @@ def main():
                                     route.abort()
                             context.route("**/*", block_external)
                         page = context.new_page()
+                        page.on("pageerror", lambda exc: print("Browser JS error:", exc, flush=True))
                         nearby_calls, legacy_calls, zip_calls = [], [], []
 
                         def track_resources(request):
@@ -256,25 +257,6 @@ def main():
                         expect(page.get_by_role("heading", name="Search results")).to_be_focused()
                         scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
 
-                        scroll_mode = "not needed at initial fit"
-                        if initial["scrollHeight"] > initial["clientHeight"]:
-                            if opts.engine == "chromium" and mobile:
-                                touch_scroll(context, page, scroll_surface)
-                                scroll_mode = "browser touch swipe"
-                            elif opts.engine == "webkit" and mobile:
-                                # Playwright WebKit does not implement mouse-wheel input in touch mode.
-                                sidebar.focus()
-                                page.keyboard.press("End")
-                                scroll_mode = "keyboard End (WebKit touch swipe unavailable)"
-                            else:
-                                scroll_mode = "mouse wheel"
-                                box = scroll_surface.bounding_box()
-                                page.mouse.move(box["x"] + box["width"]*.6, box["y"]+box["height"]*.6)
-                                page.mouse.wheel(0, 280)
-                            page.wait_for_function("selector => document.querySelector(selector).scrollTop > 0", arg="#sidebarContent" if compact else ".sidebar", timeout=3000)
-                            if name == "iphone-14-portrait":
-                                capture(page, opts.screenshots, f"{opts.engine}-{name}-scrolled-menu")
-                            scroll_surface.evaluate("e => {e.scrollTop = 0; document.activeElement.blur();}")
                         # Portrait phones keep at least two thirds of the viewport
                         # available to the map. The toggle is outside the
                         # scrollable content and preserves user input / scroll position.
@@ -288,6 +270,23 @@ def main():
                                     Boolean(document.elementFromPoint(innerWidth/2, innerHeight*.60)?.closest('#map'))
                                 """), "Map is obstructed above the compact drawer"
                             assert toggle.bounding_box()["height"] >= 44
+                            page.evaluate("""() => {
+                                window.drawerEvents=[];
+                                for(const type of ['pointerdown','pointerup','touchstart','touchend','click'])
+                                    document.addEventListener(type,e=>{
+                                        if(window.drawerEvents.length<25) window.drawerEvents.push([type,e.target.id,e.target.tagName]);
+                                    },true);
+                            }""")
+                            toggle.tap() if mobile else toggle.click()
+                            print("Drawer initial activation", name, page.evaluate("""() => ({
+                                events: window.drawerEvents,
+                                expanded: document.querySelector('#sidebarToggle').getAttribute('aria-expanded'),
+                                hidden: document.querySelector('#sidebarContent').hidden,
+                                compact: matchMedia('(max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape)').matches
+                            })"""), flush=True)
+                            expect(toggle).to_have_attribute("aria-expanded", "false")
+                            toggle.tap() if mobile else toggle.click()
+                            expect(toggle).to_have_attribute("aria-expanded", "true")
                             page.locator("#search").fill("60074")
                             scroll_surface.evaluate("e => { document.activeElement.blur(); e.scrollTop = Math.min(220, e.scrollHeight - e.clientHeight); }")
                             page.wait_for_timeout(150)
@@ -299,6 +298,7 @@ def main():
                                 return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#sidebarToggle')===e;
                             }""")
                             toggle.tap() if mobile else toggle.click()
+                            print("Drawer scrolled activation", name, page.evaluate("window.drawerEvents"), flush=True)
                             expect(toggle).to_have_attribute("aria-expanded", "false")
                             expect(page.locator("#sidebarContent")).to_be_hidden()
                             expect(page.locator("#search")).to_be_hidden()
@@ -323,6 +323,26 @@ def main():
                         else:
                             expect(toggle).to_be_hidden()
 
+
+                        scroll_mode = "not needed at initial fit"
+                        if initial["scrollHeight"] > initial["clientHeight"]:
+                            if opts.engine == "chromium" and mobile:
+                                touch_scroll(context, page, scroll_surface)
+                                scroll_mode = "browser touch swipe"
+                            elif opts.engine == "webkit" and mobile:
+                                # Playwright WebKit does not implement mouse-wheel input in touch mode.
+                                sidebar.focus()
+                                page.keyboard.press("End")
+                                scroll_mode = "keyboard End (WebKit touch swipe unavailable)"
+                            else:
+                                scroll_mode = "mouse wheel"
+                                box = scroll_surface.bounding_box()
+                                page.mouse.move(box["x"] + box["width"]*.6, box["y"]+box["height"]*.6)
+                                page.mouse.wheel(0, 280)
+                            page.wait_for_function("selector => document.querySelector(selector).scrollTop > 0", arg="#sidebarContent" if compact else ".sidebar", timeout=3000)
+                            if name == "iphone-14-portrait":
+                                capture(page, opts.screenshots, f"{opts.engine}-{name}-scrolled-menu")
+                            scroll_surface.evaluate("e => {e.scrollTop = 0; document.activeElement.blur();}")
                         locate = page.locator("#locateBtn")
                         assert locate.evaluate("""e => {
                             const r=e.getBoundingClientRect();
