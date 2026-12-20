@@ -92,6 +92,11 @@ FEEDS = (
          7, "U.S. SBA Dallas / Fort Worth District Resource Partners",
          "https://legacy.sba.gov/local-assistance/district?district=33",
          "jobs", "public_small_business_advising_office", "2026-12-20"),
+    Feed("sba_nv_20261220_small_business_counseling.csv",
+         "b807b64ff33a16743bca1cebf6125c50928adc9e778f846588d210d6a86652aa",
+         6, "U.S. SBA Nevada District Resource Partners",
+         "https://legacy.sba.gov/local-assistance/district?district=52",
+         "jobs", "public_small_business_advising_office", "2026-12-20"),
 )
 
 
