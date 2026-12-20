@@ -67,6 +67,11 @@
     clearSearch: ["Clear search", "Borrar la búsqueda", "Очистити пошук", "Очистить поиск"],
     radius: ["Search radius", "Radio de búsqueda", "Радіус пошуку", "Радиус поиска"],
     miles: ["{distance} miles", "{distance} mi", "{distance} миль", "{distance} миль"],
+    locationSearchMode: ["Search location by", "Buscar ubicación por", "Пошук місця за", "Поиск места по"],
+    zipMode: ["ZIP code", "Código postal", "Індекс ZIP", "Индекс ZIP"],
+    stateCityMode: ["State & city", "Estado y ciudad", "Штат і місто", "Штат и город"],
+    allCities: ["All cities", "Todas las ciudades", "Усі міста", "Все города"],
+    noStateMatches: ["No matching states.", "No hay estados coincidentes.", "Штати не знайдено.", "Штаты не найдены."],
     searchByCity: ["Search by city and state", "Buscar por ciudad y estado", "Шукати за містом і штатом", "Искать по городу и штату"],
     searchByZip: ["Search by ZIP code", "Buscar por código postal", "Шукати за поштовим індексом", "Искать по почтовому индексу"],
     cityField: ["City or place", "Ciudad o localidad", "Місто або населений пункт", "Город или населённый пункт"],
@@ -210,7 +215,6 @@
     if (selector) selector.value = current;
     const picker=document.getElementById("languagePicker");
     if(picker && selector) {
-      document.getElementById("languageFlag").dataset.lang=current;
       const name=document.getElementById("languageName");
       name.lang=current;name.textContent=selector.selectedOptions[0]?.textContent || current;
       picker.querySelectorAll("[data-language-option]").forEach(button=>

@@ -330,12 +330,6 @@
     .hm-language-options { display:grid; gap:4px; padding:5px; margin:5px 0 0; background:#141e2e; border:1px solid #566982; border-radius:12px; }
     .hm-language-options button { background:transparent; border-color:transparent; }
     .hm-language-options button:hover,.hm-language-options button[aria-pressed="true"] { background:#283d59; border-color:#577cad; }
-    .hm-flag { display:inline-block; position:relative; flex:none; width:22px; height:15px; border-radius:3px; overflow:hidden; box-shadow:0 0 0 1px rgba(255,255,255,.22); }
-    .hm-flag[data-lang="en"] { background:repeating-linear-gradient(to bottom,#b22234 0 1.154px,#fff 1.154px 2.308px); }
-    .hm-flag[data-lang="en"]::before { content:""; position:absolute; inset:0 auto auto 0; width:45%; height:54%; background:radial-gradient(circle,#fff 0 .65px,transparent .8px) 0 0/3px 3px,#3c3b6e; }
-    .hm-flag[data-lang="es"] { background:linear-gradient(to bottom,#aa151b 0 25%,#f1bf00 25% 75%,#aa151b 75%); }
-    .hm-flag[data-lang="uk"] { background:linear-gradient(to bottom,#0057b7 0 50%,#ffd700 50%); }
-    .hm-flag[data-lang="ru"] { background:linear-gradient(to bottom,#fff 0 33.33%,#0039a6 33.33% 66.66%,#d52b1e 66.66%); }
     .category-label { min-width: 0; overflow-wrap: anywhere; }
 
     .hm-state-bubble { background: transparent; border: 0; }
@@ -413,7 +407,7 @@
       gap: 8px;
     }
 
-    #search, #searchCity, #searchState {
+    #search, #searchCity, #stateInput {
       min-width: 0;
       padding: 11px 12px;
       border-radius: 13px;
@@ -427,58 +421,35 @@
 
     #search::placeholder, #searchCity::placeholder { color: #abb5c9; opacity: 1; }
 
-    #search:focus, #searchCity:focus, #searchState:focus {
+    #search:focus, #searchCity:focus, #stateInput:focus {
       border-color: var(--control-border);
       background: rgba(255,255,255,.085);
       box-shadow: 0 0 0 4px rgba(90,143,255,.1);
     }
 
-    #clearSearch, #clearCitySearch {
-      border: 1px solid var(--border);
-      background: rgba(255,255,255,.06);
-      padding: 0 12px;
-      border-radius: 13px;
-      cursor: pointer;
-      color: var(--muted);
-      transition: color .2s ease, background .2s ease;
-    }
-
-    #clearSearch.enabled, #clearSearch:focus-visible, #clearCitySearch.enabled,
-    #clearCitySearch:focus-visible { color: var(--text); }
-    .search-wrap[hidden] { display: none; }
-    #citySearchFields label { color: var(--muted); font-size: 12px; }
-    #citySearchFields label, #searchState { grid-column: 1 / -1; }
-    #searchState { color-scheme: dark; background-color: #202a3d; }
-    #stateSearchAll, #cityBrowse { grid-column:1/-1; }
-    #stateSearchAll[hidden], #cityBrowse[hidden] { display:none; }
-    #stateSearchAll, #cityBrowse summary, #cityChoicesMore {
-      display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px;
-      border:1px solid #536b8a; background:#1c2b42; color:#dceaff; border-radius:11px;
-      padding:8px 12px; cursor:pointer; font:inherit; text-align:left;
-    }
-    #cityBrowse summary { list-style:none; }
-    #cityBrowse summary::-webkit-details-marker { display:none; }
-    #cityBrowse summary::after { content:"⌄"; color:#a7c9ff; }
-    #cityBrowse[open] summary::after { content:"⌃"; }
-    #cityChoicesList { list-style:none; padding:4px; margin:6px 0; max-height:220px; overflow:auto; overscroll-behavior-y:contain; background:#141d2d; border:1px solid #52657f; border-radius:10px; }
-    #cityChoicesList:empty { display:none; }
-    #cityChoicesList button { min-height:44px; width:100%; text-align:left; background:none; color:var(--text); border:1px solid transparent; border-radius:7px; padding:8px; cursor:pointer; font:inherit; overflow-wrap:anywhere; }
-    #cityChoicesList button:hover,#cityChoicesList button:focus-visible { background:#293e5a; border-color:#577cad; }
-    #cityChoicesStatus { color:var(--muted); font-size:12px; margin:6px 2px; }
-    #cityChoicesMore[hidden] { display:none; }
-    .search-mode-switch {
-      min-height: 44px;
-      margin: 0 12px 6px;
-      padding: 0 5px;
-      color: #a9c3ff;
-      background: none;
-      border: 0;
-      text-decoration: underline;
-      text-align: left;
-      cursor: pointer;
-    }
-    #clearSearch:hover, #clearCitySearch:hover { background: rgba(255,255,255,.1); }
-
+    #clearSearch { border:1px solid var(--border); background:rgba(255,255,255,.06); padding:0 12px; border-radius:13px; cursor:pointer; color:var(--muted); }
+    #clearSearch.enabled, #clearSearch:focus-visible { color:var(--text); }
+    #clearSearch:hover { background:rgba(255,255,255,.12); }
+    .search-wrap[hidden], .geo-options[hidden], #searchState[hidden] { display:none; }
+    .search-modes { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin:8px 14px 0; padding:4px; background:#0c1423; border:1px solid #63758e; border-radius:12px; }
+    .search-modes button { min-height:44px; border:1px solid transparent; border-radius:8px; background:transparent; color:#dce7f8; font:inherit; font-weight:600; font-size:13px; cursor:pointer; padding:5px 7px; }
+    .search-modes button:hover { background:#263953; color:#fff; border-color:#7c99bf; }
+    .search-modes button[aria-pressed="true"] { background:#2c4770; border-color:#91baff; color:#fff; box-shadow:0 2px 8px #0005; }
+    #citySearchFields { grid-template-columns:minmax(0,1fr); gap:6px; padding-top:10px; padding-bottom:8px; }
+    #citySearchFields label { color:#d8e1f0; font-size:12px; font-weight:600; margin-top:3px; }
+    .geo-picker { position:relative; min-width:0; }
+    .geo-field { display:flex; position:relative; align-items:center; }
+    .geo-field input { width:100%; padding-right:42px!important; border-color:#7889a4!important; background:#202a3d!important; font-size:16px!important; }
+    .geo-field input:focus { border-color:#b3d2ff!important; box-shadow:0 0 0 3px #5996f533!important; }
+    .geo-field input:disabled { opacity:.6; }
+    .geo-field button { position:absolute; inset:0 0 0 auto; width:42px; border:none; background:transparent; color:#e4efff; font-size:18px; cursor:pointer; border-radius:0 12px 12px 0; }
+    .geo-field button:hover:not(:disabled) { background:#304664; }
+    .geo-field button:disabled { cursor:default; opacity:.5; }
+    .geo-field input::placeholder { color:#c4d1e5!important; }
+    .geo-options { list-style:none; max-height:220px; overflow:auto; overscroll-behavior:contain; margin:4px 0 0; padding:4px; background:#141d2d; border:1px solid #7188ab; border-radius:10px; box-shadow:0 6px 15px #0005; }
+    .geo-options button { min-height:42px; width:100%; text-align:left; background:none; color:var(--text); border:1px solid transparent; border-radius:7px; padding:7px 10px; cursor:pointer; font:inherit; overflow-wrap:anywhere; }
+    .geo-options button:hover,.geo-options button[aria-selected="true"] { background:#304868; border-color:#7c9ecb; }
+    .geo-options .geo-message { color:#c4d1e5; font-size:12px; padding:8px; }
     .stats {
       padding: 0 16px 10px;
       display: flex;
@@ -688,7 +659,7 @@
         max-height: 50dvh;
         background: var(--glass-strong);
       }
-      #search, #searchCity, #searchState { font-size: 16px; } /* Prevent iOS from zooming on focus. */
+      #search, #searchCity, #stateInput { font-size: 16px; } /* Prevent iOS from zooming on focus. */
       .categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .category-btn { min-height: 44px; padding: 6px 8px; gap: 7px; }
       .cat-icon { width: 28px; height: 28px; border-radius: 9px; }
@@ -927,14 +898,14 @@
         </select>
         <details id="languagePicker" class="hm-language-picker" hidden>
           <summary aria-labelledby="languageLabel languageName">
-            <span class="hm-flag" id="languageFlag" data-lang="en" aria-hidden="true"></span>
+            
             <span id="languageName" lang="en">English</span>
           </summary>
           <div class="hm-language-options" role="group" aria-labelledby="languageLabel">
-            <button type="button" data-language-option="en" lang="en" aria-pressed="true"><span class="hm-flag" data-lang="en" aria-hidden="true"></span>English</button>
-            <button type="button" data-language-option="es" lang="es" aria-pressed="false"><span class="hm-flag" data-lang="es" aria-hidden="true"></span>Español</button>
-            <button type="button" data-language-option="uk" lang="uk" aria-pressed="false"><span class="hm-flag" data-lang="uk" aria-hidden="true"></span>Українська</button>
-            <button type="button" data-language-option="ru" lang="ru" aria-pressed="false"><span class="hm-flag" data-lang="ru" aria-hidden="true"></span>Русский</button>
+            <button type="button" data-language-option="en" lang="en" aria-pressed="true">English</button>
+            <button type="button" data-language-option="es" lang="es" aria-pressed="false">Español</button>
+            <button type="button" data-language-option="uk" lang="uk" aria-pressed="false">Українська</button>
+            <button type="button" data-language-option="ru" lang="ru" aria-pressed="false">Русский</button>
           </div>
         </details>
       </div>
@@ -958,14 +929,25 @@
     </div>
 
     <form id="resourceSearch">
+    <div class="search-modes" role="group" data-i18n-label="locationSearchMode" aria-label="Search location by">
+      <button id="zipSearchToggle" type="button" aria-pressed="true" aria-controls="zipSearchFields" data-i18n="zipMode">ZIP code</button>
+      <button id="citySearchToggle" type="button" aria-pressed="false" aria-controls="citySearchFields" data-i18n="stateCityMode">State &amp; city</button>
+    </div>
     <div class="search-wrap" id="zipSearchFields">
       <input id="search" data-i18n-label="zip" data-i18n-placeholder="zipPlaceholder" type="search" inputmode="numeric" aria-label="US ZIP code" aria-describedby="searchHint" maxlength="5" autocomplete="postal-code" placeholder="Enter ZIP code" />
       <button id="clearSearch" data-i18n="clear" data-i18n-label="clearSearch" type="button" aria-label="Clear search">Clear</button>
     </div>
 
     <div class="search-wrap" id="citySearchFields" hidden>
-      <label for="searchState" data-i18n="stateField">State or territory</label>
-      <select id="searchState" autocomplete="address-level1">
+      <label id="stateFieldLabel" for="stateInput" data-i18n="stateField">State or territory</label>
+      <div class="geo-picker" id="statePicker">
+        <div class="geo-field">
+          <input id="stateInput" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stateChoices" autocomplete="off" maxlength="60" data-i18n-placeholder="chooseState" placeholder="Choose a state">
+          <button type="button" id="stateDrop" aria-label="Choose a state" data-i18n-label="chooseState" tabindex="-1">⌄</button>
+        </div>
+        <ul id="stateChoices" class="geo-options" role="listbox" aria-labelledby="stateFieldLabel" hidden></ul>
+      </div>
+      <select id="searchState" hidden aria-hidden="true" tabindex="-1">
         <option value="" data-i18n="chooseState">Choose a state</option>
       <option value="AL">Alabama</option>
       <option value="AK">Alaska</option>
@@ -1020,20 +1002,15 @@
       <option value="WI">Wisconsin</option>
       <option value="WY">Wyoming</option>
       </select>
-      <button type="button" id="stateSearchAll" data-i18n="showStatewide" hidden>Show all resources in this state</button>
-      <label for="searchCity"><span data-i18n="cityField">City or place</span> <span data-i18n="cityOptional">(optional)</span></label>
-      <input id="searchCity" type="search" maxlength="80" autocomplete="address-level2"
-        data-i18n-placeholder="cityPlaceholder" placeholder="e.g., Chicago" aria-describedby="searchHint">
-      <button id="clearCitySearch" data-i18n="clear" data-i18n-label="clearCity" type="button" aria-label="Clear city">Clear</button>
-      <details id="cityBrowse" hidden>
-        <summary data-i18n="chooseCity">Choose a city from the list</summary>
-        <div id="cityChoicesStatus" role="status"></div>
-        <ul id="cityChoicesList"></ul>
-        <button type="button" id="cityChoicesMore" data-i18n="moreCities" hidden>Show more cities</button>
-      </details>
+      <label id="cityFieldLabel" for="searchCity"><span data-i18n="cityField">City or place</span> <span data-i18n="cityOptional">(optional)</span></label>
+      <div class="geo-picker" id="cityPicker">
+        <div class="geo-field">
+          <input id="searchCity" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cityChoicesList" type="text" maxlength="80" autocomplete="off" data-i18n-placeholder="allCities" placeholder="All cities" aria-describedby="searchHint" disabled>
+          <button type="button" id="cityDrop" aria-label="Choose a city" data-i18n-label="chooseCity" tabindex="-1" disabled>⌄</button>
+        </div>
+        <ul id="cityChoicesList" class="geo-options" role="listbox" aria-labelledby="cityFieldLabel" hidden></ul>
+      </div>
     </div>
-    <button id="citySearchToggle" class="search-mode-switch" type="button" aria-expanded="false"
-      aria-controls="citySearchFields" data-i18n="searchByCity">Search by city and state</button>
 
     <div class="hm-radius-wrap" id="radiusWrap">
       <label for="searchRadius" data-i18n="radius">Search radius</label>
@@ -1653,7 +1630,6 @@
       const points = results;
       updateCount(points.length);
       clearSearchEl.classList.toggle("enabled", Boolean(searchEl.value) || searchMode === "area");
-      $("clearCitySearch").classList.toggle("enabled", Boolean(cityEl.value) || searchMode === "area");
       updateAreaLabel();
       updateResourceList(points);
       renderStatePagination();
@@ -1856,6 +1832,7 @@
     }
 
     async function performSearch({area = false} = {}) {
+      closePicker(stateInput,stateChoices);closeCityPicker();
       const byCity = !area && locationMode === "city";
       if(area)radiusWrapEl.hidden=false;
       const query = byCity ? cityEl.value.trim() : searchEl.value.trim();
@@ -1923,98 +1900,132 @@
       render();
     });
 
-    const cityBrowse=$("cityBrowse"), cityChoices=$("cityChoicesList"), cityChoicesStatus=$("cityChoicesStatus");
-    let cityChoiceLimit=60, cityChoiceSeq=0, cityChoiceController;
-    function updateCityModeControls() {
-      const isCity=locationMode==="city";
-      const hasState=/^[A-Z]{2}$/.test(stateEl.value);
-      const statewide=hasState && Object.hasOwn(STATE_ANCHORS,stateEl.value);
-      $("stateSearchAll").hidden=!isCity || !statewide;
-      cityBrowse.hidden=!isCity || !hasState;
-      if(cityBrowse.hidden)cityBrowse.open=false;
-      radiusWrapEl.hidden=isCity && statewide && !cityEl.value.trim();
+    const stateInput=$("stateInput"), stateChoices=$("stateChoices"), cityChoices=$("cityChoicesList");
+    let cityChoiceSeq=0, cityChoiceController, cityChoicePending=null;
+    const stateOptions=Array.from(stateEl.options).filter(o=>o.value).map(o=>[o.value,o.textContent]);
+    const exactState=value=>stateOptions.find(([code,name])=>[code.toLowerCase(),name.toLowerCase()].includes(value.trim().toLowerCase()));
+    function closePicker(input,list) {
+      list.hidden=true;input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant");
     }
-    function renderCityChoices() {
+    function showPicker(input,list) { list.hidden=false;input.setAttribute("aria-expanded","true"); }
+    function closeCityPicker() {
+      closePicker(cityEl,cityChoices);++cityChoiceSeq;cityChoiceController?.abort();cityChoicePending=null;
+    }
+    function option(list,label,choose,selected=false) {
+      const li=document.createElement("li"),button=document.createElement("button");
+      li.setAttribute("role","presentation");button.type="button";button.tabIndex=-1;
+      button.id=list.id+"-option-"+list.children.length;
+      button.setAttribute("role","option");button.setAttribute("aria-selected",String(selected));button.textContent=label;
+      button.addEventListener("pointerdown",e=>e.preventDefault());
+      button.addEventListener("click",choose);li.append(button);list.append(li);
+    }
+    function pickerMessage(list,key){
+      const li=document.createElement("li");li.className="geo-message";li.setAttribute("role","presentation");li.textContent=t(key);list.append(li);
+    }
+    function updateCityModeControls() {
+      const isCity=locationMode==="city",hasState=stateOptions.some(([code])=>code===stateEl.value);
+      cityEl.disabled=!hasState;$("cityDrop").disabled=!hasState;
+      if(!isCity || !hasState)closeCityPicker();
+      radiusWrapEl.hidden=isCity && !cityEl.value.trim() && (!stateEl.value || Object.hasOwn(STATE_ANCHORS,stateEl.value));
+    }
+    function resetCityInput() {
+      resetSearch(); currentQuery=cityEl.value.trim();
+      updateCityModeControls();
+      setHint(!stateEl.value?"chooseState":!currentQuery&&Object.hasOwn(STATE_ANCHORS,stateEl.value)?"stateReady":"cityReady");render();
+    }
+    function selectState(code,name=stateOptions.find(row=>row[0]===code)?.[1]||"") {
+      if(stateEl.value!==code){cityEl.value="";closeCityPicker();}
+      stateEl.value=code;stateInput.value=name;closePicker(stateInput,stateChoices);resetCityInput();
+    }
+    function renderStateChoices(filter=""){
+      stateChoices.replaceChildren();stateInput.removeAttribute("aria-activedescendant");
+      const key=filter.trim().toLowerCase();
+      for(const [code,name] of stateOptions.filter(([code,name])=>!key || name.toLowerCase().includes(key)||code.toLowerCase()===key)){
+        option(stateChoices,name,()=>selectState(code,name),stateEl.value===code);
+      }
+      if(!stateChoices.children.length)pickerMessage(stateChoices,"noStateMatches");
+      showPicker(stateInput,stateChoices);
+    }
+    function renderCityChoices(filter=cityEl.value){
+      cityChoices.replaceChildren();cityEl.removeAttribute("aria-activedescendant");
+      option(cityChoices,t("allCities"),()=>{cityEl.value="";closeCityPicker();resetCityInput();},!cityEl.value);
       const rows=censusPlaceCache.get(stateEl.value);
-      if(!rows || !cityBrowse.open)return;
-      const key=placeKey(cityEl.value);
+      if(!rows)return;
+      const key=placeKey(filter);
       const matches=rows.filter(row=>Array.isArray(row)&&typeof row[0]==="string" &&
         (!key || placeKey(row[0]).includes(key))).sort((a,b)=>a[0].localeCompare(b[0],"en"));
-      cityChoices.replaceChildren();
-      for(const [name] of matches.slice(0,cityChoiceLimit)){
-        const li=document.createElement("li"),button=document.createElement("button");
-        button.type="button";button.textContent=name;
-        button.addEventListener("click",()=>{
-          cityEl.value=name;cityBrowse.open=false;resetCityInput();
-          cityEl.focus({preventScroll:true});
-        });
-        li.append(button);cityChoices.append(li);
+      for(const [name] of matches){
+        option(cityChoices,name,()=>{cityEl.value=name;closeCityPicker();resetCityInput();},cityEl.value===name);
       }
-      cityChoicesStatus.textContent=t(matches.length?"cityChoiceCount":"cityNoChoices",{count:i18n.number(matches.length)});
-      $("cityChoicesMore").hidden=matches.length<=cityChoiceLimit;
+      if(!matches.length)pickerMessage(cityChoices,"cityNoChoices");
     }
-    async function loadCityChoices(){
-      if(!cityBrowse.open || cityBrowse.hidden)return;
-      const state=stateEl.value,seq=++cityChoiceSeq;
-      cityChoiceController?.abort();cityChoiceController=new AbortController();
-      cityChoices.replaceChildren();$("cityChoicesMore").hidden=true;
-      cityChoicesStatus.textContent=t("cityChoicesLoading");
+    async function openCityPicker(filter="") {
+      if(cityEl.disabled)return;
+      closePicker(stateInput,stateChoices);showPicker(cityEl,cityChoices);
+      const state=stateEl.value;
+      renderCityChoices(filter);
+      if(censusPlaceCache.has(state))return;
+      pickerMessage(cityChoices,"cityChoicesLoading");
+      if(cityChoicePending===state)return;
+      const seq=++cityChoiceSeq;
+      cityChoiceController?.abort();cityChoiceController=new AbortController();cityChoicePending=state;
       try{
         await loadCensusPlaces(state,cityChoiceController.signal);
-        if(seq!==cityChoiceSeq || state!==stateEl.value || !cityBrowse.open)return;
-        renderCityChoices();
+        if(seq!==cityChoiceSeq || state!==stateEl.value || cityChoices.hidden)return;
+        renderCityChoices(cityEl.value);
       }catch(_){
-        if(seq!==cityChoiceSeq || !cityBrowse.open)return;
-        cityChoicesStatus.textContent=t("cityChoicesFailed");
-      }
+        if(seq!==cityChoiceSeq || cityChoices.hidden)return;
+        renderCityChoices();pickerMessage(cityChoices,"cityChoicesFailed");
+      }finally{if(seq===cityChoiceSeq)cityChoicePending=null;}
     }
-    cityBrowse.addEventListener("toggle",()=>{
-      if(cityBrowse.open){cityChoiceLimit=60;loadCityChoices();}
-      else{++cityChoiceSeq;cityChoiceController?.abort();}
-    });
-    $("cityChoicesMore").addEventListener("click",()=>{cityChoiceLimit+=60;renderCityChoices();});
-    $("stateSearchAll").addEventListener("click",()=>{
-      cityEl.value="";cityBrowse.open=false;updateCityModeControls();
-      openStateResults(stateEl.value);
-    });
-    function resetCityInput() {
-      resetSearch();
-      currentQuery = cityEl.value.trim();
-      updateCityModeControls();
-      setHint(!currentQuery && !$("stateSearchAll").hidden?"stateReady":"cityReady");
-      render();
+    function bindPickerKeyboard(input,list,open,close) {
+      input.addEventListener("keydown",e=>{
+        if(e.key==="Escape"||e.key==="Tab"){close();if(e.key==="Escape")e.preventDefault();return;}
+        const choices=Array.from(list.querySelectorAll('[role="option"]'));
+        const current=choices.findIndex(b=>b.id===input.getAttribute("aria-activedescendant"));
+        if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+          e.preventDefault();
+          if(list.hidden){open();return;}
+          if(!choices.length)return;
+          const index=current<0?(e.key==="ArrowDown"?0:choices.length-1):
+            Math.max(0,Math.min(choices.length-1,current+(e.key==="ArrowDown"?1:-1)));
+          choices.forEach((b,i)=>b.setAttribute("aria-selected",String(i===index)));
+          input.setAttribute("aria-activedescendant",choices[index].id);
+          choices[index].scrollIntoView({block:"nearest"});
+        }else if(e.key==="Enter"&&!list.hidden&&current>=0){e.preventDefault();choices[current].click();}
+      });
     }
-    cityEl.addEventListener("input",()=>{resetCityInput();cityChoiceLimit=60;renderCityChoices();});
-    stateEl.addEventListener("change",()=>{
-      resetCityInput();cityChoiceLimit=60;
-      if(cityBrowse.open)loadCityChoices();
+    stateInput.addEventListener("focus",()=>{closeCityPicker();renderStateChoices("");});
+    stateInput.addEventListener("input",()=>{
+      const match=exactState(stateInput.value);
+      const next=match?.[0]||"";
+      if(next!==stateEl.value){stateEl.value=next;cityEl.value="";closeCityPicker();resetCityInput();}
+      renderStateChoices(stateInput.value);
     });
-
-    cityToggle.addEventListener("click", event => {
-      const byCity = locationMode !== "city";
-      locationMode = byCity ? "city" : "zip";
-      $("zipSearchFields").hidden = byCity;
-      $("citySearchFields").hidden = !byCity;
-      cityToggle.setAttribute("aria-expanded", String(byCity));
-      cityToggle.dataset.i18n = byCity ? "searchByZip" : "searchByCity";
-      cityToggle.textContent = t(cityToggle.dataset.i18n);
-      resetSearch();
-      const field = byCity ? cityEl : searchEl;
-      currentQuery = field.value.trim();
+    $("stateDrop").addEventListener("click",()=>{if(!stateChoices.hidden)closePicker(stateInput,stateChoices);else{stateInput.focus();renderStateChoices("");}});
+    stateEl.addEventListener("change",()=>selectState(stateEl.value));
+    cityEl.addEventListener("focus",()=>openCityPicker(""));
+    cityEl.addEventListener("input",()=>{resetCityInput();if(cityChoices.hidden||!censusPlaceCache.has(stateEl.value))openCityPicker(cityEl.value);else renderCityChoices();});
+    $("cityDrop").addEventListener("click",()=>{if(!cityChoices.hidden)closeCityPicker();else{cityEl.focus();if(cityChoices.hidden)openCityPicker("");}});
+    bindPickerKeyboard(stateInput,stateChoices,()=>renderStateChoices(""),()=>closePicker(stateInput,stateChoices));
+    bindPickerKeyboard(cityEl,cityChoices,()=>openCityPicker(""),closeCityPicker);
+    document.addEventListener("click",e=>{
+      if(!$("statePicker").contains(e.target))closePicker(stateInput,stateChoices);
+      if(!$("cityPicker").contains(e.target))closeCityPicker();
+    });
+    function setLocationMode(byCity,event) {
+      if(locationMode===(byCity?"city":"zip"))return;
+      locationMode=byCity?"city":"zip";
+      $("zipSearchFields").hidden=byCity;$("citySearchFields").hidden=!byCity;
+      cityToggle.setAttribute("aria-pressed",String(byCity));$("zipSearchToggle").setAttribute("aria-pressed",String(!byCity));
+      closePicker(stateInput,stateChoices);closeCityPicker();resetSearch();
+      currentQuery=(byCity?cityEl:searchEl).value.trim();
       updateCityModeControls();
-      setHint(byCity ? (!currentQuery && !$("stateSearchAll").hidden?"stateReady":"cityReady") : "searchStart");
-      render();
-      // Start geographic search with the state; touch interaction never
-      // opens the keyboard automatically.
-      if (event.detail === 0) (byCity?stateEl:field).focus({preventScroll: true});
-    });
-
-    $("clearCitySearch").addEventListener("click", () => {
-      cityEl.value = "";
-      resetCityInput();
-      cityEl.focus();
-    });
-
+      setHint(byCity?(!stateEl.value?"chooseState":!currentQuery&&Object.hasOwn(STATE_ANCHORS,stateEl.value)?"stateReady":"cityReady"):"searchStart");render();
+      if(event?.detail===0)(byCity?stateInput:searchEl).focus({preventScroll:true});
+    }
+    cityToggle.addEventListener("click",e=>setLocationMode(true,e));
+    $("zipSearchToggle").addEventListener("click",e=>setLocationMode(false,e));
     function jumpToResults(event) {
       event.preventDefault();
       if (drawerCollapsed) setDrawerCollapsed(false);
@@ -2112,7 +2123,7 @@
       updateCount(results.length);
       updateAreaLabel();
       renderStatePagination();
-      if(cityBrowse.open)renderCityChoices();
+      if(!cityChoices.hidden)renderCityChoices();
       if (!results.length) {
         updateResourceList(results);
       } else {
@@ -2449,8 +2460,8 @@
     $("resetFilters").addEventListener("click", () => {
       resetSearch();
       currentQuery = "";
-      searchEl.value = cityEl.value = stateEl.value = "";
-      if (locationMode === "city") cityToggle.click();
+      searchEl.value = cityEl.value = stateEl.value = stateInput.value = "";
+      setLocationMode(false);updateCityModeControls();
       searchRadiusEl.value = "10";
       searchRadiusMiles = 10;
       setCategories([]);

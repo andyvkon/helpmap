@@ -43,7 +43,7 @@ def assert_copy(page, language):
     expect(page.locator("[data-type=food] .hm-category-count")).to_have_text("1")
     expect(page.locator("#search")).to_have_attribute("aria-label", label)
     expect(page.locator("#helpmapLanguage")).to_have_value(language)
-    expect(page.locator("#languageFlag")).to_have_attribute("data-lang",language)
+    expect(page.locator("#languageName")).to_have_attribute("lang",language)
     expect(page.locator(f'[data-language-option="{language}"]')).to_have_attribute("aria-pressed","true")
     expect(page.locator("#advancedOptions label").filter(has=page.locator("input[value=substance-use]"))).to_have_text(SUD_LABEL[language])
     expect(page.locator(".hm-related-pages a[href='/services']")).to_have_text(NAV[language][0])
@@ -116,10 +116,11 @@ def main():
                 page.locator("#languagePicker summary").click()
                 page.locator(f'[data-language-option="{language}"]').click()
                 expect(page.locator("#languagePicker")).not_to_have_attribute("open", "")
-            # All four options contain an actual colored icon, not OS-dependent emoji.
+            # National flags must not render; each language retains its native name.
             page.locator("#languagePicker summary").focus()
             page.keyboard.press("Enter")
-            expect(page.locator("#languagePicker .hm-language-options .hm-flag")).to_have_count(4)
+            expect(page.locator("#languagePicker .hm-language-options .hm-flag")).to_have_count(0)
+            expect(page.locator("#languagePicker .hm-language-options button")).to_have_count(4)
             page.keyboard.press("Escape")
             expect(page.locator("#languagePicker summary")).to_be_focused()
             for language in ("es", "uk", "ru", "en"):
