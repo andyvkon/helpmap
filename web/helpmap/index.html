@@ -179,11 +179,39 @@
       overflow-wrap: anywhere;
     }
 
-    .staging-toast[hidden] { display: none; }
+    .staging-toast[hidden], .staging-history-toggle[hidden] { display: none; }
+    .staging-history-toggle {
+      position: fixed; z-index: 1150; left: 20px; bottom: 86px;
+      display: flex; align-items: center; gap: 8px; min-height: 44px;
+      border: 1px solid rgba(129,232,183,.38); border-radius: 24px;
+      background: rgba(17,34,43,.94); color: #d4ffe3; font: inherit;
+      font-weight: 650; font-size: 13px; padding: 8px 15px; cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0,0,0,.35);
+    }
+    .staging-history-toggle:focus-visible, .staging-toast-close:focus-visible {
+      outline: 2px solid #baf4cd; outline-offset: 3px;
+    }
+    .staging-history-toggle-count { color: #a8d9c0; font-size: 11px; }
+    .staging-toast-history {
+      min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+      padding-right: 4px; scrollbar-color: #478a70 transparent;
+    }
+    .staging-history-entry + .staging-history-entry {
+      border-top: 1px solid rgba(129,232,183,.22);
+      padding-top: 12px; margin-top: 12px;
+    }
+    .staging-history-entry h3 {
+      margin: 3px 0 3px; color: #baf4cd; font-size: 13px; line-height: 1.4;
+    }
+    .staging-history-metrics {
+      margin: 3px 0; color: #d1e4dc; font-size: 11px; line-height: 1.45;
+    }
+    .staging-history-body-title { color: #d1e4dc; font-size: 11px; margin: 2px 0 8px; }
     .staging-toast {
       position: fixed; z-index: 1150; left: 20px; bottom: 86px;
-      width: min(350px, calc(100vw - 40px)); max-height: min(44vh, 350px);
-      overflow-y: auto; padding: 14px; border-radius: 20px;
+      width: min(350px, calc(100vw - 40px)); max-height: min(58vh, 440px);
+      display: flex; flex-direction: column; gap: 6px;
+      overflow: hidden; padding: 14px; border-radius: 20px;
       border: 1px solid rgba(129,232,183,.38);
       background: rgba(17,34,43,.94); color: #eefdf6;
       box-shadow: 0 16px 42px rgba(0,0,0,.45);
@@ -198,7 +226,7 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .staging-toast-head { display: flex; align-items: center; gap: 10px; }
+    .staging-toast-head { display: flex; flex: none; align-items: center; gap: 10px; }
     .staging-toast-icon {
       display: grid; place-items: center; width: 34px; height: 34px;
       border-radius: 12px; flex: none; color: #d9ffeb;
@@ -223,11 +251,13 @@
     }
     @media (max-width: 820px) {
       .staging-toast { left: 12px; right: 12px; top: max(76px, env(safe-area-inset-top)); bottom: auto;
-        width: auto; max-width: 350px; max-height: 34dvh; margin: 0 auto; padding: 12px; }
+        width: auto; max-width: 350px; max-height: 44dvh; margin: 0 auto; padding: 12px; }
+      .staging-history-toggle { left: 12px; right: auto; top: max(76px, env(safe-area-inset-top)); bottom: auto; }
     }
     @media (max-height: 500px) and (orientation: landscape) {
       .staging-toast { left: 10px; right: auto; top: 48px; bottom: auto;
-        width: min(300px, 42vw); max-height: 62dvh; }
+        width: min(300px, 42vw); max-height: 68dvh; }
+      .staging-history-toggle { left: 10px; top: 48px; bottom: auto; }
     }
 
     .staging-updates[hidden] { display: none; }
@@ -817,11 +847,7 @@
         <time id="stagingUpdateTime"></time>
         <ul id="stagingUpdateChanges"></ul>
         <div id="stagingUpdateCount"></div>
-        <button type="button" class="staging-toast-reopen" id="stagingToastReopen">Show update notification</button>
-        <details id="stagingUpdateHistory" hidden>
-          <summary>Previous updates</summary>
-          <ul id="stagingUpdateHistoryList"></ul>
-        </details>
+        <button type="button" class="staging-toast-reopen" id="stagingToastReopen" aria-controls="stagingToast" aria-expanded="false">Show update history</button>
       </section>
       <div class="hm-language">
         <label for="helpmapLanguage" data-i18n="language">Language</label>
@@ -2015,108 +2041,142 @@
   </script>
 
 
-  <aside class="staging-toast" id="stagingToast" aria-label="Staging update notification" hidden>
+  <button type="button" class="staging-history-toggle" id="stagingHistoryToggle" aria-controls="stagingToast" aria-expanded="false" hidden>
+    <span aria-hidden="true">✓</span><span>Updates</span><span id="stagingHistoryToggleCount" class="staging-history-toggle-count"></span>
+  </button>
+  <aside class="staging-toast" id="stagingToast" aria-label="Staging update history" hidden>
     <div class="staging-toast-head">
       <span class="staging-toast-icon" aria-hidden="true">✓</span>
       <div class="staging-toast-heading">
         <strong>HelpMap updated</strong>
-        <time id="stagingToastTime"></time>
+        <div class="staging-history-body-title" id="stagingHistoryTitle">Update history</div>
       </div>
-      <button class="staging-toast-close" id="stagingToastClose" type="button" aria-label="Dismiss update notification">×</button>
+      <button class="staging-toast-close" id="stagingToastClose" type="button" aria-label="Collapse update history">×</button>
     </div>
-    <div role="status" aria-live="polite">
-      <ul id="stagingToastChanges"></ul>
-      <div class="staging-toast-count" id="stagingToastCount"></div>
-    </div>
+    <div class="staging-toast-history" id="stagingToastHistory" role="region" aria-label="Scrollable update history" tabindex="0"></div>
   </aside>
 
   <script>
     // Operational release notes are published only on the authenticated test host.
     (() => {
       if (location.hostname !== "staging.myhelpmap.com") return;
-      const panel = document.getElementById("stagingUpdates");
+      const $ = id => document.getElementById(id);
+      const panel = $("stagingUpdates");
+      const toast = $("stagingToast");
+      const toggle = $("stagingHistoryToggle");
+      const reopen = $("stagingToastReopen");
+      const history = $("stagingToastHistory");
+      const close = $("stagingToastClose");
       const clock = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/Chicago", month: "short", day: "numeric",
+        timeZone: "America/Chicago", year: "numeric", month: "short", day: "numeric",
         hour: "numeric", minute: "2-digit", timeZoneName: "short"
       });
       const formatTime = value => clock.format(new Date(value));
-      let lastRendered = "";
-
-      const toast = document.getElementById("stagingToast");
-      const reopen = document.getElementById("stagingToastReopen");
-      let eventKey = "";
-      let dismissedKey = "";
-      // Keep the map unobstructed on phones. Full release notes remain in the
-      // scrollable menu, and the notification can still be opened manually.
+      const integer = n => Number.isSafeInteger(n) && n >= 0;
+      const number = n => n.toLocaleString("en-US");
       const compactScreen = window.matchMedia(
         "(max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape)"
       );
-      try { dismissedKey = sessionStorage.getItem("helpmap-staging-dismissed") || ""; } catch (_) {}
-      document.getElementById("stagingToastClose").addEventListener("click", () => {
-        toast.hidden = true;
-        dismissedKey = eventKey;
-        try { sessionStorage.setItem("helpmap-staging-dismissed", dismissedKey); } catch (_) {}
-        const target = document.getElementById("sidebarContent").hidden
-          ? document.getElementById("sidebarToggle") : reopen;
-        target.focus({preventScroll: true});
+      const preferenceKey = "helpmap-staging-history-collapsed";
+      let preference = null;
+      let lastRendered = "";
+      let loaded = false;
+      try { preference = sessionStorage.getItem(preferenceKey); } catch (_) {}
+      function setExpanded(open, remember = false, moveFocus = false) {
+        toast.hidden = !open;
+        toggle.hidden = open || !loaded;
+        toggle.setAttribute("aria-expanded", String(open));
+        reopen.setAttribute("aria-expanded", String(open));
+        if (remember) {
+          preference = open ? "no" : "yes";
+          try { sessionStorage.setItem(preferenceKey, preference); } catch (_) {}
+        }
+        if (moveFocus) (open ? close : toggle).focus({preventScroll: true});
+      }
+      close.addEventListener("click", () => setExpanded(false, true, true));
+      toggle.addEventListener("click", () => setExpanded(true, true, true));
+      reopen.addEventListener("click", () => setExpanded(true, true, true));
+      toast.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setExpanded(false, true, true);
+        }
       });
-      reopen.addEventListener("click", () => { toast.hidden = false; });
-      function renderToast(first) {
-        const nextKey = String(first.deployed_at) + "|" + String(first.commit || "");
-        const isNew = eventKey !== nextKey;
-        eventKey = nextKey;
-        const time = document.getElementById("stagingToastTime");
-        time.dateTime = first.deployed_at;
-        time.textContent = formatTime(first.deployed_at);
-        const list = document.getElementById("stagingToastChanges");
-        list.replaceChildren();
-        for (const message of (Array.isArray(first.changes) ? first.changes : []).slice(0, 3)) {
+      function appendChanges(list, item) {
+        const messages = Array.isArray(item.changes) ? item.changes : [];
+        for (const message of messages) {
+          if (typeof message !== "string" || !message.trim()) continue;
           const li = document.createElement("li");
-          li.textContent = String(message).slice(0, 180);
+          li.textContent = message;
           list.append(li);
         }
-        document.getElementById("stagingToastCount").textContent = Number.isSafeInteger(first.mapped_resources)
-          ? first.mapped_resources.toLocaleString("en-US") + " mapped resources at update"
-          : "Mapped resource count unavailable";
-        if (isNew && eventKey !== dismissedKey && !compactScreen.matches) toast.hidden = false;
+        if (!list.children.length) {
+          const li = document.createElement("li");
+          li.textContent = "Code deployment verified";
+          list.append(li);
+        }
       }
-
+      function countText(item) {
+        return integer(item.mapped_resources) ? number(item.mapped_resources) + " mapped resources at update" : "Mapped resource count unavailable";
+      }
+      function renderEntry(item, previous, latest) {
+        const entry = document.createElement("article");
+        entry.className = "staging-history-entry";
+        const title = document.createElement("h3");
+        title.textContent = latest ? "Latest update" : "HelpMap updated";
+        const time = document.createElement("time");
+        time.dateTime = item.deployed_at;
+        time.textContent = formatTime(item.deployed_at);
+        const changes = document.createElement("ul");
+        appendChanges(changes, item);
+        const count = document.createElement("div");
+        count.className = "staging-toast-count";
+        count.textContent = countText(item);
+        entry.append(title, time, changes, count);
+        const metrics = [];
+        if (integer(item.published_resources)) metrics.push(number(item.published_resources) + " published");
+        if (integer(item.pending_resources)) metrics.push(number(item.pending_resources) + " pending review");
+        if (previous && integer(item.mapped_resources) && integer(previous.mapped_resources)) {
+          const delta = item.mapped_resources - previous.mapped_resources;
+          metrics.push((delta > 0 ? "+" : "") + number(delta) + " mapped since previous update");
+        }
+        if (metrics.length) {
+          const line = document.createElement("p");
+          line.className = "staging-history-metrics";
+          line.textContent = metrics.join(" · ");
+          entry.append(line);
+        }
+        return entry;
+      }
       async function loadRelease() {
         try {
           const response = await fetch("./staging-release.json?t=" + Date.now(), {cache: "no-store"});
           if (!response.ok) return;
           const data = await response.json();
-          if (!Array.isArray(data.releases) || !data.releases.length) return;
-          const first = data.releases[0];
-          if (typeof first.deployed_at !== "string" || !Number.isFinite(Date.parse(first.deployed_at))) return;
-          if (JSON.stringify(data) === lastRendered) return;
-          const time = document.getElementById("stagingUpdateTime");
-          time.dateTime = first.deployed_at;
-          time.textContent = formatTime(first.deployed_at);
-          const changes = document.getElementById("stagingUpdateChanges");
-          changes.replaceChildren();
-          for (const message of (first.changes || []).slice(0, 3)) {
-            const li = document.createElement("li");
-            li.textContent = String(message).slice(0, 180);
-            changes.append(li);
-          }
-          const count = document.getElementById("stagingUpdateCount");
-          count.textContent = Number.isSafeInteger(first.mapped_resources)
-            ? first.mapped_resources.toLocaleString("en-US") + " mapped resources at deployment"
-            : "Mapped resource count unavailable";
-          const history = document.getElementById("stagingUpdateHistoryList");
-          history.replaceChildren();
-          for (const item of data.releases.slice(1, 4)) {
-            if (!Number.isFinite(Date.parse(item.deployed_at))) continue;
-            const li = document.createElement("li");
-            li.textContent = formatTime(item.deployed_at) + " — " +
-              (Array.isArray(item.changes) ? item.changes.join("; ").slice(0, 200) : "Code deployment");
-            history.append(li);
-          }
-          document.getElementById("stagingUpdateHistory").hidden = !history.children.length;
+          if (!Array.isArray(data.releases)) return;
+          const releases = data.releases.filter(item => item && typeof item.deployed_at === "string" && Number.isFinite(Date.parse(item.deployed_at)));
+          if (!releases.length) return;
+          const signature = JSON.stringify(releases);
+          if (signature === lastRendered) return;
+          const first = releases[0];
+          $("stagingUpdateTime").dateTime = first.deployed_at;
+          $("stagingUpdateTime").textContent = formatTime(first.deployed_at);
+          $("stagingUpdateChanges").replaceChildren();
+          appendChanges($("stagingUpdateChanges"), first);
+          $("stagingUpdateCount").textContent = countText(first);
+          const scrollTop = history.scrollTop;
+          const fragment = document.createDocumentFragment();
+          releases.forEach((item, index) => fragment.append(renderEntry(item, releases[index + 1], index === 0)));
+          history.replaceChildren(fragment);
+          history.scrollTop = scrollTop;
+          const label = number(releases.length) + (releases.length === 1 ? " update" : " updates");
+          $("stagingHistoryTitle").textContent = label + " · newest first";
+          $("stagingHistoryToggleCount").textContent = number(releases.length);
           panel.hidden = false;
-          renderToast(first);
-          lastRendered = JSON.stringify(data);
+          const firstLoad = !loaded;
+          loaded = true;
+          if (firstLoad) setExpanded(preference === "no" || (preference !== "yes" && !compactScreen.matches));
+          lastRendered = signature;
         } catch (_) {
           // A missing or invalid release feed must never interfere with the map.
         }

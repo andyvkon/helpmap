@@ -82,6 +82,7 @@ jobs:
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/staging_update_history_browser_check.py
 
   staging-deploy:
     name: Staging code deployment
@@ -212,6 +213,7 @@ jobs:
               "changes": changes or ["Code deployment verified"],
               "mapped_resources": preview.get("mapped_resources"),
               "pending_resources": preview.get("pending_resources"),
+              "published_resources": preview.get("published_resources"),
               "total_published": stats.get("total_resources")
           }
           previous = []
@@ -220,7 +222,8 @@ jobs:
                   previous = json.loads(target.read_text()).get("releases", [])
               except (OSError, ValueError, AttributeError):
                   pass
-          records = [event] + [r for r in previous if isinstance(r, dict) and r.get("commit") != sha][:3]
+          # Retain every successful deployment record still present, without the old four-entry cap.
+          records = [event] + [r for r in previous if isinstance(r, dict) and r.get("commit") != sha]
           with tempfile.NamedTemporaryFile(mode="w", dir=target.parent, delete=False, encoding="utf-8") as f:
               json.dump({"releases": records}, f, ensure_ascii=False)
               f.write("\n")
