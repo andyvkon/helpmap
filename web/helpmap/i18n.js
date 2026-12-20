@@ -10,6 +10,8 @@
     language: ["Language", "Idioma", "Мова", "Язык"],
     main: ["Community resource finder", "Buscador de recursos comunitarios", "Пошук допомоги та послуг", "Поиск помощи и услуг"],
     map: ["Community aid map", "Mapa de ayuda comunitaria", "Карта допомоги", "Карта помощи"],
+    collapseMenu: ["Collapse menu", "Contraer menú", "Згорнути меню", "Свернуть меню"],
+    expandMenu: ["Expand menu", "Expandir menú", "Розгорнути меню", "Развернуть меню"],
     panel: ["Find community resources", "Buscar recursos comunitarios", "Знайти допомогу", "Найти помощь"],
     mapInstructions: ["Use the search results to explore resources without the map. With the map focused, use arrow keys to pan and the plus or minus keys to zoom.", "Usa los resultados de búsqueda para explorar recursos sin el mapa. En el mapa, usa las flechas para moverte y las teclas más o menos para cambiar el zoom.", "Переглядайте результати пошуку без карти. Коли карта у фокусі, стрілки пересувають її, а клавіші плюс і мінус змінюють масштаб.", "Просматривайте результаты поиска без карты. Когда карта в фокусе, стрелки перемещают её, а клавиши плюс и минус меняют масштаб."],
     more: ["More from HelpMap", "Más de HelpMap", "Більше від HelpMap", "Больше от HelpMap"],

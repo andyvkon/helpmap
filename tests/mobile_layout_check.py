@@ -270,6 +270,55 @@ def main():
                             if name == "iphone-14-portrait":
                                 capture(page, opts.screenshots, f"{opts.engine}-{name}-scrolled-menu")
                             sidebar.evaluate("e => {e.scrollTop = 0; e.blur();}")
+                        # Portrait phones keep at least two thirds of the viewport
+                        # available to the map. The toggle remains at the top of the
+                        # scrollable menu and preserves user input / scroll position.
+                        toggle = page.locator("#sidebarToggle")
+                        compact = width <= 820 or (width <= 950 and height <= 500 and width > height)
+                        side_drawer = width <= 950 and height <= 500 and width > height
+                        if compact:
+                            expect(toggle).to_be_visible()
+                            expect(toggle).to_have_attribute("aria-expanded", "true")
+                            if not side_drawer:
+                                assert sidebar.bounding_box()["height"] <= height * .32 + 2, initial
+                                assert page.evaluate("""() =>
+                                    Boolean(document.elementFromPoint(innerWidth/2, innerHeight*.60)?.closest('#map'))
+                                """), "Map is obstructed above the compact drawer"
+                            assert toggle.bounding_box()["height"] >= 44
+                            page.locator("#search").fill("60074")
+                            sidebar.evaluate("e => { e.scrollTop = Math.min(220, e.scrollHeight - e.clientHeight); }")
+                            scroll = measure(sidebar)["scrollTop"]
+                            assert scroll > 0
+                            # A stationary, scroll-independent toggle must actually be hit-testable.
+                            assert toggle.evaluate("""e => {
+                                const r=e.getBoundingClientRect();
+                                return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#sidebarToggle')===e;
+                            }""")
+                            toggle.tap() if mobile else toggle.click()
+                            expect(toggle).to_have_attribute("aria-expanded", "false")
+                            expect(page.locator("#sidebarContent")).to_be_hidden()
+                            expect(page.locator("#search")).to_be_hidden()
+                            assert sidebar.bounding_box()["height"] <= 82, sidebar.bounding_box()
+                            assert page.evaluate("""() =>
+                                Boolean(document.elementFromPoint(innerWidth*.5, innerHeight*.83)?.closest('#map'))
+                            """), "Map still obstructed with the drawer collapsed"
+                            capture(page, opts.screenshots, f"{opts.engine}-{name}-collapsed-menu")
+                            toggle.tap() if mobile else toggle.click()
+                            expect(toggle).to_have_attribute("aria-expanded", "true")
+                            expect(page.locator("#search")).to_have_value("60074")
+                            assert abs(measure(sidebar)["scrollTop"] - scroll) <= 3
+                            page.locator("#search").fill("")
+                            sidebar.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
+                            # Skip navigation also works from a collapsed state.
+                            toggle.tap() if mobile else toggle.click()
+                            page.locator("#skipToResults").focus()
+                            page.keyboard.press("Enter")
+                            expect(toggle).to_have_attribute("aria-expanded", "true")
+                            expect(page.locator("#resultsHeading")).to_be_focused()
+                            sidebar.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
+                        else:
+                            expect(toggle).to_be_hidden()
+
                         locate = page.locator("#locateBtn")
                         assert locate.evaluate("""e => {
                             const r=e.getBoundingClientRect();

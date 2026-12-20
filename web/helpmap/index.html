@@ -26,6 +26,7 @@
     body {
       margin: 0;
       position: relative;
+      height: 100vh;
       height: 100dvh;
       background: #05070d;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -110,9 +111,12 @@
     }
 
     .sidebar > * { flex: 0 0 auto; }
+    .sidebar-content { display: flex; flex-direction: column; }
+    .sidebar-content > * { flex: 0 0 auto; }
+    .sidebar-content[hidden] { display: none; }
 
     .sidebar-header {
-      padding: 18px 18px 12px;
+      padding: 0 18px 12px;
       border-bottom: 1px solid var(--border);
     }
 
@@ -121,6 +125,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      padding: 18px 18px 0;
     }
 
     .title-row h1 {
@@ -137,6 +142,23 @@
       box-shadow: 0 0 0 5px rgba(93,211,158,.12);
       flex: 0 0 auto;
     }
+
+    .sidebar-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      border-radius: 50%;
+      border: 1px solid #70d9ab;
+      background: #1c4b3b;
+      color: #d7ffea;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .sidebar-toggle svg { width: 22px; height: 22px; }
+    .sidebar-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
 
     .subtitle {
       margin-top: 6px;
@@ -535,9 +557,10 @@
         top: auto;
         left: 10px;
         right: 10px;
-        bottom: 10px;
+        bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
         width: auto;
-        max-height: 62%;
+        max-height: 32%;
+        max-height: 32dvh;
         background: var(--glass-strong);
       }
       #search, #searchCity, #searchState { font-size: 16px; } /* Prevent iOS from zooming on focus. */
@@ -564,7 +587,7 @@
       .detail-back { font-size: 15px; }
     }
 
-    @media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+    @media (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
       .sidebar,
       .detail-card {
         top: 8px;
@@ -574,6 +597,7 @@
         width: min(340px, 52%);
         max-height: none;
       }
+      .sidebar.is-collapsed { top: auto; bottom: 22px; }
       .categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .category-btn { min-height: 44px; padding: 6px 8px; gap: 7px; }
       .cat-icon { width: 28px; height: 28px; }
@@ -714,8 +738,25 @@
       .leaflet-control-zoom a { width: 44px !important; height: 44px !important; }
     }
 
-    @media (max-width: 820px) {
-      .sidebar-header { padding: 14px 14px 10px; }
+    /* The drawer keeps one scroll surface; its title and toggle stay reachable
+       even after scrolling to the last result. No map reinitialization on toggle. */
+    @media (max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
+      .sidebar { scroll-padding-top: 66px; }
+      .sidebar > .title-row {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        padding: 6px 12px 6px 14px;
+        min-height: 56px;
+        background: #121b2a;
+        border-bottom: 1px solid var(--border);
+      }
+      .title-row h1 { font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
+      .title-row .status-dot { display: none; }
+      .sidebar-toggle { display: inline-flex; }
+      .sidebar.is-collapsed { overflow: hidden; }
+      .sidebar.is-collapsed .title-row { border-bottom: 0; }
+      .sidebar-header { padding: 4px 14px 10px; }
       .search-wrap { padding: 10px 12px; }
       .hm-radius-wrap { padding: 0 12px 8px; }
       .hm-search-action { padding: 0 12px 8px; }
@@ -733,11 +774,19 @@
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
   <main class="map-page" data-i18n-label="main" aria-label="Community resource finder">
   <section class="sidebar" data-i18n-label="panel" tabindex="0" aria-label="Find community resources">
+    <div class="title-row">
+      <h1 data-i18n="title">Community Aid Map</h1>
+      <span class="status-dot" aria-hidden="true"></span>
+      <button class="sidebar-toggle" id="sidebarToggle" type="button"
+        aria-controls="sidebarContent" aria-expanded="true" aria-label="Collapse menu"
+        data-i18n-label="collapseMenu" data-i18n-title="collapseMenu">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+    <div id="sidebarContent" class="sidebar-content">
     <div class="sidebar-header">
-      <div class="title-row">
-        <h1 data-i18n="title">Community Aid Map</h1>
-        <span class="status-dot" aria-hidden="true"></span>
-      </div>
       <div class="subtitle" data-i18n="subtitle">U.S. resource search · coverage varies by area</div>
 
       
@@ -936,6 +985,7 @@
       <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
       <a href="./favorites.html" id="helpmapFavoritesLink">Favorites</a>
     </nav>
+    </div>
   </section>
 
   <section id="detailCard" class="detail-card" aria-labelledby="resourceDetailTitle" inert></section>
@@ -1691,6 +1741,7 @@
 
     function jumpToResults(event) {
       event.preventDefault();
+      if (drawerContent.hidden) setDrawerCollapsed(false);
       const heading = $("resultsHeading");
       heading.focus({preventScroll: true});
       heading.scrollIntoView({block: "start"});
@@ -1699,6 +1750,33 @@
     $("skipToResults").addEventListener("click", jumpToResults);
 
     const resourceDrawer = document.querySelector(".sidebar");
+    const drawerContent = $("sidebarContent");
+    const drawerToggle = $("sidebarToggle");
+    const mobileDrawerQuery = window.matchMedia(
+      "(max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape)"
+    );
+    let drawerScroll = 0;
+    function setDrawerCollapsed(collapsed) {
+      collapsed = Boolean(collapsed && mobileDrawerQuery.matches);
+      if (collapsed === drawerContent.hidden) return;
+      if (collapsed) {
+        drawerScroll = resourceDrawer.scrollTop;
+        if (drawerContent.contains(document.activeElement)) drawerToggle.focus({preventScroll:true});
+      }
+      drawerContent.hidden = collapsed;
+      resourceDrawer.classList.toggle("is-collapsed", collapsed);
+      drawerToggle.setAttribute("aria-expanded", String(!collapsed));
+      const key = collapsed ? "expandMenu" : "collapseMenu";
+      drawerToggle.dataset.i18nLabel = key;
+      drawerToggle.dataset.i18nTitle = key;
+      drawerToggle.setAttribute("aria-label", t(key));
+      drawerToggle.title = t(key);
+      resourceDrawer.scrollTop = collapsed ? 0 : drawerScroll;
+    }
+    drawerToggle.addEventListener("click", () => setDrawerCollapsed(!drawerContent.hidden));
+    mobileDrawerQuery.addEventListener("change", () => {
+      if (!mobileDrawerQuery.matches) setDrawerCollapsed(false);
+    });
     resourceDrawer.addEventListener("keydown", (event) => {
       if (event.target !== resourceDrawer || event.altKey || event.ctrlKey || event.metaKey) return;
       if (resourceDrawer.scrollHeight <= resourceDrawer.clientHeight) return;
@@ -1962,12 +2040,19 @@
       const reopen = document.getElementById("stagingToastReopen");
       let eventKey = "";
       let dismissedKey = "";
+      // Keep the map unobstructed on phones. Full release notes remain in the
+      // scrollable menu, and the notification can still be opened manually.
+      const compactScreen = window.matchMedia(
+        "(max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape)"
+      );
       try { dismissedKey = sessionStorage.getItem("helpmap-staging-dismissed") || ""; } catch (_) {}
       document.getElementById("stagingToastClose").addEventListener("click", () => {
         toast.hidden = true;
         dismissedKey = eventKey;
         try { sessionStorage.setItem("helpmap-staging-dismissed", dismissedKey); } catch (_) {}
-        reopen.focus({preventScroll: true});
+        const target = document.getElementById("sidebarContent").hidden
+          ? document.getElementById("sidebarToggle") : reopen;
+        target.focus({preventScroll: true});
       });
       reopen.addEventListener("click", () => { toast.hidden = false; });
       function renderToast(first) {
@@ -1987,7 +2072,7 @@
         document.getElementById("stagingToastCount").textContent = Number.isSafeInteger(first.mapped_resources)
           ? first.mapped_resources.toLocaleString("en-US") + " mapped resources at update"
           : "Mapped resource count unavailable";
-        if (isNew && eventKey !== dismissedKey) toast.hidden = false;
+        if (isNew && eventKey !== dismissedKey && !compactScreen.matches) toast.hidden = false;
       }
 
       async function loadRelease() {
