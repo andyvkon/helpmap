@@ -24,6 +24,11 @@ FEEDS = (
          "baeced42e79ed945584ecd06268e4891cee191326105b18d25a416f5b0deb5cb",
          175, "NYC Planning Facilities Database", "https://data.cityofnewyork.us/d/ji82-xba5",
          "food", "public_food_distribution", "2026-12-20"),
+    Feed("nyc_dycd_20261220_esol_projection.csv",
+         "8ea6ff055e1fa21beeb685385d9b382fc629341f47e3bb04dd0f7d4f04ad5d58",
+         89, "NYC DYCD Program Sites",
+         "https://data.cityofnewyork.us/Social-Services/DYCD-Program-Sites/ebkm-iyma",
+         "education", "public_adult_education_site", "2026-12-20"),
 )
 
 

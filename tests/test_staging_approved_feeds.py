@@ -22,11 +22,12 @@ class StagingApprovedFeedTests(unittest.TestCase):
                     feeds.import_approved_feeds()
                     feeds.import_approved_feeds()
                     with closing(db.get_conn()) as conn:
-                        self.assertEqual(conn.execute("SELECT count(*) FROM grants WHERE " + scope(conn)).fetchone()[0], 175)
-                        self.assertEqual(conn.execute("SELECT count(*) FROM grants WHERE status!='draft' OR category!='food'").fetchone()[0], 0)
-                        self.assertEqual(conn.execute("SELECT count(*) FROM resource_source_records WHERE needs_review=1").fetchone()[0], 175)
+                        self.assertEqual(conn.execute("SELECT count(*) FROM grants WHERE " + scope(conn)).fetchone()[0], 264)
+                        self.assertEqual(conn.execute("SELECT count(*) FROM grants WHERE status!='draft' OR category NOT IN ('food','education')").fetchone()[0], 0)
+                        self.assertEqual(conn.execute("SELECT count(*) FROM resource_source_records WHERE needs_review=1").fetchone()[0], 264)
+                        self.assertEqual(dict(conn.execute("SELECT category,count(*) FROM grants GROUP BY category")), {"food":175,"education":89})
                         self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0], "ok")
-                    self.assertEqual(len(list((path.parent / "review-backups").glob("*.sqlite"))), 1)
+                    self.assertEqual(len(list((path.parent / "review-backups").glob("*.sqlite"))), 2)
 
     def test_tampered_feed_and_wrong_scope_rejected(self):
         for field, value in (("sha256", "0" * 64), ("rows", 1), ("category", "medical"), ("checked", "2026-12-01")):
