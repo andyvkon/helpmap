@@ -221,7 +221,7 @@ def main():
                         sidebar = page.locator(".sidebar")
                         compact = width <= 820 or (width <= 950 and height <= 500 and width > height)
                         side_drawer = width <= 950 and height <= 500 and width > height
-                        scroll_surface = page.locator("#sidebarContent") if compact and not opts.before else sidebar
+                        scroll_surface = page.locator("#sidebarContent") if not opts.before else sidebar
                         initial = measure(sidebar)
                         if opts.before:
                             assert initial["overflow"] == "hidden", initial
@@ -336,7 +336,7 @@ def main():
                             expect(toggle).to_have_attribute("aria-expanded", "true")
                             expect(page.locator("#search")).to_have_value("60074")
                             assert not sidebar.evaluate("e => e.inert")
-                            assert abs(measure(sidebar)["scrollTop"] - scroll_before) <= 3
+                            assert abs(measure(sidebar)["scrollTop"] - scroll_before) <= 3, (name, scroll_before, measure(sidebar))
                             page.locator("#search").fill("")
                             scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop = 0;}")
                         assert page.evaluate("map.getMinZoom() >= 3")
@@ -361,7 +361,7 @@ def main():
                                 box = scroll_surface.bounding_box()
                                 page.mouse.move(box["x"] + box["width"]*.6, box["y"]+box["height"]*.6)
                                 page.mouse.wheel(0, 280)
-                            page.wait_for_function("selector => document.querySelector(selector).scrollTop > 0", arg="#sidebarContent" if compact else ".sidebar", timeout=3000)
+                            page.wait_for_function("selector => document.querySelector(selector).scrollTop > 0", arg="#sidebarContent", timeout=3000)
                             if name == "iphone-14-portrait":
                                 capture(page, opts.screenshots, f"{opts.engine}-{name}-scrolled-menu")
                             scroll_surface.evaluate("e => {e.scrollTop = 0; document.activeElement.blur();}")

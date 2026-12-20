@@ -164,8 +164,9 @@
       color:#d7ffea; background:#1c4b3b; cursor:pointer; font:inherit; font-weight:600; }
     .sidebar-reopen[hidden] { display:none; }
     @media (min-width: 821px) {
-      .sidebar { transition:transform .26s cubic-bezier(.22,.8,.22,1), visibility 0s linear 0s; scroll-padding-top:76px; }
-      .sidebar > .title-row { position:sticky; top:0; z-index:2; padding:12px 14px;
+      .sidebar { overflow:hidden; transition:transform .26s cubic-bezier(.22,.8,.22,1), visibility 0s linear 0s; }
+      .sidebar-content { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; scroll-padding-block:10px; }
+      .sidebar > .title-row { padding:12px 14px;
         background:#121b2a; border-bottom:1px solid var(--border); }
       .sidebar-toggle svg { transform:rotate(-90deg); }
       .sidebar.is-desktop-collapsed { transform:translateX(calc(100% + 28px)); visibility:hidden; pointer-events:none; transition:transform .26s cubic-bezier(.22,.8,.22,1), visibility 0s linear .26s; }
@@ -1901,7 +1902,7 @@
     let drawerScroll = 0, drawerCollapsed = false;
     function setDrawerCollapsed(collapsed, moveFocus = false) {
       const compact = mobileDrawerQuery.matches;
-      const surface = compact ? drawerContent : resourceDrawer;
+      const surface = drawerContent;
       if (collapsed && !drawerCollapsed) drawerScroll = surface.scrollTop;
       drawerCollapsed = Boolean(collapsed);
       drawerContent.hidden = drawerCollapsed && compact;
@@ -1928,7 +1929,7 @@
     mobileDrawerQuery.addEventListener("change", () => setDrawerCollapsed(false));
     resourceDrawer.addEventListener("keydown", (event) => {
       if (event.target !== resourceDrawer || event.altKey || event.ctrlKey || event.metaKey) return;
-      const scrollSurface = mobileDrawerQuery.matches ? drawerContent : resourceDrawer;
+      const scrollSurface = drawerContent;
       if (drawerCollapsed || scrollSurface.scrollHeight <= scrollSurface.clientHeight) return;
       if (event.key === "Home" || event.key === "End") {
         event.preventDefault();
