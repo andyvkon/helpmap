@@ -101,6 +101,10 @@ FEEDS = (
          "ed2bc76ed9ed5482343eb7923246e3e7144c22d9193107253b721adfa36af371",
          2, "NYC Aging Contracted Providers", "https://data.cityofnewyork.us/d/cqc8-am9x",
          "legal", "public_older_adult_legal_referral", "2026-12-20"),
+    Feed("nyc_dycd_20261220_youth_workforce.csv",
+         "de7e87cbf234e99c70b54ca7aa99842531d56c8eab4ad60cd6b9393b53f29451", 2,
+         "NYC DYCD Program Sites", "https://data.cityofnewyork.us/d/ebkm-iyma",
+         "jobs", "public_youth_workforce_referral", "2026-12-20"),
 )
 
 
