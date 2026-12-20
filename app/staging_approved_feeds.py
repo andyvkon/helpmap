@@ -109,6 +109,10 @@ FEEDS = (
          "ce2bc2fc558b236636628172577d81e92536ba16f556002a637bc1b4417c6ad7", 2,
          "NYC DYCD Program Sites", "https://data.cityofnewyork.us/d/ebkm-iyma",
          "jobs", "public_workforce_center", "2026-12-20"),
+    Feed("doj_eoir_20261220_pro_bono_referrals_il_nv.csv",
+         "a1aa8999dda6950777a3a0c41ff8fc9ad938dfa9cc63ade3d519629f8dc8cc98", 2,
+         "U.S. DOJ EOIR Pro Bono Legal Service Providers", "https://www.justice.gov/eoir/list-pro-bono-legal-service-providers",
+         "legal", "public_pro_bono_referral", "2026-12-20"),
 )
 
 
