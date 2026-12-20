@@ -914,6 +914,7 @@
   <link rel="apple-touch-icon" href="./icons/helpmap-192.png">
   <script src="./pwa-register.js" defer></script>
   <link rel="stylesheet" href="./favorites.css">
+  <link rel="stylesheet" href="./feedback.css">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1179,6 +1180,7 @@
 
   <script src="./i18n.js"></script>
   <script src="./favorites.js"></script>
+  <script src="./feedback.js"></script>
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
@@ -1745,6 +1747,7 @@
           <div class="detail-label" data-i18n="photos">Photos & Reviews</div>
           <div class="detail-value"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.title + " " + (r.address || "") + " " + (r.city || "") + " " + (r.state || ""))}" target="_blank" rel="noopener" data-i18n="googleMaps">Open in Google Maps</a></div>
         </div>
+        <div id="feedbackAction"></div>
       `;
       i18n.updateText(detailCardEl);
       const reviewDetails = detailCardEl.querySelector(".hm-review-info");
@@ -1757,6 +1760,7 @@
       });
       reviewDetails.querySelector("summary").addEventListener("click", () => { hoverOpened = false; });
       window.HelpMapFavorites?.mountAction($("favoriteAction"), r);
+      window.HelpMapFeedback?.mount($("feedbackAction"), r);
       detailCardEl.removeAttribute("inert");
       detailCardEl.classList.add("active");
       detailCardEl.scrollTop = 0;
@@ -2716,5 +2720,6 @@
   </script>
 </body>
 </html>
+
 
 

@@ -110,3 +110,49 @@ if (location.hostname === "staging.myhelpmap.com") {
   previewButton.addEventListener("click",()=>submit(false));
   applyButton.addEventListener("click",()=>submit(true));
 }
+
+
+// Separate moderation queue; use textContent for all visitor-provided text.
+{
+  const queue = document.getElementById("feedbackList"), message = document.getElementById("feedbackStatus");
+  const selector = document.getElementById("feedbackFilter"), load = document.getElementById("feedbackLoad");
+  const next = document.getElementById("feedbackNext");
+  let generation = 0, cursor = null;
+  const reasons = {contact:"Адрес/контакты", services:"Услуги", cost_eligibility:"Стоимость/условия", closed:"Закрыто", hours:"Часы работы", other:"Другое"};
+  function reset() { generation++; cursor = null; queue.replaceChildren(); message.textContent = ""; next.disabled = true; }
+  async function loadFeedback(before = null) {
+    const current = ++generation;
+    queue.replaceChildren(); next.disabled = true;
+    try {
+      const params = new URLSearchParams({limit:"50", reviewed:String(selector.value==="reviewed")});
+      if (before) params.set("before",String(before));
+      const result = await adminRequest("/api/v2/admin/feedback?" + params);
+      if (current !== generation) return;
+      message.textContent = result.items.length ? `Показано: ${result.items.length}. В этой и следующих страницах: ${result.remaining}` : "Отзывов нет.";
+      for (const item of result.items) {
+        const li = document.createElement("li"), label = document.createElement("span");
+        label.textContent = `#${item.resource_id} · ${item.title || "Ресурс отсутствует"} · ${item.city || ""} ${item.state || ""} — ${item.accurate ? "Информация верна" : "Требуется проверка"}`;
+        label.append(document.createElement("br"),document.createTextNode(item.reasons.map(key=>reasons[key]||key).join(" · ")));
+        if (item.note) label.append(document.createElement("br"),document.createTextNode(item.note));
+        label.append(document.createElement("br"),document.createTextNode(new Date(item.created_at*1000).toLocaleString()));
+        li.append(label);
+        if (!item.reviewed_at) {
+          const done = document.createElement("button"); done.type="button"; done.textContent="Рассмотрено";
+          done.addEventListener("click",async()=>{
+            done.disabled=true;
+            try { await adminRequest(`/api/v2/admin/feedback/${item.id}/reviewed`,"PATCH"); if(current===generation) await loadFeedback(before); }
+            catch(error){ if(current===generation){message.textContent=error.message;done.disabled=false;} }
+          });
+          li.append(done);
+        }
+        queue.append(li);
+      }
+      cursor = result.items.at(-1)?.id || null;
+      next.disabled = !cursor || result.remaining<=result.items.length;
+    } catch(error){ if(current===generation) message.textContent=error.message; }
+  }
+  load.addEventListener("click",()=>loadFeedback());
+  next.addEventListener("click",()=>loadFeedback(cursor));
+  selector.addEventListener("change",()=>{reset();loadFeedback();});
+  token.addEventListener("input",reset);
+}
