@@ -105,6 +105,10 @@ FEEDS = (
          "de7e87cbf234e99c70b54ca7aa99842531d56c8eab4ad60cd6b9393b53f29451", 2,
          "NYC DYCD Program Sites", "https://data.cityofnewyork.us/d/ebkm-iyma",
          "jobs", "public_youth_workforce_referral", "2026-12-20"),
+    Feed("nyc_dycd_20261220_workforce_referrals_02.csv",
+         "ce2bc2fc558b236636628172577d81e92536ba16f556002a637bc1b4417c6ad7", 2,
+         "NYC DYCD Program Sites", "https://data.cityofnewyork.us/d/ebkm-iyma",
+         "jobs", "public_workforce_center", "2026-12-20"),
 )
 
 
