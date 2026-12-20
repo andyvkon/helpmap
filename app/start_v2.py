@@ -20,6 +20,8 @@ def mount_static_and_routes(app: FastAPI):
     import_workforce_batch()
     from app.staging_relocation import apply_west_la_relocation
     apply_west_la_relocation()
+    from app.staging_seattle_food import import_pending as import_seattle_food
+    import_seattle_food()
     
     # 2. Подключаем API роутер с префиксом /api
     app.include_router(api_router, prefix="/api")

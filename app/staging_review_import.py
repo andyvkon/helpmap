@@ -22,6 +22,14 @@ from app.security import require_admin
 router = APIRouter()
 STAGING_DB = Path("/srv/helpmap-staging/data/data.db")
 STATES = set("AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY".split())
+SEATTLE_SOURCE = "Seattle HSD Emergency Food and Meals"
+SEATTLE_URL = "https://data.seattle.gov/Community-and-Culture/Emergency-Food-and-Meals-Seattle-and-King-County/kkzf-ntnu"
+STREET_WORDS = {
+    "north":"n", "south":"s", "east":"e", "west":"w", "northeast":"ne",
+    "northwest":"nw", "southeast":"se", "southwest":"sw", "street":"st",
+    "avenue":"ave", "road":"rd", "way":"way", "drive":"dr", "boulevard":"blvd",
+    "place":"pl", "lane":"ln", "court":"ct",
+}
 PENDING = "REVIEW_ONLY_RELEASE_PENDING"
 REQUIRED = {"source_record_id", "category", "title", "state", "city", "address", "zip", "lat", "lng", "source_name", "source_url", "location_kind", "preview_review"}
 FIELDS = ("source_record_id", "category", "title", "state", "city", "address", "zip", "lat", "lng", "phone", "source_name", "source_url", "location_kind", "preview_review", "last_checked")
@@ -94,9 +102,39 @@ def validate(r):
         return "invalid coordinates"
     return None
 
+def seattle_address(value):
+    # Directional variants before or after the street name resolve to one key.
+    words = [STREET_WORDS.get(w, w) for w in re.findall(r"[a-z0-9]+", str(value or "").casefold())]
+    if len(words) > 3 and words[1] in {"n","s","e","w","ne","nw","se","sw"}:
+        words.append(words.pop(1))
+    return "".join(words)
+
+
+def seattle_place(row):
+    z = str(row["zip"] or "").strip()
+    return (key(row["state"]), z[:5] if re.fullmatch(r"\d{5}(?:-\d{4})?", z) else "", key(row["city"]))
+
+
+def seattle_collision(row, addresses):
+    state, zip5, city = seattle_place(row)
+    for other_state, other_zip, other_city in addresses.get(seattle_address(row["address"]), ()):
+        if other_state == state and (not other_zip or not other_city or other_zip == zip5 or other_city == city):
+            return True
+        if (not other_state or other_state != state) and other_zip == zip5:
+            return True
+        if not other_state and (not other_city or other_city == city):
+            return True
+    return False
+
+
 def plan(conn, text):
     seen_source, seen_location, seen_title = set(), set(), set()
-    for row in conn.execute("SELECT source_name,source_record_id,category,title,address,city FROM grants"):
+    parsed = parse_csv(text)
+    piloting = any(key(row["source_name"]) == key(SEATTLE_SOURCE) for _, row in parsed)
+    addresses, seattle_payloads = {}, {}
+    for row in conn.execute("SELECT source_name,source_record_id,category,title,address,city,state,zip FROM grants"):
+        if piloting and row["address"]:
+            addresses.setdefault(seattle_address(row["address"]), []).append(seattle_place(row))
         if row["source_name"] and row["source_record_id"]:
             seen_source.add(source_key(row))
         if row["address"] and row["city"]:
@@ -104,18 +142,41 @@ def plan(conn, text):
         if row["address"] and row["title"]:
             seen_title.add(title_key(row))
     # Also honor the separate provenance ledger, if previously imported there.
-    for row in conn.execute("SELECT source_name,source_record_id FROM resource_source_records"):
-        seen_source.add(source_key(row))
+    provenance_fields = "source_name,source_record_id,raw_data" if piloting else "source_name,source_record_id"
+    for row in conn.execute("SELECT " + provenance_fields + " FROM resource_source_records"):
+        sk = source_key(row)
+        seen_source.add(sk)
+        if piloting and sk[0] == key(SEATTLE_SOURCE):
+            try:
+                seattle_payloads[sk] = json.loads(row["raw_data"])
+            except (TypeError, ValueError):
+                pass
     candidates, outcome = [], []
-    for line, row in parse_csv(text):
+    for line, row in parsed:
         reason = validate(row)
         if reason:
             outcome.append([line, "held", reason])
             continue
         sk, lk, tk = source_key(row), location_key(row), title_key(row)
+        if sk[0] == key(SEATTLE_SOURCE):
+            if row["source_url"] != SEATTLE_URL or row["state"] != "WA" or key(row["city"]) != "seattle" or row["category"] != "food":
+                outcome.append([line, "held", "unexpected Seattle pilot source or location"])
+                continue
+            if sk in seen_source:
+                if seattle_payloads.get(sk) == row:
+                    outcome.append([line, "duplicate", "exact Seattle source replay"])
+                else:
+                    outcome.append([line, "held", "Seattle source payload changed or provenance missing"])
+                continue
+            if seattle_collision(row, addresses):
+                outcome.append([line, "held", "Seattle address already exists or is ambiguous"])
+                continue
+            seattle_payloads[sk] = row.copy()
         if sk in seen_source or lk in seen_location or tk in seen_title:
             outcome.append([line, "duplicate", "existing or repeated source/address"])
             continue
+        if piloting:
+            addresses.setdefault(seattle_address(row["address"]), []).append(seattle_place(row))
         seen_source.add(sk)
         seen_location.add(lk)
         seen_title.add(tk)
