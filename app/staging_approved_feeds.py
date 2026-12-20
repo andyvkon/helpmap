@@ -73,6 +73,10 @@ FEEDS = (
          "b932d7682d4a04d4434c6f88b3c3f2e5a24c96d5cd22a26a6f4de5be9040c7bc",
          68, intake.SEATTLE_SOURCE, intake.SEATTLE_URL,
          "food", "public_food_distribution", "2026-12-20"),
+    Feed("job_corps_20261220_workforce_projection.csv",
+         "fe79888d80fe03985da263a882acaea12b883e3e36d1f155ca2384144eafd497",
+         38, "U.S. Department of Labor / Job Corps", "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+         "jobs", "public_youth_workforce_training_campus", "2026-12-20"),
 )
 
 

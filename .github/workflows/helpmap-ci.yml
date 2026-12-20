@@ -214,7 +214,8 @@ jobs:
           print("Staging mapped categories:", json.dumps(preview["mapped_breakdown"]["category"], sort_keys=True))
           source_allowlist = {"NYC Planning Facilities Database", "NYC DYCD Program Sites",
               "Seattle HSD Emergency Food and Meals", "U.S. DOJ EOIR Recognized Organizations Roster",
-              "Pennsylvania DLI CareerLink Locations", "HUD Multifamily Properties - Assisted"}
+              "Pennsylvania DLI CareerLink Locations", "HUD Multifamily Properties - Assisted",
+              "U.S. Department of Labor / Job Corps"}
           print("Staging mapped P0 sources:", json.dumps(
               [row for row in preview["mapped_breakdown"]["source"] if row["label"] in source_allowlist],
               sort_keys=True))
