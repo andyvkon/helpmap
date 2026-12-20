@@ -47,10 +47,10 @@ def assert_copy(page, language):
     expect(page.locator(f'[data-language-option="{language}"]')).to_have_attribute("aria-pressed","true")
     expect(page.locator("#advancedOptions label").filter(has=page.locator("input[value=substance-use]"))).to_have_text(SUD_LABEL[language])
     expect(page.locator(".hm-related-pages a[href='/services']")).to_have_text(NAV[language][0])
-    expect(page.locator(".hm-related-pages a[href='/statistics']")).to_have_text(NAV[language][1])
+    expect(page.locator("#footerStatistics")).to_have_text(NAV[language][1])
 
     about, mission, favorites = ABOUT[language]
-    expect(page.locator("#aboutHelpMap summary")).to_have_text(about)
+    expect(page.locator("#aboutHelpMap > summary")).to_have_text(about)
     expect(page.locator("[data-i18n=aboutHelpMapMission]")).to_contain_text(mission)
     expect(page.locator("#helpmapFavoritesLink")).to_have_text(favorites)
 
@@ -95,9 +95,16 @@ def main():
             page.goto(base + "/web/helpmap/index.html")
             assert_copy(page, "en")
             about = page.locator("#aboutHelpMap")
-            disclosure = about.locator("summary")
+            disclosure = about.locator(":scope > summary")
             favorites = page.locator("#helpmapFavoritesLink")
             expect(favorites).to_be_hidden()
+            expect(page.locator("#footerStatistics")).to_be_visible()
+            expect(page.locator(".hm-coverage")).to_be_hidden()
+            footer = page.locator("#helpmapFooter")
+            y_before = footer.bounding_box()["y"]
+            page.locator("#sidebarContent").evaluate("e => e.scrollTop = e.scrollHeight")
+            assert abs(footer.bounding_box()["y"] - y_before) <= 1
+            page.locator("#sidebarContent").evaluate("e => e.scrollTop = 0")
             disclosure.focus()
             expect(disclosure).to_be_focused()
             disclosure.press("Enter")

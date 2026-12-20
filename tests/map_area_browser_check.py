@@ -142,6 +142,7 @@ def main():
                 assert not viewports, viewports
                 page.locator("#nationalOverview").click()
                 page.locator("[data-type=all]").click()
+                page.locator("#aboutHelpMap > summary").click()
                 page.locator("#coverageStates summary").click()
                 page.locator("#coverageStateList button").filter(has_text="PA").click()
                 page.wait_for_function("searchMode === 'browse' && searchState !== 'loading' && searchState !== 'idle'")

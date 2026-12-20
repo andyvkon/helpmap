@@ -369,16 +369,60 @@
     .hm-category-count.is-empty { background: rgba(220,160,142,.12); color: #e6b3a4; }
 
     .hm-footer {
+      position: relative;
+      z-index: 2;
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, 1fr);
+      align-items: stretch;
+      gap: 4px;
       border-top: 1px solid var(--border);
-      padding: 0 14px max(8px, env(safe-area-inset-bottom));
+      padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+      background: #121b2a;
     }
-    .hm-footer summary {
-      min-height: 44px;
-      padding: 12px 2px;
+    .sidebar.is-collapsed .hm-footer { display: none; }
+    .hm-footer > details { min-width: 0; }
+    #aboutHelpMap > summary, #footerStatistics, .hm-footer #nationalOverview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font: 600 12px/1.3 system-ui, sans-serif;
       color: #c6d8ff;
-      font-size: 14px;
-      font-weight: 600;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+      min-height: 44px;
+      width: 100%;
+      padding: 6px 4px;
+      border: 1px solid #455a75;
+      border-radius: 10px;
+      background: #202c3d;
       cursor: pointer;
+      list-style: none;
+    }
+    #aboutHelpMap > summary::-webkit-details-marker { display: none; }
+    #aboutHelpMap > summary::before { content: "▴"; margin-right: 4px; }
+    #aboutHelpMap[open] > summary::before { content: "▾"; }
+    #aboutHelpMap[open] > summary, #aboutHelpMap > summary:hover,
+    #footerStatistics:hover, .hm-footer #nationalOverview:hover {
+      background: #2b405d;
+      border-color: #9abde9;
+    }
+    .hm-footer-panel {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      right: 0;
+      max-height: min(35vh, 320px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 12px;
+      background: #182335;
+      border-top: 1px solid #526985;
+      box-shadow: 0 -8px 20px #0005;
+    }
+    @media (max-height: 500px) {
+      .hm-footer-panel { max-height: 38vh; }
     }
     .hm-footer p {
       margin: 0 2px 8px;
@@ -912,19 +956,7 @@
       <div class="subtitle" data-i18n="subtitle">U.S. resource search · coverage varies by area</div>
 
       
-      <section class="hm-coverage" aria-label="Nationwide coverage" data-i18n-label="coverageTitle">
-        <div class="hm-coverage-main"><strong id="coverageTotal">—</strong>
-          <span data-i18n="coverageMapped">mapped nationwide</span></div>
-        <div class="hm-coverage-meta" id="coverageMeta" role="status">Loading coverage…</div>
-        <details id="coverageCategories" hidden>
-          <summary data-i18n="coverageCategories">All category totals</summary>
-          <ul class="hm-coverage-list" id="coverageCategoryList"></ul>
-        </details>
-        <details id="coverageStates" hidden><summary data-i18n="stateTotals">Map points by state</summary><ul class="hm-coverage-list hm-state-rows" id="coverageStateList"></ul></details>
-        <div class="hm-coverage-links">
-          <button type="button" id="nationalOverview" data-i18n="nationalOverview">U.S. overview</button>
-        </div>
-      </section>
+
 
     </div>
 
@@ -1104,21 +1136,34 @@
       <span id="statePageLabel" role="status"></span>
       <button id="stateNext" type="button" data-i18n="nextPage">Next</button>
     </div>
-    <footer class="hm-footer">
+    </div>
+    <footer class="hm-footer" id="helpmapFooter">
       <details id="aboutHelpMap">
         <summary data-i18n="aboutHelpMap">About HelpMap</summary>
-        <p data-i18n="aboutHelpMapMission">Find nearby help, from food and shelter to job training, English classes and free tax preparation. You can search without an account.</p>
-        <p data-i18n="aboutHelpMapAvailability">Coverage varies by area. Check with the provider before visiting: hours, availability and eligibility can change.</p>
-        <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
-          <a href="/services" data-i18n="servicesPage">Service directories</a>
-          <a href="/statistics" data-i18n="statisticsPage">Statistics</a>
-          <a href="/docs" id="swaggerLink" hidden data-i18n="swaggerDocs">Swagger API</a>
-          <a href="/web/admin.html" id="coverageAdminLink" data-i18n="coverageAdmin" hidden>Admin panel</a>
-          <a href="./favorites.html" id="helpmapFavoritesLink" data-i18n="favoritesLink">Favorites</a>
-        </nav>
+        <div class="hm-footer-panel">
+          <p data-i18n="aboutHelpMapMission">Find nearby help, from food and shelter to job training, English classes and free tax preparation. You can search without an account.</p>
+          <p data-i18n="aboutHelpMapAvailability">Coverage varies by area. Check with the provider before visiting: hours, availability and eligibility can change.</p>
+      <section class="hm-coverage" aria-label="Nationwide coverage" data-i18n-label="coverageTitle">
+        <div class="hm-coverage-main"><strong id="coverageTotal">—</strong>
+          <span data-i18n="coverageMapped">mapped nationwide</span></div>
+        <div class="hm-coverage-meta" id="coverageMeta" role="status">Loading coverage…</div>
+        <details id="coverageCategories" hidden>
+          <summary data-i18n="coverageCategories">All category totals</summary>
+          <ul class="hm-coverage-list" id="coverageCategoryList"></ul>
+        </details>
+        <details id="coverageStates" hidden><summary data-i18n="stateTotals">Map points by state</summary><ul class="hm-coverage-list hm-state-rows" id="coverageStateList"></ul></details>
+      </section>
+          <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
+            <a href="/services" data-i18n="servicesPage">Service directories</a>
+            <a href="/docs" id="swaggerLink" hidden data-i18n="swaggerDocs">Swagger API</a>
+            <a href="/web/admin.html" id="coverageAdminLink" data-i18n="coverageAdmin" hidden>Admin panel</a>
+            <a href="./favorites.html" id="helpmapFavoritesLink" data-i18n="favoritesLink">Favorites</a>
+          </nav>
+        </div>
       </details>
+      <a id="footerStatistics" href="/statistics" data-i18n="statisticsPage">Statistics</a>
+      <button type="button" id="nationalOverview" data-i18n="nationalOverview">U.S. overview</button>
     </footer>
-    </div>
   </section>
 
   <button id="sidebarReopen" class="sidebar-reopen" type="button" hidden aria-controls="resourceSidebar" aria-expanded="false" data-i18n="expandMenu">Expand menu</button>
@@ -2049,6 +2094,7 @@
       const surface = drawerContent;
       if (collapsed && !drawerCollapsed) drawerScroll = surface.scrollTop;
       drawerCollapsed = Boolean(collapsed);
+      if (drawerCollapsed) $("aboutHelpMap").open = false;
       drawerContent.hidden = drawerCollapsed && compact;
       resourceDrawer.classList.toggle("is-collapsed", drawerCollapsed && compact);
       resourceDrawer.classList.toggle("is-desktop-collapsed", drawerCollapsed && !compact);
@@ -2335,7 +2381,7 @@
         const count = counts.get(code) || 0;
         const li = document.createElement("li"), btn = document.createElement("button"), n = document.createElement("strong");
         btn.type="button"; btn.textContent=code; btn.disabled=!count;
-        btn.addEventListener("click",()=>focusState(code));
+        btn.addEventListener("click",()=>{ $("aboutHelpMap").open=false; $("nationalOverview").focus({preventScroll:true}); focusState(code); });
         n.textContent=i18n.number(count); li.classList.toggle("is-empty",!count);
         li.append(btn,n); list.append(li);
         if (browseEnabled && (!viewportBounds() || browseWaitingForDetail) && count>0) {
@@ -2451,6 +2497,7 @@
     },{capture:true});
     map.on("moveend",()=>{if(browseEnabled)queueBrowse();});
     $("nationalOverview").addEventListener("click",()=>{
+      $("aboutHelpMap").open=false;
       resetSearch();browseEnabled=true;browseInteracted=false;
       setHint("stateOverviewHint");render();
       map.setView([39, -94], nationalZoom(), {animate: !reduceMotion});
@@ -2470,6 +2517,13 @@
     });
     $("statePrevious").addEventListener("click",()=>openStateResults(selectedState,Math.max(0,stateOffset-RESULT_LIMIT),true));
     $("stateNext").addEventListener("click",()=>openStateResults(selectedState,stateOffset+RESULT_LIMIT,true));
+    $("aboutHelpMap").addEventListener("keydown", event=>{
+      if(event.key==="Escape" && $("aboutHelpMap").open){
+        event.preventDefault();
+        $("aboutHelpMap").open=false;
+        $("aboutHelpMap").querySelector("summary").focus({preventScroll:true});
+      }
+    });
     $("swaggerLink").hidden=location.hostname!=="staging.myhelpmap.com";
 
     function drawCoverage() {

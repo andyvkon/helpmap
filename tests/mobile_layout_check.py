@@ -223,6 +223,15 @@ def main():
                         side_drawer = width <= 950 and height <= 500 and width > height
                         scroll_surface = page.locator("#sidebarContent") if not opts.before else sidebar
                         initial = measure(sidebar)
+                        if not opts.before:
+                            footer = page.locator("#helpmapFooter")
+                            expect(footer).to_be_visible()
+                            expect(page.locator("#footerStatistics")).to_be_visible()
+                            expect(page.locator(".hm-coverage")).to_be_hidden()
+                            footer_y = footer.bounding_box()["y"]
+                            scroll_surface.evaluate("e => e.scrollTop = e.scrollHeight")
+                            assert abs(footer.bounding_box()["y"] - footer_y) <= 1
+                            scroll_surface.evaluate("e => e.scrollTop = 0")
                         if opts.before:
                             assert initial["overflow"] == "hidden", initial
                             assert initial["lastCategoryBottom"] > initial["panelBottom"], initial
@@ -301,6 +310,7 @@ def main():
                             print("Drawer scrolled activation", name, page.evaluate("window.drawerEvents"), flush=True)
                             expect(toggle).to_have_attribute("aria-expanded", "false")
                             expect(page.locator("#sidebarContent")).to_be_hidden()
+                            expect(footer).to_be_hidden()
                             expect(page.locator("#search")).to_be_hidden()
                             assert sidebar.bounding_box()["height"] <= 82, sidebar.bounding_box()
                             assert page.evaluate("""landscape =>
