@@ -77,6 +77,11 @@ FEEDS = (
          "fe79888d80fe03985da263a882acaea12b883e3e36d1f155ca2384144eafd497",
          38, "U.S. Department of Labor / Job Corps", "https://www.jobcorps.gov/api/location-search?query_type=get_all",
          "jobs", "public_youth_workforce_training_campus", "2026-12-20"),
+    Feed("sba_il_20261220_small_business_counseling.csv",
+         "768f44829e42cb3de317f22f9ac490568055875bf55b328cf5f9b85a6e091a52",
+         4, "U.S. SBA Illinois District Resource Partners",
+         "https://legacy.sba.gov/local-assistance/district?district=30",
+         "jobs", "public_small_business_advising_office", "2026-12-20"),
 )
 
 
