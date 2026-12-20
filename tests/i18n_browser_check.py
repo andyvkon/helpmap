@@ -43,6 +43,8 @@ def assert_copy(page, language):
     expect(page.locator("[data-type=food] .hm-category-count")).to_have_text("1")
     expect(page.locator("#search")).to_have_attribute("aria-label", label)
     expect(page.locator("#helpmapLanguage")).to_have_value(language)
+    expect(page.locator("#languageFlag")).to_have_attribute("data-lang",language)
+    expect(page.locator(f'[data-language-option="{language}"]')).to_have_attribute("aria-pressed","true")
     expect(page.locator("#advancedOptions label").filter(has=page.locator("input[value=substance-use]"))).to_have_text(SUD_LABEL[language])
     expect(page.locator(".hm-related-pages a[href='/services']")).to_have_text(NAV[language][0])
     expect(page.locator(".hm-related-pages a[href='/statistics']")).to_have_text(NAV[language][1])
@@ -110,9 +112,18 @@ def main():
                 disclosure.scroll_into_view_if_needed()
                 page.screenshot(path=opts.screenshots / "chromium-iphone14-about-collapsed.png", scale="css")
             expect(page.locator("#resourceList")).to_contain_text("Enter a ZIP code")
-            selector = page.locator("#helpmapLanguage")
+            def choose_lang(language):
+                page.locator("#languagePicker summary").click()
+                page.locator(f'[data-language-option="{language}"]').click()
+                expect(page.locator("#languagePicker")).not_to_have_attribute("open", "")
+            # All four options contain an actual colored icon, not OS-dependent emoji.
+            page.locator("#languagePicker summary").focus()
+            page.keyboard.press("Enter")
+            expect(page.locator("#languagePicker .hm-language-options .hm-flag")).to_have_count(4)
+            page.keyboard.press("Escape")
+            expect(page.locator("#languagePicker summary")).to_be_focused()
             for language in ("es", "uk", "ru", "en"):
-                selector.select_option(language)
+                choose_lang(language)
                 assert_copy(page, language)
             if opts.screenshots:
                 page.locator("#advancedCategories summary").click()
@@ -122,7 +133,7 @@ def main():
             assert not searches, "Changing language must not make a resource API request"
             page.locator("#findResources").click()
             expect(page.locator("#searchHint")).to_contain_text("5-digit")
-            selector.select_option("es")
+            choose_lang("es")
             expect(page.locator("#searchHint")).to_contain_text("5 dígitos")
             page.locator("[data-type=food]").click()
             page.locator("#search").fill("60074")
@@ -133,7 +144,7 @@ def main():
             assert len(searches) == 1, searches
             for language in ("es", "uk", "ru", "en"):
                 if language != "es":
-                    selector.select_option(language)
+                    choose_lang(language)
                 assert_copy(page, language)
                 expect(page.locator("#resultsLink")).to_have_text(COPY[language][3])
                 expect(page.locator(".resource-name")).to_have_text("Food QA Fixture")
@@ -153,7 +164,7 @@ def main():
             page.locator("#search").fill("00000")
             page.locator("#findResources").click()
             expect(page.locator("#searchHint")).to_contain_text("Поштовий індекс не знайдено")
-            selector.select_option("ru")
+            choose_lang("ru")
             expect(page.locator("#searchHint")).to_contain_text("Почтовый индекс не найден")
             page.reload()
             assert_copy(page, "ru")

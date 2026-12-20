@@ -70,6 +70,16 @@
     searchByCity: ["Search by city and state", "Buscar por ciudad y estado", "Шукати за містом і штатом", "Искать по городу и штату"],
     searchByZip: ["Search by ZIP code", "Buscar por código postal", "Шукати за поштовим індексом", "Искать по почтовому индексу"],
     cityField: ["City or place", "Ciudad o localidad", "Місто або населений пункт", "Город или населённый пункт"],
+    cityOptional: ["(optional)", "(opcional)", "(необов’язково)", "(необязательно)"],
+    chooseCity: ["Choose a city from the list", "Elige una ciudad de la lista", "Вибрати місто зі списку", "Выбрать город из списка"],
+    clearCity: ["Clear city", "Borrar ciudad", "Очистити місто", "Очистить город"],
+    showStatewide: ["Show all resources in this state", "Ver todos los recursos de este estado", "Усі ресурси цього штату", "Показать все ресурсы штата"],
+    stateReady: ["Search the entire state, or choose a city for local results.", "Busca en todo el estado o elige una ciudad para resultados locales.", "Шукайте по всьому штату або виберіть місто для місцевих результатів.", "Ищите по всему штату или выберите город для местных результатов."],
+    cityChoicesLoading: ["Loading places…", "Cargando localidades…", "Завантаження населених пунктів…", "Загрузка населённых пунктов…"],
+    cityChoicesFailed: ["City list unavailable. You can still enter a city or search the state.", "Lista no disponible. Puedes escribir una ciudad o buscar en el estado.", "Список недоступний. Введіть місто або шукайте по штату.", "Список недоступен. Введите город или ищите по штату."],
+    cityChoiceCount: ["{count} matching places", "{count} localidades coincidentes", "{count} відповідних населених пунктів", "{count} подходящих населённых пунктов"],
+    cityNoChoices: ["No matching places. Try another spelling.", "No hay coincidencias. Prueba otra escritura.", "Немає збігів. Спробуйте інше написання.", "Нет совпадений. Попробуйте другое написание."],
+    moreCities: ["Show more cities", "Mostrar más ciudades", "Показати більше міст", "Показать ещё города"],
     cityPlaceholder: ["e.g., Chicago", "p. ej., Chicago", "наприклад, Chicago", "например, Chicago"],
     stateField: ["State or territory", "Estado o territorio", "Штат або територія", "Штат или территория"],
     chooseState: ["Choose a state or territory", "Elige un estado o territorio", "Виберіть штат або територію", "Выберите штат или территорию"],
@@ -198,6 +208,14 @@
     document.documentElement.lang = current;
     const selector = document.getElementById("helpmapLanguage");
     if (selector) selector.value = current;
+    const picker=document.getElementById("languagePicker");
+    if(picker && selector) {
+      document.getElementById("languageFlag").dataset.lang=current;
+      const name=document.getElementById("languageName");
+      name.lang=current;name.textContent=selector.selectedOptions[0]?.textContent || current;
+      picker.querySelectorAll("[data-language-option]").forEach(button=>
+        button.setAttribute("aria-pressed",String(button.dataset.languageOption===current)));
+    }
     updateText();
   }
 
@@ -212,6 +230,22 @@
 
   const selector = document.getElementById("helpmapLanguage");
   selector?.addEventListener("change", () => setLanguage(selector.value));
+  const picker=document.getElementById("languagePicker");
+  if(picker && selector){
+    selector.hidden=true;picker.hidden=false;
+    const summary=picker.querySelector("summary");
+    picker.querySelectorAll("[data-language-option]").forEach(button=>button.addEventListener("click",()=>{
+      setLanguage(button.dataset.languageOption);picker.open=false;summary.focus({preventScroll:true});
+    }));
+    picker.addEventListener("keydown",event=>{
+      if(event.key==="Escape"&&picker.open){
+        event.preventDefault();event.stopPropagation();picker.open=false;summary.focus({preventScroll:true});
+      }
+    });
+    document.addEventListener("pointerdown",event=>{
+      if(picker.open&&!picker.contains(event.target))picker.open=false;
+    });
+  }
   window.HelpMapI18n = Object.freeze({t, number, resourceNoun, setLanguage, updateText, get language() { return current; }});
   apply();
 })();
