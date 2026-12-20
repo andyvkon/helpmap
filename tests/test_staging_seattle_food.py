@@ -58,6 +58,11 @@ class SeattleFoodPilotTests(unittest.TestCase):
         with patch.object(intake, "STAGING_DB", self.path.parent/"production.db"):
             self.assertIsNone(pilot.import_pending())
 
+    def test_city_allowlist_stays_bounded_to_reviewed_king_county_feed(self):
+        a = {**self.rows[0], "city": "Kent", "zip": "98032", "address": "1 QA Fixture Road"}
+        self.assertEqual(self.preview(batch(a))["new_draft"], 1)
+        self.assertEqual(self.preview(batch({**a, "city": "Snohomish"}))["held"], 1)
+
     def test_transaction_rolls_back_on_second_insert_failure(self):
         with closing(db.get_conn()) as conn:
             conn.execute("""CREATE TRIGGER injected_failure BEFORE INSERT ON grants

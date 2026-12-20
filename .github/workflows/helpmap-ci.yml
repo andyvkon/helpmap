@@ -211,6 +211,13 @@ jobs:
               preview = json.load(response)
           assert preview["scope"] == "staging"
           print("Staging map verified:", json.dumps({k: preview[k] for k in ("mapped_resources", "published_resources", "pending_resources", "states_and_dc_covered")}))
+          print("Staging mapped categories:", json.dumps(preview["mapped_breakdown"]["category"], sort_keys=True))
+          source_allowlist = {"NYC Planning Facilities Database", "NYC DYCD Program Sites",
+              "Seattle HSD Emergency Food and Meals", "U.S. DOJ EOIR Recognized Organizations Roster",
+              "Pennsylvania DLI CareerLink Locations", "HUD Multifamily Properties - Assisted"}
+          print("Staging mapped P0 sources:", json.dumps(
+              [row for row in preview["mapped_breakdown"]["source"] if row["label"] in source_allowlist],
+              sort_keys=True))
           changes = subprocess.check_output(
               ["git", "log", "-3", "--format=%s", old + ".." + sha], text=True
           ).splitlines()

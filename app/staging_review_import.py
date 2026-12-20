@@ -145,6 +145,10 @@ def seattle_collision(row, addresses):
     return False
 
 
+# Expanded only to places in the vetted, King County boundary-checked HSD feed.
+SEATTLE_COUNTY_CITIES = frozenset(key(city) for city in ('Auburn', 'Bellevue', 'Burien', 'Carnation', 'Covington', 'Des Moines', 'Fall City', 'Federal Way', 'Issaquah', 'Kenmore', 'Kent', 'Kirkland', 'North Bend', 'Pacific', 'Redmond', 'Renton', 'Sammamish', 'SeaTac', 'Seattle', 'Shoreline', 'Tukwila', 'Woodinville'))
+
+
 def plan(conn, text):
     seen_source, seen_location, seen_title = set(), set(), set()
     parsed = parse_csv(text)
@@ -179,8 +183,8 @@ def plan(conn, text):
             continue
         sk, lk, tk = source_key(row), location_key(row), title_key(row)
         if sk[0] == key(SEATTLE_SOURCE):
-            if row["source_url"] != SEATTLE_URL or row["state"] != "WA" or key(row["city"]) != "seattle" or row["category"] != "food":
-                outcome.append([line, "held", "unexpected Seattle pilot source or location"])
+            if row["source_url"] != SEATTLE_URL or row["state"] != "WA" or key(row["city"]) not in SEATTLE_COUNTY_CITIES or row["category"] != "food":
+                outcome.append([line, "held", "unexpected Seattle HSD source or location"])
                 continue
             if sk in seen_source:
                 if seattle_payloads.get(sk) == row:

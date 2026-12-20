@@ -69,6 +69,10 @@ FEEDS = (
          202, 'HUD Multifamily Properties - Assisted',
          'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',
          'affordable-housing', 'hud_project_based_assisted_rental_property', '2026-12-20'),
+    Feed("seattle_hsd_20261220_food_projection.csv",
+         "b932d7682d4a04d4434c6f88b3c3f2e5a24c96d5cd22a26a6f4de5be9040c7bc",
+         68, intake.SEATTLE_SOURCE, intake.SEATTLE_URL,
+         "food", "public_food_distribution", "2026-12-20"),
 )
 
 
@@ -103,8 +107,8 @@ def import_approved_feeds():
         return
     intake.staging_only()
     log = logging.getLogger("uvicorn.error")
-    for feed in FEEDS:
-        text = read_feed(feed)
+    payloads = [(feed, read_feed(feed)) for feed in FEEDS]
+    for feed, text in payloads:
         plan = intake.preview(intake.Intake(csv_text=text))
         result = intake.apply(intake.Intake(csv_text=text, preview_digest=plan["preview_digest"]))
         log.info("Staging approved feed %s: rows=%d inserted=%d duplicate=%d held=%d",
