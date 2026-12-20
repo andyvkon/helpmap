@@ -2295,9 +2295,25 @@
     // Only intentional map interaction arms auto-loading. Programmatic zoom and
     // device geolocation do not silently send coordinates to the backend.
     const armBrowse = () => {if(browseEnabled) browseInteracted=true;};
-    $("map").addEventListener("pointerdown",armBrowse,{passive:true});
-    $("map").addEventListener("wheel",armBrowse,{passive:true});
-    $("map").addEventListener("keydown",e=>{if(["+","-","=","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))armBrowse();});
+    // A simple click (including a tap/focus on an overlay) is not permission
+    // to initiate an automatic area lookup. Arm only deliberate map motion.
+    map.on("dragstart",armBrowse);
+    $("map").addEventListener("wheel",e=>{
+      if((e.deltaY>0 && map.getZoom()<=map.getMinZoom()) ||
+         (e.deltaY<0 && map.getZoom()>=map.getMaxZoom()))return;
+      armBrowse();
+    },{passive:true,capture:true});
+    $("map").addEventListener("touchstart",e=>{if(e.touches.length>=2)armBrowse();},{passive:true,capture:true});
+    $("map").addEventListener("dblclick",armBrowse,{capture:true});
+    $("map").addEventListener("click",e=>{
+      const control=e.target.closest(".leaflet-control-zoom-in,.leaflet-control-zoom-out");
+      if(control && !control.classList.contains("leaflet-disabled"))armBrowse();
+    },{capture:true});
+    $("map").addEventListener("keydown",e=>{
+      if((e.key==="-" && map.getZoom()<=map.getMinZoom()) ||
+         (["+", "="].includes(e.key) && map.getZoom()>=map.getMaxZoom()))return;
+      if(["+","-","=","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))armBrowse();
+    },{capture:true});
     map.on("moveend",()=>{if(browseEnabled)queueBrowse();});
     $("nationalOverview").addEventListener("click",()=>{
       resetSearch();browseEnabled=true;browseInteracted=false;

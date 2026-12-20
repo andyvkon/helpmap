@@ -72,6 +72,7 @@ def main():
                 page.locator("#map").focus()
                 page.keyboard.press("-")
                 assert page.evaluate("map.getZoom()") == floor
+                assert not page.evaluate("browseInteracted"), "No-op zoom must not arm auto-browse"
                 page.evaluate("map.zoomIn()")
                 assert page.evaluate("map.getZoom()") == floor + 1
                 page.evaluate("map.zoomOut(10)")
@@ -85,6 +86,7 @@ def main():
                     page.set_viewport_size({"width": 1440, "height": 900})
                     page.wait_for_function("map.getZoom() === 4")
                 page.evaluate("map.setView([40.23424, -75.6789], 13, {animate:false})")
+                page.wait_for_timeout(400)
                 assert not requests and not viewports, (requests, viewports)
                 summary = page.locator("#advancedCategories summary")
                 summary.focus()
