@@ -153,6 +153,10 @@ FEEDS = (
          '134e3d3fd4c8f9d11eb26ffd5d2f5582e459e9d6f931b86b005d89c526dabebc', 2,
          'U.S. DOJ EOIR Pro Bono Legal Service Providers', 'https://www.justice.gov/eoir/list-pro-bono-legal-service-providers',
          "legal", 'public_pro_bono_referral', '2026-12-20'),
+    Feed('capk_20261220_year_round_vita.csv',
+         '14681581da0d481b531fd602c0791da75b4c1123586450311a9bc46387afccca', 1,
+         'Community Action Partnership of Kern', 'https://www.capk.org/programs/locations-hours/',
+         "tax-preparation", 'public_year_round_vita_appointment_site', '2026-12-20'),
 )
 
 
