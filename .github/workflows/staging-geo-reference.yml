@@ -1,0 +1,32 @@
+name: Public geographic reference
+on:
+  push:
+    branches: [dot-review]
+    paths: [.github/workflows/staging-geo-reference.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-reference:
+    if: github.ref == 'refs/heads/dot-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: "3.12"
+      - name: Fetch pinned public Census boundaries and offline QA dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/public-geo-reference/wheels"
+          cd "$RUNNER_TEMP/public-geo-reference"
+          curl --fail --silent --show-error --location --retry 1 --max-time 60 -o cb_2025_us_county_500k.zip https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_county_500k.zip
+          echo 'aa976c00b181939755d0da757f4c7c2dc0103c3b3b4530fb2a91c2bb62fc777c  cb_2025_us_county_500k.zip' | sha256sum --check
+          python -m pip download --only-binary=:all: --no-deps --dest wheels shapely==2.1.2 pyshp==2.3.1
+          sha256sum cb_2025_us_county_500k.zip wheels/* > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-census-geography-offline-reference
+          path: ${{ runner.temp }}/public-geo-reference
+          retention-days: 7
+          if-no-files-found: error

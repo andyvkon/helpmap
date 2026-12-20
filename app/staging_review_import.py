@@ -49,10 +49,10 @@ def source_key(row):
     return (key(row["source_name"]), str(row["source_record_id"] or "").strip().casefold())
 
 def location_key(row):
-    return (canonicalize(str(row["category"] or "")), key(row["address"]), key(row["city"]))
+    return (canonicalize(str(row["category"] or "")), key(row["state"]), key(row["address"]), key(row["city"]))
 
 def title_key(row):
-    return (canonicalize(str(row["category"] or "")), key(row["title"]), key(row["address"]))
+    return (canonicalize(str(row["category"] or "")), key(row["state"]), key(row["title"]), key(row["address"]))
 
 def valid_url(value):
     try:

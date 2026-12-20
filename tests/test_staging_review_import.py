@@ -83,6 +83,14 @@ class StagingReviewImportTests(unittest.TestCase):
         with db.get_conn() as c:
             self.assertEqual(c.execute("SELECT count(*) FROM grants").fetchone()[0],2)
 
+    def test_identical_street_and_name_in_different_states_not_false_duplicate(self):
+        first={**self.row,"city":"Springfield","state":"IL","zip":"62701","lat":"39.8","lng":"-89.6"}
+        second={**first,"source_record_id":"test2","state":"MA","zip":"01103","lat":"42.1","lng":"-72.6"}
+        plan=self.post("preview",batch(first,second)).json()
+        self.assertEqual(plan["new_draft"],2)
+        self.assertEqual(plan["duplicate"],0)
+        self.assertEqual(plan["held"],0)
+
     def test_auth_production_guard_and_shelter_hold(self):
         text=batch(self.row)
         self.assertEqual(self.post("preview",text,headers={}).status_code,401)
