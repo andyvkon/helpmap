@@ -145,6 +145,10 @@ FEEDS = (
          '835e9dae69efbeba47bf67525dbdc6eb8c8840c393f25c72c5e60d128f446645', 10,
          'North Dakota Health and Human Services', 'https://www.hhs.nd.gov/applyforhelp/liheap',
          'utility', 'public_energy_assistance_intake', '2026-12-16'),
+    Feed('ohs_20261220_school_sites_01.csv.gz',
+         '0152102110ece51f1f1a1678d77726add1a27ed82772066a06cb32e9a9429d2c', 1258,
+         'HHS Office of Head Start — Service Location Dataset', 'https://headstart.gov/about-us/article/head-start-service-location-datasets',
+         'childcare', 'public_school_head_start_service_location', '2026-12-20'),
 )
 
 
