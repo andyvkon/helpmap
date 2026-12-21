@@ -96,11 +96,9 @@ def main():
                 expect(page.locator("#areaLabel")).to_have_text("Within 10 mi of Palatine, IL (approx.)")
                 assert partitions == ["IL.json"] and not zips
                 assert nearby[-1]["lat"] == ["42.116467"] and nearby[-1]["lng"] == ["-88.044361"]
-                expect(page.locator("#advancedCategories")).to_be_attached()
-                page.locator("#advancedCategories summary").click()
-                page.locator('#advancedCategories input[value="food"]').check()
-                page.locator('#advancedCategories input[value="wic"]').check()
-                page.locator("#applyCategories").click()
+                page.locator("#multiCategories").click()
+                page.locator('.category-btn[data-type="food"]').click()
+                page.locator('.category-btn[data-type="wic"]').click()
                 expect(page.locator("#count")).to_have_text("2")
                 assert sorted(nearby[-1]["categories"]) == ["food", "wic"], nearby[-1]
                 assert partitions == ["IL.json"] and not zips

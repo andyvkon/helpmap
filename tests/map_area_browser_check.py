@@ -88,23 +88,23 @@ def main():
                 page.evaluate("map.setView([40.23424, -75.6789], 13, {animate:false})")
                 page.wait_for_timeout(400)
                 assert not requests and not viewports, (requests, viewports)
-                summary = page.locator("#advancedCategories summary")
-                summary.focus()
+                multi = page.locator("#multiCategories")
+                multi.focus()
                 page.keyboard.press("Enter")
-                inputs = page.locator("#advancedOptions input")
-                expect(inputs).to_have_count(len(LABELS))
-                assert set(inputs.evaluate_all("(items) => items.map(input => input.value)")) == set(LABELS)
-                page.get_by_role("checkbox", name="Mental health services").check()
-                page.get_by_role("checkbox", name="Dental assistance").check()
+                expect(multi).to_have_attribute("aria-pressed","true")
+                buttons = page.locator(".category-btn:not([data-type=all])")
+                expect(buttons).to_have_count(len(LABELS))
+                assert set(buttons.evaluate_all("items => items.map(button => button.dataset.type)")) == set(LABELS)
+                for category in ("mental-health","dental"):
+                    choice = page.locator(f'.category-btn[data-type="{category}"]')
+                    choice.click()
+                    expect(choice).to_have_attribute("aria-pressed","true")
+                expect(page.locator("#categoryContext")).to_be_hidden()
                 if args.screenshots:
-                    page.get_by_role("checkbox", name="Dental assistance").scroll_into_view_if_needed()
-                    page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-advanced-categories-fixture.png",
+                    page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-category-union-fixture.png",
                                     animations="disabled", scale="css")
-                page.get_by_role("button", name="Apply categories").click()
-                expect(summary).to_have_text("More category filters · Selected: 2")
-                expect(summary).to_be_focused()
                 assert not requests, requests
-                assert page.locator(".category-btn").count() == 8
+                assert page.locator(".category-btn").count() == 26
                 page.get_by_role("button", name="Search this area").click()
                 expect(page.locator(".resource-name")).to_have_count(2)
                 expect(page.locator("#resourceList")).to_contain_text("Mental area QA")
@@ -217,4 +217,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

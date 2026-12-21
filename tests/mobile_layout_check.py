@@ -152,6 +152,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         server, thread, base = start_local_app(Path(tmp) / "fixture.db")
         try:
+            from app.resource_feedback import ALLOWED_ORIGINS
+            ALLOWED_ORIGINS.add(base)
             engine = getattr(pw, opts.engine)
             launch = {"executable_path": opts.chromium_executable} if opts.chromium_executable else {}
             browser = engine.launch(**launch)
@@ -400,6 +402,10 @@ def main():
                         def activate(locator):
                             locator.tap() if mobile else locator.click()
 
+                        assert page.locator(".category-btn").count() == 26
+                        assert page.locator(".category-btn").evaluate_all("nodes => nodes.slice(0,4).map(n => n.dataset.type)") == ["all","jobs","education","tax-preparation"]
+                        assert page.locator(".categories").evaluate("e => e.scrollHeight > e.clientHeight")
+                        expect(page.locator("#categoryContext")).to_be_hidden()
                         page.locator("#search").fill("60074")
                         activate(page.locator("#findResources"))
                         expect(page.locator("#count")).to_have_text("7")
@@ -416,6 +422,11 @@ def main():
                                 expect(page.locator('[data-housing="shelter"]')).to_have_attribute("aria-pressed", "true")
                             else:
                                 expect(page.locator("#housingSubcategories")).to_be_hidden()
+                            if category == "medical":
+                                expect(page.locator("#medicalSubcategories")).to_be_visible()
+                                expect(page.locator('[data-medical="medical"]')).to_have_attribute("aria-pressed","true")
+                            elif category != "shelter":
+                                expect(page.locator("#categoryContext")).to_be_hidden()
                             expect(page.locator("#count")).to_have_text("1")
                             result = page.locator(".resource-item")
                             expect(result).to_contain_text(f"{category.title()} QA Fixture")
@@ -432,6 +443,24 @@ def main():
                             capture(page, opts.screenshots, f"{opts.engine}-{name}-wic-details-fixture")
                         if name in ("iphone-14-portrait", "desktop"):
                             audit_accessibility(page, opts.axe_core, name, "detail")
+                        if name in ("iphone-14-portrait", "desktop"):
+                            feedback = page.locator(".hm-feedback")
+                            expect(feedback.get_by_role("heading")).to_have_text("Is this information accurate?")
+                            if name == "iphone-14-portrait":
+                                activate(feedback.get_by_role("button", name="No"))
+                                expect(feedback.get_by_role("group")).to_be_visible()
+                                feedback.get_by_label("Opening hours").check()
+                                feedback.get_by_label("Additional details (optional)").fill("QA fixture: test correction")
+                                capture(page, opts.screenshots, f"{opts.engine}-{name}-accuracy-correction-fixture")
+                                activate(feedback.get_by_role("button", name="Send correction"))
+                            else:
+                                activate(feedback.get_by_role("button", name="Yes"))
+                            expect(feedback.get_by_role("status")).to_have_text("Thank you for your feedback!")
+                            with db.get_conn() as conn:
+                                vote = conn.execute("SELECT accurate,reasons FROM resource_feedback ORDER BY id DESC LIMIT 1").fetchone()
+                                assert vote and vote["accurate"] == int(name == "desktop")
+                                assert json.loads(vote["reasons"]) == ([] if name == "desktop" else ["hours"])
+                            capture(page, opts.screenshots, f"{opts.engine}-{name}-accuracy-saved-fixture")
                         page.keyboard.press("Escape")
                         expect(page.locator("#detailCard.active")).to_have_count(0)
                         expect(expected_result).to_be_focused()

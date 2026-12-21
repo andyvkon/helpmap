@@ -16,7 +16,12 @@ assert.deepEqual(p.profile({...canyon,address:"206 Canyon View Rd"},expected).na
 assert.equal(p.profile({...canyon,type:"emergency-shelter"},expected).cost,"programCostUnknown");
 assert.equal(p.profile({...canyon,source:"Other"},expected).cost,"programCostUnknown");
 assert.equal(p.profile(canyon,[...expected.slice(0,5),0,67,null]).cost,"programHudRentUnknown");
-assert.equal(p.profile({type:"medical"},null),null);
+assert.equal(p.profile({type:"medical"},null).cost,"programCostUnknown");
+const hrsa = {type:"medical",source:"HRSA Health Center Service Delivery and Look-Alike Sites",sourceUrl:"https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.xlsx"};
+assert.equal(p.profile(hrsa).requirements,"programHRSAIncome");
+assert.equal(p.profile({...hrsa,sourceUrl:"https://example.com"}).requirements,undefined);
+assert.equal(p.profile(canyon,[...expected.slice(0,3),2,"elderly",1,67,null]).requirements,"programSection202Requirements");
+assert.equal(p.profile(canyon,expected).requirements,null);
 assert.equal(p.profile({type:"rental-assistance"},null).cost,"programFinancialAid");
 (async()=>{
  let calls=0;

@@ -45,7 +45,7 @@ def assert_copy(page, language):
     expect(page.locator("#helpmapLanguage")).to_have_value(language)
     expect(page.locator("#languageName")).to_have_attribute("lang",language)
     expect(page.locator(f'[data-language-option="{language}"]')).to_have_attribute("aria-pressed","true")
-    expect(page.locator("#advancedOptions label").filter(has=page.locator("input[value=substance-use]"))).to_have_text(SUD_LABEL[language])
+    expect(page.locator(".category-btn[data-type=substance-use] .category-label")).to_have_text(SUD_LABEL[language])
     expect(page.locator(".hm-related-pages a[href='/services']")).to_have_text(NAV[language][0])
     expect(page.locator("#footerStatistics")).to_have_text(NAV[language][1])
 
@@ -134,10 +134,8 @@ def main():
                 choose_lang(language)
                 assert_copy(page, language)
             if opts.screenshots:
-                page.locator("#advancedCategories summary").click()
-                page.locator("input[value=substance-use]").scroll_into_view_if_needed()
+                page.locator(".category-btn[data-type=substance-use]").scroll_into_view_if_needed()
                 page.screenshot(path=opts.screenshots / "chromium-iphone14-substance-use-filter.png", animations="disabled", scale="css")
-                page.locator("#advancedCategories summary").click()
             assert not searches, "Changing language must not make a resource API request"
             page.locator("#findResources").click()
             expect(page.locator("#searchHint")).to_contain_text("5-digit")
