@@ -646,6 +646,25 @@
     .detail-value { margin-top: 4px; color: var(--text); font-size: 13px; }
     .detail-card a { display: inline-flex; min-height: 28px; align-items: center; color: #a9c3ff; text-decoration: underline; }
     .detail-card h2, .detail-value { overflow-wrap: anywhere; }
+    .hm-program-card { margin: 12px 0 16px; padding: 12px; border: 1px solid #375373;
+      border-radius: 13px; background: rgba(39,65,95,.26); }
+    .hm-program-card:empty { display: none; }
+    .hm-program-card .detail-label { margin-bottom: 2px; }
+    .hm-program-card summary { display:flex; align-items:center; gap:8px; cursor:pointer;
+      color:#e2ebf9; font-weight:650; min-height:44px; list-style:none; }
+    .hm-program-card summary::-webkit-details-marker { display:none; }
+    .hm-program-card .hm-question { display:inline-grid; place-items:center; width:25px; height:25px;
+      border:1px solid #879ab6; border-radius:50%; color:#bcd0e8; flex:none; }
+    .hm-program-card .hm-program-explanation { margin: 0 0 10px; font-size:12px; color:var(--muted);
+      line-height:1.45; }
+    .hm-program-card dl { display:grid; grid-template-columns:minmax(66px,.8fr) minmax(0,1.8fr);
+      gap:7px 10px; margin:4px 0 0; font-size:13px; }
+    .hm-program-card dt { color:var(--muted); }
+    .hm-program-card dd { margin:0; color:var(--text); overflow-wrap:anywhere; }
+    .hm-program-card .hm-program-caution { margin:9px 0 0; font-size:12px; }
+    .hm-program-card .hm-program-apply { color:#c1d9ff; }
+    .hm-program-phone { margin-top:6px; }
+
 
     .apple-marker {
       width: 42px;
@@ -1202,6 +1221,7 @@
 
   <script src="./i18n.js"></script>
   <script src="./favorites.js"></script>
+  <script src="./housing-programs.js"></script>
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
@@ -1327,6 +1347,7 @@
     const displayedMarkers = new Map();
     let detailReturnFocus = null;
     let detailOpenTimer = null;
+    let detailProgramRequest = 0;
 
     const $ = (id) => document.getElementById(id);
     const searchEl = $("search");
@@ -1732,11 +1753,35 @@
       }
     }
 
+    function drawHousingProgram(r, entry, target) {
+      if (!target) return;
+      const profile = window.HelpMapHousingPrograms?.profile(r, entry);
+      if (!profile) { target.replaceChildren(); return; }
+      const names = profile.names.map(key => '<span data-i18n="' + key + '"></span>').join(" · ");
+      const wasOpen = target.querySelector("details")?.open;
+      const row = (label,value,css="") => '<dt data-i18n="' + label + '"></dt><dd class="' + css + '" data-i18n="' + value + '"></dd>';
+      target.innerHTML = '<div class="detail-label" data-i18n="programLabel"></div>' +
+        '<details' + (wasOpen ? " open" : "") + '><summary><span>' + names + '</span><span class="hm-question" aria-hidden="true">?</span></summary>' +
+        '<div class="hm-program-explanation"><span data-i18n="' + profile.description + '"></span>' +
+        profile.names.filter(key => ["programSection8","programSection202","programSection811","programSection515"].includes(key))
+          .map(key=>'<p data-i18n="'+key+'Description"></p>').join("") +
+        (profile.assisted != null ? ' <span data-i18n="programAssistedInventory"></span> <strong>' + i18n.number(profile.assisted) + '</strong>' : '') +
+        (profile.link ? ' <a href="' + escapeAttr(profile.link) + '" target="_blank" rel="noopener" data-i18n="programOfficialInfo"></a>' : '') +
+        '</div></details><dl>' +
+        row("programCost",profile.cost) + row("programFor",profile.audience) +
+        row("programApply",profile.application,"hm-program-apply") + '</dl>' +
+        (profile.phone ? '<div class="hm-program-phone detail-value"><span data-i18n="programHudPhone"></span>: <a href="tel:+1' + profile.phone + '">' +
+          '(' + profile.phone.slice(0,3) + ') ' + profile.phone.slice(3,6) + '-' + profile.phone.slice(6) + '</a></div>' : '') +
+        '<p class="hm-program-caution" data-i18n="' + profile.caution + '"></p>';
+      i18n.updateText(target);
+    }
+
     function showDetail(r, opener) {
+      const programRequest = ++detailProgramRequest;
       clearTimeout(detailOpenTimer);
       detailReturnFocus = opener;
       const safeUrl = safeWebsiteUrl(r.website);
-      const website = safeUrl ? `<div class="detail-row"><div class="detail-label" data-i18n="website">Website</div><div class="detail-value"><a href="${escapeAttr(safeUrl)}" target="_blank" rel="noopener" data-i18n="openWebsite">Open website</a></div></div>` : "";
+      const website = safeUrl ? `<div class="detail-row"><div class="detail-label" data-i18n="website">Website</div><div class="detail-value"><a href="${escapeAttr(safeUrl)}" target="_blank" rel="noopener" data-i18n="${window.HelpMapHousingPrograms?.isHud(r) ? "programHudWebsite" : "openWebsite"}">Open website</a></div></div>` : "";
       const phone = r.phone ? `<div class="detail-row"><div class="detail-label" data-i18n="phone">Phone</div><div class="detail-value"><a href="tel:${escapeAttr(r.phone)}">${escapeHtml(r.phone)}</a></div></div>` : "";
       const eligibility = r.eligibility ? `<div class="detail-row"><div class="detail-label" data-i18n="eligibility">Eligibility</div><div class="detail-value">${escapeHtml(r.eligibility)}</div></div>` : "";
       const notes = r.notes ? `<div class="detail-row"><div class="detail-label" data-i18n="notes">Notes</div><div class="detail-value">${escapeHtml(r.notes)}</div></div>` : "";
@@ -1757,7 +1802,8 @@
         <button class="detail-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
         ${reviewInfo}
-        <p>${escapeHtml([r.address, r.city, r.zip].filter(Boolean).join(", "))}</p>
+        <section class="hm-program-card" id="housingProgramCard" aria-label="Housing program" data-i18n-label="programLabel"></section>
+        <p>${escapeHtml([r.address, r.city, r.state, r.zip].filter(Boolean).join(", "))}</p>
         ${phone}
         ${website}
         ${source}
@@ -1771,6 +1817,15 @@
         </div>
       `;
       i18n.updateText(detailCardEl);
+      const housingProgram = $("housingProgramCard");
+      drawHousingProgram(r, null, housingProgram);
+      if (window.HelpMapHousingPrograms?.isHud(r)) {
+        window.HelpMapHousingPrograms.lookup(r).then(entry => {
+          if (entry && detailProgramRequest === programRequest && housingProgram.isConnected) {
+            drawHousingProgram(r, entry, housingProgram);
+          }
+        });
+      }
       const reviewDetails = detailCardEl.querySelector(".hm-review-info");
       let hoverOpened = false;
       reviewDetails.addEventListener("pointerenter", e => {
@@ -1788,6 +1843,7 @@
     }
 
     function closeDetail(restoreFocus = true) {
+      ++detailProgramRequest;
       clearTimeout(detailOpenTimer);
       if (restoreFocus && detailReturnFocus?.isConnected) {
         detailReturnFocus.focus({preventScroll: true});
