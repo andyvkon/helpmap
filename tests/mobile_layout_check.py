@@ -52,12 +52,27 @@ def touch_scroll(context, page, panel):
     """Send browser-level touch input; do not set scrollTop to simulate a swipe."""
     cdp = context.new_cdp_session(page)
     bounds = panel.bounding_box()
-    x = round(bounds["x"] + bounds["width"] * .65)
-    y = round(bounds["y"] + bounds["height"] * .78)
+    point = panel.evaluate("""e => {
+        const b=e.getBoundingClientRect();
+        for (const f of [.78,.66,.54,.42,.30,.18]) {
+            const x=b.left+b.width*.1,y=b.top+b.height*f;
+            const hit=document.elementFromPoint(x,y);
+            if (hit && e.contains(hit) && !hit.closest('.categories,select,input,button')) return [x,y];
+        }
+        return null;
+    }""")
+    # Do not start a drawer swipe on its independently scrolling category grid.
+    if point:
+        x,y = map(round,point)
+    else:
+        x = round(bounds["x"] + bounds["width"] * .65)
+        y = round(bounds["y"] + bounds["height"] * .78)
+    distance = max(30,min(144,round(y-bounds["y"]-5)))
     cdp.send("Input.dispatchTouchEvent", {
         "type": "touchStart", "touchPoints": [{"x": x, "y": y}]
     })
-    for offset in range(24, 145, 24):
+    for step in range(1,7):
+        offset = round(distance*step/6)
         cdp.send("Input.dispatchTouchEvent", {
             "type": "touchMove", "touchPoints": [{"x": x, "y": y - offset}]
         })
@@ -385,7 +400,19 @@ def main():
                             else:
                                 scroll_mode = "mouse wheel"
                                 box = scroll_surface.bounding_box()
-                                page.mouse.move(box["x"] + box["width"]*.6, box["y"]+box["height"]*.6)
+                                # The categories now have their own intended scroller.
+                                # Wheel over the search/header area for the outer drawer check.
+                                point = scroll_surface.evaluate("""e => {
+                                    const b=e.getBoundingClientRect();
+                                    for (const f of [.12,.22,.32,.42,.52,.62,.72,.82]) {
+                                        const x=b.left+b.width*.10,y=b.top+b.height*f;
+                                        const at=document.elementFromPoint(x,y);
+                                        if (at && e.contains(at) && !at.closest('.categories,select')) return [x,y];
+                                    }
+                                    return null;
+                                }""")
+                                assert point, (name, box)
+                                page.mouse.move(*point)
                                 page.mouse.wheel(0, 280)
                             page.wait_for_function("selector => document.querySelector(selector).scrollTop > 0", arg="#sidebarContent", timeout=3000)
                             if name == "iphone-14-portrait":
@@ -405,6 +432,11 @@ def main():
                         assert page.locator(".category-btn").count() == 26
                         assert page.locator(".category-btn").evaluate_all("nodes => nodes.slice(0,4).map(n => n.dataset.type)") == ["all","jobs","education","tax-preparation"]
                         assert page.locator(".categories").evaluate("e => e.scrollHeight > e.clientHeight")
+                        last_category = page.locator('.category-btn[data-type="benefits"]')
+                        last_category.scroll_into_view_if_needed()
+                        assert page.locator(".categories").evaluate("e => e.scrollTop > 0")
+                        expect(last_category).to_be_in_viewport()
+                        page.locator(".categories").evaluate("e => e.scrollTop = 0")
                         expect(page.locator("#categoryContext")).to_be_hidden()
                         page.locator("#search").fill("60074")
                         activate(page.locator("#findResources"))
