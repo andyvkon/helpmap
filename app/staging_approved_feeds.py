@@ -157,6 +157,10 @@ FEEDS = (
          '14681581da0d481b531fd602c0791da75b4c1123586450311a9bc46387afccca', 1,
          'Community Action Partnership of Kern', 'https://www.capk.org/programs/locations-hours/',
          "tax-preparation", 'public_year_round_vita_appointment_site', '2026-12-20'),
+    Feed('cadcom_20261220_year_round_vita.csv',
+         '93d80b5e61dc04046c302def2a0461bf2868b5fc6158397650ff72f6dd8bc72e', 1,
+         'Montgomery County Community Action Development Commission', 'https://www.cadcom.org/vita',
+         "tax-preparation", 'public_year_round_vita_appointment_site', '2026-12-20'),
 )
 
 
