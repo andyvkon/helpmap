@@ -233,7 +233,10 @@ def main():
                         if opts.before:
                             expect(page.locator("#mapStatus")).to_have_text("Loaded 7 resources", timeout=12000)
                         else:
-                            expect(page.locator("#resourceList")).to_contain_text("Enter a ZIP code", timeout=12000)
+                            expect(page.locator("#resourceList")).to_contain_text("Choose a state", timeout=12000)
+                            expect(page.locator("#citySearchToggle")).to_have_attribute("aria-pressed","true")
+                            expect(page.locator("#stateInput")).to_be_visible()
+                            expect(page.locator("#search")).to_be_hidden()
                             assert not (nearby_calls or legacy_calls or zip_calls), "Network fetch on map startup"
                         sidebar = page.locator(".sidebar")
                         compact = width <= 820 or (width <= 950 and height <= 500 and width > height)
@@ -281,9 +284,7 @@ def main():
                         assert scroll_width <= width, (name, scroll_width, initial)
                         assert initial["overflow"] == "auto", initial
                         assert page.get_by_role("main", name="Community resource finder").count() == 1
-                        zip_label = re.compile(r"U\.?S\.? ZIP code", re.IGNORECASE)
-                        expect(page.get_by_role("textbox", name=zip_label).or_(
-                            page.get_by_role("searchbox", name=zip_label))).to_have_count(1)
+                        expect(page.get_by_role("combobox",name=re.compile("State or territory",re.IGNORECASE))).to_have_count(1)
 
                         page.keyboard.press("Tab")
                         skip = page.get_by_role("link", name="Skip to search results")
@@ -298,6 +299,9 @@ def main():
                         # Portrait phones keep approximately half of the viewport
                         # available to the map. The toggle is outside the
                         # scrollable content and preserves user input / scroll position.
+                        page.locator("#zipSearchToggle").click()
+                        expect(page.locator("#search")).to_be_visible()
+                        scroll_surface.evaluate("e => {document.activeElement.blur(); e.scrollTop=0;}")
                         toggle = page.locator("#sidebarToggle")
                         if compact:
                             expect(toggle).to_be_visible()
@@ -518,6 +522,10 @@ def main():
                         assert not legacy_calls, legacy_calls
                         assert zip_calls == ["60074"], zip_calls
                         if name in ("iphone-14-portrait", "desktop"):
+                            # Restore nationwide scope before synthetic national statistics.
+                            activate(page.locator("#resetFilters"))
+                            expect(page.locator("#citySearchToggle")).to_have_attribute("aria-pressed","true")
+                            expect(page.locator("#categoryScopeLabel")).to_contain_text("nationwide")
                             # Synthetic nationwide category breakdown; not real listings.
                             expect(page.locator('.category-btn[data-type="shelter"] .hm-category-count')).to_have_text("1")
                             saved_coverage = page.evaluate("""() => {
@@ -570,9 +578,14 @@ def main():
                             activate(close)
 
                         if name in ("iphone-14-portrait", "desktop"):
+                            activate(page.locator("#zipSearchToggle"))
                             page.locator("#search").fill("99615")
                             activate(page.locator("#findResources"))
                             expect(page.locator("#searchHint")).to_contain_text("No listed matches")
+                            expect(page.locator("#count")).to_have_text("0")
+                            expect(page.locator("#categoryScopeLabel")).to_contain_text("selected area")
+                            expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("0")
+                            expect(page.locator('[data-type="wic"] .hm-category-count')).to_have_text("0")
                             activate(page.locator('.category-btn[data-type="wic"]'))
                             expect(page.get_by_role("link", name="Find WIC contacts through USDA")).to_have_attribute(
                                 "href", "https://www.fns.usda.gov/wic/program-contacts"

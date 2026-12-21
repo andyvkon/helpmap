@@ -1,5 +1,6 @@
 """Read-only, bounded search of published map resources."""
 import re
+from collections import Counter
 from math import asin, cos, degrees, isfinite, radians, sin, sqrt
 
 from fastapi import APIRouter, HTTPException, Query
@@ -38,6 +39,37 @@ def filter_categories(sql, params, selected):
     return sql, params
 
 
+def category_matches(raw, selected):
+    """Match the same canonical/legacy semantics as filter_categories."""
+    if not selected:
+        return True
+    value = (raw or "").strip().lower()
+    expanded = set(selected)
+    if "shelter" in expanded:
+        expanded.update(HOUSING_CATEGORIES)
+    if value in expanded:
+        return True
+    if value in LABELS:
+        return False
+    return any(alias in value for item in expanded for alias in LEGACY_ALIASES.get(item, ()))
+
+
+def summarize_categories(grouped, selected=()):
+    """Counts are over *all* mapped records in a geography, before list limits."""
+    grouped = list(grouped)
+    return {
+        "total": sum(count for _, count in grouped),
+        "matched": sum(count for raw, count in grouped if category_matches(raw, selected)),
+        "categories": {key: sum(count for raw, count in grouped if category_matches(raw, (key,)))
+                       for key in LABELS},
+    }
+
+
+def grouped_area(conn, where, params, selected=()):
+    rows = conn.execute("SELECT lower(trim(category)), COUNT(*)" + where + " GROUP BY 1", params)
+    return summarize_categories(rows, selected)
+
+
 @router.get("/v2/resources/nearby")
 def nearby_resources(
     lat: float = Query(ge=-90, le=90),
@@ -58,7 +90,8 @@ def nearby_resources(
                weekly_service_hours, url, address, source_name, source_url,
                source_record_id, phone, city, state, zip, verification_date, status
              FROM grants WHERE status = 'published'
-             AND lat BETWEEN ? AND ? AND lng BETWEEN -180 AND 180"""
+             AND lat BETWEEN ? AND ? AND lng BETWEEN -180 AND 180
+             AND (lat<>0 OR lng<>0)"""
     # Longitude filter is omitted near poles; wrap bounds across the antimeridian.
     if abs(lat) + span < 90:
         span_lng = degrees(asin(min(1, sin(delta) / cos(radians(lat)))))
@@ -72,7 +105,9 @@ def nearby_resources(
         else:
             sql += " AND lng BETWEEN ? AND ?"
             params.extend((left, right))
-    sql, params = filter_categories(sql, params, selected)
+    # Scan the bounded geography once. Count each matching record independently
+    # of the current category selection and the response's marker/list limit.
+    grouped = Counter()
     conn = get_conn()
     try:
         if include_pending:
@@ -83,13 +118,16 @@ def nearby_resources(
                 continue
             miles = distance_miles(lat, lng, row["lat"], row["lng"])
             if miles <= radius:
-                matches.append((miles, row["id"], row))
+                grouped[row["category"]] += 1
+                if category_matches(row["category"], selected):
+                    matches.append((miles, row["id"], row))
     finally:
         conn.close()
     matches.sort(key=lambda match: (match[0], match[1]))
     return {
         "total": len(matches),
         "truncated": len(matches) > limit,
+        "area_counts": summarize_categories(grouped.items(), selected),
         "resources": [dict(row, distance_miles=round(miles, 3)) for miles, _, row in matches[:limit]],
     }
 
@@ -129,6 +167,33 @@ def viewport_resources(
 
 
 
+@router.get("/v2/resources/viewport-counts")
+def viewport_counts(
+    south: float = Query(ge=-90, le=90),
+    north: float = Query(ge=-90, le=90),
+    west: float = Query(ge=-180, le=180),
+    east: float = Query(ge=-180, le=180),
+    categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
+    include_pending: bool = Query(default=False),
+):
+    """Exact visible-region counts without downloading markers or double-counting tiles."""
+    width = (east - west) % 360
+    if not (0 < north - south <= 24.000001 and 0 < width <= 36.000001):
+        raise HTTPException(422, "Zoom in to request a smaller viewport.")
+    if categories and any(item not in LABELS for item in categories):
+        raise HTTPException(422, "Use canonical categories.")
+    where = """ FROM grants WHERE status='published'
+        AND lat BETWEEN ? AND ? AND lng BETWEEN -180 AND 180 AND (lat<>0 OR lng<>0)"""
+    where += " AND lng BETWEEN ? AND ?" if west < east else " AND (lng >= ? OR lng <= ?)"
+    conn = get_conn()
+    try:
+        if include_pending:
+            where = where.replace("status='published'", staging_scope(conn), 1)
+        return grouped_area(conn, where, [south, north, west, east], tuple(dict.fromkeys(categories or ())))
+    finally:
+        conn.close()
+
+
 @router.get("/v2/resources/state-coverage")
 def state_coverage(
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
@@ -145,21 +210,24 @@ def state_coverage(
         raise HTTPException(422, "Use a US state or DC code.")
     where = """ FROM grants WHERE status='published'
         AND lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180 AND (lat<>0 OR lng<>0)"""
-    where, params = filter_categories(where, [], tuple(dict.fromkeys(categories or ())))
+    selected = tuple(dict.fromkeys(categories or ()))
     conn = get_conn()
     try:
         conn.execute("BEGIN")
         if include_pending:
             where = where.replace("status='published'", staging_scope(conn), 1)
         if state is None:
-            rows = conn.execute("SELECT upper(trim(state)), COUNT(*)" + where + " GROUP BY 1", params)
+            filtered, params = filter_categories(where, [], selected)
+            rows = conn.execute("SELECT upper(trim(state)), COUNT(*)" + filtered + " GROUP BY 1", params)
             return {"states": [{"state": code, "count": count} for code, count in rows if code in STATES_DC]}
         where += " AND upper(trim(state))=?"
-        params.append(state)
+        area_counts = grouped_area(conn, where, [state], selected)
+        where, params = filter_categories(where, [state], selected)
         total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
         fields = """id, title, summary, lat, lng, category, working_hours, weekly_service_hours,
             url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date, status"""
         rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ? OFFSET ?", [*params, limit, offset])
-        return {"state": state, "total": total, "offset": offset, "resources": [dict(row) for row in rows]}
+        return {"state": state, "total": total, "offset": offset, "area_counts": area_counts,
+                "resources": [dict(row) for row in rows]}
     finally:
         conn.close()

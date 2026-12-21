@@ -184,7 +184,7 @@ jobs:
           verify_static() {
             # StaticFiles reads these directly from the checked-out tree.
             # Confirm the actual local HTTP response matches the deployed bytes.
-            for path in web/helpmap/index.html web/helpmap/feedback.js web/helpmap/feedback.css; do
+            for path in web/helpmap/index.html web/helpmap/i18n.js web/helpmap/feedback.js web/helpmap/feedback.css; do
               [[ -f "$path" ]] || continue
               saved_hash=$(sha256sum "$path" | cut -d' ' -f1)
               live_hash=$(curl -fsS --max-time 15 "http://127.0.0.1:8001/$path" | sha256sum | cut -d' ' -f1)
@@ -233,6 +233,20 @@ jobs:
           with urllib.request.urlopen("http://127.0.0.1:8001/api/v2/statistics?scope=staging", timeout=10) as response:
               preview = json.load(response)
           assert preview["scope"] == "staging"
+          # Confirm the deployed API, not a browser approximation, supplies exact
+          # statewide counts even when the marker list is limited to one record.
+          def read_api(path):
+              with urllib.request.urlopen("http://127.0.0.1:8001/api/v2/" + path, timeout=10) as response:
+                  return json.load(response)
+          statewide = read_api("resources/state-coverage?state=IL&include_pending=true&limit=1")
+          expected_il = next((r["count"] for r in preview["mapped_breakdown"]["state"] if r["label"] == "IL"), 0)
+          assert statewide["total"] == statewide["area_counts"]["total"] == expected_il
+          assert statewide["area_counts"]["matched"] == expected_il
+          assert len(statewide["resources"]) == min(1, expected_il)
+          selected = read_api("resources/state-coverage?state=IL&include_pending=true&limit=1&categories=snap")
+          assert selected["area_counts"]["categories"] == statewide["area_counts"]["categories"]
+          assert selected["total"] == selected["area_counts"]["matched"] == statewide["area_counts"]["categories"]["snap"]
+          print("Staging Illinois scoped counts verified:", json.dumps(statewide["area_counts"], sort_keys=True))
           print("Staging map verified:", json.dumps({k: preview[k] for k in ("mapped_resources", "published_resources", "pending_resources", "states_and_dc_covered")}))
           print("Staging mapped categories:", json.dumps(preview["mapped_breakdown"]["category"], sort_keys=True))
           source_allowlist = {"NYC Planning Facilities Database", "NYC DYCD Program Sites",

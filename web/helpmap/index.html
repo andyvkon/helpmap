@@ -508,7 +508,14 @@
       color: var(--muted);
     }
 
-    .stats strong { color: var(--text); font-weight: 650; }
+    .stats { align-items: flex-start; flex-wrap: wrap; }
+    .stats strong { color: var(--text); font-weight: 750; font-size: 19px; font-variant-numeric: tabular-nums; }
+    .stats .search-results-link { font-size: 15px; min-height: 30px; }
+    .stats #areaLabel { max-width: 100%; overflow-wrap: anywhere; padding-top: 4px; }
+    .stats[data-empty="true"] .search-results-link { color: #ffccad; }
+    .stats[data-empty="true"] strong { color: #ffccad; }
+    .hm-category-scope { font-size: 12px; color: #b9c7da; font-weight: 600; margin: 0 14px 8px; }
+    #searchHint[data-empty="true"] { color: #ffccad; }
 
     .categories {
       padding: 0 20px 12px 12px;
@@ -981,15 +988,15 @@
 
     <form id="resourceSearch">
     <div class="search-modes" role="group" data-i18n-label="locationSearchMode" aria-label="Search location by">
-      <button id="zipSearchToggle" type="button" aria-pressed="true" aria-controls="zipSearchFields" data-i18n="zipMode">ZIP code</button>
-      <button id="citySearchToggle" type="button" aria-pressed="false" aria-controls="citySearchFields" data-i18n="stateCityMode">State &amp; city</button>
+      <button id="citySearchToggle" type="button" aria-pressed="true" aria-controls="citySearchFields" data-i18n="stateCityMode">State &amp; city</button>
+      <button id="zipSearchToggle" type="button" aria-pressed="false" aria-controls="zipSearchFields" data-i18n="zipMode">ZIP code</button>
     </div>
-    <div class="search-wrap" id="zipSearchFields">
+    <div class="search-wrap" id="zipSearchFields" hidden>
       <input id="search" data-i18n-label="zip" data-i18n-placeholder="zipPlaceholder" type="search" inputmode="numeric" aria-label="US ZIP code" aria-describedby="searchHint" maxlength="5" autocomplete="postal-code" placeholder="Enter ZIP code" />
       <button id="clearSearch" data-i18n="clear" data-i18n-label="clearSearch" type="button" aria-label="Clear search">Clear</button>
     </div>
 
-    <div class="search-wrap" id="citySearchFields" hidden>
+    <div class="search-wrap" id="citySearchFields">
       <label id="stateFieldLabel" for="stateInput" data-i18n="stateField">State or territory</label>
       <div class="geo-picker" id="statePicker">
         <div class="geo-field">
@@ -1063,7 +1070,7 @@
       </div>
     </div>
 
-    <div class="hm-radius-wrap" id="radiusWrap">
+    <div class="hm-radius-wrap" id="radiusWrap" hidden>
       <label for="searchRadius" data-i18n="radius">Search radius</label>
       <select id="searchRadius">
         <option value="5" data-i18n="miles" data-i18n-miles="5">5 miles</option>
@@ -1079,13 +1086,14 @@
         <button id="searchThisArea" data-i18n="searchThisArea" type="button" aria-describedby="searchHint">Search this area</button>
       </div>
       <button id="resetFilters" type="button" data-i18n="resetFilters">Reset filters</button>
-      <div id="searchHint" role="status">Enter a ZIP code and choose a category to get started. Category is optional.</div>
+      <div id="searchHint" role="status">Choose a state. The city is optional.</div>
     </div>
     </form>
     <div class="stats">
       <a href="#resultsHeading" class="search-results-link" id="resultsLink"><strong id="count">0</strong><span id="countNoun"> resources</span></a>
       <span id="areaLabel" data-i18n="allAreas">All areas</span>
     </div>
+    <p id="categoryScopeLabel" class="hm-category-scope" aria-live="polite" data-i18n="categoryScopeNational">Categories · nationwide</p>
 
     <div class="category-controls">
       <span data-i18n="categories">Resource categories</span>
@@ -1335,7 +1343,10 @@
     let searchActivated = false;
     let searchMode = null;
     let selectedState = null, stateOffset = 0, stateTotal = 0;
-    let locationMode = "zip";
+    let locationMode = "city";
+    let coverageSnapshot = null, coverageUnavailable = false;
+    // Local totals are exact, independent of the active category and page limit.
+    let localCountsActive = false, localCounts = null, matchedTotal = null;
     let densityLayer = null;
     const displayedMarkers = new Map();
     let detailReturnFocus = null;
@@ -1357,7 +1368,7 @@
     const detailCardEl = $("detailCard");
     const clearSearchEl = $("clearSearch");
     const mapStatusEl = $("mapStatus");
-    let hintKey = "searchStart";
+    let hintKey = "chooseState";
     let hintParams = {};
 
     function renderHint() {
@@ -1507,13 +1518,16 @@
           if (!legacy.ok) throw new Error("Legacy resource lookup unavailable");
           legacyData = flattenData(await legacy.json()).map(normalizeResource).filter(isValidResource);
         }
-        const matches = legacyData
-          .filter(r => !categories.length || categories.includes(r.type) || (categories.includes("shelter") && HOUSING_CATEGORIES.includes(r.type)))
+        const inArea = legacyData
           .map(r => ({...r, distance: distanceMiles(center.lat, center.lng, r.lat, r.lng)}))
-          .filter(r => r.distance <= radius)
-          .sort((a, b) => a.distance - b.distance);
+          .filter(r => r.distance <= radius);
+        const matches = inArea.filter(r => !categories.length || categories.includes(r.type) ||
+          (categories.includes("shelter") && HOUSING_CATEGORIES.includes(r.type)))
+          .sort((a,b)=>a.distance-b.distance);
+        const counts = Object.fromEntries(Object.keys(CATEGORY_KEYS).map(key=>[key,
+          inArea.filter(r=>key==="shelter"?HOUSING_CATEGORIES.includes(r.type):r.type===key).length]));
         return {resources: matches.slice(0, RESULT_LIMIT), total: matches.length,
-                truncated: matches.length > RESULT_LIMIT};
+                truncated: matches.length > RESULT_LIMIT, areaCounts:{total:inArea.length,matched:matches.length,categories:counts}};
       }
       if (!response.ok) throw new Error("Nearby resource lookup unavailable");
       const data = await response.json();
@@ -1521,7 +1535,8 @@
       return {
         resources: data.resources.map(normalizeResource).filter(isValidResource),
         total: data.total,
-        truncated: data.truncated
+        truncated: data.truncated,
+        areaCounts: data.area_counts
       };
     }
 
@@ -1669,7 +1684,7 @@
       if (searchMode === "state") { areaLabelEl.textContent = stateDisplayName(selectedState); }
       else if (searchMode === "overview") { areaLabelEl.textContent = t("coverageMapped"); }
       else if (searchMode === "browse") { areaLabelEl.textContent = t("browseArea"); }
-      else if (searchActivated && searchMode === "area") {
+      else if (searchMode === "area") {
         areaLabelEl.textContent = t("mapArea", {distance: i18n.number(searchRadiusMiles)});
       } else {
         const distance = i18n.number(searchRadiusMiles);
@@ -1682,8 +1697,32 @@
     }
 
     function updateCount(length) {
-      countEl.textContent = i18n.number(length);
-      $("countNoun").textContent = " " + i18n.resourceNoun(length);
+      const known = Number.isSafeInteger(length) && length >= 0;
+      countEl.textContent = known ? i18n.number(length) : "—";
+      $("countNoun").textContent = known ? " " + i18n.resourceNoun(length) : "";
+      const empty = localCountsActive && known && length === 0 && searchState !== "loading";
+      $("resultsLink").closest(".stats").dataset.empty = String(empty);
+      searchHintEl.dataset.empty = String(empty);
+    }
+    function validAreaCounts(value) {
+      return value && Number.isSafeInteger(value.total) && value.total>=0 &&
+        Number.isSafeInteger(value.matched) && value.matched>=0 && value.matched<=value.total &&
+        Object.keys(CATEGORY_KEYS).every(k=>Number.isSafeInteger(value.categories?.[k]) &&
+          value.categories[k]>=0 && value.categories[k]<=value.total);
+    }
+    function setLocalCounts(value, total=null) {
+      localCountsActive=true;
+      localCounts=validAreaCounts(value)?value:null;
+      matchedTotal=localCounts?.matched ?? (Number.isSafeInteger(total)&&total>=0?total:null);
+    }
+    function clearLocalCounts() {
+      localCountsActive=false; localCounts=null; matchedTotal=null;
+    }
+    function showResultCount() {
+      if (localCountsActive) updateCount(matchedTotal);
+      else if (searchMode === "overview" && coverageSnapshot && !selectedCategories.length)
+        updateCount(coverageSnapshot.mapped_resources);
+      else updateCount(results.length);
     }
 
     // Retain unchanged markers and let Leaflet recluster them continuously on zoom.
@@ -1712,7 +1751,8 @@
 
     function render({ fit = false, markerPoints = results } = {}) {
       const points = results;
-      updateCount(points.length);
+      showResultCount();
+      drawCategoryBadges();
       clearSearchEl.classList.toggle("enabled", Boolean(searchEl.value) || searchMode === "area");
       updateAreaLabel();
       updateResourceList(points);
@@ -1968,6 +2008,7 @@
       searchState = "idle";
       searchCenter = null;
       results = [];
+      clearLocalCounts();
       mapStatusEl.classList.add("hidden");
       closeDetail(false);
     }
@@ -1979,6 +2020,7 @@
         // Do not resend the user's map position just because a filter or radius changed.
         resetSearch();
         searchMode = "area";
+        setLocalCounts(null);
         setHint("mapSearchReady");
         render();
       } else if (searchActivated) {
@@ -2009,6 +2051,7 @@
       searchController = controller;
       searchActivated = true;
       searchMode = area ? "area" : byCity ? "city" : "zip";
+      setLocalCounts(null);
       searchState = "loading";
       setHint("searchingNearby");
       render();
@@ -2031,6 +2074,7 @@
         const match = await loadNearby(center, searchRadiusMiles, selectedCategories, controller.signal);
         if (requestId !== zipRequestId) return;
         results = match.resources;
+        setLocalCounts(match.areaCounts,match.total);
         searchState = results.length ? "ready" : "empty";
         if (match.truncated) {
           setHint("truncated", {count: results.length, total: match.total});
@@ -2043,6 +2087,7 @@
       } catch {
         if (requestId !== zipRequestId) return;
         searchState = "error";
+        setLocalCounts(null);
         setHint("searchError");
         render();
       }
@@ -2184,6 +2229,20 @@
     function jumpToResults(event) {
       event.preventDefault();
       if (drawerCollapsed) setDrawerCollapsed(false);
+      if (event.currentTarget === $("resultsLink") && searchMode === "overview") {
+        if (selectedCategories.length) {
+          $("categoryStatesDetails").open=true;
+          const summary=$("categoryStatesHeading");
+          summary.focus({preventScroll:true});summary.scrollIntoView({block:"nearest"});
+          return;
+        }
+        if (!$("coverageStates").hidden) {
+          $("aboutHelpMap").open=true;$("coverageStates").open=true;
+          const summary=$("coverageStates").querySelector("summary");
+          summary.focus({preventScroll:true});summary.scrollIntoView({block:"nearest"});
+          return;
+        }
+      }
       const heading = $("resultsHeading");
       heading.focus({preventScroll: true});
       heading.scrollIntoView({block: "start"});
@@ -2276,7 +2335,7 @@
     document.addEventListener("helpmap:languagechange", () => {
       renderHint();
       renderFilterCount();
-      updateCount(results.length);
+      showResultCount();
       updateAreaLabel();
       renderStatePagination();
       if(!cityChoices.hidden)renderCityChoices();
@@ -2293,8 +2352,6 @@
     render();
 
     // Nationwide totals are separate from the current local search result count.
-    let coverageSnapshot = null;
-    let coverageUnavailable = false;
 
     // State listing is separate from radius search. Counts and pages share the backend filter.
     let categoryStateCounts = null, categoryCoverageFailed = false, categoryCoverageSeq = 0, categoryCoverageController;
@@ -2359,6 +2416,7 @@
       if (!Object.hasOwn(STATE_ANCHORS,code)) return;
       resetSearch();
       selectedState = code; stateOffset = offset; searchMode = "state"; searchState = "loading";
+      setLocalCounts(null);
       const seq = zipRequestId, controller = new AbortController();
       searchController = controller;
       setHint("browseLoading"); render();
@@ -2371,10 +2429,12 @@
         if (seq !== zipRequestId) return;
         results = data.resources.map(normalizeResource).filter(isValidResource);
         stateTotal = data.total;
+        setLocalCounts(data.area_counts,data.total);
         searchState = results.length ? "ready" : "empty";
         setHint("stateResults",{count:stateTotal,state:stateDisplayName(code)});
         render();
         if (results.length) fitToData(results);
+        else map.setView(STATE_ANCHORS[code],8,{animate:false});
         if (jump) $("resultsHeading").scrollIntoView({block:"start"});
       } catch (_) {
         if (seq !== zipRequestId) return;
@@ -2398,9 +2458,12 @@
       VT:[44,-72.7], VA:[37.5,-79], WA:[47.4,-120.6], WV:[38.6,-80.6],
       WI:[44.6,-89.9], WY:[43,-107.5]
     });
+    updateCityModeControls();
     const stateLayer = L.layerGroup().addTo(map);
     let browseEnabled = true, browseInteracted = false, browseTimer, browseRequest;
     let browseSeq = 0, browseSnapshot = null, browseWaitingForDetail = false;
+    let viewportCountSeq=0, viewportCountTimer, viewportCountController, viewportCountKey=null;
+    const viewportCountsCache=new Map();
     const viewportCache = [];
     const VIEWPORT_CACHE_TTL = 120000, VIEWPORT_CACHE_LIMIT = 12;
     const BROWSE_ZOOM_MIN = 6;
@@ -2466,7 +2529,45 @@
       ++browseSeq; clearTimeout(browseTimer);
       browseRequest?.controller.abort(); browseRequest=null;
     }
+    function cancelViewportCounts() {
+      ++viewportCountSeq;
+      clearTimeout(viewportCountTimer);
+      viewportCountController?.abort();
+      viewportCountController=null; viewportCountKey=null;
+    }
+    function requestViewportCounts(b) {
+      const key=JSON.stringify([b.south,b.north,b.west,b.east,categoryCacheKey()]);
+      if(viewportCountKey===key)return;
+      cancelViewportCounts();viewportCountKey=key;
+      const cached=viewportCountsCache.get(key);
+      if(cached && Date.now()-cached.at<VIEWPORT_CACHE_TTL){
+        setLocalCounts(cached.data);showResultCount();drawCategoryBadges();return;
+      }
+      setLocalCounts(null);showResultCount();drawCategoryBadges();
+      const seq=viewportCountSeq;
+      viewportCountTimer=setTimeout(async()=>{
+        const controller=new AbortController();viewportCountController=controller;
+        const params=new URLSearchParams({south:b.south,north:b.north,west:wrapLongitude(b.west),east:wrapLongitude(b.east)});
+        if(STAGING_PREVIEW)params.set("include_pending","true");
+        selectedCategories.forEach(c=>params.append("categories",c));
+        try{
+          const response=await fetch("/api/v2/resources/viewport-counts?"+params,{cache:"no-store",signal:controller.signal});
+          if(!response.ok)throw new Error("Counts unavailable");
+          const data=await response.json();
+          if(!validAreaCounts(data))throw new Error("Invalid counts");
+          if(seq!==viewportCountSeq || searchMode!=="browse")return;
+          viewportCountsCache.set(key,{data,at:Date.now()});
+          if(viewportCountsCache.size>12)viewportCountsCache.delete(viewportCountsCache.keys().next().value);
+          setLocalCounts(data);showResultCount();drawCategoryBadges();
+        }catch(_){
+          if(seq!==viewportCountSeq)return;
+          viewportCountKey=null;
+          setLocalCounts(null);showResultCount();drawCategoryBadges();
+        }
+      },180);
+    }
     function stopBrowse() {
+      cancelViewportCounts();
       browseEnabled = false; browseInteracted = false;
       cancelBrowseRequest(); browseSnapshot=null; browseWaitingForDetail=false;
       // Keep only a small in-memory cache; no device location is persisted.
@@ -2488,6 +2589,7 @@
           ? new Map(coverageSnapshot.mapped_breakdown.state.map(v => [v.label,v.count])) : null;
       if (browseEnabled && (!viewportBounds() || searchMode === "overview")) {
         searchMode = "overview";
+        cancelViewportCounts();clearLocalCounts();drawCategoryBadges();
         updateAreaLabel();
         if (counts) updateCount([...counts.values()].reduce((sum,count)=>sum+count,0));
         else { countEl.textContent = "—"; $("countNoun").textContent = ""; }
@@ -2513,6 +2615,7 @@
     function presentBrowse(entry,b,loading=false) {
       browseSnapshot=entry;
       searchMode="browse";searchActivated=false;
+      requestViewportCounts(b);
       results=entry?pointsInBounds(entry.resources,b):[];
       searchState=loading?"loading":results.length?"ready":"empty";
       browseWaitingForDetail=loading && !entry;
@@ -2541,7 +2644,7 @@
       if(!browseEnabled || !browseInteracted){drawStateTotals();return;}
       const b=viewportBounds(),key=categoryCacheKey();
       if(!b){
-        cancelBrowseRequest();browseWaitingForDetail=false;browseSnapshot=null;
+        cancelBrowseRequest();cancelViewportCounts();clearLocalCounts();browseWaitingForDetail=false;browseSnapshot=null;
         searchMode="overview";results=[];searchState="idle";render();
         setHint("stateOverviewHint");drawStateTotals();return;
       }
@@ -2646,7 +2749,7 @@
       resetSearch();
       currentQuery = "";
       searchEl.value = cityEl.value = stateEl.value = stateInput.value = "";
-      setLocationMode(false);updateCityModeControls();
+      setLocationMode(true);updateCityModeControls();
       searchRadiusEl.value = "10";
       searchRadiusMiles = 10;
       setCategories([]);
@@ -2666,6 +2769,61 @@
     });
     $("swaggerLink").hidden=location.hostname!=="staging.myhelpmap.com";
 
+    function drawCategoryBadges() {
+      const nationwide=coverageSnapshot && Array.isArray(coverageSnapshot.mapped_breakdown?.category);
+      const counts=new Map(nationwide?coverageSnapshot.mapped_breakdown.category.map(item=>[item.label,item.count]):[]);
+      const aliases={food:["food"],shelter:["shelter","housing"],medical:["medical","clinic","health"],
+        legal:["legal"],jobs:["job","employment","workforce"],clothing:["cloth"],wic:["wic"]};
+      function nationalCount(type) {
+        if(!nationwide)return null;
+        if(type==="all")return coverageSnapshot.mapped_resources;
+        return [...counts].reduce((sum,[raw,count])=>{
+          const key=String(raw).trim().toLowerCase();
+          const exact=type==="shelter"?HOUSING_CATEGORIES.includes(key):key===type;
+          return sum+(exact||(!Object.hasOwn(CATEGORY_KEYS,key)&&(aliases[type]||[]).some(a=>key.includes(a)))?count:0);
+        },0);
+      }
+      const mappedCount=type=>localCountsActive
+        ? (localCounts?(type==="all"?localCounts.total:localCounts.categories[type]):null)
+        : nationalCount(type);
+      const label=$("categoryScopeLabel");
+      // The main count is the current filter's result. The cards underneath show
+      // every category in the same geography, so another category can be chosen.
+      label.textContent = t(localCountsActive?"categoryScopeLocal":"categoryScopeNational");
+      // Self-reliance first, essential & safety services next, benefits last.
+      // Zero-count categories are always retained but moved to the bottom.
+      const tiers = [
+        ["jobs","education","tax-preparation","financial","legal","refugee","childcare","transportation"],
+        ["shelter","emergency-shelter","affordable-housing","rental-assistance","medical","dental","mental-health","substance-use","domestic-violence","disability","veterans"],
+        ["food","clothing","utility","wic","snap","benefits"]
+      ];
+      const tier = type => { const i = tiers.findIndex(group=>group.includes(type)); return i < 0 ? tiers.length : i; };
+      const previous = [...categoryGrid.querySelectorAll(".category-btn")];
+      const ordered = [...previous].sort((a,b)=>{
+        const x=a.dataset.type,y=b.dataset.type;
+        if(x==="all" || y==="all") return x==="all" ? -1 : 1;
+        const xc=mappedCount(x)??0,yc=mappedCount(y)??0;
+        return Number(xc===0)-Number(yc===0) || tier(x)-tier(y) || yc-xc ||
+          categoryOrder.indexOf(x)-categoryOrder.indexOf(y);
+      });
+      if (!localCountsActive && nationwide && ordered.some((button,i)=>button!==previous[i])) {
+        const focused = categoryGrid.contains(document.activeElement) ? document.activeElement : null;
+        const scroll = categoryGrid.scrollTop;
+        ordered.forEach(button=>categoryGrid.append(button));
+        focused?.focus({preventScroll:true});
+        categoryGrid.scrollTop=scroll;
+      }
+      document.querySelectorAll(".category-btn, [data-housing], [data-medical]").forEach(button => {
+        const type = button.dataset.type || button.dataset.housing || button.dataset.medical;
+        const count = mappedCount(type);
+        let badge = button.querySelector(".hm-category-count");
+        if (!badge) { badge = document.createElement("span"); badge.className = "hm-category-count"; button.append(badge); }
+        badge.textContent = Number.isSafeInteger(count) ? i18n.number(count) : "—";
+        badge.title = t(localCountsActive?"categoryScopeLocal":"categoryScopeNational");
+        badge.classList.toggle("is-empty", count === 0);
+      });
+    }
+
     function drawCoverage() {
       const total = $("coverageTotal"), meta = $("coverageMeta"), list = $("coverageCategoryList");
       if (!coverageSnapshot) {
@@ -2679,44 +2837,7 @@
       }) + (coverageUnavailable ? " · " + t("coverageStale") : "");
       const counts = new Map((data.mapped_breakdown?.category || []).map(item => [item.label, item.count]));
       if (!Array.isArray(data.mapped_breakdown?.category)) return;
-      // The primary housing badge represents the union of its canonical subcategories
-      // plus legacy housing labels, matching filter_categories on the server.
-      const housingCount = [...counts].reduce((total, [key, count]) => total + (
-        HOUSING_CATEGORIES.includes(key) ||
-        (!Object.hasOwn(CATEGORY_KEYS, key) && /shelter|housing/.test(key)) ? count : 0), 0);
-      const mappedCount = type => type === "all" ? data.mapped_resources : type === "shelter" ? housingCount : counts.get(type) || 0;
-      // Self-reliance first, essential & safety services next, benefits last.
-      // Zero-count categories are always retained but moved to the bottom.
-      const tiers = [
-        ["jobs","education","tax-preparation","financial","legal","refugee","childcare","transportation"],
-        ["shelter","emergency-shelter","affordable-housing","rental-assistance","medical","dental","mental-health","substance-use","domestic-violence","disability","veterans"],
-        ["food","clothing","utility","wic","snap","benefits"]
-      ];
-      const tier = type => { const i = tiers.findIndex(group=>group.includes(type)); return i < 0 ? tiers.length : i; };
-      const previous = [...categoryGrid.querySelectorAll(".category-btn")];
-      const ordered = [...previous].sort((a,b)=>{
-        const x=a.dataset.type,y=b.dataset.type;
-        if(x==="all" || y==="all") return x==="all" ? -1 : 1;
-        const xc=mappedCount(x),yc=mappedCount(y);
-        return Number(xc===0)-Number(yc===0) || tier(x)-tier(y) || yc-xc ||
-          categoryOrder.indexOf(x)-categoryOrder.indexOf(y);
-      });
-      if (ordered.some((button,i)=>button!==previous[i])) {
-        const focused = categoryGrid.contains(document.activeElement) ? document.activeElement : null;
-        const scroll = categoryGrid.scrollTop;
-        ordered.forEach(button=>categoryGrid.append(button));
-        focused?.focus({preventScroll:true});
-        categoryGrid.scrollTop=scroll;
-      }
-      document.querySelectorAll(".category-btn, [data-housing], [data-medical]").forEach(button => {
-        const type = button.dataset.type || button.dataset.housing || button.dataset.medical;
-        const count = mappedCount(type);
-        let badge = button.querySelector(".hm-category-count");
-        if (!badge) { badge = document.createElement("span"); badge.className = "hm-category-count"; button.append(badge); }
-        badge.textContent = i18n.number(count);
-        badge.title = t("coverageMapped");
-        badge.classList.toggle("is-empty", count === 0);
-      });
+      drawCategoryBadges();
       list.replaceChildren();
       const keys = new Set([...Object.keys(CATEGORY_KEYS), ...counts.keys()]);
       [...keys].sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0) || a.localeCompare(b)).forEach(key => {
@@ -2745,7 +2866,7 @@
       if (selectedCategories.length) loadCategoryCoverage();
     }
     $("coverageAdminLink").hidden = location.hostname !== "staging.myhelpmap.com";
-    document.addEventListener("helpmap:languagechange", () => { renderFilterCount(); drawCoverage(); drawCategoryStates(); });
+    document.addEventListener("helpmap:languagechange", () => { renderFilterCount(); drawCategoryBadges(); drawCoverage(); drawCategoryStates(); });
     drawCoverage();
     loadCoverage();
     // Only the test site auto-refreshes while open; the public site loads once per visit.

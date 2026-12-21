@@ -118,7 +118,7 @@ def main():
             if opts.screenshots:
                 disclosure.scroll_into_view_if_needed()
                 page.screenshot(path=opts.screenshots / "chromium-iphone14-about-collapsed.png", scale="css")
-            expect(page.locator("#resourceList")).to_contain_text("Enter a ZIP code")
+            expect(page.locator("#resourceList")).to_contain_text("Choose a state")
             def choose_lang(language):
                 page.locator("#languagePicker summary").click()
                 page.locator(f'[data-language-option="{language}"]').click()
@@ -137,6 +137,7 @@ def main():
                 page.locator(".category-btn[data-type=substance-use]").scroll_into_view_if_needed()
                 page.screenshot(path=opts.screenshots / "chromium-iphone14-substance-use-filter.png", animations="disabled", scale="css")
             assert not searches, "Changing language must not make a resource API request"
+            page.locator("#zipSearchToggle").click()
             page.locator("#findResources").click()
             expect(page.locator("#searchHint")).to_contain_text("5-digit")
             choose_lang("es")
@@ -174,7 +175,7 @@ def main():
             expect(page.locator("#searchHint")).to_contain_text("Почтовый индекс не найден")
             page.reload()
             assert_copy(page, "ru")
-            expect(page.locator("#resourceList")).to_contain_text("Введите индекс")
+            expect(page.locator("#resourceList")).to_contain_text("Выберите штат")
             assert not javascript_errors, javascript_errors
             context.close()
             context = browser.new_context(locale="es-MX")

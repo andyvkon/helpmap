@@ -136,6 +136,8 @@ def main():
                 page.get_by_role("button", name="Search this area").click()
                 expect(page.locator("#searchHint")).to_contain_text("No listed matches")
                 assert requests[-1]["radius"] == ["25"] and requests[-1]["category"] == ["food"], requests
+                if page.locator("#search").is_hidden():
+                    page.locator("#zipSearchToggle").click()
                 page.locator("#search").fill("60074")
                 page.get_by_role("button", name="Find Resources").click()
                 expect(page.locator(".resource-name")).to_have_text("Food QA Fixture")
@@ -159,6 +161,9 @@ def main():
                 page.evaluate("map.setView([40.23424, -75.6789], 12, {animate:false})")
                 expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
                 expect(page.locator("#resourceList")).not_to_contain_text("Draft area QA")
+                expect(page.locator("#categoryScopeLabel")).to_contain_text("selected area")
+                expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("1")
+                expect(page.locator('[data-type="clothing"] .hm-category-count')).to_have_text("0")
                 assert viewports, viewports
                 # Small zoom changes within a loaded region must reuse data and
                 # retain the exact same Leaflet marker objects, rather than blink.
@@ -200,6 +205,8 @@ def main():
                     page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-regional-clusters-fixture.png",animations="disabled",scale="css")
                 # The chosen ZIP has no public clothing points. State listing must
                 # identify remote resources without guessing a ZIP or map center.
+                if page.locator("#search").is_hidden():
+                    page.locator("#zipSearchToggle").click()
                 page.locator("#search").fill("60074")
                 page.get_by_role("button", name="Find Resources").click()
                 page.locator("[data-type=clothing]").click()

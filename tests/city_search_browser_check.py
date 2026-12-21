@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import expect, sync_playwright
 
 from mobile_layout_check import start_local_app
+from app import db
 
 
 def main():
@@ -21,6 +22,10 @@ def main():
 
     with TemporaryDirectory() as directory, sync_playwright() as pw:
         server, thread, base = start_local_app(Path(directory) / "city-fixture.db")
+        with db.get_conn() as conn:
+            conn.executemany("INSERT INTO grants(title,category,status,lat,lng,state,city,zip) VALUES (?,?,?,?,?,?,?,?)",[
+                ("Southern Illinois dental","dental","published",37.73,-89.22,"IL","Carbondale","62901"),
+                ("Seattle dental","dental","published",47.61,-122.33,"WA","Seattle","98101")])
         browser = getattr(pw, args.engine).launch(**(
             {"executable_path": args.executable} if args.executable else {}
         ))
@@ -72,9 +77,15 @@ def main():
                 def choose_state(query, name):
                     state.fill(query)
                     page.locator("#stateChoices").get_by_role("option", name=name, exact=True).click()
-                expect(page.locator("#search")).to_be_visible()
-                expect(city).to_be_hidden()
+                expect(page.locator("#search")).to_be_hidden()
+                expect(city).to_be_visible()
+                expect(toggle).to_have_attribute("aria-pressed","true")
+                expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("9")
+                expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("2")
+                expect(page.locator("#categoryScopeLabel")).to_contain_text("nationwide")
                 assert not (partitions or nearby or zips)
+                page.locator("#zipSearchToggle").click()
+                expect(page.locator("#search")).to_be_visible()
                 toggle.focus()
                 page.keyboard.press("Enter")
                 expect(state).to_be_focused()
@@ -94,12 +105,17 @@ def main():
                 page.locator("#findResources").tap() if is_mobile else page.locator("#findResources").click()
                 expect(page.locator("#count")).to_have_text("7")
                 expect(page.locator("#areaLabel")).to_have_text("Within 10 mi of Palatine, IL (approx.)")
+                expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("7")
+                expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("0")
+                expect(page.locator("#categoryScopeLabel")).to_contain_text("selected area")
                 assert partitions == ["IL.json"] and not zips
                 assert nearby[-1]["lat"] == ["42.116467"] and nearby[-1]["lng"] == ["-88.044361"]
                 page.locator("#multiCategories").click()
                 page.locator('.category-btn[data-type="food"]').click()
                 page.locator('.category-btn[data-type="wic"]').click()
                 expect(page.locator("#count")).to_have_text("2")
+                expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("7")
+                expect(page.locator('[data-type="jobs"] .hm-category-count')).to_have_text("1")
                 assert sorted(nearby[-1]["categories"]) == ["food", "wic"], nearby[-1]
                 assert partitions == ["IL.json"] and not zips
                 if args.screenshots:
@@ -120,6 +136,8 @@ def main():
                 page.locator("#findResources").click()
                 expect(page.locator("#areaLabel")).to_have_text("Within 10 mi of Washington, DC (approx.)")
                 expect(hint).to_contain_text("No listed matches")
+                expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("0")
+                expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("0")
                 assert partitions == ["IL.json","DC.json"] and len(nearby) == requests + 1, nearby
                 assert nearby[-1]["lat"] == ["38.904243"] and not zips
                 page.locator("#searchThisArea").click()
@@ -134,6 +152,9 @@ def main():
                 page.locator("#findResources").click()
                 expect(page.locator("#areaLabel")).to_have_text("Illinois")
                 expect(hint).to_contain_text("listed resources in Illinois")
+                expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("8")
+                expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("1")
+                expect(page.locator("#count")).to_have_text("2")
                 assert len(nearby) == requests and partitions == ["IL.json","DC.json"]
                 # Select a city, reopen the selector and choose All cities.
                 city.fill("Palatine")
@@ -162,7 +183,14 @@ def main():
                 page.locator("#search").fill("60074")
                 page.locator("#findResources").click()
                 expect(page.locator("#count")).to_have_text("2")
+                expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("7")
+                expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("0")
                 assert zips == ["/us/60074"]
+                page.locator("#resetFilters").click()
+                expect(page.locator("#citySearchToggle")).to_have_attribute("aria-pressed","true")
+                expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("9")
+                expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("2")
+                expect(page.locator("#categoryScopeLabel")).to_contain_text("nationwide")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert not errors, errors
                 print(f"{args.engine} {profile}: PASS city radius, duplicate/unknown, category union, area, ZIP and language switches")

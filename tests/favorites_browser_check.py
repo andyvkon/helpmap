@@ -48,6 +48,7 @@ def main():
                 headers={"Access-Control-Allow-Origin":"*"}))
             context.route("https://*.jobcorps.gov/**", lambda route: route.abort())  # Never contact providers/fake host.
             page.goto(base+"/web/helpmap/index.html")
+            page.locator("#zipSearchToggle").click()
             page.locator("#search").fill("60074")
             page.locator("#findResources").click()
             expect(page.locator("#resourceList")).to_contain_text(ITEM)

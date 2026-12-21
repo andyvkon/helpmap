@@ -137,6 +137,42 @@ class NearbyResourcesTest(unittest.TestCase):
         self.assertEqual(self.client.get(endpoint,params={"categories":["invalid"]}).status_code,422)
         self.assertEqual(self.client.get(endpoint,params={"include_pending":"true"}).status_code,404)
 
+
+    def test_area_counts_exact_independent_of_selected_category_and_page(self):
+        result = self.get(category="food", limit=1).json()
+        self.assertEqual(result["area_counts"]["total"], 5)
+        self.assertEqual(result["area_counts"]["matched"], 2)
+        self.assertEqual(result["area_counts"]["categories"]["medical"], 1)
+        self.assertEqual(result["area_counts"]["categories"]["shelter"], 1)
+        self.assertEqual(result["area_counts"]["categories"]["snap"], 0)
+        empty = self.get(category="snap").json()
+        self.assertEqual(empty["total"], 0)
+        self.assertEqual(empty["area_counts"]["total"], 5)
+        self.assertEqual(empty["area_counts"]["categories"]["food"], 2)
+        distant = self.get(lat=30,lng=-100).json()
+        self.assertEqual(distant["area_counts"]["total"],0)
+        self.assertTrue(all(n==0 for n in distant["area_counts"]["categories"].values()))
+        with db.get_conn() as conn:
+            conn.executemany("INSERT INTO grants(title,category,status,lat,lng,state) VALUES(?,?,?,?,?,?)",[
+                ("IL food","food","published",41,-89,"IL"),
+                ("IL emergency shelter","emergency-shelter","published",41,-89,"IL"),
+                ("IL rent help","rental-assistance","published",41,-89,"IL"),
+                ("WA food","food","published",47,-119,"WA"),
+                ("IL draft","food","draft",41,-89,"IL"),
+                ("IL invalid","food","published",0,0,"IL")])
+        result=self.client.get("/api/v2/resources/state-coverage",params={"state":"IL","categories":["food"],"limit":1}).json()
+        self.assertEqual(result["total"],1)
+        self.assertEqual(result["area_counts"]["total"],3)
+        self.assertEqual(result["area_counts"]["categories"]["shelter"],2)
+        self.assertEqual(result["area_counts"]["categories"]["food"],1)
+        self.assertEqual(result["area_counts"]["categories"]["snap"],0)
+        view=self.client.get("/api/v2/resources/viewport-counts",params={
+            "south":40.5,"north":41.5,"west":-90,"east":-88.5,"categories":["rental-assistance"]}).json()
+        self.assertEqual(view["total"],3)
+        self.assertEqual(view["matched"],1)
+        self.assertEqual(view["categories"]["food"],1)
+        self.assertEqual(view["categories"]["shelter"],2)
+
     def test_dateline_and_validation(self):
         self.assertEqual(self.get(lat=52, lng=179.95).json()["resources"][0]["title"], "Near dateline")
         self.assertEqual(self.get(lat="NaN").status_code, 422)
