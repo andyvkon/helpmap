@@ -33,7 +33,11 @@ def main():
                         ("Draft area QA", "dental", "draft", 40.232, -75.681, "PA", "Test", "18000"),
                         ("Remote clothing QA", "clothing", "published", 47.60, -122.33, "WA", "Seattle", "98101"),
                         ("Remote clothing QA 2", "clothing", "published", 46.06, -118.34, "WA", "Walla Walla", "99362"),
-                        ("Draft clothing QA", "clothing", "draft", 42.11, -88.01, "IL", "Test", "60000")])
+                        ("Draft clothing QA", "clothing", "draft", 42.11, -88.01, "IL", "Test", "60000"),
+                        ("West emergency shelter QA", "emergency-shelter", "published", 34.05, -118.24, "CA", "Los Angeles", "90012"),
+                        ("East emergency shelter QA", "emergency-shelter", "published", 40.71, -74.01, "NY", "New York", "10007"),
+                        ("West rental QA", "rental-assistance", "published", 34.06, -118.25, "CA", "Los Angeles", "90012"),
+                        ("East rental QA", "rental-assistance", "published", 40.72, -74.00, "NY", "New York", "10007")])
             browser = getattr(pw, args.engine).launch(**({"executable_path": args.executable}
                                                         if args.executable else {}))
             for profile in ("desktop", "iphone14"):
@@ -99,7 +103,9 @@ def main():
                     choice = page.locator(f'.category-btn[data-type="{category}"]')
                     choice.click()
                     expect(choice).to_have_attribute("aria-pressed","true")
-                expect(page.locator("#categoryContext")).to_be_hidden()
+                expect(page.locator("#categoryContext")).to_be_visible()
+                expect(page.locator("#housingSubcategories")).to_be_hidden()
+                expect(page.locator("#medicalSubcategories")).to_be_hidden()
                 if args.screenshots:
                     page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-category-union-fixture.png",
                                     animations="disabled", scale="css")
@@ -198,6 +204,7 @@ def main():
                 page.get_by_role("button", name="Find Resources").click()
                 page.locator("[data-type=clothing]").click()
                 expect(page.locator("#searchHint")).to_contain_text("No listed matches")
+                page.locator("#categoryStatesDetails summary").click()
                 expect(page.locator("#categoryStateList button")).to_have_count(1)
                 expect(page.locator("#categoryStateList")).to_contain_text("Washington (WA)")
                 expect(page.locator("#categoryStatesMeta")).to_contain_text("2 listed resources")
@@ -209,6 +216,32 @@ def main():
                 expect(page.locator("#resourceList")).to_contain_text("Remote clothing QA 2")
                 expect(page.locator("#areaLabel")).to_have_text("Washington")
                 expect(page.locator("#resourceList")).not_to_contain_text("Draft clothing QA")
+                # Explicit nationwide view must discard the last state scope and
+                # report both West and East Coast state totals, not an empty list.
+                if page.locator("#multiCategories").get_attribute("aria-pressed") == "true":
+                    page.locator("#multiCategories").click()
+                page.locator('[data-type="shelter"]').click()
+                page.locator('[data-housing="rental-assistance"]').click()
+                page.wait_for_function("categoryStateCounts?.size === 2")
+                page.locator("#categoryNationalOverview").click()
+                page.wait_for_function("searchMode === 'overview' && selectedState === null && stateLayer.getLayers().length === 2")
+                expect(page.locator("#count")).to_have_text("2")
+                assert page.evaluate("stateLayer.getLayers().map(m=>m.options.title.slice(0,2)).sort().join(',')") == "CA,NY"
+                if profile != "desktop":
+                    page.locator("#sidebarToggle").click()
+                page.locator('[data-type="emergency-shelter"]').click()
+                page.wait_for_function("categoryStateCounts?.size === 2")
+                page.locator("#categoryStatesDetails summary").click()
+                page.locator("#categoryStateList button[data-state=CA]").click()
+                expect(page.locator("#resourceList")).to_contain_text("West emergency shelter QA")
+                expect(page.locator("#resourceList")).not_to_contain_text("East emergency shelter QA")
+                page.wait_for_function("searchMode === 'state' && searchState === 'ready'")
+                page.locator("#map").focus()
+                page.keyboard.press("-")
+                page.evaluate("map.setView([39,-94], map.getMinZoom(), {animate:false})")
+                page.wait_for_function("searchMode === 'overview' && selectedState === null && stateLayer.getLayers().length === 2")
+                expect(page.locator("#count")).to_have_text("2")
+                assert page.evaluate("stateLayer.getLayers().map(m=>m.options.title.slice(0,2)).sort().join(',')") == "CA,NY"
                 assert not errors, errors
                 print(f"{args.engine}/{profile}: exact category union, coarse on-demand coordinates, "
                       "no location storage or automatic area requests, ZIP flow, focus restoration passed")

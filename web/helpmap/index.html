@@ -335,7 +335,10 @@
     .hm-state-bubble { background: transparent; border: 0; }
     .hm-state-bubble span { display: flex; align-items: center; flex-direction: column; padding: 3px 7px; min-width: 36px; color: #e1f9ff; line-height: 1.15; border: 1px solid #79cfee; border-radius: 9px; background: #12384fe8; box-shadow: 0 2px 9px #0008; font-size: 10px; }
     .hm-state-bubble b { font-size: 13px; color: #fff; }
-    .hm-category-states { margin: 10px 0 4px; padding: 12px; border: 1px solid rgba(131,174,231,.28); border-radius: 14px; background: rgba(39,65,95,.32); }
+    .hm-category-states { margin: 7px 0 0; padding: 9px; border: 1px solid rgba(131,174,231,.28); border-radius: 12px; background: rgba(39,65,95,.22); }
+    .hm-category-states summary { cursor: pointer; color: #e1ebfa; min-height: 44px; padding: 10px 0; font-size: 13px; font-weight: 600; }
+    .hm-category-states > button { width: 100%; }
+    .hm-category-states > button:disabled { opacity: .5; cursor: default; }
     .hm-category-states[hidden], .hm-state-pagination[hidden] { display: none; }
     .hm-category-states h3 { font-size: 14px; margin: 0 0 5px; color: #e1ebfa; }
     .hm-category-states p { font-size: 12px; color: #bdc9d9; margin: 0 0 8px; }
@@ -517,14 +520,17 @@
       scrollbar-gutter: stable;
     }
     /* The inner list is deliberately narrower than the drawer's scrollbar. */
-    .sidebar-content { scrollbar-width: thin; scrollbar-color: #66758e transparent; }
+    .sidebar, .sidebar-content, .detail-card, .hm-footer-panel, .geo-options,
+    .hm-category-states ul, .staging-toast-history { scrollbar-width: thin; scrollbar-color: #66758e transparent; }
     @supports selector(::-webkit-scrollbar) {
-      .categories, .sidebar-content { scrollbar-width: auto; scrollbar-color: auto; }
-      .sidebar-content::-webkit-scrollbar { width: 8px; }
-      .sidebar-content::-webkit-scrollbar-thumb { background: #66758e; border-radius: 8px; }
-      .categories::-webkit-scrollbar { width: 4px; }
-      .categories::-webkit-scrollbar-track { background: transparent; }
-      .categories::-webkit-scrollbar-thumb { background: #6682a8; border-radius: 8px; }
+      .categories, .sidebar, .sidebar-content, .detail-card, .hm-footer-panel,
+      .geo-options, .hm-category-states ul, .staging-toast-history { scrollbar-width: auto; scrollbar-color: auto; }
+      :is(.sidebar, .sidebar-content, .detail-card, .hm-footer-panel)::-webkit-scrollbar { width: 7px; height: 7px; }
+      :is(.categories, .geo-options, .hm-category-states ul, .staging-toast-history)::-webkit-scrollbar { width: 4px; height: 4px; }
+      :is(.categories, .sidebar, .sidebar-content, .detail-card, .hm-footer-panel,
+          .geo-options, .hm-category-states ul, .staging-toast-history)::-webkit-scrollbar-track { background: transparent; }
+      :is(.categories, .sidebar, .sidebar-content, .detail-card, .hm-footer-panel,
+          .geo-options, .hm-category-states ul, .staging-toast-history)::-webkit-scrollbar-thumb { background: #66758e; border-radius: 8px; }
     }
     @media (max-width:820px), (max-width:950px) and (max-height:500px) and (orientation:landscape) {
       .categories { padding-right: 17px; }
@@ -1148,13 +1154,14 @@
         <button type="button" data-medical="mental-health" aria-pressed="false"><span data-i18n="catMentalHealth"></span></button>
         <button type="button" data-medical="substance-use" aria-pressed="false"><span data-i18n="catSubstanceUse"></span></button>
       </div>
-    </section>
-
-    <section class="hm-category-states" id="categoryStates" hidden aria-labelledby="categoryStatesHeading">
-      <h3 id="categoryStatesHeading" data-i18n="categoryStates">Where this help is listed</h3>
-      <p id="categoryStatesMeta" role="status"></p>
-      <ul id="categoryStateList" class="hm-coverage-list hm-state-rows"></ul>
-      <button id="categoryNationalOverview" type="button" data-i18n="showCategoryMap">Show on U.S. map</button>
+      <section class="hm-category-states" id="categoryStates" hidden aria-labelledby="categoryStatesHeading">
+        <button id="categoryNationalOverview" type="button" data-i18n="showCategoryMap">Show on U.S. map</button>
+        <details id="categoryStatesDetails">
+          <summary id="categoryStatesHeading" data-i18n="categoryStates">Where this help is listed</summary>
+          <p id="categoryStatesMeta" role="status"></p>
+          <ul id="categoryStateList" class="hm-coverage-list hm-state-rows"></ul>
+        </details>
+      </section>
     </section>
     <h2 class="list-title" id="resultsHeading" data-i18n="results" tabindex="-1">Search results</h2>
     <ul id="resourceList" class="resource-list" role="list" aria-labelledby="resultsHeading"></ul>
@@ -1588,7 +1595,7 @@
         paddingTopLeft: [50, 50],
         paddingBottomRight: [rightPad, 60],
         maxZoom: options.maxZoom ?? 12,
-        animate: true,
+        animate: !reduceMotion,
         duration: .65
       });
     }
@@ -1660,6 +1667,7 @@
 
     function updateAreaLabel() {
       if (searchMode === "state") { areaLabelEl.textContent = stateDisplayName(selectedState); }
+      else if (searchMode === "overview") { areaLabelEl.textContent = t("coverageMapped"); }
       else if (searchMode === "browse") { areaLabelEl.textContent = t("browseArea"); }
       else if (searchActivated && searchMode === "area") {
         areaLabelEl.textContent = t("mapArea", {distance: i18n.number(searchRadiusMiles)});
@@ -1901,8 +1909,9 @@
       const selected = selectedCategories.length === 1 ? selectedCategories[0] : null;
       const housing = HOUSING_CATEGORIES.includes(selected);
       const medical = medicalCategories.includes(selected);
-      $("categoryContext").hidden = !housing && !medical;
-      $("categoryContextName").textContent = housing ? t("catShelter") : medical ? t("catMedical") : "";
+      $("categoryContext").hidden = !selectedCategories.length;
+      $("categoryContextName").hidden = !selected;
+      $("categoryContextName").textContent = selected ? t(housing ? "catShelter" : medical ? "catMedical" : CATEGORY_KEYS[selected]) : "";
       $("housingSubcategories").hidden = !housing;
       $("medicalSubcategories").hidden = !medical;
       document.querySelectorAll("[data-housing], [data-medical]").forEach(button => {
@@ -1922,6 +1931,7 @@
       renderFilterCount();
       if (before !== categories.join(",")) {
         closeDetail(false);
+        $("categoryStatesDetails").open = false;
         searchOptionsChanged();
         loadCategoryCoverage();
       }
@@ -2322,7 +2332,8 @@
       panel.hidden = !selectedCategories.length;
       list.replaceChildren();
       if (panel.hidden) return;
-      $("categoryNationalOverview").disabled = !categoryStateCounts?.size;
+      // Nationwide view is also useful before the coverage response arrives.
+      $("categoryNationalOverview").disabled = categoryStateCounts !== null && !categoryStateCounts.size;
       if (!categoryStateCounts) {
         meta.textContent = t(categoryCoverageFailed ? "coverageUnavailable" : "coverageLoading");
         return;
@@ -2472,8 +2483,15 @@
     }
     function drawStateTotals() {
       stateLayer.clearLayers();
-      if (!coverageSnapshot || !Array.isArray(coverageSnapshot.mapped_breakdown?.state)) return;
-      const counts = selectedCategories.length ? categoryStateCounts : new Map(coverageSnapshot.mapped_breakdown.state.map(v => [v.label,v.count]));
+      const counts = selectedCategories.length ? categoryStateCounts
+        : Array.isArray(coverageSnapshot?.mapped_breakdown?.state)
+          ? new Map(coverageSnapshot.mapped_breakdown.state.map(v => [v.label,v.count])) : null;
+      if (browseEnabled && (!viewportBounds() || searchMode === "overview")) {
+        searchMode = "overview";
+        updateAreaLabel();
+        if (counts) updateCount([...counts.values()].reduce((sum,count)=>sum+count,0));
+        else { countEl.textContent = "—"; $("countNoun").textContent = ""; }
+      }
       if (!counts) { $("coverageStateList").replaceChildren(); return; }
       const list = $("coverageStateList");
       list.replaceChildren();
@@ -2524,7 +2542,7 @@
       const b=viewportBounds(),key=categoryCacheKey();
       if(!b){
         cancelBrowseRequest();browseWaitingForDetail=false;browseSnapshot=null;
-        if(searchMode==="browse"){results=[];searchState="idle";render();}
+        searchMode="overview";results=[];searchState="idle";render();
         setHint("stateOverviewHint");drawStateTotals();return;
       }
       const cached=cachedViewport(b,key);
@@ -2575,7 +2593,20 @@
     }
     // Only intentional map interaction arms auto-loading. Programmatic zoom and
     // device geolocation do not silently send coordinates to the backend.
-    const armBrowse = () => {if(browseEnabled) browseInteracted=true;};
+    const armBrowse = () => {
+      // A state list is an explicit state-scoped search. User-driven map motion
+      // exits that scope; programmatic fitToData/moveend alone never does.
+      if (searchMode === "state") {
+        cancelSearch();
+        selectedState=null; stateOffset=0; stateTotal=0;
+        browseEnabled=true; searchActivated=false; searchMode="browse";
+        // Carry the last known state points only as a temporary loading layer,
+        // not as a complete viewport cache.
+        browseSnapshot = {key:categoryCacheKey(),resources:results,truncated:true};
+        renderStatePagination();
+      }
+      if(browseEnabled) browseInteracted=true;
+    };
     // A simple click (including a tap/focus on an overlay) is not permission
     // to initiate an automatic area lookup. Arm only deliberate map motion.
     map.on("dragstart",armBrowse);
@@ -2598,12 +2629,19 @@
     map.on("moveend",()=>{if(browseEnabled)queueBrowse();});
     $("nationalOverview").addEventListener("click",()=>{
       $("aboutHelpMap").open=false;
-      resetSearch();browseEnabled=true;browseInteracted=false;
+      resetSearch();browseEnabled=true;browseInteracted=false;searchMode="overview";
       setHint("stateOverviewHint");render();
-      map.setView([39, -94], nationalZoom(), {animate: !reduceMotion});
+      // Cancel any outstanding fit animation from state/ZIP search so that its
+      // late moveend cannot pull the nationwide overview back to that state.
+      map.stop();
+      map.setView([39, -94], nationalZoom(), {animate: false});
       drawStateTotals();
     });
-    $("categoryNationalOverview").addEventListener("click",()=>$("nationalOverview").click());
+    $("categoryNationalOverview").addEventListener("click",()=>{
+      $("nationalOverview").click();
+      // On narrow screens the drawer obscures much of the nationwide map.
+      if (mobileDrawerQuery.matches) setDrawerCollapsed(true, true);
+    });
     $("resetFilters").addEventListener("click", () => {
       resetSearch();
       currentQuery = "";
@@ -2646,9 +2684,33 @@
       const housingCount = [...counts].reduce((total, [key, count]) => total + (
         HOUSING_CATEGORIES.includes(key) ||
         (!Object.hasOwn(CATEGORY_KEYS, key) && /shelter|housing/.test(key)) ? count : 0), 0);
+      const mappedCount = type => type === "all" ? data.mapped_resources : type === "shelter" ? housingCount : counts.get(type) || 0;
+      // Self-reliance first, essential & safety services next, benefits last.
+      // Zero-count categories are always retained but moved to the bottom.
+      const tiers = [
+        ["jobs","education","tax-preparation","financial","legal","refugee","childcare","transportation"],
+        ["shelter","emergency-shelter","affordable-housing","rental-assistance","medical","dental","mental-health","substance-use","domestic-violence","disability","veterans"],
+        ["food","clothing","utility","wic","snap","benefits"]
+      ];
+      const tier = type => { const i = tiers.findIndex(group=>group.includes(type)); return i < 0 ? tiers.length : i; };
+      const previous = [...categoryGrid.querySelectorAll(".category-btn")];
+      const ordered = [...previous].sort((a,b)=>{
+        const x=a.dataset.type,y=b.dataset.type;
+        if(x==="all" || y==="all") return x==="all" ? -1 : 1;
+        const xc=mappedCount(x),yc=mappedCount(y);
+        return Number(xc===0)-Number(yc===0) || tier(x)-tier(y) || yc-xc ||
+          categoryOrder.indexOf(x)-categoryOrder.indexOf(y);
+      });
+      if (ordered.some((button,i)=>button!==previous[i])) {
+        const focused = categoryGrid.contains(document.activeElement) ? document.activeElement : null;
+        const scroll = categoryGrid.scrollTop;
+        ordered.forEach(button=>categoryGrid.append(button));
+        focused?.focus({preventScroll:true});
+        categoryGrid.scrollTop=scroll;
+      }
       document.querySelectorAll(".category-btn, [data-housing], [data-medical]").forEach(button => {
         const type = button.dataset.type || button.dataset.housing || button.dataset.medical;
-        const count = type === "all" ? data.mapped_resources : type === "shelter" ? housingCount : counts.get(type) || 0;
+        const count = mappedCount(type);
         let badge = button.querySelector(".hm-category-count");
         if (!badge) { badge = document.createElement("span"); badge.className = "hm-category-count"; button.append(badge); }
         badge.textContent = i18n.number(count);
@@ -2683,7 +2745,7 @@
       if (selectedCategories.length) loadCategoryCoverage();
     }
     $("coverageAdminLink").hidden = location.hostname !== "staging.myhelpmap.com";
-    document.addEventListener("helpmap:languagechange", () => { drawCoverage(); drawCategoryStates(); });
+    document.addEventListener("helpmap:languagechange", () => { renderFilterCount(); drawCoverage(); drawCategoryStates(); });
     drawCoverage();
     loadCoverage();
     // Only the test site auto-refreshes while open; the public site loads once per visit.

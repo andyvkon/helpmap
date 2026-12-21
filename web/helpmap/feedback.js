@@ -44,7 +44,12 @@
       status.textContent = i18n.t(key);
     }
     function complete() {
+      const heading = root.querySelector("h3");
+      heading.hidden = true;
+      root.querySelector("p[data-i18n='feedbackIntro']").hidden = true;
       choices.hidden = true; form.hidden = true;
+      root.removeAttribute("aria-labelledby");
+      root.classList.add("hm-feedback-complete");
       message("feedbackThanks");
     }
     i18n.updateText(root);

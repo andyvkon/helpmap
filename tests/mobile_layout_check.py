@@ -430,7 +430,12 @@ def main():
                             locator.tap() if mobile else locator.click()
 
                         assert page.locator(".category-btn").count() == 26
-                        assert page.locator(".category-btn").evaluate_all("nodes => nodes.slice(0,4).map(n => n.dataset.type)") == ["all","jobs","education","tax-preparation"]
+                        expect(page.locator('.category-btn[data-type="jobs"] .hm-category-count')).to_have_text("1")
+                        assert page.locator(".category-btn").evaluate_all("nodes => nodes.slice(0,3).map(n => n.dataset.type)") == ["all","jobs","legal"]
+                        assert page.locator(".category-btn").evaluate_all("""nodes => {
+                            const flags = nodes.slice(1).map(n => n.querySelector(".hm-category-count").classList.contains("is-empty"));
+                            return flags.every((empty,i) => !i || !flags[i-1] || empty);
+                        }"""), "Zero-count categories must appear last"
                         assert page.locator(".categories").evaluate("e => e.scrollHeight > e.clientHeight")
                         last_category = page.locator('.category-btn[data-type="benefits"]')
                         last_category.scroll_into_view_if_needed()
@@ -458,7 +463,9 @@ def main():
                                 expect(page.locator("#medicalSubcategories")).to_be_visible()
                                 expect(page.locator('[data-medical="medical"]')).to_have_attribute("aria-pressed","true")
                             elif category != "shelter":
-                                expect(page.locator("#categoryContext")).to_be_hidden()
+                                expect(page.locator("#medicalSubcategories")).to_be_hidden()
+                            expect(page.locator("#categoryContext")).to_be_visible()
+                            expect(page.locator("#categoryContext #categoryNationalOverview")).to_be_visible()
                             expect(page.locator("#count")).to_have_text("1")
                             result = page.locator(".resource-item")
                             expect(result).to_contain_text(f"{category.title()} QA Fixture")
@@ -488,6 +495,10 @@ def main():
                             else:
                                 activate(feedback.get_by_role("button", name="Yes"))
                             expect(feedback.get_by_role("status")).to_have_text("Thank you for your feedback!")
+                            expect(feedback.locator("h3")).to_be_hidden()
+                            expect(feedback.locator(".hm-feedback-choices")).to_be_hidden()
+                            expect(feedback.locator("form")).to_be_hidden()
+                            expect(feedback).to_have_class("hm-feedback hm-feedback-complete")
                             with db.get_conn() as conn:
                                 vote = conn.execute("SELECT accurate,reasons FROM resource_feedback ORDER BY id DESC LIMIT 1").fetchone()
                                 assert vote and vote["accurate"] == int(name == "desktop")
@@ -526,7 +537,8 @@ def main():
                             expect(page.locator("#search")).to_have_value("")
                             expect(page.locator("#searchRadius")).to_have_value("10")
                             expect(page.locator('[data-type="all"]')).to_have_attribute("aria-pressed", "true")
-                            expect(page.locator("#count")).to_have_text("0")
+                            expect(page.locator("#count")).to_have_text("7")
+                            expect(page.locator("#areaLabel")).to_have_text("mapped nationwide")
                             assert len(nearby_calls) == 9
                             page.evaluate("""() => showDetail(normalizeResource({title:"Pending QA fixture", status:"draft", category:"affordable-housing", source_name:"QA registry", source_url:"https://example.com/registry", lat:42.1,lng:-88},0),null)""")
                             expect(page.locator(".hm-review-info summary")).to_contain_text("Pending review")
