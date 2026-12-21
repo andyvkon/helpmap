@@ -161,6 +161,21 @@ FEEDS = (
          '93d80b5e61dc04046c302def2a0461bf2868b5fc6158397650ff72f6dd8bc72e', 1,
          'Montgomery County Community Action Development Commission', 'https://www.cadcom.org/vita',
          "tax-preparation", 'public_year_round_vita_appointment_site', '2026-12-20'),
+    Feed('ma_bcnc_20261220_esol.csv',
+         '4e5f59614aa9d5d0b40f597668d0d2a4d1fa07694e082e0313da02b59aa350d3', 2,
+         'Boston Chinatown Neighborhood Center',
+         'https://bcnc.net/find-a-program/adult-education/english-for-college-and-career-readiness/',
+         "education", 'public_adult_education_site', '2026-12-20'),
+    Feed('ma_blue_hills_20261220_esol.csv',
+         '191a790c91d5d8efbb1f8abf00437e2182e539f1ba1b650baaf99622fbf8666f', 1,
+         'Blue Hills Adult Education',
+         'https://adulted.bluehills.org/english-for-speakers-of-other-languages/',
+         "education", 'public_adult_education_site', '2026-12-20'),
+    Feed('ma_aaca_20261220_esol.csv',
+         'aa391356f80d53970d46764be490497eb36c8bfc8976b6c08db23c0bdfb95973', 1,
+         'Asian American Civic Association',
+         'https://www.aaca-boston.org/next-step',
+         "education", 'public_adult_education_site', '2026-12-20'),
 )
 
 
