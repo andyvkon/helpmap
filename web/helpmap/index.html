@@ -364,8 +364,9 @@
     .hm-coverage-list li span { min-width: 0; overflow-wrap: anywhere; }
     .hm-coverage-list li strong { color: #baf4cd; font-variant-numeric: tabular-nums; }
     .hm-coverage-list li.is-empty strong { color: #e6b3a4; }
-    .hm-category-count { margin-left: auto; flex: none; padding: 3px 7px; border-radius: 8px;
-      background: rgba(93,211,158,.14); color: #baf4cd; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .hm-category-count { margin-left: auto; flex: none; padding: 4px 11px; min-width: 36px; border-radius: 8px;
+      background: rgba(93,211,158,.14); color: #baf4cd; font-size: 12px; font-weight: 600;
+      font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; box-sizing: border-box; }
     .hm-category-count.is-empty { background: rgba(220,160,142,.12); color: #e6b3a4; }
 
     .hm-footer {
@@ -507,11 +508,27 @@
     .stats strong { color: var(--text); font-weight: 650; }
 
     .categories {
-      padding: 0 12px 12px;
+      padding: 0 20px 12px 12px;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 7px;
-      max-height: min(40dvh, 350px); overflow-y: auto; align-content: start;
+      max-height: min(40dvh, 350px); overflow-y: auto; overflow-x: hidden; align-content: start;
       scrollbar-width: thin; scrollbar-color: #6682a8 #192333;
+      scrollbar-gutter: stable;
+    }
+    /* The inner list is deliberately narrower than the drawer's scrollbar. */
+    .sidebar-content { scrollbar-width: thin; scrollbar-color: #66758e transparent; }
+    @supports selector(::-webkit-scrollbar) {
+      .categories, .sidebar-content { scrollbar-width: auto; scrollbar-color: auto; }
+      .sidebar-content::-webkit-scrollbar { width: 8px; }
+      .sidebar-content::-webkit-scrollbar-thumb { background: #66758e; border-radius: 8px; }
+      .categories::-webkit-scrollbar { width: 4px; }
+      .categories::-webkit-scrollbar-track { background: transparent; }
+      .categories::-webkit-scrollbar-thumb { background: #6682a8; border-radius: 8px; }
+    }
+    @media (max-width:820px), (max-width:950px) and (max-height:500px) and (orientation:landscape) {
+      .categories { padding-right: 17px; }
+      .hm-category-count { padding-inline: 8px; min-width: 32px; }
     }
     .category-controls { margin: 0 14px 7px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
     .category-controls button { min-height:44px; padding:5px 10px; border:1px solid #567198; border-radius:10px; background:#202c41; color:var(--text); cursor:pointer; }
@@ -521,7 +538,7 @@
     @media(max-width:699px) { .categories { max-height: min(30dvh, 228px); } }
 
     .category-btn {
-      width: 100%;
+      width: 100%; min-width: 0;
       border: 0;
       border-radius: 14px;
       background: rgba(255,255,255,.055);
