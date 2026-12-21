@@ -137,6 +137,11 @@ jobs:
           [[ "$(git rev-parse FETCH_HEAD)" == "$sha" ]] || { echo "Stale commit; newer branch tip exists"; exit 1; }
           old=$(git rev-parse HEAD)
           echo "Deploying $sha (previous $old)"
+          restart_required=1
+          if git diff --quiet "$old" "$sha" -- . ':(exclude)web' ':(exclude)tests' ':(exclude)docs' ':(exclude).github'; then
+            restart_required=0
+            echo "Static UI/tests/docs only or identical code; avoid an unnecessary service restart"
+          fi
           git diff --quiet "$old" "$sha" -- requirements.txt requirements-source-tools.txt app/db.py app/init_db.py app/migrations || { echo "Dependency/schema change requires separate migration review"; exit 1; }
           [[ "$(git cat-file -t "$sha:data")" == tree ]]
           [[ -z "$(git ls-tree --name-only "$sha" -- .venv .env .env.staging data/data.db data/preview.db web/helpmap/staging-release.json)" ]]
@@ -159,15 +164,32 @@ jobs:
                   print(f"Backup {name}: {dst.execute('SELECT COUNT(*) FROM grants').fetchone()[0]} records")
           PY
           health() {
-            for i in $(seq 1 20); do
+            local deadline=$((SECONDS + 180))
+            while (( SECONDS < deadline )); do
               if curl -fsSL --max-time 5 -o /dev/null http://127.0.0.1:8001/ &&
                  curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:8001/openapi.json &&
                  curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:8001/api/v2/statistics; then
                 return 0
               fi
-              sleep 2
+              sleep 3
             done
+            echo "Staging health checks did not pass within the startup window" >&2
             return 1
+          }
+          restart_if_needed() {
+            if [[ "$restart_required" == 1 ]]; then
+              sudo -n /usr/bin/systemctl restart helpmap-staging.service
+            fi
+          }
+          verify_static() {
+            # StaticFiles reads these directly from the checked-out tree.
+            # Confirm the actual local HTTP response matches the deployed bytes.
+            for path in web/helpmap/index.html web/helpmap/feedback.js web/helpmap/feedback.css; do
+              [[ -f "$path" ]] || continue
+              saved_hash=$(sha256sum "$path" | cut -d' ' -f1)
+              live_hash=$(curl -fsS --max-time 15 "http://127.0.0.1:8001/$path" | sha256sum | cut -d' ' -f1)
+              [[ "$live_hash" == "$saved_hash" ]] || { echo "Static response mismatch: $path" >&2; return 1; }
+            done
           }
           health
           find . \( -path './.git' -o -path './.venv' \) -prune -o -type d -exec chgrp helpmap-staging {} + -exec chmod g+rx,g+s {} +
@@ -178,8 +200,8 @@ jobs:
               echo "Deployment failed; restoring code $old" >&2
               git -c core.hooksPath=/dev/null checkout --force --detach "$old" &&
                 check_links &&
-                sudo -n /usr/bin/systemctl restart helpmap-staging.service &&
-                health || echo "ROLLBACK NEEDS MANUAL ATTENTION" >&2
+                restart_if_needed &&
+                health && verify_static || echo "ROLLBACK NEEDS MANUAL ATTENTION" >&2
             fi
             exit "$rc"
           }
@@ -188,8 +210,9 @@ jobs:
           trap 'exit 143' TERM HUP
           git -c core.hooksPath=/dev/null checkout --detach "$sha"
           check_links
-          sudo -n /usr/bin/systemctl restart helpmap-staging.service
+          restart_if_needed
           health
+          verify_static
           timeout 45s python3 - "$data" "$backup" <<'PY'
           import pathlib, sqlite3, sys
           source, dest = map(pathlib.Path, sys.argv[1:])
