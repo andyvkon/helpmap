@@ -121,7 +121,11 @@ def main():
                 page.locator("#searchRadius").select_option("25")
                 expect(page.locator("#searchHint")).to_contain_text("current map center")
                 page.evaluate("map.panTo([40.250, -75.69], {animate:false})")
+                multi.click()
+                expect(multi).to_have_attribute("aria-pressed","false")
                 page.locator("[data-type=food]").click()
+                expect(page.locator("[data-type=food]")).to_have_attribute("aria-pressed","true")
+                expect(page.locator("[data-type=dental]")).to_have_attribute("aria-pressed","false")
                 assert len(requests) == 1, requests
                 page.get_by_role("button", name="Search this area").click()
                 expect(page.locator("#searchHint")).to_contain_text("No listed matches")
