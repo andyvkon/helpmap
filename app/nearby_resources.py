@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.db import get_conn
 from app.staging_preview import scope as staging_scope
-from app.resource_categories import LABELS, LEGACY_ALIASES
+from app.resource_categories import LABELS, LEGACY_ALIASES, HOUSING_CATEGORIES
 
 router = APIRouter()
 EARTH_MILES = 3958.76
@@ -22,6 +22,8 @@ def distance_miles(lat, lng, other_lat, other_lng):
 
 def filter_categories(sql, params, selected):
     if selected:
+        if "shelter" in selected:
+            selected = tuple(dict.fromkeys((*selected, *HOUSING_CATEGORIES)))
         fragments = tuple(dict.fromkeys(alias for item in selected for alias in LEGACY_ALIASES.get(item, ())))
         selected_args = ",".join("?" for _ in selected)
         sql += f" AND (lower(trim(category)) IN ({selected_args})"

@@ -61,9 +61,11 @@ class NearbyResourcesTest(unittest.TestCase):
     def test_emergency_shelter_filter_does_not_show_housing_offices(self):
         with db.get_conn() as conn:
             conn.executemany(
-                "INSERT INTO grants(title, category, status, lat, lng) VALUES(?,?,?,?,?)",
-                [("Housing counseling office", "affordable-housing", "published", 42, -88),
-                 ("Public emergency intake", "emergency-shelter", "published", 42, -88)],
+                "INSERT INTO grants(title, category, status, lat, lng, state) VALUES(?,?,?,?,?,?)",
+                [("Housing counseling office", "affordable-housing", "published", 42, -88, "IL"),
+                 ("Public emergency intake", "emergency-shelter", "published", 42, -88, "IL"),
+                 ("Rent support", "rental-assistance", "published", 42, -88, "IL"),
+                 ("Unpublished housing", "affordable-housing", "draft", 42, -88, "IL")],
             )
         self.assertEqual(
             [r["title"] for r in self.get(category="emergency-shelter").json()["resources"]],
@@ -75,8 +77,19 @@ class NearbyResourcesTest(unittest.TestCase):
         )
         self.assertEqual(
             [r["title"] for r in self.get(category="shelter").json()["resources"]],
-            ["Housing office"],
+            ["Housing counseling office", "Public emergency intake", "Rent support", "Housing office"],
         )
+        self.assertEqual(self.get(category="rental-assistance").json()["total"], 1)
+        self.assertEqual(self.get(categories=["shelter", "affordable-housing"]).json()["total"], 4)
+        viewport = self.client.get("/api/v2/resources/viewport", params={
+            "south": 41.9, "north": 42.2, "west": -88.5, "east": -87.5, "categories": ["shelter"],
+        }).json()
+        self.assertEqual(viewport["total"], 4)
+        state = self.client.get("/api/v2/resources/state-coverage", params={"categories": ["shelter"]}).json()
+        self.assertEqual(state["states"], [{"state": "IL", "count": 3}])
+        self.assertEqual(self.client.get("/api/v2/resources/state-coverage", params={
+            "categories": ["shelter", "rental-assistance"], "state": "IL",
+        }).json()["total"], 3)
 
     def test_multi_category_validation(self):
         self.assertEqual(self.get(categories=["invalid"]).status_code, 422)

@@ -224,6 +224,18 @@ def main():
                         scroll_surface = page.locator("#sidebarContent") if not opts.before else sidebar
                         initial = measure(sidebar)
                         if not opts.before:
+                            if compact:
+                                # Staging history is normally hidden on localhost. Exercise
+                                # its real CSS at every compact portrait/landscape size.
+                                zoom = page.locator(".leaflet-control-zoom")
+                                expect(zoom).to_be_visible()
+                                for history_id in ("stagingHistoryToggle", "stagingToast"):
+                                    history = page.locator("#" + history_id)
+                                    history.evaluate("e => e.hidden = false")
+                                    expect(history).to_be_visible()
+                                    a, b = zoom.bounding_box(), history.bounding_box()
+                                    assert b["y"] >= a["y"] + a["height"], (name, history_id, a, b)
+                                    history.evaluate("e => e.hidden = true")
                             footer = page.locator("#helpmapFooter")
                             expect(footer).to_be_visible()
                             expect(page.locator("#footerStatistics")).to_be_visible()
@@ -399,6 +411,11 @@ def main():
                             else:
                                 activate(button)
                             expect(button).to_have_attribute("aria-pressed", "true")
+                            if category == "shelter":
+                                expect(page.locator("#housingSubcategories")).to_be_visible()
+                                expect(page.locator('[data-housing="shelter"]')).to_have_attribute("aria-pressed", "true")
+                            else:
+                                expect(page.locator("#housingSubcategories")).to_be_hidden()
                             expect(page.locator("#count")).to_have_text("1")
                             result = page.locator(".resource-item")
                             expect(result).to_contain_text(f"{category.title()} QA Fixture")
@@ -429,6 +446,21 @@ def main():
                         assert not legacy_calls, legacy_calls
                         assert zip_calls == ["60074"], zip_calls
                         if name in ("iphone-14-portrait", "desktop"):
+                            # Synthetic nationwide category breakdown; not real listings.
+                            expect(page.locator('.category-btn[data-type="shelter"] .hm-category-count')).to_have_text("1")
+                            saved_coverage = page.evaluate("""() => {
+                                const saved = coverageSnapshot;
+                                coverageSnapshot = {...saved, mapped_resources: 10240,
+                                    mapped_breakdown: {...saved.mapped_breakdown, category: [
+                                        {label:"affordable-housing",count:10202},
+                                        {label:"emergency-shelter",count:22}, {label:"rental-assistance",count:16}
+                                    ]}};
+                                drawCoverage();
+                                return saved;
+                            }""")
+                            expect(page.locator('.category-btn[data-type="shelter"] .hm-category-count')).to_have_text("10,240")
+                            expect(page.locator('[data-housing="affordable-housing"] .hm-category-count')).to_have_text("10,202")
+                            page.evaluate("(saved) => { coverageSnapshot = saved; drawCoverage(); }", saved_coverage)
                             activate(page.locator("#resetFilters"))
                             expect(page.locator("#search")).to_have_value("")
                             expect(page.locator("#searchRadius")).to_have_value("10")

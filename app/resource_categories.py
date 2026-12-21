@@ -27,6 +27,8 @@ LABELS = {
     "domestic-violence": "Domestic violence support",
     "benefits": "Government grants & benefits",
 }
+# The primary housing filter is an umbrella, not a distinct resource type.
+HOUSING_CATEGORIES = ("shelter", "affordable-housing", "emergency-shelter", "rental-assistance")
 LEGACY_ALIASES = {
     "food": ("food",), "shelter": ("shelter", "housing"),
     "medical": ("medical", "clinic", "health"), "legal": ("legal",),
