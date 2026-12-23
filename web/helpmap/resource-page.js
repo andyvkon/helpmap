@@ -1,0 +1,62 @@
+"use strict";
+(()=>{
+  const $=id=>document.getElementById(id), i18n=window.HelpMapI18n, L=window.HelpMapResourceLink;
+  const categoryKeys={food:"catFood",medical:"catMedical",legal:"catLegal",jobs:"catJobs",clothing:"catClothing",wic:"catWic","affordable-housing":"catAffordableHousing","rental-assistance":"catRentalAssistance",dental:"catDental",snap:"catSnap",utility:"catUtility",transportation:"catTransportation",education:"catEducation",financial:"catFinancial","tax-preparation":"catTaxPreparation",veterans:"catVeterans",disability:"catDisability",benefits:"catBenefits"};
+  const status=$("resourcePageStatus"),article=$("resourcePage");
+  let resource=null, publicUrl=null;
+  function message(node,key){node.dataset.i18n=key;node.textContent=i18n.t(key);}
+  function field(parent,key,value,href=null){
+    if(!value)return;
+    const dt=document.createElement("dt"),dd=document.createElement("dd");
+    message(dt,key);parent.append(dt,dd);
+    if(href){const a=document.createElement("a");a.textContent=String(value);a.href=href;a.rel="noopener noreferrer";if(href.startsWith("http"))a.target="_blank";dd.append(a);}
+    else dd.textContent=String(value);
+  }
+  function render(){
+    if(!resource)return;
+    const r=resource,fields=$("resourceFields");fields.replaceChildren();
+    $("resourcePageTitle").textContent=r.title;
+    message($("resourceCategory"),categoryKeys[r.category]||"details");
+    const address=[r.address,r.city,r.state,r.zip].filter(Boolean).join(", ");
+    field(fields,"shareAddress",address);
+    const digits=String(r.phone||"").replace(/\D/g,"");
+    const dial=/^(?:1)?[2-9]\d{9}$/.test(digits)?("+1"+digits.slice(-10)):null;
+    field(fields,"phone",r.phone,dial?"tel:"+dial:null);
+    field(fields,"hours",r.working_hours);
+    const website=L.safeUrl(r.url);if(website)field(fields,"website",i18n.t("openWebsite"),website);
+    const src=L.safeUrl(r.source_url);field(fields,"source",r.source_name||(src?i18n.t("openSource"):null),src);
+    field(fields,"reviewDate",r.verification_date);
+    const p=window.HelpMapCostGuidance?.profile({...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url},v=>window.HelpMapHousingPrograms?.isHud(v)===true);
+    if(p){message($("resourceCostLabel"),p.label);message($("resourceCostNote"),p.note);$("resourceCostPolicy").hidden=!p.href;if(p.href)$("resourceCostPolicy").href=p.href;$("resourceCost").hidden=false;}
+    const maps=new URL("https://www.google.com/maps/search/");maps.searchParams.set("api","1");maps.searchParams.set("query",address);$("resourceDirections").href=maps.href;
+    $("resourcePublicLink").value=publicUrl;article.hidden=false;status.hidden=true;
+  }
+  document.addEventListener("helpmap:languagechange",()=>{render()});
+  async function copy(){
+    if(!publicUrl)return;
+    try{await navigator.clipboard.writeText(publicUrl);message($("resourceActionStatus"),"shareCopied");}
+    catch{$("resourcePublicLink").focus();$("resourcePublicLink").select();message($("resourceActionStatus"),"shareCopyManually");}
+  }
+  $("resourceCopy").addEventListener("click",copy);
+  $("resourceShare").addEventListener("click",async()=>{
+    if(!publicUrl||!resource)return;
+    if(typeof navigator.share==="function"){
+      try{await navigator.share({title:resource.title,url:publicUrl});return;}catch(e){if(e?.name==="AbortError")return;}
+    }
+    await copy();
+  });
+  $("resourcePrint").addEventListener("click",()=>{if(resource)window.print();});
+  async function load(){
+    const id=L.readId(location.search);
+    if(!id){message(status,"shareUnavailable");return;}
+    try{
+      const response=await fetch("/api/v2/resources/public-detail/"+id,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+      if(!response.ok){message(status,"shareUnavailable");return;}
+      const value=await response.json();
+      if(value.id!==id||!L.eligible(value)){message(status,"shareUnavailable");return;}
+      resource=value;publicUrl=new URL(L.path(id),location.href).href;
+      render();
+    }catch{message(status,"shareUnavailable");}
+  }
+  load();
+})();

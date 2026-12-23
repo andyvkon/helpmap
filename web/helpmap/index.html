@@ -1283,9 +1283,10 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-cost-guidance"></script>
+  <script src="./i18n.js?v=20261223-public-link"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
-  <script src="./favorites.js?v=20261223-drawer-favorites"></script>
+  <script src="./resource-link.js?v=20261223-public-link"></script>
+  <script src="./favorites.js?v=20261223-public-link"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-context-v3" defer></script>
   <script src="./housing-programs.js?v=20261223-r02"></script>
@@ -1958,6 +1959,8 @@
       const explanationKey = r.status === "draft" ? "pendingExplanation" : hasVerifiedStatus(r) ? "verifiedExplanation" : "publishedExplanation";
       const reviewInfo = `<details class="hm-review-info"><summary><span class="hm-review-label${hasVerifiedStatus(r) ? " is-verified" : ""}">${hasVerifiedStatus(r) ? "✓ " : ""}<span data-i18n="${statusKey}"></span></span><span class="hm-question" aria-hidden="true">?</span></summary><div class="hm-review-explanation"><span data-i18n="${explanationKey}"></span> ${sourceUrl ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener">${sourceLabel}</a>` : '<span data-i18n="sourceUnavailable"></span>'}</div></details>`;
 
+      const publicPath=window.HelpMapResourceLink?.eligible?.(r)?window.HelpMapResourceLink.path?.(r.id):null;
+      const shareLink=publicPath?'<div class="detail-row"><a class="detail-value" href="'+escapeAttr(publicPath)+'" data-i18n="shareOpenPage"></a></div>':"";
       detailCardEl.innerHTML = `
         <button class="detail-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
@@ -1971,6 +1974,7 @@
         ${verified}
         ${eligibility}
         ${notes}
+        ${shareLink}
         <div id="favoriteAction"></div>
         <div id="feedbackAction"></div>
         <div class="detail-row">

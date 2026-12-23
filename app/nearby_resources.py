@@ -4,7 +4,7 @@ from heapq import heappush, heapreplace
 from collections import Counter
 from math import asin, cos, degrees, isfinite, radians, sin, sqrt
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Path
 
 from app.db import get_conn
 from app.staging_preview import scope as staging_scope
@@ -254,5 +254,38 @@ def state_coverage(
         rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ? OFFSET ?", [*params, limit, offset])
         return {"state": state, "total": total, "offset": offset, "area_counts": area_counts,
                 "resources": [dict(row) for row in rows]}
+    finally:
+        conn.close()
+
+# Stable public deep links are a deliberately narrower scope than the map.
+# No include_pending, legacy aliases, guarded shelters, domestic violence,
+# residential refugee/substance-use or childcare records without explicit
+# public-location metadata. Only published, mappable known service categories.
+SHAREABLE_CATEGORIES = frozenset((
+    "food","medical","legal","jobs","clothing","wic","affordable-housing",
+    "rental-assistance","dental","snap","utility",
+    "transportation","education","financial","tax-preparation","veterans",
+    "disability","benefits"
+))
+
+
+@router.get("/v2/resources/public-detail/{resource_id}")
+def public_resource_detail(resource_id: int = Path(ge=1, le=2**53-1)):
+    categories = tuple(sorted(SHAREABLE_CATEGORIES))
+    placeholders = ",".join("?" for _ in categories)
+    # Omit raw source payload, private notes, exact coordinates and any
+    # administration fields. A published status is not a verification claim.
+    sql = """SELECT id,title,lower(trim(category)) AS category,status,address,city,state,zip,
+                 phone,url,working_hours,source_name,source_url,source_record_id,verification_date
+             FROM grants WHERE id=? AND status='published'
+             AND lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180
+             AND (lat<>0 OR lng<>0) AND trim(coalesce(title,''))<>'' 
+             AND trim(coalesce(address,''))<>'' AND lower(trim(category)) IN (""" + placeholders + ")"
+    conn = get_conn()
+    try:
+        row = conn.execute(sql, (resource_id,*categories)).fetchone()
+        if row is None:
+            raise HTTPException(404, "Public resource unavailable")
+        return dict(row)
     finally:
         conn.close()
