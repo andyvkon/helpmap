@@ -1283,7 +1283,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-roadmap"></script>
+  <script src="./i18n.js?v=20261223-capacity"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./resource-link.js?v=20261223-public-link"></script>
   <script src="./favorites.js?v=20261223-public-link"></script>
@@ -1592,6 +1592,7 @@
         categories.forEach(category => params.append("categories", category));
       }
       const response = await fetch(NEARBY_URL + "?" + params, {cache: "no-store", signal});
+      if(response.status===429)throw new Error("map-busy");
       if (response.status === 404 && !STAGING_PREVIEW) {
         // Compatibility with an older HelpMap backend. The whole legacy dataset is
         // fetched lazily on the first explicit search only, never when the map opens.
@@ -2333,11 +2334,11 @@
         }
         render({fit: !area});
         if (!area && !results.length) map.setView([center.lat, center.lng], 11);
-      } catch {
+      } catch(error) {
         if (requestId !== zipRequestId) return;
         searchState = "error";
         setLocalCounts(null);
-        setHint("searchError");
+        setHint(error?.message==="map-busy"?"mapBusy":"searchError");
         render();
       }
     }
@@ -2812,6 +2813,7 @@
       params.set("state",code); params.set("offset",offset); params.set("limit",RESULT_LIMIT);
       try {
         const response = await fetch("/api/v2/resources/state-coverage?" + params, {cache:"no-store",signal:controller.signal});
+        if(response.status===429)throw new Error("map-busy");
         if (!response.ok) throw new Error("State lookup unavailable");
         const data = await response.json();
         if (seq !== zipRequestId) return;
@@ -2824,9 +2826,9 @@
         if (results.length) fitToData(results);
         else map.setView(STATE_ANCHORS[code],8,{animate:false});
         if (jump) $("resultsHeading").scrollIntoView({block:"start"});
-      } catch (_) {
+      } catch (error) {
         if (seq !== zipRequestId) return;
-        searchState="error"; setHint("searchError"); render();
+        searchState="error"; setHint(error?.message==="map-busy"?"mapBusy":"searchError"); render();
       }
     }
 

@@ -97,6 +97,7 @@ jobs:
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/public_resource_link_browser_check.py
           node tests/public_roadmap_unit.cjs
           python tests/public_roadmap_paths_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
+          python tests/map_capacity_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/staging_update_history_browser_check.py
           python tests/scoped_auth_browser_check.py
           node tests/analytics_context_unit.cjs

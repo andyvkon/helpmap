@@ -8,6 +8,7 @@ from starlette.datastructures import MutableHeaders
 from app.start_v2 import mount_static_and_routes
 from app.security import configure_scoped_credentials, AdminCredentialHeaderGuard
 from app.control_center import ApiMetrics, ApiMetricsMiddleware, SUMMARY_PATH
+from app.map_read_capacity import MapReadCapacity
 
 
 def allowed_public_origins(config: str) -> tuple[str, ...]:
@@ -104,6 +105,7 @@ def create_app() -> FastAPI:
             allow_headers=[],
         )
 
+    app.add_middleware(MapReadCapacity)
     app.add_middleware(AdminCredentialHeaderGuard)
     app.add_middleware(ResponsePrivacy)
     app.state.api_metrics = ApiMetrics()
