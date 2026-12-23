@@ -867,6 +867,10 @@
       line-height: 1.5;
       margin-top: 9px;
     }
+    .hm-retry { display:block; min-height:44px; max-width:100%; margin:6px 0; padding:8px 12px; border-radius:8px; color:#e9f4ff; background:#23384b; border:1px solid #92b4cf; font:inherit; cursor:pointer; }
+    .hm-retry[hidden], #viewportCountRetryBox[hidden] { display:none; }
+    .hm-retry:focus-visible, #searchHint:focus-visible, #categoryStatesMeta:focus-visible { outline:3px solid #e9c475; outline-offset:2px; }
+    #viewportCountRetryBox { color:#d9e9f9; font-size:12px; }
     /* High-contrast resource clusters */
     .hm-cluster {
       background: transparent;
@@ -1123,7 +1127,12 @@
       </div>
       <p id="searchModeNote" class="hm-search-mode-note" aria-live="polite">Find Resources uses the selected location. Map center ignores city or ZIP.</p>
       <button id="resetFilters" type="button" data-i18n="resetFilters">Reset filters</button>
-      <div id="searchHint" role="status">Choose a state. The city is optional.</div>
+      <div id="searchHint" role="status" tabindex="-1">Choose a state. The city is optional.</div>
+      <button class="hm-retry" id="retryBrowse" type="button" data-i18n="retryMapArea" aria-describedby="searchHint" hidden>Retry map area</button>
+      <div id="viewportCountRetryBox" hidden>
+        <div id="viewportCountRetryNote" role="status" tabindex="-1" data-i18n="exactCountUnavailable">Exact count unavailable; displayed points may be incomplete.</div>
+        <button class="hm-retry" id="retryViewportCount" type="button" data-i18n="retryCount" aria-describedby="viewportCountRetryNote">Retry exact count</button>
+      </div>
     </div>
     </form>
     <details class="life-scenarios" id="lifeScenarios">
@@ -1217,7 +1226,8 @@
         <button id="categoryNationalOverview" type="button" data-i18n="showCategoryMap">Show on U.S. map</button>
         <details id="categoryStatesDetails">
           <summary id="categoryStatesHeading" data-i18n="categoryStates">Where this help is listed</summary>
-          <p id="categoryStatesMeta" role="status"></p>
+          <p id="categoryStatesMeta" role="status" tabindex="-1"></p>
+          <button id="retryCategoryCoverage" class="hm-retry" type="button" aria-describedby="categoryStatesMeta" data-i18n="retryCoverage" hidden>Retry category coverage</button>
           <ul id="categoryStateList" class="hm-coverage-list hm-state-rows"></ul>
         </details>
       </section>
@@ -1283,7 +1293,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-capacity"></script>
+  <script src="./i18n.js?v=20261223-retry"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./resource-link.js?v=20261223-public-link"></script>
   <script src="./favorites.js?v=20261223-public-link"></script>
@@ -1460,6 +1470,7 @@
       const formatted = Object.fromEntries(Object.entries(params).map(([name, item]) =>
         [name, typeof item === "number" ? i18n.number(item) : item]));
       searchHintEl.textContent = t(hintKey, formatted);
+      $("retryBrowse").hidden = !(searchMode === "browse" && ["browseRefreshFailed","browseBusy","browseBusyStale","searchError"].includes(hintKey));
     }
 
     function setHint(key, params = {}) {
@@ -1867,6 +1878,7 @@
     function render({ fit = false, markerPoints = results } = {}) {
       const points = results;
       showResultCount();
+      $("retryBrowse").hidden = searchMode !== "browse" || searchState !== "error" || !["browseRefreshFailed","browseBusy","browseBusyStale","searchError"].includes(hintKey);
       drawCategoryBadges();
       clearSearchEl.classList.toggle("enabled", Boolean(searchEl.value) || searchMode === "area");
       updateAreaLabel();
@@ -2730,7 +2742,7 @@
     // Nationwide totals are separate from the current local search result count.
 
     // State listing is separate from radius search. Counts and pages share the backend filter.
-    let categoryStateCounts = null, categoryCoverageFailed = false, categoryCoverageSeq = 0, categoryCoverageController;
+    let categoryStateCounts = null, categoryCoverageFailed = false, categoryCoverageBusy = false, categoryCoverageSeq = 0, categoryCoverageController;
     const stateSummaryCache = new Map();
     const STATE_SUMMARY_TTL = 120000, STATE_SUMMARY_LIMIT = 12;
 
@@ -2746,7 +2758,7 @@
     async function loadCategoryCoverage() {
       const seq = ++categoryCoverageSeq;
       categoryCoverageController?.abort();
-      categoryStateCounts = null; categoryCoverageFailed = false;
+      categoryStateCounts = null; categoryCoverageFailed = false; categoryCoverageBusy = false;
       const key = [...selectedCategories].sort().join(",");
       const cached = stateSummaryCache.get(key);
       if (key && cached && cached.version === coverageVersion && Date.now()-cached.time < STATE_SUMMARY_TTL) {
@@ -2759,6 +2771,7 @@
       categoryCoverageController = new AbortController();
       try {
         const response = await fetch("/api/v2/resources/state-coverage?" + stateQuery(), {cache:"no-store", signal:categoryCoverageController.signal});
+        if (response.status===429) throw new Error("map-busy");
         if (!response.ok) throw new Error("Coverage unavailable");
         const data = await response.json();
         if (!Array.isArray(data.states)) throw new Error("Invalid state coverage");
@@ -2767,21 +2780,23 @@
         stateSummaryCache.delete(key);
         stateSummaryCache.set(key,{counts:categoryStateCounts,version:coverageVersion,time:Date.now()});
         if (stateSummaryCache.size > STATE_SUMMARY_LIMIT) stateSummaryCache.delete(stateSummaryCache.keys().next().value);
-      } catch (_) {
+      } catch (error) {
         if (seq !== categoryCoverageSeq) return;
         categoryCoverageFailed = true;
+        categoryCoverageBusy = error?.message==="map-busy";
       }
       drawCategoryStates(); drawStateTotals();
     }
     function drawCategoryStates() {
       const panel = $("categoryStates"), list = $("categoryStateList"), meta = $("categoryStatesMeta");
       panel.hidden = !selectedCategories.length;
+      $("retryCategoryCoverage").hidden = panel.hidden || !categoryCoverageFailed;
       list.replaceChildren();
       if (panel.hidden) return;
       // Nationwide view is also useful before the coverage response arrives.
       $("categoryNationalOverview").disabled = categoryStateCounts !== null && !categoryStateCounts.size;
       if (!categoryStateCounts) {
-        meta.textContent = t(categoryCoverageFailed ? "coverageUnavailable" : "coverageLoading");
+        meta.textContent = t(categoryCoverageFailed ? (categoryCoverageBusy?"mapBusy":"coverageUnavailable") : "coverageLoading");
         return;
       }
       const entries = [...categoryStateCounts.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
@@ -2794,6 +2809,9 @@
         li.append(btn,n); list.append(li);
       }
     }
+    $("retryCategoryCoverage").addEventListener("click",()=>{
+      if(categoryCoverageFailed && selectedCategories.length){$("categoryStatesMeta").focus({preventScroll:true});loadCategoryCoverage();}
+    });
     function renderStatePagination() {
       const pagination = $("statePagination");
       pagination.hidden = searchMode !== "state" || stateTotal <= RESULT_LIMIT || searchState === "loading";
@@ -2924,6 +2942,7 @@
       clearTimeout(viewportCountTimer);
       viewportCountController?.abort();
       viewportCountController=null; viewportCountKey=null;
+      $("viewportCountRetryBox").hidden=true;
     }
     function requestViewportCounts(b) {
       const key=JSON.stringify([b.south,b.north,b.west,b.east,categoryCacheKey()]);
@@ -2953,9 +2972,14 @@
           if(seq!==viewportCountSeq)return;
           viewportCountKey=null;
           setLocalCounts(null);showResultCount();drawCategoryBadges();
+          if(searchMode==="browse")$("viewportCountRetryBox").hidden=false;
         }
       },180);
     }
+    $("retryViewportCount").addEventListener("click",()=>{
+      if(searchMode!=="browse" || $("viewportCountRetryBox").hidden)return;
+      const bounds=viewportBounds();if(bounds){searchHintEl.focus({preventScroll:true});requestViewportCounts(bounds);}
+    });
     function stopBrowse() {
       cancelViewportCounts();
       browseEnabled = false; browseInteracted = false;
@@ -3019,6 +3043,7 @@
     async function fetchViewport(b,categories,signal) {
       const payloads=await Promise.all(viewportPieces(b,categories).map(async params=>{
         const response=await fetch("/api/v2/resources/viewport?"+params,{cache:"no-store",signal});
+        if(response.status===429)throw new Error("map-busy");
         if(!response.ok)throw new Error("Viewport unavailable");
         const data=await response.json();
         if(!Array.isArray(data.resources))throw new Error("Invalid viewport response");
@@ -3074,16 +3099,19 @@
           if(!latest || !boundsContains(covered,latest) ||
              (entry.truncated&&!sameBounds(covered,latest))){queueBrowse();return;}
           presentBrowse(entry,latest);
-        }catch(_){
+        }catch(error){
           if(seq!==browseSeq || !browseEnabled)return;
           browseRequest=null;browseWaitingForDetail=!snapshot;
           searchState="error";
           // Do not erase previous valid data on transient network failure.
-          setHint(snapshot?"browseRefreshFailed":"searchError");
+          setHint(error?.message==="map-busy"?(snapshot?"browseBusyStale":"browseBusy"):(snapshot?"browseRefreshFailed":"searchError"));
           drawStateTotals();
         }
       }, 160);
     }
+    $("retryBrowse").addEventListener("click",()=>{
+      if(searchMode==="browse" && searchState==="error"){searchHintEl.focus({preventScroll:true});queueBrowse();}
+    });
     // Only intentional map interaction arms auto-loading. Programmatic zoom and
     // device geolocation do not silently send coordinates to the backend.
     const armBrowse = () => {
