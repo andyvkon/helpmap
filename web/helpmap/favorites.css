@@ -78,3 +78,6 @@
 .hm-detail-favorite-toast[data-transient="true"]:not(:empty) { animation:hm-favorite-toast-fade 2s ease both; }
 @keyframes hm-favorite-toast-fade { 0%, 85% {opacity:1;} 100% {opacity:0;} }
 @media(prefers-reduced-motion:reduce) { .hm-detail-favorite-toast[data-transient="true"] { animation:none; } }
+
+.hm-detail-favorite-toast[data-outcome="addedToFavorites"] { color:#ffe39a; }
+.hm-detail-favorite-toast[data-outcome="removed"] { color:#c0c8d3; }

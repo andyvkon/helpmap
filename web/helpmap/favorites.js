@@ -206,6 +206,7 @@
         // Successful toggles are announced briefly; keep failure guidance.
         const transient = message === "addedToFavorites" || message === "removed";
         status.dataset.transient = String(transient);
+        status.dataset.outcome = message;
         if (transient) {
           // An action during the previous fade must restart its own lifetime.
           status.getAnimations?.().forEach(animation => { animation.cancel(); animation.play(); });
@@ -213,6 +214,7 @@
             message = undefined;
             status.textContent = "";
             delete status.dataset.transient;
+            delete status.dataset.outcome;
           }, 2000);
         }
       }

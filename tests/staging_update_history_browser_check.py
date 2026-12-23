@@ -48,20 +48,42 @@ def main():
         toggle = page.locator("#stagingHistoryToggle")
         history = page.locator("#stagingToastHistory")
         expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded","false")
         expect(toast).to_be_hidden()
+        initial_badge=toggle.bounding_box()
         toggle.click()
         expect(toast).to_be_visible()
+        expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded","true")
+        expect(toggle).to_be_focused()
+        assert toggle.bounding_box()==initial_badge
+        # Desktop panel extends above the same unchanged pill; no overlap.
+        page.wait_for_function("""()=>document.getElementById('stagingToast').getBoundingClientRect().bottom<=
+          document.getElementById('stagingHistoryBadge').getBoundingClientRect().top""")
         expect(history.locator("article")).to_have_count(12)
         expect(history.locator("article").first).to_contain_text("2,011 mapped resources at update")
         expect(history.locator("article").last).to_contain_text("Release 11")
         expect(history.locator("b")).to_have_count(0)
         assert history.evaluate("(el) => el.scrollHeight > el.clientHeight")
         history.evaluate("(el) => el.scrollTop = el.scrollHeight")
-        assert history.evaluate("(el) => el.scrollTop > 0")
+        saved_scroll=history.evaluate("(el) => el.scrollTop")
+        assert saved_scroll > 0
         expect(page.locator("#stagingToastClose")).to_be_in_viewport()
-        # Escape collapses without dismissing; refresh remains collapsed.
+        # Repeated activation of the same pill collapses, never dismisses.
+        toggle.click()
+        expect(toast).to_be_hidden()
+        expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded","false")
+        expect(toggle).to_be_focused()
+        assert toggle.bounding_box()==initial_badge
+        toggle.click()
+        expect(toast).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded","true")
+        assert abs(history.evaluate("(el)=>el.scrollTop")-saved_scroll)<=2
+        # Escape from the still-focused pill also collapses without dismissing.
         page.keyboard.press("Escape")
         expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded","false")
         expect(toggle).to_be_focused()
         state["feed"] = [{"deployed_at": "2026-12-20T20:00:00Z", "commit": "next",
                           "changes": ["New update"], "mapped_resources": 2012,
@@ -142,13 +164,33 @@ def main():
         expect(dismiss).to_have_attribute("tabindex","0")
         toggle.tap()
         expect(toast).to_be_visible()
+        expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded","true")
+        assert toggle.bounding_box()==initial
+        page.wait_for_function("""()=>document.getElementById('stagingToast').getBoundingClientRect().top>=
+          document.getElementById('stagingHistoryBadge').getBoundingClientRect().bottom""")
         expect(page.locator("#stagingToastClose")).to_be_in_viewport()
         assert page.locator("#stagingToastHistory").evaluate("(el) => el.scrollHeight > el.clientHeight")
+        screenshot(page,"expanded-toggle")
+        toggle.tap()
+        expect(toast).to_be_hidden()
+        expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded","false")
+        assert toggle.bounding_box()==initial
+        toggle.tap()
+        expect(toast).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded","true")
+        page.locator("#mapControl").evaluate("(el)=>el.onclick=()=>window.__mapWhileOpen=true")
+        page.locator("#mapControl").tap()
+        assert page.evaluate("window.__mapWhileOpen")
+        expect(toast).to_be_visible()
+        toggle.focus()
         # Partial overlap with expanded panel closes it without dismissal.
         panel=toast.bounding_box()
         drag_to(panel["y"]+panel["height"]-12)
         expect(toast).to_be_hidden()
         expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded","false")
         expect(page.locator("#sidebarToggle")).to_be_focused()
         drag_to(700)
         toggle.tap()

@@ -83,8 +83,10 @@ def main():
                 ("uk","Збережено в обраному.","Видалено з обраного."),
                 ("ru","Сохранено в избранное.","Удалено из избранного.")):
             page.evaluate("(lang)=>HelpMapI18n.setLanguage(lang)",language)
+            page.emulate_media(color_scheme="light" if language in ("en","uk") else "dark")
             snap.tap();expect(snap).to_have_text("★");expect(snap).to_have_attribute("aria-pressed","true")
             expect(note).to_have_text(added)
+            expect(note).to_have_css("color","rgb(255, 227, 154)")
             expect(note).to_have_css("pointer-events","none")
             assert page.evaluate("k=>JSON.parse(localStorage.getItem(k))",KEY)==[{
                 "id":49,"name":"Illinois DHS SNAP application office — Sample City","scope":"staging"}]
@@ -98,6 +100,7 @@ def main():
             snap.tap();expect(snap).to_have_text("☆")
             expect(snap).to_have_attribute("aria-pressed","false")
             expect(note).to_have_text(removed)
+            expect(note).to_have_css("color","rgb(192, 200, 211)")
             assert page.evaluate("k=>localStorage.getItem(k)",KEY) is None
         expect(note).to_have_text("",timeout=3500)
         page.evaluate("HelpMapI18n.setLanguage('en')")

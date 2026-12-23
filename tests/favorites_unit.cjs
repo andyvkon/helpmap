@@ -46,11 +46,11 @@ const localized=[
 ];
 for(const [lang,added,removed] of localized){
  window.HelpMapI18n.language=lang;
- snapButton.click();assert.equal(snapButton.textContent,'★');assert.equal(snapStatus.textContent,added);
+ snapButton.click();assert.equal(snapButton.textContent,'★');assert.equal(snapStatus.textContent,added);assert.equal(snapStatus.dataset.outcome,'addedToFavorites');
  assert.deepEqual(JSON.parse(storage.get(key)),[{id:20,name:'Illinois DHS SNAP application office — Sample City',scope:'staging'}]);
- snapButton.click();assert.equal(snapButton.textContent,'☆');assert.equal(snapStatus.textContent,removed);
+ snapButton.click();assert.equal(snapButton.textContent,'☆');assert.equal(snapStatus.textContent,removed);assert.equal(snapStatus.dataset.outcome,'removed');
  assert.equal(timers.size,1);for(const [id,fn] of timers){timers.delete(id);fn();}
- assert.equal(snapStatus.textContent,'');assert.equal(storage.has(key),false);
+ assert.equal(snapStatus.textContent,'');assert.equal(snapStatus.dataset.outcome,undefined);assert.equal(storage.has(key),false);
 }
 for(const bad of [{...snap,source:'Unverified directory'},{...snap,sourceUrl:'https://dhs.state.il.us.example.com/'},
  {...snap,name:'Personal Name (123 Fixture Rd)'},{...snap,name:'Illinois DHS SNAP application office — Other City (123 Fixture Rd)'},
