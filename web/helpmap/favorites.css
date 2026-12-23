@@ -17,7 +17,7 @@
 }
 .hm-favorite-button:disabled { opacity: .55; cursor: default; }
 .hm-favorite-note { color: #c4cfde; margin: 6px 0; font-size: 13px; }
-#favoriteAction:not(:empty) { margin-top: 12px; }
+#favoriteAction:not(:empty) { margin: 5px 0 10px; }
 .hm-favorites-body {
   margin: 0;
   padding: 20px;
@@ -46,6 +46,16 @@
 
 /* Saved items have both a gold outline and a non-color star cue. */
 .resource-item.hm-is-favorite { outline: 2px solid #e5b94f; outline-offset: -2px; }
-.resource-item.hm-is-favorite .resource-name::before { content: "★ "; color: #e5b94f; }
 .leaflet-marker-icon.hm-is-favorite .apple-marker { outline: 3px solid #e5b94f; outline-offset: 2px; }
 .leaflet-marker-icon.hm-is-favorite .apple-marker::after { content: "★"; position: absolute; right: -7px; top: -8px; border-radius: 50%; background: #0d1624; color: #ffe39a; font: 16px/20px system-ui,sans-serif; width: 20px; height: 20px; text-align:center; }
+
+/* Sibling buttons: the star never nests in or activates resource detail. */
+.hm-resource-row { display:flex; align-items:stretch; min-width:0; gap:4px; }
+.hm-resource-row .resource-item { flex:1 1 0; width:auto; min-width:0; }
+.hm-favorite-star { flex:0 0 44px; align-self:center; min-width:44px; min-height:44px;
+  border-radius:12px; border:1px solid #778391; background:#243750; color:#b9c2cc;
+  font:24px/1 system-ui,sans-serif; cursor:pointer; }
+.hm-favorite-star[aria-pressed="true"] { color:#ffe39a; background:#243750; border-color:#ffe39a; }
+.hm-favorite-detail[aria-pressed="true"] { color:#ffe39a; background:#243750; border-color:#ffe39a; }
+.hm-favorite-star:focus-visible { outline:3px solid #87dace; outline-offset:2px; }
+#favoriteListStatus { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

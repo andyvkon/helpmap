@@ -92,6 +92,7 @@ jobs:
           node tests/state_summary_cache_unit.js
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/favorites_unit.cjs
+          python tests/favorites_staging_browser_check.py
           node tests/cost_guidance_unit.cjs
           node tests/resource_link_unit.cjs
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/public_resource_link_browser_check.py

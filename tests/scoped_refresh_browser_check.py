@@ -171,7 +171,7 @@ def main():
                 assert page.locator("#locateBtn").evaluate("e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}")
                 page.locator("#locateBtn").click()
                 page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
-                expect(page.locator("#areaLabel")).to_have_text("Within 15 mi of your approximate location")
+                expect(page.locator("#areaLabel")).to_have_text("Near me · 15 mi · approx.")
                 assert page.evaluate("window.__qaGeoCalls")==1 and page.evaluate("nearMeCenter")=={"lat":42.1,"lng":-88.03}
                 count = count_nearby()
                 def last_nearby():

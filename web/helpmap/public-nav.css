@@ -1,0 +1,62 @@
+/* Shared public navigation. Inline SVG is decorative; the label is the name. */
+.hm-nav-link {
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:9px;
+  min-height:44px;
+  min-width:44px;
+  max-width:100%;
+  padding:7px 12px;
+  border:1px solid #788aa4;
+  border-radius:11px;
+  background:#26374a;
+  color:#edf4ff;
+  font:inherit;
+  font-weight:600;
+  line-height:1.25;
+  text-align:start;
+  text-decoration:none;
+  vertical-align:middle;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.hm-nav-link > span { min-width:0; overflow-wrap:anywhere; }
+.hm-nav-link > .hm-nav-icon {
+  flex:0 0 20px;
+  width:20px;
+  height:20px;
+  display:block;
+  pointer-events:none;
+}
+.hm-nav-link.hm-nav-back {
+  background:#173c31;
+  border-color:#72d3a9;
+  color:#dcffed;
+}
+.hm-nav-link:hover {
+  color:#fff;
+  background:#354b64;
+  text-decoration:none;
+}
+.hm-nav-link.hm-nav-back:hover {
+  background:#235342;
+  color:#fff;
+}
+.hm-nav-link[aria-current="page"] {
+  border-color:#b9d0fb;
+  background:#395572;
+  color:#fff;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.hm-nav-link:focus-visible {
+  outline:2px solid #f3ce7c;
+  outline-offset:2px;
+  box-shadow:0 0 0 5px #26374a;
+}
+@media (forced-colors:active) {
+  .hm-nav-link { border-color:ButtonText; color:LinkText; background:Canvas; }
+  .hm-nav-link:focus-visible { outline-color:Highlight; box-shadow:none; }
+}

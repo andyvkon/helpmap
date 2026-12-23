@@ -344,7 +344,48 @@ def main():
                             toggle.tap() if mobile else toggle.click()
                             expect(toggle).to_have_attribute("aria-expanded", "true")
                             expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            # A title tap opens a collapsed card exactly once,
+                            # like the green button; ordinary expanded title taps
+                            # must not collapse it. Blank title padding is also
+                            # actionable without a map click passing underneath.
+                            title=page.locator(".sidebar > .title-row h1")
+                            header=page.locator(".sidebar > .title-row")
+                            page.evaluate("""()=>{window.peekMapClicks=0;document.querySelector('#map').addEventListener('click',()=>window.peekMapClicks++);map.on('click',()=>window.peekMapClicks++);}""")
+                            title.tap() if mobile else title.click()
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            toggle.tap() if mobile else toggle.click()
+                            expect(sidebar).to_have_attribute("data-drawer-position","peek")
+                            title.tap() if mobile else title.click()
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            expect(toggle).to_have_attribute("aria-expanded","true")
+                            page.wait_for_timeout(120)
+                            assert page.evaluate("window.peekMapClicks")==0
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            toggle.tap() if mobile else toggle.click()
+                            expect(sidebar).to_have_attribute("data-drawer-position","peek")
+                            assert header.evaluate("""e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.left+5,r.top+20)===e;}"""), "Blank padding must belong to title card"
+                            if mobile: header.tap(position={"x":5,"y":20})
+                            else: header.click(position={"x":5,"y":20})
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            page.wait_for_timeout(120)
+                            assert page.evaluate("window.peekMapClicks")==0
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
                             grip=page.locator("#drawerGrip")
+                            toggle.tap() if mobile else toggle.click()
+                            expect(sidebar).to_have_attribute("data-drawer-position","peek")
+                            grip.tap() if mobile else grip.click()
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            if not side_drawer:
+                                toggle.tap() if mobile else toggle.click()
+                                expect(sidebar).to_have_attribute("data-drawer-position","peek")
+                                page.wait_for_function("()=>document.querySelector('.sidebar').getBoundingClientRect().height<=120")
+                                card=sidebar.bounding_box()
+                                point={"x":card["width"]/2,"y":card["height"]-4}
+                                assert sidebar.evaluate("""(e,p)=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.left+p.x,r.top+p.y)===e;}""",point), "Blank lower card background should be hit-testable"
+                                if mobile: sidebar.tap(position=point)
+                                else: sidebar.click(position=point)
+                                expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            assert page.evaluate("window.peekMapClicks")==0
                             grip.focus()
                             page.keyboard.press("ArrowDown")
                             expect(sidebar).to_have_attribute("data-drawer-position","half")
@@ -428,8 +469,12 @@ def main():
                                     const r=z.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.leaflet-control-zoom-in');
                                 }"""), "Map zoom control inaccessible in peek"
                                 capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-peek-fixture")
-                                drag_grip(-75)
+                                # A true swipe on the same peek title tracks the
+                                # finger to half, never activates a second tap.
+                                drag_grip(-75,page.locator(".sidebar > .title-row h1"))
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")
+                                page.wait_for_timeout(120)
+                                assert page.evaluate("window.peekMapClicks")==0
                                 expect(page.locator("#sidebarContent")).to_be_visible()
                                 page.wait_for_function("h=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-h)<3",arg=half_height)
                                 # Swipe the title itself and the green button. A true swipe must
@@ -694,7 +739,10 @@ def main():
                             expect(page.locator("#searchRadius")).to_have_value("10")
                             expect(page.locator('[data-type="all"]')).to_have_attribute("aria-pressed", "true")
                             expect(page.locator("#count")).to_have_text("7")
-                            expect(page.locator("#areaLabel")).to_have_text("mapped nationwide")
+                            expect(page.locator("#areaLabel")).to_have_text("Nationwide")
+                            expect(page.locator("#resultsLink")).to_contain_text("7 resources (Nationwide)")
+                            assert page.locator("#categoryScopeLabel").evaluate("el=>el.classList.contains('visually-hidden')")
+                            expect(page.locator("#searchHint")).to_have_text("")
                             assert len(nearby_calls) == 9
                             page.evaluate("""() => showDetail(normalizeResource({title:"Pending QA fixture", status:"draft", category:"affordable-housing", source_name:"QA registry", source_url:"https://example.com/registry", lat:42.1,lng:-88},0),null)""")
                             expect(page.locator(".hm-review-info summary")).to_contain_text("Pending review")

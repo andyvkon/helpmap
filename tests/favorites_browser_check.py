@@ -63,13 +63,34 @@ def main():
             expect(page.locator("#resourceList").get_by_role("button",name=GENERIC)).to_contain_text("Cost not confirmed")
             local=lambda:page.evaluate("key => JSON.parse(localStorage.getItem(key))",KEY)
             assert local() is None, "Browsing/searching must not store favorites"
+            protected_row=page.locator("#resourceList li").filter(has_text="Protected shelter · QA fixture")
+            expect(protected_row.locator("button.hm-favorite-star")).to_have_count(0)
+            row=page.locator("#resourceList li").filter(has_text=ITEM)
+            star=row.locator("button.hm-favorite-star")
+            expect(star).to_have_text("☆")
+            expect(star).to_have_attribute("aria-pressed","false")
+            expect(star).to_have_attribute("aria-describedby",row.locator(".resource-name").get_attribute("id"))
+            assert row.locator("button button").count()==0
+            star.focus();page.keyboard.press("Enter")
+            expect(star).to_have_text("★")
+            expect(star).to_have_attribute("aria-pressed","true")
+            expect(row.locator("button.resource-item")).to_have_class("resource-item hm-is-favorite")
+            expect(page.locator("#helpmapFavoritesShortcut")).to_contain_text("(1)")
+            expect(page.locator("#detailCard")).not_to_have_class("detail-card active")
+            page.keyboard.press("Space")
+            expect(star).to_have_text("☆")
+            assert local() is None
             page.locator("#resourceList").get_by_role("button",name="Protected shelter · QA fixture").click()
             expect(page.locator("#detailCard")).to_contain_text("Protected shelter")
-            expect(page.get_by_role("button",name="Save to favorites")).to_have_count(0)
+            expect(page.locator("#favoriteAction button")).to_have_count(0)
             page.keyboard.press("Escape")
             page.locator("#resourceList").get_by_role("button",name=ITEM).click()
             cost=page.locator("#costGuidance")
             expect(cost).to_contain_text("Job Corps: no-cost program if eligible")
+            expect(page.locator("#detailCard [data-i18n=programCost]")).to_have_count(1)
+            expect(cost.locator("xpath=..")).to_have_js_property("tagName", "DD")
+            assert cost.evaluate("(el)=>el.scrollWidth<=el.clientWidth+1"), "Documented cost must fit mobile card"
+
             cost.locator("summary").click()
             expect(cost).to_have_attribute("open","")
             expect(cost.get_by_role("link",name="Official program policy")).to_have_attribute("href","https://www.jobcorps.gov/faqs/")
@@ -84,6 +105,8 @@ def main():
             assert local() is None, "Opening details does not save"
             save.click()
             expect(save).to_have_attribute("aria-pressed","true")
+            expect(star).to_have_text("★")
+            expect(star).to_have_attribute("aria-pressed","true")
             saved=local(); assert len(saved)==1 and saved[0]["name"]==ITEM and set(saved[0])=={"id","name"}, "Save only public stable ID and name"
             expect(page.locator("#resourceList button.hm-is-favorite")).to_contain_text(ITEM)
             favorites=context.new_page()
@@ -97,6 +120,7 @@ def main():
             favorites.get_by_role("button",name=f"Remove {ITEM} from favorites").click()
             expect(favorites.locator("#favoritesEmpty")).to_be_visible()
             expect(save).to_have_attribute("aria-pressed","false")
+            expect(star).to_have_text("☆")
             assert local() is None
             save.click()
             expect(favorites.locator("#favoritesList").get_by_text(ITEM,exact=True)).to_be_visible()
@@ -106,6 +130,19 @@ def main():
             assert local() is None
             page.keyboard.press("Escape")
             page.locator("#resourceList").get_by_role("button",name=GENERIC).click()
+            unknown=page.locator("#costGuidance")
+            expect(unknown).to_be_visible()
+            expect(unknown).to_contain_text("Not listed; confirm with provider")
+            expect(unknown).to_have_js_property("tagName","DIV")
+            expect(unknown.locator("summary")).to_have_count(0)
+            expect(page.locator("#detailCard [data-i18n=programCost]")).to_have_count(1)
+            assert unknown.evaluate("(el)=>el.scrollWidth<=el.clientWidth+1"), "Unknown cost row must fit mobile card"
+            assert unknown.evaluate("(el)=>el.getBoundingClientRect().height<55"), "Unknown cost should not be an empty 44px disclosure with frame"
+            assert unknown.evaluate("(el)=>getComputedStyle(el).borderTopWidth")=="0px"
+            if os.getenv("HELPMAP_QA_SCREENSHOTS"):
+                dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"]);dest.mkdir(parents=True,exist_ok=True)
+                unknown.scroll_into_view_if_needed()
+                page.screenshot(path=str(dest/"cost-unknown-synthetic-fixture.png"),scale="css")
             page.locator("#favoriteAction button").click()
             expect(page.locator("#resourceList button.hm-is-favorite")).to_contain_text(GENERIC)
             expect(page.locator("#helpmapFavoritesShortcut")).to_contain_text("(1)")

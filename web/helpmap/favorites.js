@@ -4,6 +4,10 @@
   // Preserve pilot key and old {name,url} rows without migration or loss.
   const key = "helpmap.favorites.jobcorps.v1";
   const cap = 40;
+  const staging = window.location?.hostname === "staging.myhelpmap.com";
+  // Drafts are only eligible for explicit staging-local saves in these non-sensitive
+  // service categories, not a general permission to save protected records.
+  const safeDraftKinds = new Set(["jobs","education","food","wic","snap","tax-preparation","utility","affordable-housing","rental-assistance","clothing","financial"]);
   const languages = ["en", "es", "uk", "ru"];
   const catalog = {
     heading: ["Favorites on this device", "Favoritos en este dispositivo", "Обране на цьому пристрої", "Избранное на этом устройстве"],
@@ -15,9 +19,11 @@
     clear: ["Clear all favorites", "Borrar todos los favoritos", "Очистити все обране", "Очистить всё избранное"],
     back: ["Back to HelpMap", "Volver a HelpMap", "Повернутися до HelpMap", "Вернуться в HelpMap"],
     scope: ["Save public resources from any supported category, without an account. Safeguarded locations are excluded.", "Guarda recursos públicos de cualquier categoría compatible, sin cuenta. Se excluyen las ubicaciones protegidas.", "Зберігайте публічні ресурси різних категорій без облікового запису. Захищені місця виключені.", "Сохраняйте публичные ресурсы разных категорий без аккаунта. Защищённые места исключены."],
-    privacy: ["New favorites save only the public resource name and ID in this browser, not addresses or locations. Anyone using this browser profile can see your list. Clear it on shared devices.", "Los nuevos favoritos guardan solo el nombre público y el identificador, no la dirección ni la ubicación. Otros usuarios de este perfil pueden ver la lista. Bórrala en dispositivos compartidos.", "Нове обране зберігає лише публічну назву та ID, а не адреси чи місцезнаходження. Інші користувачі профілю можуть бачити список. Очистьте його на спільному пристрої.", "В новом избранном сохраняются только публичное название и ID, но не адреса или местоположение. Другие пользователи профиля могут видеть список. Очистите его на общем устройстве."],
-    mapNote: ["Return to HelpMap and search your area to see saved places highlighted in gold when they appear. Open a saved item to check its current public listing; the list never loads locations automatically.", "Vuelve al mapa y busca tu zona para ver los lugares guardados resaltados cuando aparezcan. Abre un elemento guardado para comprobar su ficha pública actual; la lista no carga ubicaciones automáticamente.", "Поверніться до карти та пошуку своєї місцевості: збережені місця підсвічуються, коли з’являються. Відкрийте обраний запис, щоб перевірити його поточну публічну сторінку; список не завантажує місця автоматично.", "Вернитесь на карту и выполните поиск в нужной области: сохранённые места подсвечиваются при появлении в результатах. Откройте сохранённую запись, чтобы проверить её актуальную публичную страницу; список не загружает координаты автоматически."],
+    privacy: ["New favorites save only the resource name and ID, with a staging-only label for test records; no addresses or locations. Anyone using this browser profile can see your list. Clear it on shared devices.", "Los nuevos favoritos guardan solo el nombre y el identificador, con una etiqueta de pruebas para los registros de prueba; no guardan la dirección ni la ubicación. Otros usuarios de este perfil pueden ver la lista. Bórrala en dispositivos compartidos.", "Нове обране зберігає лише назву та ID, з позначкою тестових записів; адреси та місцезнаходження не зберігаються. Інші користувачі профілю можуть бачити список. Очистьте його на спільному пристрої.", "В новом избранном сохраняются только название и ID, с отметкой тестовых записей; адреса и местоположение не сохраняются. Другие пользователи профиля могут видеть список. Очистите его на общем устройстве."],
+    mapNote: ["Return to HelpMap and search your area to see saved places highlighted with a gold star when they appear. Open a saved item to check its current public listing; the list never loads locations automatically.", "Vuelve al mapa y busca tu zona para ver los lugares guardados resaltados cuando aparezcan. Abre un elemento guardado para comprobar su ficha pública actual; la lista no carga ubicaciones automáticamente.", "Поверніться до карти та пошуку своєї місцевості: збережені місця підсвічуються, коли з’являються. Відкрийте обраний запис, щоб перевірити його поточну публічну сторінку; список не завантажує місця автоматично.", "Вернитесь на карту и выполните поиск в нужной области: сохранённые места подсвечиваются при появлении в результатах. Откройте сохранённую запись, чтобы проверить её актуальную публичную страницу; список не загружает координаты автоматически."],
     shortPrivacy: ["Saved locally in this browser profile. Others using this profile can see it.", "Se guarda en este perfil del navegador. Otras personas que lo usen pueden verlo.", "Зберігається в цьому профілі браузера. Інші користувачі профілю можуть це побачити.", "Сохраняется в этом профиле браузера. Это видно другим пользователям профиля."],
+    stagingOnly: ["Pending review · Staging only", "Pendiente de revisión · Solo pruebas", "Очікує перевірки · Лише тестова версія", "Ожидает проверки · Только тестовая версия"],
+    stagingNote: ["Pending review favorites can be saved on this test site, but have no public link. Search again to see the current record.", "Los favoritos pendientes pueden guardarse en este sitio de pruebas, pero no tienen enlace público. Busca de nuevo para ver el registro actual.", "Записи, що очікують перевірки, можна зберігати на тестовому сайті, але вони не мають публічного посилання. Повторіть пошук, щоб побачити актуальний запис.", "Записи, ожидающие проверки, можно сохранять на тестовом сайте, но публичной ссылки нет. Повторите поиск, чтобы увидеть актуальную запись."],
     empty: ["No favorites saved yet.", "Aún no tienes favoritos.", "В обраному ще нічого немає.", "В избранном пока ничего нет."],
     saved: ["Saved on this device.", "Guardado en este dispositivo.", "Збережено на цьому пристрої.", "Сохранено на этом устройстве."],
     removed: ["Removed from favorites.", "Eliminado de favoritos.", "Видалено з обраного.", "Удалено из избранного."],
@@ -52,15 +58,20 @@
   }
   function stored(item) {
     const name = safeName(item?.name);
-    if (name && Number.isSafeInteger(item.id) && item.id > 0) return {id:item.id, name};
+    if (name && Number.isSafeInteger(item.id) && item.id > 0) {
+      if (item.scope === "staging") return staging ? {id:item.id,name,scope:"staging"} : null;
+      return {id:item.id, name};
+    }
     return center(item);
   }
   const identity = item => item.id ? "id:" + item.id : "legacy:" + item.url;
   function eligible(resource) {
     if (!resource || !Number.isSafeInteger(resource.id) || resource.id <= 0 ||
-        resource.status !== "published") return null;
+        !["published","draft"].includes(resource.status)) return null;
+    const draft = resource.status === "draft";
+    if (draft && !staging) return null;
     const kind = String(resource.type || resource.category || "").toLowerCase().replace(/_/g, "-");
-    if (!kind || kind === "shelter" || /domestic.violence/.test(kind) ||
+    if (!kind || (draft && !safeDraftKinds.has(kind)) || kind === "shelter" || /domestic.violence/.test(kind) ||
         resource.confidential || resource.is_confidential || resource.protected_address ||
         resource.is_protected || resource.address_hidden || resource.hide_address) return null;
     // Explicitly public emergency shelter only; unknown/legacy shelter fails closed.
@@ -70,10 +81,12 @@
     if (!name) return null;
     const address = String(resource.address || "").trim().toLowerCase();
     if (address.length > 3 && name.toLowerCase().includes(address)) return null;
-    return {id:resource.id, name};
+    if (draft && (/@|\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b/.test(name) ||
+        /\b\d{1,6}\s+[^,]{1,45}\b(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way)\b/i.test(name))) return null;
+    return draft ? {id:resource.id,name,scope:"staging"} : {id:resource.id, name};
   }
   function legacyIdentity(resource) {
-    if (resource.type !== "jobs" ||
+    if (resource.status !== "published" || resource.type !== "jobs" ||
         resource.source !== "U.S. Department of Labor / Job Corps" ||
         resource.sourceUrl !== "https://www.jobcorps.gov/api/location-search?query_type=get_all") return "";
     const legacy = center({name:resource.name, url:resource.website});
@@ -123,27 +136,33 @@
     return e;
   }
 
-  let activeAction;
-  function mountAction(container, resource) {
-    activeAction = null;
+  const controlStates = new WeakMap();
+  function mountToggle(container, resource, compact=false, describedBy="") {
     const item = eligible(resource);
     if (!container || !item) return;
     const button = node("button");
     button.type = "button";
-    button.className = "hm-favorite-button";
-    const hint = node("p");
-    hint.className = "hm-favorite-note";
-    const status = node("p");
-    status.className = "hm-favorite-note";
-    status.setAttribute("role", "status");
-    container.append(button, hint, status);
+    button.className = compact ? "hm-favorite-star" : "hm-favorite-button hm-favorite-detail";
+    button.dataset.favoriteControl = "true";
+    if (describedBy) button.setAttribute("aria-describedby", describedBy);
+    const hint = compact ? null : node("p");
+    const status = compact ? document.getElementById("favoriteListStatus") : node("p");
+    if (hint) {
+      hint.className = "hm-favorite-note";
+      status.className = "hm-favorite-note";
+      status.setAttribute("role", "status");
+      container.append(button,hint,status);
+    } else container.append(button);
     let message;
     const update = () => {
-      const saved = read().some(row => match(row, resource));
-      button.textContent = translate(saved ? "savedButton" : "save");
+      const saved = savedKeys.has(identity(item)) || savedKeys.has(legacyIdentity(resource));
+      const label = translate(saved ? "savedButton" : "save");
+      button.textContent = (saved ? "★" : "☆") + (compact ? "" : " " + label);
+      button.setAttribute("aria-label", label);
       button.setAttribute("aria-pressed", String(saved));
-      hint.textContent = translate("shortPrivacy");
-      status.textContent = message ? translate(message) : "";
+      button.title = label;
+      if (hint) hint.textContent = translate("shortPrivacy") + (resource.status==="draft" ? " "+translate("stagingOnly") : "");
+      if (!compact && status) status.textContent = message ? translate(message) : "";
     };
     button.addEventListener("click", () => {
       const items = read();
@@ -154,18 +173,21 @@
         message = !success ? "unavailable" : found ? "removed" : "saved";
       }
       refresh();
+      if(compact && status) status.textContent=translate(message);
     });
+    controlStates.set(button,update);
     update();
-    activeAction = {container, update};
   }
+  function mountAction(container,resource) {mountToggle(container,resource);}
+  function mountListAction(container,resource,describedBy) {mountToggle(container,resource,true,describedBy);}
 
   function refresh() {
     const link = document.getElementById("helpmapFavoritesLink");
     if (link) link.textContent = translate("link");
     const shortcut=document.getElementById("helpmapFavoritesShortcut");
-    if(shortcut)shortcut.textContent="★ "+translate("link")+" ("+read().length+")";
-    if (activeAction?.container.isConnected) activeAction.update();
+    if(shortcut){const count=read().length;shortcut.textContent=(count?"★ ":"☆ ")+translate("link")+" ("+count+")";}
     refreshHighlights();
+    document.querySelectorAll("[data-favorite-control]").forEach(button=>controlStates.get(button)?.());
   }
   function mountPage() {
     const page = document.getElementById("helpmapFavoritesPage");
@@ -177,6 +199,7 @@
     const empty = document.getElementById("favoritesEmpty");
     const render = () => {
       const items = read();
+      const stagingNotice=document.getElementById("favoritesStagingNote");if(stagingNotice)stagingNotice.hidden=!staging;
       page.querySelectorAll("[data-favorites-text]").forEach(el => {
         el.textContent = translate(el.dataset.favoritesText);
       });
@@ -186,10 +209,13 @@
       clear.disabled = !items.length;
       items.forEach((item, index) => {
         const row = node("li");
-        const link = node(item.url || item.id ? "a" : "span", item.name);
+        const link = node(item.url || (item.id && item.scope !== "staging") ? "a" : "span", item.name);
         if (item.url) { link.href = item.url; link.rel = "noreferrer"; }
-        else if(item.id)link.href="./resource.html?id="+item.id; // explicit click only, API rechecks current public scope
-        const remove = node("button", translate("remove"));
+        else if(item.id && item.scope!=="staging")link.href="./resource.html?id="+item.id; // explicit click only, API rechecks current public scope
+        if(item.scope==="staging"){
+          const message=node("small",translate("stagingOnly"));message.className="hm-favorite-note";row.appendChild(message);
+        }
+        const remove = node("button", "★ " + translate("remove"));
         remove.type = "button";
         remove.className = "hm-favorite-button";
         remove.setAttribute("aria-label", translate("removeOne", item.name));
@@ -214,7 +240,7 @@
     render();
   }
 
-  window.HelpMapFavorites = Object.freeze({mountAction, decorate});
+  window.HelpMapFavorites = Object.freeze({mountAction, mountListAction, decorate});
   document.addEventListener("helpmap:languagechange", refresh);
   window.addEventListener("storage", event => { if (event.key === key || event.key === null) refresh(); });
   refresh();

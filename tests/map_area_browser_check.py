@@ -1,5 +1,6 @@
 """Browser smoke test: current area, category union, and location privacy on local fixtures."""
 import argparse
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlparse
@@ -50,13 +51,17 @@ def main():
                 # Deterministic permission success/denial; no real device location.
                 page.add_init_script("""(() => {
                     window.__qaGeoCalls=0;window.__qaGeoMode="allow";window.__qaGeoOptions=null;
-                    Object.defineProperty(navigator,"geolocation",{configurable:true,value:{
+                    window.__qaGeoMock={
                         getCurrentPosition(success,error,options){
                             window.__qaGeoCalls++;window.__qaGeoOptions=options;
-                            setTimeout(()=>window.__qaGeoMode==="deny"?error({code:1,message:"synthetic denial"}):
-                                success({coords:{latitude:40.23424,longitude:-75.6789}}),0);
+                            setTimeout(()=>{
+                                const code={deny:1,unavailable:2,timeout:3}[window.__qaGeoMode];
+                                if(code)error({code,message:"synthetic failure"});
+                                else success({coords:{latitude:40.23424,longitude:-75.6789}});
+                            },0);
                         }
-                    }});
+                    };
+                    Object.defineProperty(navigator,"geolocation",{configurable:true,value:window.__qaGeoMock});
                 })()""")
                 errors, requests, viewports, state_summaries = [], [], [], []
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -133,7 +138,8 @@ def main():
                 # Keep the selected-place radius visibly independent from Near me.
                 page.locator("#zipSearchToggle").click()
                 expect(page.locator("#searchThisArea")).to_have_count(0)
-                expect(page.locator("#locateBtn")).to_have_attribute("aria-label","Find resources near me, 15 miles")
+                expect(page.locator("#locateBtn")).to_have_attribute("aria-label","Nearby Help, 15-mile radius")
+                expect(page.locator("#locateBtn [data-i18n=nearMeButton]")).to_have_text("Nearby Help")
                 assert page.evaluate("window.__qaGeoCalls") == 0 and not requests
                 drawer_before=page.locator("#resourceSidebar").get_attribute("data-drawer-position")
                 held_nearby=[]
@@ -159,7 +165,7 @@ def main():
                 expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
                 assert requests == [{"lat":["40.23"],"lng":["-75.68"],"radius":["15"],"limit":["400"],
                                      "categories":["mental-health","dental"]}], requests
-                expect(page.locator("#areaLabel")).to_have_text("Within 15 mi of your approximate location")
+                expect(page.locator("#areaLabel")).to_have_text("Near me · 15 mi · approx.")
                 expect(page.locator("#searchModeNote")).to_contain_text("Your exact location is not stored")
                 assert page.evaluate("searchFootprint.getLayers().length") == 2
                 assert page.evaluate("Math.abs(searchFootprint.getLayers()[0].getRadius()-15*1609.344)<1")
@@ -201,6 +207,7 @@ def main():
                 assert len(requests)==before_zip and page.evaluate("nearMeCenter===null")
                 expect(page.locator("#count")).to_have_text("—")
                 expect(page.locator("#areaLabel")).to_have_text("Search not run yet")
+                expect(page.locator("#countNoun")).to_have_text("Resource count unavailable")
                 page.get_by_role("button", name="Find Resources", exact=True).click()
                 expect(page.locator(".resource-name")).to_have_text("Food QA Fixture")
                 assert requests[-1]["lat"] == ["42.115"], requests
@@ -215,14 +222,63 @@ def main():
                     return page.evaluate("JSON.stringify([map.getCenter().lat,map.getCenter().lng,map.getZoom(),drawerSnap,searchMode,selectedCategories,searchState,document.getElementById('resourceList').textContent,document.getElementById('count').textContent])")
                 before_denial=ui_snapshot()
                 page.locator("#locateBtn").click()
-                expect(page.locator("#mapStatus")).to_contain_text("Location unavailable")
-                expect(page.locator("#mapStatus")).to_be_visible()
+                recovery=page.locator("#nearMeRecovery")
+                message=page.locator("#nearMeRecoveryMessage")
+                retry=page.locator("#nearMeRetry")
+                fallback=page.locator("#nearMeChooseLocation")
+                expect(recovery).to_be_visible()
+                expect(message).to_contain_text("Location blocked")
+                expect(message).to_contain_text("Website Settings")
+                expect(message).to_contain_text("Ask or Allow")
+                expect(page.locator("#mapStatus")).to_have_class("map-status hidden")
                 expect(page.locator("#locateBtn")).to_be_enabled()
+                assert recovery.evaluate("""e=>{const r=e.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth;}""")
+                assert retry.evaluate("""e=>{const r=e.getBoundingClientRect();return r.height>=44 && e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}""")
+                assert fallback.evaluate("""e=>{const r=e.getBoundingClientRect();return r.height>=44 && e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}""")
                 page.wait_for_timeout(300)
                 assert ui_snapshot()==before_denial
                 assert len(requests)==request_count and not viewports
                 assert page.evaluate("window.__qaGeoCalls")==2
                 assert page.evaluate("nearMeCenter===null && localStorage.length===0 && sessionStorage.length===0")
+                if args.screenshots:
+                    page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-location-denied-fixture.png",animations="disabled",scale="css")
+                # Retry is an explicit user action. Distinguish transient errors
+                # while preserving all prior results, and do not passively retry.
+                for mode,label,expected_calls in (("timeout","timed out",3),("unavailable","Location unavailable",4)):
+                    page.evaluate("mode=>window.__qaGeoMode=mode",mode)
+                    retry.click()
+                    expect(message).to_contain_text(label)
+                    page.wait_for_timeout(200)
+                    assert ui_snapshot()==before_denial and len(requests)==request_count
+                    assert page.evaluate("window.__qaGeoCalls")==expected_calls
+                page.evaluate("window.__qaGeoMode='allow'")
+                retry.click()
+                page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
+                expect(recovery).to_be_hidden()
+                assert page.evaluate("window.__qaGeoCalls")==5
+                assert len(requests)==request_count+1 and requests[-1]["lat"]==["40.23"] and requests[-1]["lng"]==["-75.68"] and requests[-1]["radius"]==["15"]
+                assert page.evaluate("localStorage.length===0 && sessionStorage.length===0")
+                # Unsupported browser: no geolocation or API call, no data loss.
+                page.evaluate("Object.defineProperty(navigator,'geolocation',{configurable:true,value:undefined})")
+                before_unsupported=ui_snapshot()
+                page.locator("#locateBtn").click()
+                expect(message).to_contain_text("not available in this browser")
+                expect(retry).to_be_hidden()
+                expect(fallback).to_be_visible()
+                assert ui_snapshot()==before_unsupported and len(requests)==request_count+1
+                assert page.evaluate("window.__qaGeoCalls")==5
+                # Choosing manual search deliberately opens the form and hides
+                # the message without clearing results or sending coordinates.
+                fallback.click()
+                expect(recovery).to_be_hidden()
+                expect(page.locator("#sidebarContent")).to_be_visible()
+                expect(page.locator("#zipSearchToggle")).to_be_focused()
+                if profile=="iphone14":
+                    expect(page.locator("#resourceSidebar")).to_have_attribute("data-drawer-position","full")
+                before_data=json.loads(before_unsupported);after_data=json.loads(ui_snapshot())
+                assert before_data[:3]+before_data[4:]==after_data[:3]+after_data[4:]
+                assert len(requests)==request_count+1 and page.evaluate("window.__qaGeoCalls")==5
+                page.evaluate("Object.defineProperty(navigator,'geolocation',{configurable:true,value:window.__qaGeoMock})")
                 page.locator("#nationalOverview").click()
                 page.locator("[data-type=all]").click()
                 page.locator("#aboutHelpMap > summary").click()

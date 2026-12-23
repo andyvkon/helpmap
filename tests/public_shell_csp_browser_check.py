@@ -42,6 +42,30 @@ def main():
                     elif name=="services":expect(page.locator("#directory-status")).to_contain_text("public directory links")
                     elif name=="statistics":expect(page.locator("#status")).to_contain_text("Public view: published records only")
                     elif name=="favorites":expect(page.locator("#favoritesEmpty")).to_contain_text("No favorites saved yet")
+                    # Back links are consistently recognizable and keyboard-accessible.
+                    expected_links=3 if name in ("reviews",) else 4 if name in ("roadmap","impact") else 1
+                    nav_links=page.locator("a.hm-nav-link")
+                    expect(nav_links).to_have_count(expected_links)
+                    back=page.locator("a.hm-nav-back").first
+                    expect(back).to_be_visible()
+                    assert nav_links.evaluate_all("""links=>links.every(a=>{
+                        const icon=a.querySelector('svg.hm-nav-icon'),text=a.querySelector('span'),r=a.getBoundingClientRect(),style=getComputedStyle(a);
+                        return a.href && icon && icon.getAttribute('aria-hidden')==='true' && icon.getAttribute('focusable')==='false' &&
+                          text?.textContent.trim() && r.height>=44 && r.width>=44 && style.display==='inline-flex';
+                    })"""),(name,"icon, visible text, keyboard-native link, or 44px target missing")
+                    assert back.evaluate("""a=>getComputedStyle(a).color==='rgb(220, 255, 237)' && getComputedStyle(a).backgroundColor==='rgb(23, 60, 49)'"""),(name,"back link green hierarchy missing")
+                    assert back.get_attribute("href") in ("./index.html","index.html","/web/helpmap/index.html","/")
+                    back.focus()
+                    expect(back).to_be_focused()
+                    assert back.evaluate("a=>a.matches(':focus-visible') && getComputedStyle(a).outlineStyle!=='none'")
+                    page.evaluate("document.activeElement.blur()")
+                    if name=="roadmap":
+                        language=page.locator("#helpmapLanguage")
+                        language.select_option("es")
+                        expect(back.locator("span")).to_have_text("Mapa de recursos")
+                        expect(nav_links.locator("svg.hm-nav-icon")).to_have_count(expected_links)
+                        language.select_option("en")
+                        expect(back.locator("span")).to_have_text("Resource map")
                     assets=page.evaluate("""()=>Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"]'),e=>e.src||e.href)""")
                     assert assets and all(asset_status.get(u)==200 for u in assets),(name,[(u.rsplit("/",1)[-1],asset_status.get(u)) for u in assets])
                     assert not errors,(name,errors)
@@ -50,6 +74,11 @@ def main():
                     page.evaluate("""()=>{const script=document.createElement('script');script.textContent='window.__qaInlineExecuted=true';document.body.append(script);}""")
                     page.wait_for_function("window.__qaViolations.some(v=>v.startsWith('script-src'))")
                     assert not page.evaluate("window.__qaInlineExecuted===true"),name
+                    # Actual keyboard navigation on different standalone shells.
+                    if name in ("favorites","resource","roadmap"):
+                        back.focus()
+                        page.keyboard.press("Enter")
+                        page.wait_for_url(lambda u:urlparse(u).path in ("/","/web/helpmap/index.html"))
                     page.close()
                 print("PASS seven actual public shells: headers, successful same-origin assets, no unexpected CSP violations, blocked inline marker")
             finally:browser.close()

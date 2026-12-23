@@ -94,6 +94,8 @@ def main():
                 expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("9")
                 expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("2")
                 expect(page.locator("#categoryScopeLabel")).to_contain_text("nationwide")
+                assert page.locator("#categoryScopeLabel").evaluate("el=>el.classList.contains('visually-hidden')")
+                expect(page.locator("#resultsLink")).to_contain_text("9 resources (Nationwide)")
                 assert not (partitions or nearby or zips)
                 page.locator("#zipSearchToggle").click()
                 expect(page.locator("#search")).to_be_visible()
@@ -129,7 +131,12 @@ def main():
                     page.locator("#drawerGrip").focus();page.keyboard.press("ArrowDown")
                     expect(page.locator("#resourceSidebar")).to_have_attribute("data-drawer-position","half")
                 expect(page.locator("#count")).to_have_text("7")
-                expect(page.locator("#areaLabel")).to_have_text("Within 10 mi of Palatine, IL (approx.)")
+                expect(page.locator("#areaLabel")).to_have_text("Palatine, IL · 10 mi · approx.")
+                expect(page.locator("#resultsLink")).to_contain_text("7 resources (Palatine, IL · 10 mi · approx.)")
+                assert page.locator("#categoryScopeLabel").evaluate("el=>el.classList.contains('visually-hidden')")
+                assert page.locator("#searchHint").evaluate("el=>el.classList.contains('visually-hidden')")
+                assert page.locator("#resultsLink").evaluate("el=>getComputedStyle(el).textDecorationLine")=="none"
+
                 expect(page.locator("#searchModeNote")).to_have_text("")
                 assert page.evaluate("Math.abs(searchFootprint.getLayers()[0].getLatLng().lat-42.116467)<.0001")
 
@@ -162,7 +169,7 @@ def main():
                 expect(city).to_have_value("")
                 city.fill("Washington")
                 page.locator("#findResources").click()
-                expect(page.locator("#areaLabel")).to_have_text("Within 10 mi of Washington, DC (approx.)")
+                expect(page.locator("#areaLabel")).to_have_text("Washington, DC · 10 mi · approx.")
                 expect(hint).to_contain_text("No listed matches")
                 expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("0")
                 expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("0")
@@ -175,7 +182,7 @@ def main():
                 assert page.evaluate("window.__qaGeoCalls")==0
                 page.locator("#locateBtn").click()
                 page.wait_for_function("searchMode==='near-me' && ['ready','empty'].includes(searchState)")
-                expect(page.locator("#areaLabel")).to_have_text("Within 15 mi of your approximate location")
+                expect(page.locator("#areaLabel")).to_have_text("Near me · 15 mi · approx.")
                 expect(state).to_have_value("")
                 expect(city).to_have_value("")
                 expect(page.locator("#radiusWrap")).to_be_hidden()
@@ -200,6 +207,7 @@ def main():
                 expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("8")
                 expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("1")
                 expect(page.locator("#count")).to_have_text("2")
+                expect(page.locator("#resultsLink")).to_contain_text("2 resources (Illinois)")
                 assert len(nearby) == requests and partitions == ["IL.json","DC.json"]
                 # Select a city, reopen the selector and choose All cities.
                 city.fill("Palatine")
