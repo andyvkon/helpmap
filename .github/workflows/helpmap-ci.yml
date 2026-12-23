@@ -105,6 +105,7 @@ jobs:
           python tests/public_shell_csp_browser_check.py
           node tests/reviews_localization_unit.cjs
           python tests/reviews_localization_browser_check.py
+          python tests/partnership_browser_check.py
           python tests/public_pages_accessibility_check.py --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js"
           node tests/staging_update_drawer_geometry_unit.cjs
           node tests/map_viewport_recovery_unit.cjs

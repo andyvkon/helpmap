@@ -196,6 +196,7 @@
     analyticsOn: ["Anonymous event counting is on. You can stop it anytime.", "El recuento anónimo está activado. Puedes detenerlo cuando quieras.", "Анонімний підрахунок увімкнено. Ви можете зупинити його будь-коли.", "Анонимный подсчёт включён. Вы можете остановить его в любой момент."],
     analyticsUnavailable: ["Optional event counting currently unavailable.", "El recuento opcional no está disponible actualmente.", "Необов’язковий підрахунок наразі недоступний.", "Необязательный подсчёт сейчас недоступен."],
     analyticsClearSaved: ["You may clear your saved opt-in.", "Puedes borrar tu consentimiento guardado.", "Ви можете скасувати збережену згоду.", "Вы можете отменить сохранённое согласие."],
+    partnershipLink: ["Partner with HelpMap","Colabora con HelpMap","Партнерство з HelpMap","Партнёрство с HelpMap"],
     favoritesLink: ["Favorites", "Favoritos", "Обране", "Избранное"],
     more: ["More from HelpMap", "Más de HelpMap", "Більше від HelpMap", "Больше от HelpMap"],
     servicesPage: ["Service directories", "Directorios de servicios", "Довідники послуг", "Справочники услуг"],

@@ -12,6 +12,7 @@ from app.resource_feedback import router as feedback_router
 from app.community_reviews import router as reviews_router, init_reviews
 from app.review_quarantine import router as review_quarantine_router
 from app.outcome_reports import router as outcome_reports_router, init_outcome_reports
+from app.partnerships import router as partnerships_router
 
 # Путь к папке web
 WEB_PATH = Path(__file__).resolve().parents[1] / 'web'
@@ -43,6 +44,7 @@ def mount_static_and_routes(app: FastAPI):
     app.include_router(review_quarantine_router, prefix="/api")
     app.include_router(reviews_router, prefix="/api")
     app.include_router(outcome_reports_router, prefix="/api")
+    app.include_router(partnerships_router, prefix="/api")
     
     # 3. Монтируем статику (папку web)
     if WEB_PATH.exists():
@@ -72,6 +74,10 @@ def mount_static_and_routes(app: FastAPI):
     @app.get("/professional-reviews", include_in_schema=False)
     async def professional_reviews_page():
         return RedirectResponse(url="/web/helpmap/reviews.html?kind=expert")
+
+    @app.get("/partner", include_in_schema=False)
+    async def partnership_page():
+        return RedirectResponse(url="/web/helpmap/partnership.html")
 
     # 4. Редирект с главной на карту
     @app.get("/")
