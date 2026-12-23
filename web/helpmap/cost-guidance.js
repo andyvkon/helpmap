@@ -112,7 +112,54 @@
        /\b(?:Early )?Head Start\b/i.test(name)&&/^[0-9]+$/.test(id))return SERVICE_HEADSTART;
     return SERVICE_UNKNOWN;
   }
-  const api=Object.freeze({profile,serviceProfile});
+  // Medical price context is not a verified individual fee and does not feed
+  // the Free/Paid/Co-pay search predicate. Only exact existing HRSA/CareLink
+  // program provenance qualifies for a named policy.
+  const HRSA_CALL_GUIDE=Object.freeze({
+    script:"Hello, I found your health center in the HRSA directory. I don't have insurance [or I can't afford care]. Could you screen me for your Sliding Fee Discount Program and help me schedule an appointment? What services and providers are available, what documents do you accept if I have no income, and what would I pay?",
+    followup:"medicalHrsaCallFollowup",authority:"medicalHrsaAuthority",
+    links:Object.freeze([
+      Object.freeze({href:"https://bphc.hrsa.gov/compliance/compliance-manual/chapter9",label:"medicalHrsaChapter9"}),
+      Object.freeze({href:"https://bphc.hrsa.gov/compliance/compliance-manual/chapter16",label:"medicalHrsaChapter16"})
+    ])
+  });
+  const CARELINK_CALL_GUIDE=Object.freeze({
+    script:"Hello, I am calling about CareLink at Cook County Health. Could I speak with a financial counselor to find out whether I qualify for a 30%, 50%, or 100% discount? What documents do I need, do I need an appointment, and what would I pay for the service I need?",
+    followup:"medicalCareLinkCallFollowup",authority:null,
+    links:Object.freeze([Object.freeze({href:"https://cookcountyhealth.org/carelink/",label:"medicalCareLinkOfficial"})])
+  });
+  const GENERAL_MEDICAL_CALL_GUIDE=Object.freeze({
+    script:"Hello, I need medical care and I don't have insurance [or I can't afford care]. Do you see patients without insurance? Is there a financial assistance or sliding fee program? Could someone screen me for eligibility, explain what documents I need, and tell me the estimated cost before scheduling?",
+    followup:"medicalGeneralCallFollowup",authority:null,links:Object.freeze([])
+  });
+  const LEGACY_HRSA_CALL_GUIDE=Object.freeze({
+    script:"Hello, I found your clinic through a listing that references HRSA. Are you part of the HRSA Health Center Program, and do you offer a Sliding Fee Discount Program? I don't have insurance [or I can't afford care]. Can you explain eligibility, accepted documents if I have no income, appointment availability and my estimated cost?",
+    followup:"medicalLegacyHrsaCallFollowup",authority:null,links:HRSA_CALL_GUIDE.links
+  });
+  const MEDICAL_GENERIC=Object.freeze({label:"serviceCostUnknownShort",note:"medicalCostVisible",detail:"medicalCostAsk",href:null,guide:GENERAL_MEDICAL_CALL_GUIDE});
+  const MEDICAL_LEGACY_HRSA=Object.freeze({...MEDICAL_GENERIC,guide:LEGACY_HRSA_CALL_GUIDE});
+  const MEDICAL_HRSA=Object.freeze({label:"medicalIncomeBasedFees",note:"medicalHrsaVisible",detail:"medicalHrsaAsk",href:"https://bphc.hrsa.gov/compliance/compliance-manual/chapter9",guide:HRSA_CALL_GUIDE});
+  const MEDICAL_CARELINK=Object.freeze({label:"medicalCareLinkDiscount",note:"medicalCareLinkVisible",detail:"medicalCareLinkAsk",href:"https://cookcountyhealth.org/carelink/",guide:CARELINK_CALL_GUIDE});
+  function medicalCostProfile(r){
+    if(!r)return null;
+    const category=String(r.category??r.type??"").trim().toLowerCase();
+    const policy=profile(r);
+    // Name the sliding-fee policy only for the exact archived HRSA project
+    // source and stable BPS site ID; a generic agency homepage is insufficient.
+    if(category==="medical"&&policy===programs.hrsa&&
+       String(r.source_name??r.source??"").trim()==="HRSA Bureau of Primary Health Care – Health Center Service Delivery and Look-Alike Sites"&&
+       String(r.source_url??r.sourceUrl??"").trim()==="https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv"&&
+       /^BPS-(?:H[0-9]{2}|LAL)-[0-9]{6}$/.test(String(r.source_record_id))&&
+       String(r.source_record_id)===String(r.source_record_id).trim())return MEDICAL_HRSA;
+    // A historical generic HRSA homepage reference is not enough to assert participation.
+    // Give the caller a conditional screening question, retaining unknown pricing.
+    if(category==="medical"&&policy===programs.hrsa)return MEDICAL_LEGACY_HRSA;
+    if(["medical","financial"].includes(category)&&policy===programs.carelink)return MEDICAL_CARELINK;
+    if(["medical","dental","mental-health","substance-use"].includes(category)||
+       ["medical","dental","mental-health","substance-use"].includes(r.type))return MEDICAL_GENERIC;
+    return null;
+  }
+  const api=Object.freeze({profile,serviceProfile,medicalCostProfile});
   if(typeof module==="object"&&module.exports)module.exports=api;
   else root.HelpMapCostGuidance=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

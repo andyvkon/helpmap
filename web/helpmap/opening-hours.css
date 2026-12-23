@@ -1,0 +1,11 @@
+/* Compact status with explicit text, not colour alone. Map and public views share the component. */
+.hm-opening-hours{display:grid;gap:4px;margin:12px 0;padding:8px 10px;border:1px solid #87949b;border-radius:8px;overflow-wrap:anywhere;font-size:.875rem;line-height:1.45}
+.hm-hours-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.hm-hours-title{font-weight:650}
+.hm-hours-status{font-weight:650;color:inherit}
+.hm-hours-status.is-open{color:#156348}
+.hm-hours-status.is-closed{color:#94332d}
+.detail-card .hm-hours-status.is-open{color:#98e7b8}
+.detail-card .hm-hours-status.is-closed{color:#ffc6c2}
+.hm-hours-source,.hm-hours-note{font-size:.8rem;color:inherit;opacity:.93}
+.hm-hours-text{white-space:pre-line}

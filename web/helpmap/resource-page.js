@@ -22,15 +22,49 @@
     const digits=String(r.phone||"").replace(/\D/g,"");
     const dial=/^(?:1)?[2-9]\d{9}$/.test(digits)?("+1"+digits.slice(-10)):null;
     field(fields,"phone",r.phone,dial?"tel:"+dial:null);
-    field(fields,"hours",r.working_hours);
+    window.HelpMapOpeningHours?.mount($("resourceOpeningHours"), r);
     const website=L.safeUrl(r.url);if(website)field(fields,"website",i18n.t("openWebsite"),website);
     const src=L.safeUrl(r.source_url);field(fields,"source",r.source_name||(src?i18n.t("openSource"):null),src);
     field(fields,"reviewDate",r.verification_date);
     const normalized={...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url};
     const service=window.HelpMapCostGuidance?.serviceProfile(normalized);
     const serviceStatus=$("publicServiceStatus");
+    const medical=window.HelpMapCostGuidance?.medicalCostProfile(normalized);
+    const disclosureWasOpen=serviceStatus.querySelector("details")?.open===true;
     serviceStatus.classList.toggle("is-free",!!service?.free);
-    message(serviceStatus,service?.free?service.label:"serviceCostUnknownShort");
+    if(service?.free)message(serviceStatus,service.label);
+    else{
+      delete serviceStatus.dataset.i18n;serviceStatus.replaceChildren();
+      const disclosure=document.createElement("details"),summary=document.createElement("summary"),
+        label=document.createElement("span"),icon=document.createElement("span"),explanation=document.createElement("p");
+      disclosure.className="service-price-disclosure";disclosure.open=disclosureWasOpen;
+      message(label,medical?.label||"serviceCostUnknownShort");
+      icon.className="service-price-question";icon.setAttribute("aria-hidden","true");icon.textContent="?";
+      summary.append(label,icon);message(explanation,medical?.detail||"serviceUnknownDisclosure");
+      disclosure.append(summary,explanation);
+      if(medical?.href){const source=document.createElement("a");source.href=medical.href;source.rel="noopener noreferrer";source.target="_blank";message(source,"costOfficialPolicy");disclosure.append(source);}
+      serviceStatus.append(disclosure);
+    }
+    $("publicMedicalCostNote").hidden=!!service?.free||!medical;
+    if(medical)message($("publicMedicalCostNote"),medical.note);
+    const guideHost=$("publicMedicalCallGuide"),guide=medical?.guide,
+      guideWasOpen=guideHost.querySelector("details")?.open===true;
+    guideHost.hidden=!!service?.free||!guide;guideHost.replaceChildren();
+    if(guide&&!service?.free){
+      const details=document.createElement("details"),heading=document.createElement("summary"),
+        englishLabel=document.createElement("p"),script=document.createElement("p");
+      details.className="medical-call-guide";details.open=guideWasOpen;
+      message(heading,"medicalCallGuideTitle");message(englishLabel,"medicalCallEnglishLabel");
+      script.className="medical-call-script";script.lang="en";script.textContent=guide.script;
+      details.append(heading,englishLabel,script);
+      for(const key of ["medicalCallAdapt",guide.followup,guide.authority].filter(Boolean)){
+        const note=document.createElement("p");message(note,key);details.append(note);
+      }
+      for(const link of guide.links){
+        const source=document.createElement("a");source.href=link.href;source.rel="noopener noreferrer";source.target="_blank";message(source,link.label);details.append(source);
+      }
+      guideHost.append(details);
+    }
     $("resourceServiceCost").hidden=!service?.free;
     if(service?.free){
       message($("resourceServiceCost").querySelector("p"),service.note);

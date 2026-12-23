@@ -53,7 +53,7 @@ for(const r of [{...ca,sourceUrl:"https://www.cdss.ca.gov/not-office"},{...nv,st
 const fs=require("node:fs"),vm=require("node:vm");
 const html=fs.readFileSync(require("node:path").join(__dirname,"../web/helpmap/index.html"),"utf8");
 const from=html.indexOf("    function costBadge("),to=html.indexOf("    function updateResourceList(",from);
-const ctx=vm.createContext({costProfile:profile,escapeAttr:x=>x,window:{HelpMapCostGuidance:require("../web/helpmap/cost-guidance.js")}});
+const ctx=vm.createContext({costProfile:profile,escapeAttr:x=>x,escapeHtml:x=>x,window:{HelpMapCostGuidance:require("../web/helpmap/cost-guidance.js")}});
 vm.runInContext(html.slice(from,to),ctx);
 const badge=ctx.costBadge(snap),detail=ctx.costGuidance(snap,{cost:"programCostUnknown"});
 assert.match(badge,/is-free/);assert.match(badge,/✓/);assert.match(badge,/serviceFree/);assert.match(badge,/serviceCostScope/);
@@ -77,15 +77,49 @@ for(const r of [ca,pa,nv,wic,hrsa,bulk,care,hud,job,null,
  assert.equal(serviceProfile(r).label,"serviceCostUnknown",JSON.stringify(r));
  assert.ok(!serviceProfile(r).free);
 }
-ctx.window={HelpMapCostGuidance:{serviceProfile}};
+const {medicalCostProfile}=require("../web/helpmap/cost-guidance.js");
+ctx.window={HelpMapCostGuidance:{serviceProfile,medicalCostProfile}};
 const serviceBadge=ctx.serviceCostGuidance(snap);
 assert.match(ctx.serviceCostStatus(snap),/is-free.*✓.*serviceFree/);
+const strictHrsa={...bulk,source_record_id:"BPS-H80-000001"};
+assert.match(ctx.serviceCostStatus(strictHrsa),/medicalIncomeBasedFees/);
 assert.match(ctx.serviceCostStatus(hrsa),/serviceCostUnknownShort/);
+assert.match(ctx.serviceCostStatus(hrsa),/<details class="hm-service-status-info"><summary class="hm-service-status">/);
+assert.match(ctx.serviceCostStatus(strictHrsa),/medicalHrsaAsk/);
+assert.match(ctx.serviceCostStatus(hrsa),/aria-hidden="true">\?/);
 assert.doesNotMatch(ctx.serviceCostStatus(hrsa),/is-free/);
 assert.match(serviceBadge,/serviceIntakeOnly/);
 assert.match(serviceBadge,/serviceCostEvidence/);
 assert.equal(ctx.serviceCostGuidance({...snap,fee:20}),"");
-assert.equal(ctx.serviceCostGuidance(hrsa),"");
+assert.match(ctx.serviceCostGuidance(strictHrsa),/medicalHrsaVisible/);
+const hrsaGuide=ctx.serviceCostGuidance(strictHrsa);
+assert.match(hrsaGuide,/medicalCallGuideTitle/);
+assert.match(hrsaGuide,/lang="en".*Sliding Fee Discount Program/);
+assert.match(hrsaGuide,/medicalHrsaAuthority/);
+assert.match(hrsaGuide,/chapter9/);
+assert.match(hrsaGuide,/chapter16/);
+assert.match(ctx.serviceCostGuidance(care),/30%, 50%, or 100% discount/);
+assert.match(ctx.serviceCostGuidance(hrsa),/medicalCallGuideTitle/);
+assert.match(ctx.serviceCostGuidance(hrsa),/Are you part of the HRSA Health Center Program/);
+assert.match(ctx.serviceCostGuidance(hrsa),/medicalLegacyHrsaCallFollowup/);
+assert.equal(medicalCostProfile(hrsa).label,"serviceCostUnknownShort");
+assert.match(ctx.serviceCostGuidance({type:"medical",name:"Generic clinic"}),/financial assistance or sliding fee program/);
+assert.doesNotMatch(ctx.serviceCostGuidance({type:"medical",name:"Generic clinic"}),/chapter9|chapter16/);
+assert.doesNotMatch(ctx.serviceCostGuidance({type:"medical",name:"Generic clinic"}),/Sliding Fee Discount Program/);
+assert.match(ctx.serviceCostGuidance(hrsa),/medicalCostVisible/);
+assert.equal(medicalCostProfile(strictHrsa).label,"medicalIncomeBasedFees");
+assert.equal(medicalCostProfile({...strictHrsa,source_record_id:"BPS-LAL-012345"}).label,"medicalIncomeBasedFees");
+assert.equal(medicalCostProfile({...strictHrsa,source_record_id:"unknown"}).label,"serviceCostUnknownShort");
+assert.equal(medicalCostProfile({...strictHrsa,source_record_id:"BPS-H80-000001\n"}).label,"serviceCostUnknownShort");
+assert.equal(medicalCostProfile({...strictHrsa,source_url:"https://example.invalid"}).label,"serviceCostUnknownShort");
+assert.equal(medicalCostProfile(care).label,"medicalCareLinkDiscount");
+assert.equal(medicalCostProfile({...hrsa,sourceUrl:"https://example.invalid"}).label,"serviceCostUnknownShort");
+assert.equal(medicalCostProfile({...care,state:"TX"}).label,"serviceCostUnknownShort");
+assert.equal(medicalCostProfile(snap),null);
+for(const r of [hrsa,care,{type:"dental",name:"Generic dental clinic"}])assert.ok(!serviceProfile(r).free);
+assert.match(ctx.serviceCostGuidance(care),/medicalCareLinkVisible/);
+assert.match(ctx.serviceCostGuidance({type:"medical",name:"Generic clinic"}),/medicalCostVisible/);
+assert.match(ctx.serviceCostStatus(hud),/serviceUnknownDisclosure/);
 assert.match(ctx.costGuidance(snap),/costFreeApply/);
 console.log("PASS scoped free service (IL SNAP public intake, MA HEAP application only), separate program/review status and 18+ negative cases.");
 
@@ -112,6 +146,10 @@ for(const c of priceCases) {
 }
 const publicPage=fs.readFileSync(require("node:path").join(__dirname,"../web/helpmap/resource-page.js"),"utf8");
 assert.match(publicPage,/const serviceStatus=\$\("publicServiceStatus"\)/);
-assert.match(publicPage,/message\(serviceStatus,service\?\.free\?service.label:"serviceCostUnknownShort"\)/);
+assert.match(publicPage,/message\(serviceStatus,service.label\)/);
+assert.match(publicPage,/serviceStatus.replaceChildren\(\)/);
+assert.match(publicPage,/medicalCostProfile\(normalized\)/);
 assert.match(publicPage,/message\(\$\("resourceServiceCost"\).querySelector\("p"\),service.note\)/);
 console.log("PASS exact 5 additional source cohorts; shared positive/negative fixture contract, source scopes, fee conflicts and public detail status/notes.");
+
+require("./opening_hours_unit.cjs");

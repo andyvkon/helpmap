@@ -3,3 +3,18 @@
 .service-cost{margin:1rem 0;color:#156348;font-size:.9rem;line-height:1.4}.service-cost p{color:#425c66;margin:.2rem 0}
 
 .resource-title-status{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap}.resource-title-status h1{min-width:0;flex:1 1 12rem}.service-cost-status{margin-left:auto;color:#425c66;font-size:.9rem;text-align:right}.service-cost-status.is-free{color:#156348}.service-cost-status.is-free::before{content:"✓ ";}
+
+.service-price-disclosure{max-width:100%;text-align:left}
+.service-price-disclosure>summary{display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.3rem .5rem;border:1px solid #71828a;border-radius:.55rem;list-style:none;cursor:pointer;color:#425c66}
+.service-price-disclosure>summary::-webkit-details-marker{display:none}
+.service-price-disclosure>summary::marker{content:""}
+.service-price-disclosure>summary:focus-visible{outline:3px solid #156a8c;outline-offset:2px}
+.service-price-question{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid #71828a;border-radius:50%;flex:none;font-weight:600}
+.service-price-disclosure p{font-size:.9rem;max-width:24rem;margin:.45rem 0}
+
+.medical-call-guide{margin:.6rem 0 1rem;font-size:.95rem;color:#425c66;line-height:1.45}
+.medical-call-guide>summary{min-height:44px;cursor:pointer;border:1px solid #71828a;border-radius:.55rem;padding:.6rem;font-weight:650;color:#122b35}
+.medical-call-guide>summary:focus-visible{outline:3px solid #156a8c;outline-offset:2px}
+.medical-call-guide p{margin:.5rem 0}
+.medical-call-script{margin:.4rem 0;padding:.65rem;border-left:3px solid #71828a;background:#eef7f7;color:#122b35;white-space:normal;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.medical-call-guide a{display:block;margin:.35rem 0}

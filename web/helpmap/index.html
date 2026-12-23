@@ -192,6 +192,22 @@
     .hm-detail-status-line { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:5px 12px; }
     .hm-detail-status-line .hm-review-info { margin:0 0 0 auto; min-width:0; max-width:100%; }
     .hm-detail-status-line .hm-service-status { text-align:left; padding:8px 0; color:#c7d4e6; font-size:12px; line-height:1.4; }
+    .hm-service-status-info { flex:0 1 auto; min-width:0; max-width:100%; }
+    .hm-service-status-info > summary.hm-service-status { display:flex; align-items:center; gap:7px; min-height:44px; padding:4px 8px; border:1px solid #71809f; border-radius:8px; cursor:pointer; list-style:none; }
+    .hm-service-status-info > summary::-webkit-details-marker { display:none; }
+    .hm-service-status-info > summary::marker { content:""; }
+    .hm-service-status-info > summary .hm-question { display:inline-grid; place-items:center; width:20px; height:20px; flex:none; border:1px solid #8291ab; border-radius:50%; font-weight:600; color:#dbe6f7; }
+    .hm-service-status-info > summary:focus-visible { outline:3px solid #e9c475; outline-offset:2px; }
+    .hm-service-status-info[open] { flex:1 1 min(100%, 22rem); }
+    .hm-service-status-explanation { margin:4px 0; padding:7px 9px; color:#c7d4e6; font-size:12px; line-height:1.45; border:1px solid #475875; border-radius:8px; overflow-wrap:anywhere; }
+    .hm-service-status-explanation a { display:block; margin-top:3px; color:#b8d1ff; text-decoration:underline; }
+    .hm-medical-call-guide { margin:5px 0 10px; color:#dbe6f7; font-size:13px; line-height:1.45; min-width:0; }
+    .hm-medical-call-guide > summary { cursor:pointer; min-height:44px; padding:10px 8px; border:1px solid #475875; border-radius:8px; font-weight:600; }
+    .hm-medical-call-guide > summary:focus-visible { outline:3px solid #e9c475; outline-offset:2px; }
+    .hm-medical-call-guide p { margin:6px 0; }
+    .hm-medical-call-script { margin:5px 0; padding:8px 10px; border-left:3px solid #8291ab; background:#202b3e; color:#e0e9f6; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text; }
+    .hm-medical-call-guide a { display:block; margin:4px 0; color:#b8d1ff; text-decoration:underline; }
+    .hm-medical-cost-note { margin:4px 0 7px; color:#bac5d8; font-size:12px; line-height:1.4; }
     .hm-detail-status-line .hm-service-status.is-free { color:#a8e3c2; font-weight:600; }
     .hm-service-cost { margin:5px 0 9px; color:#c7d4e6; font-size:12px; line-height:1.45; }
     .hm-service-cost small { display:block; font-size:12px; }
@@ -1139,6 +1155,7 @@
   <link rel="stylesheet" href="./aggregate-analytics.css?v=20261223-r02">
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261223-r27">
+  <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1387,6 +1404,7 @@
 
     <section id="categoryContext" class="category-context" hidden>
       <div id="categoryContextName" class="detail-label"></div>
+      <p id="medicalCostCategoryNote" class="hm-medical-cost-note" data-i18n="medicalCategoryCostNote" hidden></p>
       <div id="housingSubcategories" class="housing-subcategories" hidden>
         <p id="housingCategoryNote"></p>
       </div>
@@ -1498,6 +1516,7 @@
 
   <script src="./i18n.js?v=20261223-detail-share"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
+  <script src="./opening-hours.js?v=20261223-hours"></script>
   <script src="./resource-link.js?v=20261223-detail-share"></script>
   <script src="./favorites.js?v=20261223-toast-color"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
@@ -1979,14 +1998,26 @@
     }
     function serviceCostStatus(r) {
       const p=window.HelpMapCostGuidance?.serviceProfile(r);
-      const label=p?.free?p.label:"serviceCostUnknownShort";
-      return '<span class="hm-service-status'+(p?.free?' is-free':'')+'">'+
-        (p?.free?'<span aria-hidden="true">✓ </span>':'<span aria-hidden="true">? </span>')+
-        '<span data-i18n="'+label+'"></span></span>';
+      if(p?.free)return '<span class="hm-service-status is-free"><span aria-hidden="true">✓ </span><span data-i18n="'+p.label+'"></span></span>';
+      const medical=window.HelpMapCostGuidance?.medicalCostProfile?.(r);
+      return '<details class="hm-service-status-info"><summary class="hm-service-status"><span data-i18n="'+(medical?.label||"serviceCostUnknownShort")+'"></span><span class="hm-question" aria-hidden="true">?</span></summary>'+
+        '<div class="hm-service-status-explanation"><span data-i18n="'+(medical?.detail||"serviceUnknownDisclosure")+'"></span>'+
+        (medical?.href?'<a href="'+escapeAttr(medical.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="costOfficialPolicy"></a>':'')+'</div></details>';
+    }
+    function medicalCallGuide(guide) {
+      if(!guide)return "";
+      return '<details class="hm-medical-call-guide"><summary data-i18n="medicalCallGuideTitle"></summary>'+
+        '<p data-i18n="medicalCallEnglishLabel"></p><p class="hm-medical-call-script" lang="en">'+escapeHtml(guide.script)+'</p>'+
+        '<p data-i18n="medicalCallAdapt"></p><p data-i18n="'+guide.followup+'"></p>'+
+        (guide.authority?'<p data-i18n="'+guide.authority+'"></p>':'')+
+        guide.links.map(link=>'<a href="'+escapeAttr(link.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="'+link.label+'"></a>').join("")+'</details>';
     }
     function serviceCostGuidance(r) {
       const p=window.HelpMapCostGuidance?.serviceProfile(r);
-      if(!p?.free)return "";
+      if(!p?.free){
+        const medical=window.HelpMapCostGuidance?.medicalCostProfile?.(r);
+        return medical?'<p class="hm-service-cost" data-i18n="'+medical.note+'"></p>'+medicalCallGuide(medical.guide):"";
+      }
       // An explicit scope next to the badge prevents mistaking the underlying
       // benefit, other services or review status for an individual free service.
       return '<section class="hm-service-cost"><small data-i18n="'+p.note+'"></small><a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="serviceCostEvidence"></a></section>';
@@ -2313,6 +2344,7 @@
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
         <p>${escapeHtml([r.address, r.city, r.state, r.zip].filter(Boolean).join(", "))}</p>
         ${phone}
+        <div id="detailOpeningHours"></div>
         ${website}
         ${source}
         ${verified}
@@ -2325,6 +2357,7 @@
           <div class="detail-value"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.title + " " + (r.address || "") + " " + (r.city || "") + " " + (r.state || ""))}" target="_blank" rel="noopener" data-i18n="googleMaps">Open in Google Maps</a></div>
         </div>
       `;
+      window.HelpMapOpeningHours?.mount($("detailOpeningHours"), r);
       i18n.updateText(detailCardEl);
       const housingProgram = $("housingProgramCard");
       drawHousingProgram(r, null, housingProgram);
@@ -2468,6 +2501,7 @@
       const selected = selectedCategories.length === 1 ? selectedCategories[0] : null;
       const housing = HOUSING_CATEGORIES.includes(selected);
       const medical = medicalCategories.includes(selected);
+      $("medicalCostCategoryNote").hidden = !selectedCategories.some(value=>medicalCategories.includes(value));
       $("categoryContext").hidden = !selectedCategories.length && !selectedServiceCosts.length;
       $("categoryContextName").hidden = !selected;
       $("categoryContextName").textContent = selected ? t(medical ? "catMedical" : CATEGORY_KEYS[selected]) : "";
