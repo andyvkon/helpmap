@@ -1,0 +1,19 @@
+/* The same Find/Clear row is above the scrolling form only while the
+   compact keyboard viewport is genuinely smaller; no duplicate controls. */
+.sidebar.hm-keyboard-docked {
+  position:fixed!important;
+  top:var(--hm-keyboard-top)!important;bottom:auto!important;
+  height:var(--hm-keyboard-height)!important;
+  max-height:var(--hm-keyboard-height)!important;
+  transition:none!important;
+}
+.sidebar.hm-keyboard-docked > .drawer-grip { order:0; }
+.sidebar.hm-keyboard-docked > .title-row { order:1; }
+.sidebar.hm-keyboard-docked > .hm-search-action {
+  order:2;border-top:0;border-bottom:1px solid var(--border);
+}
+.sidebar.hm-keyboard-docked > .sidebar-content { order:3; }
+.sidebar.hm-keyboard-docked > .hm-footer { display:none; }
+.sidebar.hm-keyboard-short > .drawer-grip { flex-basis:20px;height:20px; }
+.sidebar.hm-keyboard-short > .title-row { min-height:44px;padding-block:2px; }
+.sidebar.hm-keyboard-short > .hm-search-action { padding-block:3px; }

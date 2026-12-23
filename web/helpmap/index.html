@@ -1060,6 +1060,7 @@
   <script src="./pwa-register.js?v=20261223-r02" defer></script>
   <link rel="stylesheet" href="./favorites.css?v=20261223-stars">
   <link rel="stylesheet" href="./map-viewport-recovery.css?v=20261223-vv-recovery">
+  <link rel="stylesheet" href="./map-keyboard-dock.css?v=20261223-keyboard-dock">
   <link rel="stylesheet" href="./feedback.css?v=20261223-r02">
   <link rel="stylesheet" href="./aggregate-analytics.css?v=20261223-r02">
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
@@ -1399,6 +1400,7 @@
   <script src="./housing-programs.js?v=20261223-r02"></script>
   <script src="./drawer-snap.js?v=20261223-drawer-favorites"></script>
   <script src="./map-viewport-recovery.js?v=20261223-vv-recovery"></script>
+  <script src="./map-keyboard-dock.js?v=20261223-keyboard-dock"></script>
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
@@ -3432,6 +3434,10 @@
       $("nationalOverview").click();
       // On narrow screens the drawer obscures much of the nationwide map.
       if (mobileDrawerQuery.matches) setDrawerCollapsed(true, true);
+    });
+    window.HelpMapKeyboardDock?.install({
+      drawer:resourceDrawer, content:drawerContent,
+      compact:()=>mobileDrawerQuery.matches
     });
     window.HelpMapViewportRecovery?.install({
       drawer:resourceDrawer,
