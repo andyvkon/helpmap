@@ -2599,23 +2599,31 @@
         setDrawerCollapsed(next==="peek",true,next);
       } else setDrawerCollapsed(!drawerCollapsed,true);
     }
-    drawerToggle.addEventListener("click", (event) => {
-      if (consumeGripClick(event)) return;
-      activateDrawerToggle();
-    });
+    drawerToggle.addEventListener("click", activateDrawerToggle);
     drawerReopen.addEventListener("click", () => setDrawerCollapsed(false, true));
     function setDrawerSnap(position) {
       if (!mobileDrawerQuery.matches || !snapLogic || !snapLogic.positions.includes(position)) return;
       setDrawerCollapsed(position === "peek", false, position);
     }
-    let gripStart = null, suppressGripClick = false, dragFrame=0;
-    function consumeGripClick(event) {
-      // A pointer's synthetic click may follow an explicitly handled touch tap
-      // or drag. Keyboard and assistive-technology clicks remain native.
-      const suppress = suppressGripClick && (event.detail!==0 || !!event.pointerType);
-      suppressGripClick=false;
-      return suppress;
-    }
+    let gripStart = null, gestureClickGuard = null, dragFrame=0;
+    // Touch release may move the sheet before the browser dispatches its
+    // compatibility click. Capture globally: that click can hit the exposed
+    // map, reset filters, or another unrelated control instead of the grip.
+    window.addEventListener("pointerdown", event => {
+      if(event.isTrusted && event.isPrimary) gestureClickGuard=null;
+    }, true);
+    window.addEventListener("click", event => {
+      const guard=gestureClickGuard;
+      if(!guard || !event.isTrusted || (!event.detail && !event.pointerType)) return;
+      const elapsed=event.timeStamp-guard.time;
+      if(elapsed<0 || elapsed>1000){gestureClickGuard=null;return;}
+      const samePointer=event.pointerId===guard.id && event.pointerType===guard.type;
+      const near=(x,y)=>Math.hypot(event.clientX-x,event.clientY-y)<=30;
+      if(!samePointer && !near(guard.x,guard.y) && !near(guard.startX,guard.startY)) return;
+      gestureClickGuard=null;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
     const portraitSheet=()=>mobileDrawerQuery.matches && matchMedia("(orientation:portrait)").matches;
     function sheetBounds(){
       const v=window.visualViewport?.height || window.innerHeight;
@@ -2630,8 +2638,6 @@
     }
     const drawerTitle = resourceDrawer.querySelector(".title-row");
     function startGrip(event) {
-      // Reset the previous gesture's click guard on a new actual press.
-      if (event.isPrimary) suppressGripClick=false;
       if (!mobileDrawerQuery.matches || !snapLogic || !event.isPrimary || event.button !== 0) return;
       if (gripStart) return;
       // Other interactive header controls must keep their native gestures.
@@ -2676,10 +2682,13 @@
       const touchTap=!moved && event.pointerType==="touch" &&
         (g.control===drawerToggle || g.control===drawerGrip) &&
         Math.abs(dx)<6 && Math.abs(dy)<6;
-      suppressGripClick=moved||touchTap;
+      if(moved||touchTap){
+        gestureClickGuard={id:event.pointerId,type:event.pointerType,time:event.timeStamp,
+          x:event.clientX,y:event.clientY,startX:g.x,startY:g.y};
+        event.preventDefault();
+      }
       gripStart=null;
       if(g.dragging && g.capture.hasPointerCapture?.(event.pointerId))g.capture.releasePointerCapture(event.pointerId);
-      if(suppressGripClick)event.preventDefault();
       clearDragStyle();
       if(next!==drawerSnap||g.dragging) setDrawerSnap(next);
       if(touchTap) {
@@ -2694,8 +2703,7 @@
     window.addEventListener("pointermove",moveGrip);
     window.addEventListener("pointerup",event=>finishGrip(event));
     window.addEventListener("pointercancel",event=>finishGrip(event,true));
-    drawerGrip.addEventListener("click", (event) => {
-      if (consumeGripClick(event)) return;
+    drawerGrip.addEventListener("click", () => {
       if (snapLogic) setDrawerSnap(snapLogic.cycle(drawerSnap));
     });
     drawerGrip.addEventListener("keydown", event => {
