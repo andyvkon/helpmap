@@ -5,11 +5,13 @@ const src=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const between=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 const button=(type)=>({dataset:{type},append(e){this.badge=e},querySelector(){return this.badge},setAttribute(){},classList:{toggle(){}}});
 const btns=['all','emergency-shelter','affordable-housing','rental-assistance','medical'].map(button);
-const context=vm.createContext({console,buttons:btns,$:()=>({}),document:{querySelectorAll:()=>btns,createElement:()=>({classList:{toggle(){}}}),activeElement:null},categoryGrid:{querySelectorAll:()=>btns,contains:()=>false,append(){}},t:x=>x,i18n:{number:String},coverageSnapshot:{mapped_resources:10263,mapped_breakdown:{category:[{label:"emergency-shelter",count:28},{label:"affordable-housing",count:10202},{label:"rental-assistance",count:33},{label:"shelter",count:99}]}},localCountsActive:false});
+const label={hidden:false,classList:{toggle(k,v){assert.equal(k,'visually-hidden');label.hidden=v}}};
+const context=vm.createContext({console,buttons:btns,$:()=>label,searchMode:'overview',document:{querySelectorAll:()=>btns,createElement:()=>({classList:{toggle(){}}}),activeElement:null},categoryGrid:{querySelectorAll:()=>btns,contains:()=>false,append(){}},t:x=>x,i18n:{number:String},coverageSnapshot:{mapped_resources:10263,mapped_breakdown:{category:[{label:"emergency-shelter",count:28},{label:"affordable-housing",count:10202},{label:"rental-assistance",count:33},{label:"shelter",count:99}]}},localCountsActive:false});
 vm.runInContext(between('    const CATEGORY_KEYS =','    const NATIONAL_HELP')+between('    const categoryOrder =','    const categoryGrid =')+between('    function drawCategoryBadges()','    function drawCoverage()')+'\ndrawCategoryBadges();',context)
-assert.deepEqual(btns.slice(1,4).map(b=>b.badge.textContent),['28','10202','33']);
-context.localCountsActive=true;context.localCounts={total:6,categories:{'emergency-shelter':1,'affordable-housing':2,'rental-assistance':3,shelter:6}};
-vm.runInContext('drawCategoryBadges()',context);assert.deepEqual(btns.slice(1,4).map(b=>b.badge.textContent),['1','2','3']);
+assert.deepEqual(btns.slice(1,4).map(b=>b.badge.textContent),['28','10202','33']);assert(label.hidden);
+context.searchMode='state';context.localCountsActive=true;context.localCounts={total:6,categories:{'emergency-shelter':1,'affordable-housing':2,'rental-assistance':3,shelter:6}};
+vm.runInContext('drawCategoryBadges()',context);assert.deepEqual(btns.slice(1,4).map(b=>b.badge.textContent),['1','2','3']);assert(label.hidden);
+context.localCountsActive=false;vm.runInContext('drawCategoryBadges()',context);assert(!label.hidden, 'A local result with nationwide category badges must show scope.');
 assert(!/data-type="shelter"|data-housing="shelter"/.test(src));
 console.log('PASS: actual national/local count implementation isolates all three categories');
 const handlers={},deleted=[],stored=['helpmap-public-offline-v1','helpmap-public-offline-v2','unrelated-cache'],fetches=[];

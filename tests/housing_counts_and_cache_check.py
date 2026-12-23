@@ -26,7 +26,7 @@ def counts(page):
 const $=id=>document.getElementById(id);
 const t=key=>key; const i18n={number:n=>String(n)};
 const categoryGrid=document.querySelector(".categories");
-let selectedCategories=[], localCountsActive=false,localCounts=null,activeLifeScenario=null; const LIFE_SCENARIOS={};
+let selectedCategories=[], localCountsActive=false,localCounts=null,activeLifeScenario=null,searchMode="overview"; const LIFE_SCENARIOS={};
 let coverageSnapshot={mapped_resources:10263,mapped_breakdown:{category:[{label:"affordable-housing",count:10202},{label:"emergency-shelter",count:28},{label:"rental-assistance",count:33}]}};
 let requests=[]; function closeDetail(){} function searchOptionsChanged(){} function loadCategoryCoverage(){requests.push([...selectedCategories]);}
 for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"]')){const b=document.createElement("button");b.className="category-btn";b.dataset.type=c;categoryGrid.append(b);}}
@@ -35,14 +35,16 @@ for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"
     expect(cls('emergency-shelter')).to_have_text('28')
     expect(cls('affordable-housing')).to_have_text('10202')
     expect(cls('rental-assistance')).to_have_text('33')
+    assert page.locator('#categoryScopeLabel').evaluate("e=>e.classList.contains('visually-hidden')")
     assert page.locator('[data-type="shelter"],[data-housing="shelter"]').count()==0
     # Legacy/mixed unknown entries must not contribute to any of the three cards.
     page.evaluate('coverageSnapshot.mapped_breakdown.category.push({label:"shelter",count:99},{label:"housing",count:7}); drawCategoryBadges()')
     expect(cls('emergency-shelter')).to_have_text('28')
     expect(cls('affordable-housing')).to_have_text('10202')
     expect(cls('rental-assistance')).to_have_text('33')
-    page.evaluate('localCountsActive=true;localCounts={total:6,categories:{"shelter":6,"emergency-shelter":1,"affordable-housing":2,"rental-assistance":3}};drawCategoryBadges()')
+    page.evaluate('searchMode="state";localCountsActive=true;localCounts={total:6,categories:{"shelter":6,"emergency-shelter":1,"affordable-housing":2,"rental-assistance":3}};drawCategoryBadges()')
     for k,v in [('emergency-shelter','1'),('affordable-housing','2'),('rental-assistance','3')]:expect(cls(k)).to_have_text(v)
+    assert page.locator('#categoryScopeLabel').evaluate("e=>e.classList.contains('visually-hidden')")
     for k,note in [('emergency-shelter','homelessShelterNote'),('affordable-housing','subsidizedHousingNote'),('rental-assistance','rentalAssistanceNote')]:
         page.evaluate('(k)=>setCategories([k])',k)
         expect(page.locator(f'[data-type="{k}"]')).to_have_attribute('aria-pressed','true')
