@@ -40,11 +40,14 @@ def main():
                                           reduced_motion="reduce", service_workers="block")
                 page = ctx.new_page()
                 partitions, nearby, zips, errors = [], [], [], []
+                resource_requests = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
 
                 def route_request(route):
                     u = urlparse(route.request.url)
                     if u.netloc == urlparse(base).netloc:
+                        if u.path.startswith("/api/v2/resources/"):
+                            resource_requests.append((u.path.rsplit("/", 1)[-1], parse_qs(u.query)))
                         if "/census-places/" in u.path:
                             partitions.append(u.path.rsplit("/", 1)[1])
                             assert not u.query
@@ -191,6 +194,42 @@ def main():
                 expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("9")
                 expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("2")
                 expect(page.locator("#categoryScopeLabel")).to_contain_text("nationwide")
+                # A state-only search must not download markers for other states
+                # or automatically arm the viewport/radius query pipeline.
+                for query, label, code, expected in (
+                    ("Alab", "Alabama", "AL", "0"),
+                    ("Ill", "Illinois", "IL", "8"),
+                ):
+                    choose_state(query, label)
+                    cursor = len(resource_requests)
+                    page.locator("#findResources").click()
+                    expect(page.locator("#areaLabel")).to_have_text(label)
+                    expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text(expected)
+                    page.wait_for_function("searchState === 'ready' || searchState === 'empty'")
+                    page.wait_for_timeout(450)  # allow debounced map events
+                    requests_after = resource_requests[cursor:]
+                    assert len(requests_after) == 1, requests_after
+                    endpoint, params = requests_after[0]
+                    assert endpoint == "state-coverage" and params.get("state") == [code], requests_after
+                    assert 0 < int(params["limit"][0]) <= 500, params
+
+                # A filter change while a state search is active should refresh
+                # that state only. National category discovery can load on demand.
+                cursor = len(resource_requests)
+                page.locator('[data-type="dental"]').click()
+                expect(page.locator("#count")).to_have_text("1")
+                expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("8")
+                page.wait_for_timeout(450)
+                assert resource_requests[cursor:] and all(
+                    endpoint == "state-coverage" and params.get("state") == ["IL"]
+                    for endpoint, params in resource_requests[cursor:]
+                ), resource_requests[cursor:]
+                cursor = len(resource_requests)
+                page.locator("#sidebarContent").evaluate(
+                    "(el) => { el.scrollTop = el.scrollHeight; el.scrollTop = 0; }"
+                )
+                page.wait_for_timeout(450)
+                assert len(resource_requests) == cursor, resource_requests[cursor:]
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert not errors, errors
                 print(f"{args.engine} {profile}: PASS city radius, duplicate/unknown, category union, area, ZIP and language switches")
