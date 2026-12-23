@@ -46,7 +46,7 @@ def main():
             for profile in ("desktop", "iphone14"):
                 viewport = ({"viewport": {"width": 1440, "height": 900}} if profile == "desktop" else
                             {k: v for k, v in pw.devices["iPhone 14"].items() if k != "default_browser_type"})
-                context = browser.new_context(**viewport, locale="en-US", reduced_motion="reduce")
+                context = browser.new_context(**viewport, locale="en-US", reduced_motion="reduce", service_workers="block")
                 page = context.new_page()
                 # Deterministic permission success/denial; no real device location.
                 page.add_init_script("""(() => {
@@ -62,6 +62,13 @@ def main():
                         }
                     };
                     Object.defineProperty(navigator,"geolocation",{configurable:true,value:window.__qaGeoMock});
+                    // Delay consumption of the real native Fetch response, not
+                    // a fabricated fixture response. Applies to one exact path.
+                    const actualFetch=window.fetch.bind(window);
+                    window.__qaResponseGate=null;
+                    window.__qaStartResponseGate=path=>{let release;const pending=new Promise(resolve=>{release=resolve});window.__qaResponseGate={path,seen:0,pending,release};};
+                    window.__qaFinishResponseGate=()=>{const gate=window.__qaResponseGate;window.__qaResponseGate=null;gate.release();};
+                    window.fetch=(...args)=>{const input=args[0];const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);const gate=window.__qaResponseGate;const response=actualFetch(...args);if(!gate||url.pathname!==gate.path)return response;gate.seen++;return Promise.all([response,gate.pending]).then(([actualResponse])=>actualResponse);};
                 })()""")
                 errors, requests, viewports, state_summaries = [], [], [], []
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -89,6 +96,7 @@ def main():
                            lambda route: route.fulfill(json={"places": [{"latitude": "42.115", "longitude": "-88.016"}]},
                                                        headers={"Access-Control-Allow-Origin": "*"}))
                 page.goto(base + "/web/helpmap/index.html")
+                assert page.evaluate("navigator.geolocation === window.__qaGeoMock"), "Fixture geolocation injection failed on this engine"
                 floor = 4 if profile == "desktop" else 3
                 assert page.evaluate("map.getZoom()") == floor
                 expect(page.locator(".leaflet-control-zoom-out")).to_have_class("leaflet-control-zoom-out leaflet-disabled")
@@ -142,18 +150,21 @@ def main():
                 expect(page.locator("#locateBtn [data-i18n=nearMeButton]")).to_have_text("Nearby Help")
                 assert page.evaluate("window.__qaGeoCalls") == 0 and not requests
                 drawer_before=page.locator("#resourceSidebar").get_attribute("data-drawer-position")
-                held_nearby=[]
-                def hold_nearby(route):held_nearby.append(route)
-                page.route("**/api/v2/resources/nearby?*",hold_nearby)
-                page.locator("#locateBtn").click()
-                expect(page.locator("#mapLoading")).to_be_visible()
-                expect(page.locator("#resourceList")).to_have_attribute("aria-busy","true")
-                assert page.locator("#mapLoading").evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'")
-                page.wait_for_function("searchMode==='near-me' && searchState==='loading'")
-                page.wait_for_timeout(200)
-                assert len(held_nearby)==1
-                page.unroute("**/api/v2/resources/nearby?*",hold_nearby)
-                held_nearby[0].continue_()
+                page.evaluate("window.__qaStartResponseGate('/api/v2/resources/nearby')")
+                try:
+                    with page.expect_request("**/api/v2/resources/nearby?*"):
+                        page.locator("#locateBtn").click()
+                    page.wait_for_function("searchMode==='near-me' && searchState==='loading' && window.__qaResponseGate?.seen===1")
+                    expect(page.locator("#mapLoading")).to_be_visible()
+                    expect(page.locator("#resourceList")).to_have_attribute("aria-busy","true")
+                    assert page.locator("#mapLoading").evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'")
+                    page.wait_for_timeout(200)
+                    assert len(requests)==1 and page.evaluate("window.__qaResponseGate.seen")==1
+                    expect(page.locator("#resourceList")).to_have_attribute("aria-busy","true")
+                except Exception:
+                    print("Near Me pending diagnostics",profile,page.evaluate("""()=>({geoMock:navigator.geolocation===window.__qaGeoMock,geoCalls:window.__qaGeoCalls,gateSeen:window.__qaResponseGate?.seen,searchMode,searchState,listBusy:document.querySelector('#resourceList').getAttribute('aria-busy'),locationBusy:document.querySelector('#locateBtn').getAttribute('aria-busy')})"""),"requests",requests,"page errors",errors,flush=True)
+                    raise
+                page.evaluate("window.__qaFinishResponseGate()")
                 page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
                 expect(page.locator("#mapLoading")).to_be_hidden()
                 expect(page.locator("#resourceList")).to_have_attribute("aria-busy","false")
@@ -304,19 +315,14 @@ def main():
                 assert page.evaluate("[...displayedMarkers.values()].some(v => v.marker === window.__qaMarker)")
                 # Expired cache: hold the network response and prove the marker
                 # stays present while the next region is being loaded.
-                held = []
-                def hold_viewport(route):
-                    held.append(route)
-                page.route("**/api/v2/resources/viewport?*", hold_viewport)
+                page.evaluate("window.__qaStartResponseGate('/api/v2/resources/viewport')")
                 page.evaluate("viewportCache.splice(0); map.setZoom(11, {animate:false})")
-                page.wait_for_function("searchState === 'loading' && browseRequest !== null")
+                page.wait_for_function("searchState === 'loading' && browseRequest !== null && window.__qaResponseGate?.seen>0")
                 assert page.evaluate("[...displayedMarkers.values()].some(v => v.marker === window.__qaMarker)")
                 expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
                 page.wait_for_timeout(350)
-                assert held, "Expected a held viewport request"
-                page.unroute("**/api/v2/resources/viewport?*", hold_viewport)
-                for route in held:
-                    route.continue_()
+                assert len(viewports)>cached_requests and page.evaluate("window.__qaResponseGate.seen")>0, "Expected a held real viewport response"
+                page.evaluate("window.__qaFinishResponseGate()")
                 page.wait_for_function("searchState === 'ready'")
                 expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
                 # At regional scale, bounded requests return actual coordinates;

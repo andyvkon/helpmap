@@ -66,11 +66,18 @@ def cache(browser):
             (p/'release-version.json').write_text('{"version":"'+v+'"}')
         marker(versions[0])
         marker_gate=[None]
+        marker_started=[None]
+        http_events=[]
         class Handler(SimpleHTTPRequestHandler):
             def do_GET(self):
                 if self.path=='/release-version.json' and marker_gate[0]:
+                    marker_started[0].set()
                     marker_gate[0].wait(timeout=10)
                 super().do_GET()
+            def send_response(self,code,message=None):
+                if self.path.startswith(('/fresh.js','/service-worker.js','/release-version.json')):
+                    http_events.append((self.path,code,self.headers.get('If-Modified-Since'),self.headers.get('If-None-Match')))
+                super().send_response(code,message)
             def end_headers(self):
                 if self.path.startswith('/fresh.js'):self.send_header('Cache-Control','public, max-age=86400')
                 super().end_headers()
@@ -83,8 +90,26 @@ def cache(browser):
             navigations=[]
             page.on("framenavigated",lambda frame:navigations.append(frame.url) if frame==page.main_frame else None)
             guard="helpmap:pwa:reloaded-release"
+            def diagnostic():
+                return page.evaluate("""async()=>{
+                    const r=await navigator.serviceWorker.getRegistration();
+                    const describe=w=>w?{url:w.scriptURL,state:w.state}:null;
+                    return {asset:window.assetVersion,controller:describe(navigator.serviceWorker.controller),
+                        active:describe(r?.active),waiting:describe(r?.waiting),installing:describe(r?.installing),
+                        caches:await caches.keys(),guard:sessionStorage.getItem('helpmap:pwa:reloaded-release'),
+                        form:document.querySelector('#draft')?.value};
+                }""")
+            def fresh_asset(asset):
+                try:page.wait_for_function("a=>window.assetVersion===a",arg=asset,timeout=10000)
+                except Exception:
+                    print("Fresh asset condition failed:",asset,diagnostic(),http_events,flush=True)
+                    raise
             def ready(version, asset):
-                page.wait_for_function("""([version,asset])=>navigator.serviceWorker.controller?.scriptURL.endsWith("?v="+version) && window.assetVersion===asset""",arg=[version,asset])
+                fresh_asset(asset)
+                try:page.wait_for_function("v=>navigator.serviceWorker.controller?.scriptURL.endsWith('?v='+v)",arg=version,timeout=20000)
+                except Exception:
+                    print("Controller condition failed:",version,diagnostic(),http_events,flush=True)
+                    raise
             page.goto(base);ready(versions[0],1)
             page.wait_for_timeout(300)
             assert len(navigations)==1 and page.evaluate("k=>sessionStorage.getItem(k)",guard) is None
@@ -104,10 +129,18 @@ def cache(browser):
             assert len(navigations)==4,navigations # no loop on ordinary same-release refresh
             # A third startup release activates after real user input. It must
             # not reload a working form, even though the controller changed.
-            marker_gate[0]=threading.Event();marker(versions[2]);(p/'fresh.js').write_text('window.assetVersion=3')
-            page.reload(wait_until="commit")
+            marker_gate[0]=threading.Event();marker_started[0]=threading.Event()
+            marker(versions[2]);(p/'fresh.js').write_text('window.assetVersion=3')
+            page.reload(wait_until="domcontentloaded")
+            assert marker_started[0].wait(timeout=5),("C marker request did not start",http_events)
+            # Prove the previous B worker served new UI bytes independently of C
+            # installation. The C marker remains held until genuine form input.
+            fresh_asset(3)
             page.locator("#draft").click();page.keyboard.type("Keep this unfinished form")
-            marker_gate[0].set()
+            expect(page.locator("#draft")).to_have_value("Keep this unfinished form")
+            with page.expect_response(lambda r:r.url.endswith('/release-version.json') and r.status==200,timeout=10000) as c_response:
+                marker_gate[0].set()
+            assert c_response.value.json()=={"version":versions[2]},http_events
             ready(versions[2],3);page.wait_for_timeout(400)
             expect(page.locator("#draft")).to_have_value("Keep this unfinished form")
             assert len(navigations)==5,navigations

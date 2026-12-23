@@ -15,12 +15,13 @@ context.localCountsActive=false;vm.runInContext('drawCategoryBadges()',context);
 assert(!/data-type="shelter"|data-housing="shelter"/.test(src));
 console.log('PASS: actual national/local count implementation isolates all three categories');
 const handlers={},deleted=[],stored=['helpmap-public-offline-v1','helpmap-public-offline-v2','unrelated-cache'],fetches=[];
-const sw=vm.createContext({URL,Request,Response,self:{location:{href:'https://fixture.invalid/web/helpmap/service-worker.js'},registration:{scope:'https://fixture.invalid/web/helpmap/'},addEventListener:(k,v)=>handlers[k]=v,skipWaiting:async()=>{},clients:{claim:async()=>{}}},caches:{keys:async()=>stored,delete:async k=>deleted.push(k),open:async()=>({match:async()=>undefined,addAll:async()=>{}})},fetch:async(req,options)=>{fetches.push([req.url,options]);return 'ok'}});
+const sw=vm.createContext({URL,Request,Response,Headers,self:{location:{href:'https://fixture.invalid/web/helpmap/service-worker.js'},registration:{scope:'https://fixture.invalid/web/helpmap/'},addEventListener:(k,v)=>handlers[k]=v,skipWaiting:async()=>{},clients:{claim:async()=>{}}},caches:{keys:async()=>stored,delete:async k=>deleted.push(k),open:async()=>({match:async()=>undefined,addAll:async()=>{}})},fetch:async(req,options)=>{fetches.push([req.url,options]);return 'ok'}});
 vm.runInContext(fs.readFileSync(path.join(root,'service-worker.js'),'utf8'),sw);
 (async()=>{
  let promise;handlers.activate({waitUntil:p=>promise=p});await promise;assert.deepEqual(deleted,['helpmap-public-offline-v1']);
- const fire=(url,mode='cors')=>{let response;handlers.fetch({request:{method:'GET',url,mode},respondWith:p=>response=p});return response};
- assert.equal(await fire('https://fixture.invalid/web/helpmap/future-release.js?v=R02'),'ok');assert.equal(fetches[0][1].cache,'no-store');
+ const fire=(url,mode='cors',headers={})=>{let response;handlers.fetch({request:{method:'GET',url,mode,headers:new Headers(headers)},respondWith:p=>response=p});return response};
+ assert.equal(await fire('https://fixture.invalid/web/helpmap/future-release.js?v=R02','cors',{'If-None-Match':'old','If-Modified-Since':'Wed, 21 Oct 2015 07:28:00 GMT','Accept':'text/javascript','Range':'bytes=0-4','Authorization':'fixture-auth','Cookie':'fixture-cookie'}),'ok');assert.equal(fetches[0][1].cache,'no-store');
+ assert.equal(fetches[0][1].headers.has('if-none-match'),false);assert.equal(fetches[0][1].headers.has('if-modified-since'),false);assert.equal(fetches[0][1].headers.get('accept'),'text/javascript');assert.equal(fetches[0][1].headers.get('range'),'bytes=0-4');assert.equal(fetches[0][1].headers.get('authorization'),'fixture-auth');assert.equal(fetches[0][1].headers.get('cookie'),'fixture-cookie');
  assert.equal(await fire('https://fixture.invalid/web/helpmap/index.html','navigate'),'ok');assert.equal(fetches[1][1].cache,'no-store');
  for(const url of ['https://fixture.invalid/api/v2/resources/nearby','https://fixture.invalid/web/helpmap/future-release.js?zip=60074','https://other.invalid/web/helpmap/future-release.js','https://fixture.invalid/web/admin.js'])assert.equal(fire(url),undefined);
  console.log('PASS: actual worker revalidates public UI, deletes only obsolete HelpMap offline cache, leaves API/query/external/admin requests alone');
@@ -38,7 +39,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'service-worker.js'),'utf8'),sw);
       sessionStorage:{getItem:k=>{if(blocked)throw Error('blocked');return storage.get(k)||null},setItem:(k,v)=>{if(blocked)throw Error('blocked');storage.set(k,v)}},
       fetch:async(url,opt)=>{history.push([url,opt]);return {ok:!!marker,json:async()=>({version:marker})}}};
    vm.runInNewContext(code,env);await new Promise(resolve=>setImmediate(resolve));
-   assert.equal(registration.opt.updateViaCache,'none');assert.equal(updates,1);
+   assert.equal(registration.opt.updateViaCache,'none');assert.equal(updates,marker?0:1);
    assert.equal(registration.url,'./service-worker.js?v='+(marker||original));
    assert.equal(history[0][0],'./release-version.json');assert.equal(history[0][1].cache,'no-store');
    return {activate(v){state.controller=worker(v);h.controllerchange()},interact(){d.input({isTrusted:true})},

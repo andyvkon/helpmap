@@ -57,7 +57,10 @@ if (window.isSecureContext && "serviceWorker" in navigator) {
       maybeReload();
       const script = "./service-worker.js" + (version ? "?v=" + version : "");
       const registration = await sw.register(script, {scope:"./", updateViaCache:"none"});
-      await registration.update();
+      // A new versioned script URL already starts the registration update.
+      // Avoid racing that installation with a second explicit update call.
+      // Older/no-marker deployments still need an ordinary update check.
+      if (!wanted) await registration.update();
     }
     startWorker().catch(() => {
       // A worker or release-marker failure never prevents ordinary online use.

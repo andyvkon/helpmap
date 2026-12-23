@@ -13,6 +13,14 @@ const PUBLIC_SCOPE = new URL(self.registration.scope);
 const isLocalUi = url => url.origin === PUBLIC_SCOPE.origin &&
   url.pathname.startsWith(PUBLIC_SCOPE.pathname) &&
   /^[A-Za-z0-9._-]+\.(?:js|css)$/.test(url.pathname.slice(PUBLIC_SCOPE.pathname.length));
+// A reload can carry validators on the incoming Request itself. Remove only
+// HTTP cache validators for public map/UI GETs; never revalidate stale bytes.
+const networkFresh = req => {
+  const headers = new Headers(req.headers);
+  headers.delete("if-none-match");
+  headers.delete("if-modified-since");
+  return fetch(req, {cache:"no-store", headers});
+};
 const STATIC_SHELL = new Set([
   OFFLINE_PAGE,
   local("./manifest.webmanifest"),
@@ -49,14 +57,14 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => {
       try {
         // Disable the browser HTTP cache for the map document as well.
-        return await fetch(req, {cache: "no-store"});
+        return await networkFresh(req);
       } catch {
         const cache = await caches.open(CACHE_NAME);
         return await cache.match(OFFLINE_PAGE) ?? Response.error();
       }
     })());
   } else if (isLocalUi(url) && isReleaseQuery) {
-    event.respondWith(fetch(req, {cache: "no-store"}));
+    event.respondWith(networkFresh(req));
   } else if (STATIC_SHELL.has(req.url)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);

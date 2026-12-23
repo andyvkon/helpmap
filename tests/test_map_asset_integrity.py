@@ -28,6 +28,20 @@ class MapAssetIntegrityTest(unittest.TestCase):
         self.assertEqual(len(parser.assets),len(EXPECTED))
         self.assertEqual(set(dict(parser.assets)),set(EXPECTED))
         ci=(ROOT/".github/workflows/helpmap-ci.yml").read_text()
+        # Independently verify the asset download/checksum blocks in both
+        # browser jobs. Counting duplicate hashes globally alone can hide a
+        # missing WebKit pin if Chromium accidentally declares it twice.
+        jobs_text=ci.split("\njobs:\n",1)[1]
+        boundaries=list(re.finditer(r"^  ([\w-]+):[ \t]*$",jobs_text,re.M))
+        jobs={m.group(1):jobs_text[m.end():boundaries[i+1].start() if i+1<len(boundaries) else len(jobs_text)]
+              for i,m in enumerate(boundaries)}
+        browser_jobs=("browser","webkit")
+        checks={}
+        for job in browser_jobs:
+            self.assertIn(job,jobs)
+            blocks=re.findall(r"^[ \t]*sha256sum --check <<'HASHES'[ \t]*\n(.*?)^[ \t]*HASHES[ \t]*$",jobs[job],re.M|re.S)
+            self.assertEqual(len(blocks),1,f"{job} must independently check its pinned assets")
+            checks[job]=blocks[0]
         for url,attrs in parser.assets:
             with self.subTest(url=url):
                 digest=EXPECTED[url]
@@ -35,4 +49,10 @@ class MapAssetIntegrityTest(unittest.TestCase):
                 self.assertEqual(attrs.get("crossorigin"),"anonymous")
                 name=url.rsplit("/",1)[-1]
                 lines=re.findall(r"^\s*([0-9a-f]+)  "+re.escape(name)+r"$",ci,re.M)
-                self.assertEqual(lines,[digest])
+                self.assertEqual(lines,[digest,digest])
+                for job in browser_jobs:
+                    with self.subTest(job=job):
+                        pins=re.findall(r"^\s*([0-9a-f]+)  "+re.escape(name)+r"$",checks[job],re.M)
+                        self.assertEqual(pins,[digest])
+                        source=r"^[ \t]*curl\b[^\n]* -o "+re.escape(name)+r" https://unpkg\.com/"+re.escape(url)+r"[ \t]*$"
+                        self.assertEqual(len(re.findall(source,jobs[job],re.M)),1,f"{job} source pin differs")
