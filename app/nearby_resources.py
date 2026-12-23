@@ -244,11 +244,27 @@ def state_coverage(
             rows = conn.execute("SELECT upper(trim(state)), COUNT(*)" + filtered + " GROUP BY 1", params)
             return {"states": [{"state": code, "count": count} for code, count in rows if code in STATES_DC]}
         where += " AND upper(trim(state))=?"
-        area_counts = grouped_area(conn, where, [state], selected)
+        if selected and not include_pending:
+            # Reuse the exact SQLite category predicate for the page total.
+            # Python's category_matches (used for area_counts) can differ
+            # from SQLite's trim/lower/LIKE semantics on legacy text/NULL.
+            # Bind CASE parameters first (they precede the WHERE parameters).
+            condition, category_params = filter_categories("", [], selected)
+            assert condition.startswith(" AND ")
+            grouped = conn.execute(
+                "SELECT lower(trim(category)), COUNT(*), "
+                "COUNT(CASE WHEN " + condition[5:] + " THEN 1 END)"
+                + where + " GROUP BY 1", [*category_params, state]
+            ).fetchall()
+            area_counts = summarize_categories(((raw, count) for raw, count, _ in grouped), selected)
+            total = sum(count for _, _, count in grouped)
+        else:
+            area_counts = grouped_area(conn, where, [state], selected)
         where, params = filter_categories(where, [state], selected)
-        # With no category filter the area grouping already counted exactly
-        # the same rows in the same read transaction; avoid a redundant scan.
-        total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0] if selected else area_counts["total"]
+        if include_pending and selected:
+            total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
+        elif not selected:
+            total = area_counts["total"]
         fields = """id, title, summary, lat, lng, category, working_hours, weekly_service_hours,
             url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date, status"""
         rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ? OFFSET ?", [*params, limit, offset])
