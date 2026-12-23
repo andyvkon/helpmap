@@ -718,7 +718,8 @@
     .detail-toolbar { display:flex; justify-content:space-between; align-items:flex-start; gap:8px;
       padding-bottom:8px; }
     .detail-toolbar .detail-back { margin-bottom:0; min-width:0; }
-    .detail-toolbar #favoriteAction { margin:0; flex:0 0 auto; position:relative; }
+    .detail-toolbar #favoriteAction { margin:0; flex:0 0 auto; position:relative;
+      display:flex; align-items:flex-start; }
     .detail-card h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
     .detail-card p { color: var(--muted); line-height: 1.45; font-size: 13px; }
     .detail-row { margin-top: 14px; }
@@ -1567,6 +1568,7 @@
     let detailOpenTimer = null;
     let detailProgramRequest = 0;
     let compactDetailActive = false;
+    let compactDetailScroll = null;
     const detailBackground = new Map();
 
     const $ = (id) => document.getElementById(id);
@@ -2117,6 +2119,10 @@
     function syncCompactDetail(open) {
       const isolate = Boolean(open && mobileDrawerQuery.matches);
       if (isolate) {
+        if (!compactDetailActive && !compactDetailScroll) compactDetailScroll = {
+          content:drawerContent.scrollTop, outer:resourceDrawer.scrollTop,
+          snap:resourceDrawer.dataset.drawerPosition, width:innerWidth, height:innerHeight
+        };
         // Keep the current snap, scroll and map intact while removing covered
         // controls from keyboard and assistive-technology navigation.
         const background = [...detailCardEl.parentElement.children,
@@ -2134,6 +2140,7 @@
         resourceDrawer.inert = drawerCollapsed && !mobileDrawerQuery.matches;
       }
       compactDetailActive = isolate;
+      if (!isolate && open) compactDetailScroll = null;
       document.body.classList.toggle("hm-compact-detail-open", isolate);
     }
 
@@ -2141,6 +2148,10 @@
       const programRequest = ++detailProgramRequest;
       clearTimeout(detailOpenTimer);
       detailReturnFocus = opener;
+      if (mobileDrawerQuery.matches && !compactDetailActive && !compactDetailScroll) compactDetailScroll = {
+        content:drawerContent.scrollTop, outer:resourceDrawer.scrollTop,
+        snap:resourceDrawer.dataset.drawerPosition, width:innerWidth, height:innerHeight
+      };
       const safeUrl = safeWebsiteUrl(r.website);
       const website = safeUrl ? `<div class="detail-row"><div class="detail-label" data-i18n="website">Website</div><div class="detail-value"><a href="${escapeAttr(safeUrl)}" target="_blank" rel="noopener" data-i18n="${window.HelpMapHousingPrograms?.isHud(r) ? "programHudWebsite" : "openWebsite"}">Open website</a></div></div>` : "";
       const phone = r.phone ? `<div class="detail-row"><div class="detail-label" data-i18n="phone">Phone</div><div class="detail-value"><a href="tel:${escapeAttr(r.phone)}">${escapeHtml(r.phone)}</a></div></div>` : "";
@@ -2216,10 +2227,13 @@
       ++detailProgramRequest;
       clearTimeout(detailOpenTimer);
       const wasCompactDetail = compactDetailActive;
+      const savedScroll = compactDetailScroll;
+      compactDetailScroll = null;
       syncCompactDetail(false);
       if (restoreFocus && detailReturnFocus?.isConnected) {
         detailReturnFocus.focus({preventScroll: true});
       }
+      const returnedToOpener = detailReturnFocus?.isConnected && document.activeElement===detailReturnFocus;
       if (restoreFocus && wasCompactDetail && detailCardEl.contains(document.activeElement)) {
         // A background refresh may have replaced the original list button.
         const fallback = drawerCollapsed ? drawerToggle : $("resultsHeading");
@@ -2229,6 +2243,25 @@
       detailReturnFocus = null;
       detailCardEl.setAttribute("inert", "");
       detailCardEl.classList.remove("active");
+      // Safari/Chromium can move an inert scrollport while focus is released,
+      // and again when the opener is focused. Restore the actual opening scroll
+      // only in the same layout/snap, after releasing the backing surfaces.
+      if (restoreFocus && returnedToOpener && wasCompactDetail && savedScroll && mobileDrawerQuery.matches &&
+          innerWidth===savedScroll.width && innerHeight===savedScroll.height &&
+          resourceDrawer.dataset.drawerPosition===savedScroll.snap) {
+        const restore = () => {
+          if (compactDetailActive || resourceDrawer.dataset.drawerPosition!==savedScroll.snap ||
+              innerWidth!==savedScroll.width || innerHeight!==savedScroll.height) return;
+          resourceDrawer.scrollTop=savedScroll.outer;
+          drawerContent.scrollTop=savedScroll.content;
+        };
+        restore();
+        const focusAfterClose = document.activeElement;
+        requestAnimationFrame(() => {
+          // Don't override a newly moved focus; guard the one-paint fallback.
+          if (document.activeElement===focusAfterClose) restore();
+        });
+      }
     }
     window.closeDetail = closeDetail;
     document.addEventListener("keydown", event => {

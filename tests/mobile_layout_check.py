@@ -716,7 +716,14 @@ def main():
                         if check_compact_detail:
                             expected_result.scroll_into_view_if_needed()
                             before_detail_snap = sidebar.get_attribute("data-drawer-position")
-                            before_detail_scroll = scroll_surface.evaluate("e=>e.scrollTop")
+                            # Playwright may scroll a partly visible tap target before dispatch.
+                            # Measure the actual open event, not the pre-action automation position.
+                            expected_result.evaluate("""e=>e.addEventListener('click',()=>{
+                                window.qaDetailOpeningScroll={
+                                    content:document.getElementById('sidebarContent').scrollTop,
+                                    outer:document.getElementById('resourceSidebar').scrollTop
+                                };
+                            },{once:true,capture:true})""")
                         activate(expected_result)
                         expect(page.locator("#detailCard.active h2")).to_have_text("Wic QA Fixture")
                         expect(page.get_by_role("region", name="Wic QA Fixture")).to_be_visible()
@@ -732,20 +739,37 @@ def main():
                             expect(page.locator("#locateBtn")).to_have_attribute("inert", "")
                             expect(page.locator("#skipToResults")).to_have_attribute("inert", "")
                             expect(page.locator("#resourceDetailTitle")).to_be_focused()
-                            assert detail.evaluate("""e=>{
+                            page.wait_for_function("getComputedStyle(document.getElementById('detailCard')).opacity==='1'")
+                            opening_scroll = page.evaluate("window.qaDetailOpeningScroll")
+                            assert isinstance(opening_scroll,dict), opening_scroll
+                            dimensions = detail.evaluate("""e=>{
                                 const a=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();
                                 const style=getComputedStyle(e), header=e.querySelector('.detail-toolbar');
-                                const b=header.querySelector('.detail-back').getBoundingClientRect();
-                                const star=header.querySelector('.hm-detail-favorite-star').getBoundingClientRect();
-                                const topHit=document.elementFromPoint(a.left+a.width/2,a.top+2);
-                                return Math.abs(a.top-p.top)<=1 && Math.abs(a.bottom-p.bottom)<=1
-                                  && Math.abs(a.left-p.left)<=1 && Math.abs(a.right-p.right)<=1
-                                  && a.height>=innerHeight-2 && style.backgroundColor==='rgb(16, 21, 34)'
-                                  && style.overflowY==='auto' && e.scrollWidth<=e.clientWidth+1
-                                  && topHit && e.contains(topHit) && b.height>=44 && star.height>=44 && star.width>=44
-                                  && b.right<=star.left && Math.abs(b.top-star.top)<=2
-                                  && star.right>=a.right-parseFloat(style.paddingRight)-12 && star.right<=a.right-parseFloat(style.paddingRight)+2;
-                            }"""), (name, detail.bounding_box())
+                                const back=header.querySelector('.detail-back'), favorite=header.querySelector('.hm-detail-favorite-star');
+                                const b=back.getBoundingClientRect(),star=favorite.getBoundingClientRect();
+                                const surfaceHits=[.15,.5,.85].map(f=>document.elementFromPoint(a.left+a.width/2,a.top+a.height*f));
+                                const centerHit=(element,rect)=>{const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);return !!hit&&element.contains(hit);};
+                                const rgb=style.backgroundColor.match(/[0-9.]+/g).map(Number);
+                                const rightPadding=parseFloat(style.paddingRight);
+                                const viewport=Math.min(innerHeight,window.visualViewport?.height||innerHeight);
+                                const checks={
+                                  fullPage:Math.abs(a.top-p.top)<=1 && Math.abs(a.bottom-p.bottom)<=1 &&
+                                    Math.abs(a.left-p.left)<=1 && Math.abs(a.right-p.right)<=1 && a.height>=viewport-2,
+                                  opaque:rgb[0]===16 && rgb[1]===21 && rgb[2]===34 && (rgb.length===3||rgb[3]===1),
+                                  nativeScroll:style.overflowY==='auto' && e.scrollWidth<=e.clientWidth+1,
+                                  surfaceHits:surfaceHits.every(hit=>!!hit&&e.contains(hit)),
+                                  touchSize:b.height>=44 && b.width>=44 && star.height>=44 && star.width>=44,
+                                  sameRow:b.right<=star.left && Math.abs(b.top-star.top)<=2,
+                                  rightAligned:star.right>=a.right-rightPadding-12 && star.right<=a.right-rightPadding+2,
+                                  realHitTargets:centerHit(back,b)&&centerHit(favorite,star)
+                                };
+                                return {checks,detail:a.toJSON(),parent:p.toJSON(),back:b.toJSON(),star:star.toJSON(),
+                                  background:style.backgroundColor,overflow:style.overflowY,scrollWidth:e.scrollWidth,
+                                  clientWidth:e.clientWidth,rightPadding,viewport,surfaceHits:surfaceHits.map(hit=>hit?.id||hit?.className||hit?.tagName||null)};
+                            }""")
+                            print(json.dumps({"profile":name,"stage":"detail-geometry","metrics":dimensions,
+                                              "openingScroll":opening_scroll}), flush=True)
+                            assert all(dimensions["checks"].values()), (name,dimensions)
                             expect(detail.locator("#favoriteAction button")).to_have_count(1)
                             expect(detail.locator("#favoriteAction button")).to_have_text("☆")
                             # Repeated sequential tabbing must not enter controls hidden behind the detail.
@@ -798,10 +822,24 @@ def main():
                             assert not page.locator("#map").evaluate("e=>e.inert")
                             assert not page.locator("#locateBtn").evaluate("e=>e.inert")
                             expect(sidebar).to_have_attribute("data-drawer-position",before_detail_snap)
-                            assert abs(scroll_surface.evaluate("e=>e.scrollTop")-before_detail_scroll)<=3
+                            page.wait_for_function("""expected=>{
+                              const content=document.getElementById('sidebarContent'),outer=document.getElementById('resourceSidebar');
+                              return Math.abs(content.scrollTop-expected.content)<=3 && Math.abs(outer.scrollTop-expected.outer)<=3;
+                            }""",arg=opening_scroll,timeout=2500)
+                            restored_scroll=page.evaluate("""()=>({content:document.getElementById('sidebarContent').scrollTop,
+                              outer:document.getElementById('resourceSidebar').scrollTop})""")
+                            print(json.dumps({"profile":name,"stage":"detail-restore","before":opening_scroll,
+                                              "after":restored_scroll}),flush=True)
+                            assert all(abs(restored_scroll[k]-opening_scroll[k])<=3 for k in ("content","outer")), (name,opening_scroll,restored_scroll)
+                        if check_compact_detail:
+                            expected_result.evaluate("""e=>e.addEventListener('click',()=>{
+                                window.qaDetailOpeningScroll={content:document.getElementById('sidebarContent').scrollTop,
+                                  outer:document.getElementById('resourceSidebar').scrollTop};
+                            },{once:true,capture:true})""")
                         activate(expected_result)
                         expect(page.locator("#detailCard.active h2")).to_be_visible()
                         if check_compact_detail:
+                            second_opening_scroll=page.evaluate("window.qaDetailOpeningScroll")
                             # Render deliberately long synthetic notes through the real detail renderer
                             # (no database changes). Test native touch / keyboard scrolling.
                             page.evaluate("""()=>{
@@ -833,6 +871,9 @@ def main():
                         if check_compact_detail:
                             expect(expected_result).to_be_focused()
                             expect(sidebar).to_have_attribute("data-drawer-position",before_detail_snap)
+                            page.wait_for_function("""expected=>Math.abs(document.getElementById('sidebarContent').scrollTop-expected.content)<=3 &&
+                              Math.abs(document.getElementById('resourceSidebar').scrollTop-expected.outer)<=3""",
+                              arg=second_opening_scroll,timeout=2500)
                             assert not sidebar.evaluate("e=>e.inert") and not page.locator("#map").evaluate("e=>e.inert")
                             expect(page.locator("#count")).to_have_text("1")
                             expect(page.locator('.category-btn[data-type="wic"]')).to_have_attribute("aria-pressed","true")

@@ -63,7 +63,9 @@
 
 /* Detail header star: one large target, gold outline and filled gold when
    saved. Status is non-blocking and does not move the scrollport. */
-.hm-detail-favorite-star { border:1px solid #d6b35c; background:#243750; color:#c0c8d3; }
+.hm-detail-favorite-star { border:1px solid #d6b35c; background:#243750; color:#c0c8d3;
+  display:inline-flex; align-items:center; justify-content:center;
+  box-sizing:border-box; width:44px; min-width:44px; height:44px; min-height:44px; padding:0; }
 .hm-detail-favorite-star[aria-pressed="true"] { color:#ffe39a; border-color:#ffe39a; }
 .hm-detail-favorite-privacy { position:absolute; width:1px; height:1px; padding:0;
   overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
