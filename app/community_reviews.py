@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import db
 from app.resource_feedback import ALLOWED_ORIGINS, resource_is_visible
+from app.nearby_resources import SHAREABLE_CATEGORIES
 from app.security import require_review_moderator, require_evidence_export_owner
 
 router = APIRouter()
@@ -222,11 +223,33 @@ def public_item(row):
 
 
 @router.get("/v2/reviews")
-def public_reviews(kind: Literal["community","expert"] | None = None,limit:int=Query(30,ge=1,le=50),before:int|None=Query(None,gt=0)):
+def public_reviews(request: Request,kind: Literal["community","expert"] | None = None,
+                   limit:int=Query(30,ge=1,le=50),before:int|None=Query(None,gt=0),
+                   resource_id: str|None=Query(None)):
     # Never expose reviews with no consent or reviews of resources that are draft/removed.
     conditions=["r.state='approved'","json_extract(r.payload,'$.public_consent')=1",
                 "(r.resource_id IS NULL OR EXISTS(SELECT 1 FROM grants WHERE id=r.resource_id AND status='published'))"]
     args=[]
+    requested_ids=request.query_params.getlist("resource_id")
+    if requested_ids:
+        # Malformed, repeated, contradictory, private and unknown IDs all
+        # return the same empty response; never echo raw query text or disclose existence.
+        if (len(requested_ids)!=1 or kind=="expert" or
+            not re.fullmatch(r"[1-9][0-9]{0,15}", resource_id or "") or int(resource_id)>2**53-1):
+            return {"items":[]}
+        categories=tuple(sorted(SHAREABLE_CATEGORIES))
+        placeholders=",".join("?" for _ in categories)
+        conditions.append("r.kind='community' AND r.resource_id=?")
+        args.append(int(resource_id))
+        # Resource-specific public lookup must use the same narrow projection
+        # eligibility as public detail (no guarded shelters, legacy or drafts).
+        conditions.append("""EXISTS(SELECT 1 FROM grants g WHERE g.id=r.resource_id
+            AND g.status='published' AND g.lat BETWEEN -90 AND 90
+            AND g.lng BETWEEN -180 AND 180 AND (g.lat<>0 OR g.lng<>0)
+            AND trim(coalesce(g.title,''))<>''
+            AND trim(coalesce(g.address,''))<>''
+            AND lower(trim(g.category)) IN ("""+placeholders+"))")
+        args.extend(categories)
     if kind:
         conditions.append("r.kind=?");args.append(kind)
     if before:

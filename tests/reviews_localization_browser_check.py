@@ -48,11 +48,14 @@ def main():
                             if route.request.method=="POST":
                                 posts.append(route.request.post_data_json)
                                 route.fulfill(status=429,json={"detail":"synthetic throttled response"});return
-                            kind=parse_qs(u.query).get("kind",["community"])[0]
+                            query=parse_qs(u.query);kind=query.get("kind",["community"])[0]
                             fixture={"id":1,"kind":kind,"name":AUTHOR,"text":REVIEW_TEXT,"category":"jobs",
                                 "found":True,"received_help":False,"verification":{"identity":True}}
                             if kind=="expert":
                                 fixture.update({"organization":ORGANIZATION,"independence":"independent","dimensions":{"security":4}})
+                            if query.get("resource_id")==["17"]:
+                                fixture["resource_id"]=17
+                                route.fulfill(json={"items":[fixture,{"id":99,"kind":"community","resource_id":20,"text":"Unrelated organization fixture"}]});return
                             route.fulfill(json={"items":[fixture]});return
                         route.continue_()
                     page.route("**/*",route_request)
@@ -64,6 +67,9 @@ def main():
                     # A direct review link from map cards retains the resource context.
                     page.goto(base+"/web/helpmap/reviews.html?kind=community&resource_id=17")
                     expect(page.locator("#resourceContext")).to_contain_text("17")
+                    expect(page.locator("#filter")).to_be_hidden()
+                    expect(page.locator("#results")).to_contain_text("Resource: #17")
+                    expect(page.locator("#results")).not_to_contain_text("Unrelated organization fixture")
                     expect(page.locator("#results")).to_contain_text(AUTHOR)
                     page.locator("#text").fill(DRAFT)
                     page.locator("#publicConsent").check()
@@ -139,6 +145,12 @@ def main():
                         "method":"synthetic evaluation method","independence":"independent","conflicts":"",
                         "shortcomings":"","recommendations":"","dimensions":{"security":4}}
                     assert len(posts)==3,posts
+                    before_invalid=len(requests)
+                    page.goto(base+"/web/helpmap/reviews.html?resource_id=private%40example.test")
+                    expect(page.locator("#reviewForm")).to_be_hidden()
+                    expect(page.locator("#resourceScopeNotice")).to_be_visible()
+                    expect(page.locator("#results")).to_contain_text("Aún no se ha publicado ninguna reseña")
+                    assert len(requests)==before_invalid and len(posts)==3
                     assert not errors,errors
                     assert not external,external
                     context.close()

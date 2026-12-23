@@ -84,6 +84,39 @@ class ReviewsTests(unittest.TestCase):
             conn.execute("UPDATE grants SET status='draft' WHERE id=?",(rid,))
         self.assertEqual(self.public(),[])
         self.assertEqual(self.post(self.payload(resource_id=rid,text="A new resource review for a draft record.")).status_code,404)
+    def test_resource_specific_public_scope_is_private_and_exact(self):
+        with db.get_conn() as conn:
+            ids=[]
+            for title,category in (("Public A","jobs"),("Public B","food"),("Protected","domestic-violence"),("Draft later","jobs"),("Unmapped later","education")):
+                ids.append(conn.execute("INSERT INTO grants(title,address,category,status,lat,lng) VALUES(?,?,?,'published',42,-88)",(title,"Synthetic public address",category)).lastrowid)
+        # Publish synthetic reviews, plus a platform review and an anonymous private review.
+        for idx,rid in enumerate(ids+[None]):
+            self.assertEqual(self.post(self.payload(resource_id=rid,text=f"Public synthetic feedback item {idx}.")).status_code,201)
+            self.assertEqual(self.approve(self.queue()[0]["id"]).status_code,200)
+        self.assertEqual(self.post(self.payload(resource_id=ids[0],text="Private synthetic review should not appear.",public_consent=False)).status_code,201)
+        self.assertEqual(self.post(self.payload(resource_id=ids[0],text="Pending synthetic review should not appear.")).status_code,201)
+        with db.get_conn() as conn:
+            conn.execute("UPDATE grants SET status='draft' WHERE id=?",(ids[3],))
+            conn.execute("UPDATE grants SET lat=0,lng=0 WHERE id=?",(ids[4],))
+        url="/api/v2/reviews"
+        general=self.public()
+        self.assertIn(None,{r["resource_id"] for r in general})
+        self.assertIn(ids[1],{r["resource_id"] for r in general})
+        def scoped(value,**kw):
+            response=self.c.get(url,params={"resource_id":str(value),**kw})
+            self.assertEqual(response.status_code,200)
+            return response.json()
+        row=scoped(ids[0],kind="community")["items"]
+        self.assertEqual(len(row),1);self.assertEqual(row[0]["resource_id"],ids[0])
+        self.assertEqual(row[0]["text"],"Public synthetic feedback item 0.")
+        self.assertNotIn("name",row[0])
+        self.assertEqual(scoped(ids[0],kind="community",before=row[0]["id"]),{"items":[]})
+        self.assertEqual(scoped(ids[1])["items"][0]["resource_id"],ids[1])
+        for value in (ids[2],ids[3],ids[4],99999999999999,0,-1,"","private@example.test","9007199254740992","99999999999999999999999999999999999"):
+            self.assertEqual(scoped(value),{"items":[]})
+        self.assertEqual(scoped(ids[0],kind="expert"),{"items":[]})
+        self.assertEqual(self.c.get(url,params=[("resource_id",ids[0]),("resource_id",ids[1])]).json(),{"items":[]})
+        self.assertEqual(self.public(),general)
     def test_verification_and_expert_invalid_shapes(self):
         self.assertEqual(self.post(self.payload(kind="expert",review_date=str(date.today()),project_version="2bcf2a8",method="Local test fixture",dimensions={"privacy":True})).status_code,422)
         self.assertEqual(self.post(self.payload(kind="expert",review_date=str(date.today()),project_version="2bcf2a8",method="Local test fixture",identity_consent=True,name="Fixture",profile="https://evil.invalid/collect")).status_code,422)

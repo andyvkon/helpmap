@@ -56,7 +56,11 @@ function sync() {
   $("name").required=$("identityConsent").checked;
   $("professionalIdentity").hidden=!expert;
 }
-const requestedKind=new URLSearchParams(location.search).get("kind");
+const params=new URLSearchParams(location.search);
+const requestedIds=params.getAll("resource_id"),scopedResource=requestedIds.length>0;
+const requested=requestedIds[0];
+const resourceId=requestedIds.length===1&&params.get("kind")!=="expert"&&/^[1-9][0-9]*$/.test(requested||"")&&Number.isSafeInteger(Number(requested))?Number(requested):null;
+const requestedKind=scopedResource?"community":params.get("kind");
 function renderHeading() {
   const key=requestedKind==="expert"?"reviewsExpertHeading":requestedKind==="community"?"reviewsCommunityHeading":"reviewsHeading";
   $("reviewHeading").dataset.i18n=key;$("reviewHeading").textContent=t(key);
@@ -67,17 +71,21 @@ function applyRequestedKind() {
     $("kind").value=requestedKind;$("filter").value=requestedKind;
     $("kind").hidden=true;$("kindLabel").hidden=true;
   }
+  if(scopedResource){
+    $("filter").hidden=true;$("filterLabel").hidden=true;
+    $("reviewForm").hidden=!resourceId;
+  }
   renderHeading();
 }
 applyRequestedKind();
 for (const id of ["kind","publicConsent","identityConsent"]) $(id).addEventListener("change",sync);
 sync();
 
-const requested=new URLSearchParams(location.search).get("resource_id");
-const resourceId=/^[0-9]+$/.test(requested||"")&&Number.isSafeInteger(Number(requested))&&Number(requested)>0?Number(requested):null;
 function renderResourceContext() {
   $("resourceContext").hidden=!resourceId;
   $("resourceContext").textContent=resourceId?t("reviewsResourceContext",{id:resourceId}):"";
+  $("resourceScopeNotice").hidden=!scopedResource||!!resourceId;
+  $("resourceScopeNotice").textContent=t("reviewsResourceUnavailable");
 }
 renderResourceContext();
 
@@ -88,6 +96,7 @@ function setSubmitStatus(key) { submitStatusKey=key;renderSubmitStatus(); }
 
 $("reviewForm").addEventListener("submit",async e=>{
   e.preventDefault();
+  if(scopedResource&&!resourceId)return;
   const form=e.target,btn=form.querySelector("button[type=submit]"),expert=val("kind")==="expert",identity=$("identityConsent").checked;
   btn.disabled=true;setSubmitStatus("reviewsSubmitting");
   const p={kind:val("kind"),text:val("text"),public_consent:$("publicConsent").checked,identity_consent:identity};
@@ -160,15 +169,19 @@ async function load(reset) {
   const request=++generation;
   if (reset) {cursor=null;renderedReviews=[];resultsState="loading";renderResults();}
   $("more").disabled=true;
+  if(scopedResource&&!resourceId){
+    resultsState="empty";renderResults();$("more").hidden=true;return;
+  }
   try {
     const q=new URLSearchParams({limit:"30"});
-    if (val("filter")) q.set("kind",val("filter"));
+    if (scopedResource){q.set("kind","community");q.set("resource_id",resourceId);}
+    else if (val("filter")) q.set("kind",val("filter"));
     if (cursor) q.set("before",cursor);
     const r=await fetch("/api/v2/reviews?"+q);
     if (!r.ok) throw Error();
     const data=await r.json();
     if (request!==generation) return;
-    renderedReviews.push(...data.items);
+    renderedReviews.push(...(scopedResource?data.items.filter(row=>row.kind==="community"&&row.resource_id===resourceId):data.items));
     resultsState=renderedReviews.length?"data":"empty";renderResults();
     cursor=data.items.at(-1)?.id||cursor;$("more").hidden=data.items.length<30;
   } catch {

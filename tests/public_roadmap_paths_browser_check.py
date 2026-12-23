@@ -52,6 +52,11 @@ def main():
                     if args.screenshots:args.screenshots.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(args.screenshots/f"roadmap-{profile}-fixture.png"),full_page=True)
                     page.goto(base+"/web/helpmap/impact.html")
                     expect(page.locator("a[href*='?scenario=']")).to_have_count(0)
+                    for language, phrase in (("en","not automatic search links"),("es","no enlaces de búsqueda automática"),("uk","не автоматичні посилання"),("ru","не автоматические ссылки")):
+                        page.locator("#helpmapLanguage").select_option(language)
+                        expect(page.locator("[data-i18n=impactScenarioExamples]")).to_contain_text(phrase)
+                        expect(page.locator("a[href*='?scenario=']")).to_have_count(0)
+                    page.locator("#helpmapLanguage").select_option("en")
                     examples=page.locator("[data-scenario-example]")
                     expect(examples).to_have_count(8)
                     assert set(examples.evaluate_all("els=>els.map(e=>e.dataset.scenarioExample)"))==set(CASES)

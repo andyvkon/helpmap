@@ -39,7 +39,9 @@ function harness(search="",saved=null){
   const result={id:12,kind:"expert",name:originalName,organization:originalOrg,text:originalText,category:"jobs",
     independence:"independent",found:true,received_help:false,dimensions:{security:4},verification:{identity:true},role:"Engineer",
     profile:"https://github.com/example-user"};
-  let response={status:201,ok:true},throwNetwork=false,feed=[result],sequence=0;
+  const scopedFixture={...result,id:13,kind:"community",resource_id:17,organization:undefined};
+  const unrelated={id:14,kind:"community",resource_id:99,text:"Unrelated organization fixture"};
+  let response={status:201,ok:true},throwNetwork=false,feed=search.includes("resource_id=17")?[scopedFixture,result,unrelated]:[result],sequence=0;
   const all=()=>{const out=[];function add(n){out.push(n);n.children.forEach(add);} [...nodes,...staticNodes].forEach(add);return out;};
   const document={
     documentElement:{lang:"en"},title:"",
@@ -65,6 +67,10 @@ function payload(h){return JSON.parse(h.requests.filter(r=>r.opts.method==="POST
   const community=harness("?kind=community&resource_id=17");
   await flush();
   assert.equal(community.i18n.language,"en","default must ignore browser locale");
+  assert(community.requests[0].url.includes("kind=community")&&community.requests[0].url.includes("resource_id=17"));
+  assert(community.ids.filter.hidden&&community.ids.filterLabel.hidden);
+  assert(!community.ids.results.textContent.includes("Unrelated organization fixture"));
+  assert(!community.ids.results.textContent.includes(originalOrg));
   const expectedHeadings={en:"Community Reviews",es:"Reseñas de la comunidad",uk:"Відгуки громади",ru:"Отзывы сообщества"};
   const expectedExpert={en:"Independent Professional Reviews",es:"Evaluaciones profesionales independientes",uk:"Незалежні професійні оцінки",ru:"Независимые профессиональные оценки"};
   community.ids.text.value="Existing draft text stays unchanged";
@@ -84,7 +90,7 @@ function payload(h){return JSON.parse(h.requests.filter(r=>r.opts.method==="POST
     assert.equal(community.ids.publicConsent.checked,true);assert.equal(community.ids.identityConsent.checked,true);
     assert(community.ids.resourceContext.textContent.includes("17"));
     assert(community.ids.results.textContent.includes(originalName));
-    assert(community.ids.results.textContent.includes(originalOrg));
+    assert(!community.ids.results.textContent.includes(originalOrg));
     assert(community.ids.results.textContent.includes(originalText));
     for(const node of community.document.querySelectorAll("[data-i18n]"))
       assert.notEqual(node.textContent,node.dataset.i18n,"every fixed key must resolve in "+lang);
@@ -105,6 +111,7 @@ function payload(h){return JSON.parse(h.requests.filter(r=>r.opts.method==="POST
   community.setResponse(201);await community.submit();assert.equal(community.ids.submitStatus.textContent,community.i18n.t("reviewsThankYou"));
 
   const expert=harness("?kind=expert","uk");await flush();
+  assert(expert.ids.results.textContent.includes(originalOrg));
   assert.equal(expert.i18n.language,"uk");assert.equal(expert.ids.reviewHeading.textContent,expectedExpert.uk);
   assert.equal(expert.ids.kind.value,"expert");assert.equal(expert.ids.filter.value,"expert");
   assert.equal(expert.ids.identityConsent.disabled,true);
@@ -125,6 +132,11 @@ function payload(h){return JSON.parse(h.requests.filter(r=>r.opts.method==="POST
   assert.deepEqual(payload(expert),{kind:"expert",text:"Independent test evaluation",public_consent:false,identity_consent:false,
     evidence_use_consent:true,review_date:"2026-12-23",project_version:"Synthetic version",method:"Synthetic method",
     independence:"independent",conflicts:"",shortcomings:"",recommendations:"",dimensions:{security:4},submission_id:"1"});
+  for(const bad of ["?resource_id=private@example.test","?resource_id=0","?resource_id=17&resource_id=99","?kind=expert&resource_id=17"]){
+    const invalid=harness(bad);await flush();assert.equal(invalid.requests.length,0);
+    assert(invalid.ids.reviewForm.hidden&&!invalid.ids.resourceScopeNotice.hidden);
+    await invalid.submit();assert.equal(invalid.requests.length,0);
+  }
   const invalidSaved=harness("","bogus");await flush();assert.equal(invalidSaved.i18n.language,"en");
   assert(html.includes('<div lang="en"><p>Do not include immigration status'));
   assert(html.includes('This is optional and does not authorize public publication or file sharing.'));
