@@ -2,14 +2,16 @@
 import argparse
 import os
 from pathlib import Path
+import sys
 from unittest.mock import patch
-from app import staging_preview as preview, staging_review_import as intake
 import tempfile
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
 from mobile_layout_check import start_local_app
-from app import db
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app import db, staging_preview as preview, staging_review_import as intake
 
 KEY = "helpmap.favorites.jobcorps.v1"
 SOURCE = "U.S. Department of Labor / Job Corps"
