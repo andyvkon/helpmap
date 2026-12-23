@@ -97,8 +97,11 @@ def main():
                 page.keyboard.press("Enter")
                 expect(multi).to_have_attribute("aria-pressed","true")
                 buttons = page.locator(".category-btn:not([data-type=all])")
-                expect(buttons).to_have_count(len(LABELS))
-                assert set(buttons.evaluate_all("items => items.map(button => button.dataset.type)")) == set(LABELS)
+                # The legacy umbrella remains in the backend taxonomy to retain
+                # compatibility, but is deliberately not a public filter.
+                public_categories = set(LABELS) - {"shelter"}
+                expect(buttons).to_have_count(len(public_categories))
+                assert set(buttons.evaluate_all("items => items.map(button => button.dataset.type)")) == public_categories
                 for category in ("mental-health","dental"):
                     choice = page.locator(f'.category-btn[data-type="{category}"]')
                     choice.click()
