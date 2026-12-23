@@ -4,6 +4,9 @@ const token = document.getElementById("monitor-token");
 const button = document.getElementById("monitor-load");
 const status = document.getElementById("monitor-status");
 const result = document.getElementById("metrics");
+let exportData=null;
+const windowInput=document.getElementById("analytics-window"),customWindow=document.getElementById("custom-window");
+windowInput.addEventListener("change",()=>{const custom=windowInput.value==="custom";customWindow.hidden=!custom;document.getElementById("custom-window-label").hidden=!custom;customWindow.required=custom;});
 const number = value => Number.isFinite(value) ? value.toLocaleString("en-US") : "Not available";
 
 function cards(id, items) {
@@ -40,12 +43,16 @@ function render(data) {
   cards("response-indicators", Object.entries(data.response_indicators).map(([key, value]) => [
     labels[key] || key, number(value)
   ]));
+  cards("security-signals",Object.entries(data.passive_security_signals||{}).map(([k,v])=>[k.replaceAll("_"," "),number(v)]));
+  const host=data.host_snapshot;
+  document.getElementById("host-status").textContent="Status: "+(host?.status||"not available");
+  cards("host-metrics",host?.status==="fresh"?Object.entries(host.metrics).map(([k,v])=>[k.replaceAll("_"," "),typeof v==="boolean"?(v?"Yes":"No"):number(v)]):[]);
   const list = document.getElementById("limitations");
   list.replaceChildren();
   for (const text of [
     ...Object.values(data.definitions),
     data.resource_database_size_note,
-    "Visitor analytics: not enabled. Threat detection: not enabled. Host monitoring: not enabled. MFA: not verified."
+    "Visitor identification: not enabled. Threat signals: passive aggregate only; no attack attribution or blocking. Host snapshot: "+(data.host_monitoring||"not enabled")+". MFA: not verified."
   ]) {
     const item = document.createElement("li");
     item.textContent = text;
@@ -66,6 +73,11 @@ function render(data) {
   if (available) {
     cards("event-counts", Object.entries(analytics.event_counts).map(([key, value]) => [key.replaceAll("_", " "), number(value)]));
     cards("category-counts", Object.entries(analytics.category_counts).map(([key, value]) => [key, number(value)]));
+    cards("language-counts",Object.entries(analytics.language_counts||{}).map(([key,value])=>[key,number(value)]));
+    cards("daily-counts",(analytics.daily_activity_counts||[]).map(row=>[row.utc_date,row.events===null?"Suppressed":number(row.events)]));
+    cards("comparison-counts",Object.entries(analytics.previous_event_counts||{}).map(([key,value])=>[key.replaceAll("_"," "),number(value)]));
+    document.getElementById("comparison-note").textContent=analytics.comparison_available?"Previous equal reporting window. A zero count is not a unique visitor count.":"Comparison unavailable: preceding window exceeds retained aggregates.";
+    exportData=analytics;document.getElementById("analytics-export").disabled=false;
     document.getElementById("analytics-metrics").hidden = false;
     document.getElementById("analytics-suppressed").textContent = number(analytics.small_category_buckets_suppressed) + " small category bucket(s) suppressed.";
   }
@@ -74,12 +86,13 @@ function render(data) {
 
 function clearMetrics() {
   result.hidden = true;
-  for (const id of ["summary-metrics", "status-classes", "response-indicators", "limitations", "event-counts", "category-counts"]) {
+  for (const id of ["summary-metrics", "status-classes", "response-indicators", "limitations", "event-counts", "category-counts", "language-counts", "daily-counts", "comparison-counts", "host-metrics", "security-signals"]) {
     document.getElementById(id).replaceChildren();
   }
   document.getElementById("window-note").textContent = "";
   document.getElementById("analytics-metrics").hidden = true;
   document.getElementById("analytics-suppressed").textContent = "";
+  document.getElementById("host-status").textContent="";document.getElementById("comparison-note").textContent="";exportData=null;document.getElementById("analytics-export").disabled=true;
 }
 
 window.addEventListener("pagehide", () => {
@@ -96,7 +109,7 @@ form.addEventListener("submit", async event => {
   const credential = token.value;
   token.value = "";
   try {
-    const response = await fetch("/api/v2/control-center/summary", {
+    const response = await fetch("/api/v2/control-center/summary?window_hours="+encodeURIComponent(windowInput.value==="custom"?customWindow.value:windowInput.value), {
       method: "GET", headers: {"X-HelpMap-Scoped-Token": credential}, cache: "no-store",
       credentials: "same-origin"
     });
@@ -112,4 +125,18 @@ form.addEventListener("submit", async event => {
   } finally {
     button.disabled = false;
   }
+});
+
+// Export only the already authorized, suppressed aggregate summary, not raw rows or identifiers.
+document.getElementById("analytics-export").addEventListener("click",()=>{
+  if(!exportData?.enabled)return;
+  const rows=[["window_hours","dimension","bucket","count"]];
+  const h=exportData.window_hours;
+  for(const [k,v] of Object.entries(exportData.event_counts||{}))rows.push([h,"event",k,v]);
+  for(const [k,v] of Object.entries(exportData.category_counts||{}))rows.push([h,"category",k,v]);
+  for(const [k,v] of Object.entries(exportData.language_counts||{}))rows.push([h,"language",k,v]);
+  for(const d of exportData.daily_activity_counts||[])rows.push([h,"utc_day",d.utc_date,d.events===null?"suppressed":d.events]);
+  for(const [k,v] of Object.entries(exportData.previous_event_counts||{}))rows.push([h,"previous_event",k,v]);
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="HelpMap_aggregate_analytics.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });

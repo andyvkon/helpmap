@@ -1,10 +1,11 @@
 /* Optional anonymous event counting. No raw payload, identifiers, URLs or locations. */
 "use strict";
 (() => {
-  const consentKey = "helpmap-analytics-consent-v1";
+  const consentKey = "helpmap-analytics-consent-v2";
   const allowedCategories = new Set(["all", "food", "jobs", "education", "tax-preparation", "utility", "clothing"]);
   const events = new Set(["map_view", "search_click", "category_select", "resource_detail_open",
-    "resource_website_click", "resource_phone_click"]);
+    "resource_website_click", "resource_phone_click","filter_use","search_no_results","language_select"]);
+  const allowedLanguages=new Set(["en","es","uk","ru"]);
   const counts = new Map();
   const yes = document.getElementById("analytics-consent-yes");
   const no = document.getElementById("analytics-consent-no");
@@ -22,7 +23,8 @@
 
   function record(event, category = "all") {
     if (!enabled || !consent || !events.has(event)) return;
-    const dim = event === "category_select" ? (allowedCategories.has(category) ? category : "other") : "all";
+    const dim = event === "category_select" ? (allowedCategories.has(category) ? category : "other") : event==="language_select" ? category : "all";
+    if(event==="language_select"&&!allowedLanguages.has(dim))return;
     const queued = [...counts.values()].reduce((sum,value) => sum + value, 0);
     if (queued >= 50) return; // Bound memory; do not queue raw or durable event records.
     const key = event + "|" + dim;
@@ -65,7 +67,7 @@
     update();
   }
 
-  document.addEventListener("helpmap:languagechange", update);
+  document.addEventListener("helpmap:languagechange", event => {update(); record("language_select",event.detail?.language);});
   yes.addEventListener("click", () => { savePreference("yes"); begin(); });
   no.addEventListener("click", () => { savePreference("no"); stop(); });
   window.addEventListener("storage", event => {
@@ -86,11 +88,12 @@
     const category = target.closest(".category-btn,[data-housing],[data-medical]");
     if (category) record("category_select", category.dataset.type || category.dataset.housing || category.dataset.medical || "other");
     if (target.closest("#findResources")) record("search_click");
+    if (target.closest("#multiCategories,#resetFilters,#searchThisArea,#nationalOverview")) record("filter_use");
     if (target.closest("#detailCard a[href^='tel:']")) record("resource_phone_click");
     if (target.closest('#detailCard a[data-i18n="openWebsite"],#detailCard a[data-i18n="programHudWebsite"]')) record("resource_website_click");
   }, true);
   // Only this allowlisted aggregate event can be called by the map detail renderer.
-  window.HelpMapAnalytics = {detailOpened: () => record("resource_detail_open")};
+  window.HelpMapAnalytics = {detailOpened: () => record("resource_detail_open"), emptySearch:()=>record("search_no_results"),filterUsed:()=>record("filter_use")};
   fetch("/api/v2/analytics/config", {credentials:"omit",cache:"no-store"})
     .then(response => response.ok ? response.json() : null)
     .then(data => {

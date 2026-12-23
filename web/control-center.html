@@ -20,6 +20,7 @@
     <form id="monitor-form">
       <label for="monitor-token">Control Center token</label>
       <input id="monitor-token" type="password" autocomplete="off" spellcheck="false" required>
+      <label for="analytics-window">Analytics window</label><select id="analytics-window"><option value="24">Last 24 hours</option><option value="168">Last 7 days</option><option value="720" selected>Last 30 days</option><option value="2160">Last 90 days</option><option value="custom">Custom rolling hours</option></select><label id="custom-window-label" for="custom-window" hidden>Hours (1–2160)</label><input id="custom-window" type="number" min="1" max="2160" value="48" hidden>
       <button id="monitor-load" type="submit">Load aggregate metrics</button>
     </form>
     <p role="status" id="monitor-status" aria-live="polite">No private metrics loaded.</p>
@@ -34,13 +35,18 @@
     <p>Response codes are signals for operational review, not identified attacks.</p>
     <dl id="response-indicators" class="cards"></dl>
     <div id="analytics-metrics" hidden>
-      <h3>Opt-in anonymous events (rolling 30 days)</h3>
+      <h3>Opt-in anonymous events</h3>
       <p>Event counts, not people or verified outcomes.</p>
       <dl id="event-counts" class="cards"></dl>
       <h3>Broad category clicks</h3>
-      <dl id="category-counts" class="cards"></dl>
+      <dl id="category-counts" class="cards"></dl><h3>Language selection (aggregate)</h3><dl id="language-counts" class="cards"></dl>
       <p id="analytics-suppressed"></p>
+      <h3>UTC daily activity</h3><dl id="daily-counts" class="cards"></dl>
+      <h3>Comparison with preceding equal period</h3><dl id="comparison-counts" class="cards"></dl><p id="comparison-note"></p>
+      <button id="analytics-export" type="button" disabled>Download aggregate CSV</button>
     </div>
+    <h3>Security signals (passive, aggregate)</h3><p>Patterns may be legitimate input; counts are not verified attacks or people. No IP address or request contents retained; no automatic block.</p><dl id="security-signals" class="cards"></dl>
+    <h3>Staging host monitor</h3><p id="host-status"></p><dl class="cards" id="host-metrics"></dl>
     <h3>Current boundaries</h3>
     <ul id="limitations"></ul>
   </section>

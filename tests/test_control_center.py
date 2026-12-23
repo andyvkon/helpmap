@@ -42,7 +42,8 @@ class ControlCenterTest(unittest.TestCase):
         self.assertEqual(data["control_center_authorization_denials"], 2)
         self.assertIsNone(data["response_latency_bucket_upper_ms"]["p50"])
         self.assertNotIn(TOKEN, str(data))
-        self.assertEqual(data["threat_detection"], "not_enabled")
+        self.assertEqual(data["threat_detection"], "passive_indicators_only")
+        self.assertEqual(data["passive_security_signals"]["protected_route_denial"],2)
         self.assertEqual(data["resource_database_main_file_bytes"], db.DB_PATH.stat().st_size)
 
     def test_aggregate_status_codes_latency_and_no_path_query_or_identity(self):
@@ -63,6 +64,17 @@ class ControlCenterTest(unittest.TestCase):
         for forbidden in ("192.0.2.44", "NeverRecordSearchString", "NeverRecordUserAgent", "private-path-marker"):
             self.assertNotIn(forbidden, str(data))
         self.assertEqual(self.summary()["api_responses_observed"], 3)
+
+    def test_passive_indicators_retain_no_request_detail(self):
+        self.client.get("/api/v2/statistics",params={"probe":"union select"})
+        self.client.get("/api/v2/statistics",params={"probe":"<script> NeverRecordThis"})
+        self.client.get("/api/v2/admin/reviews")
+        data=self.summary()
+        self.assertEqual(data["passive_security_signals"]["possible_sql_pattern"],1)
+        self.assertEqual(data["passive_security_signals"]["possible_script_pattern"],1)
+        self.assertEqual(data["passive_security_signals"]["protected_route_denial"],1)
+        self.assertNotIn("NeverRecordThis",str(data))
+        self.assertNotIn("union select",str(data))
 
     def test_monitor_is_same_origin_and_shell_csp(self):
         response = self.client.get(SUMMARY, headers={**self.auth, "Origin": "https://allow.example"})

@@ -8,12 +8,14 @@ from math import ceil
 from threading import Lock
 from time import monotonic
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Query
 
 from app import db, aggregate_analytics
 from app.security import require_control_center
+from app.host_metrics_snapshot import current_host_snapshot, staging_host_lifespan
+from app.security_signals import KEYS, query_indicators, outcome_indicators
 
-router = APIRouter()
+router = APIRouter(lifespan=staging_host_lifespan)
 SUMMARY_PATH = "/api/v2/control-center/summary"
 # Fixed-size histogram; values at or below the given boundary count in one bin.
 LATENCY_BOUNDARIES_MS = (1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000, 60000)
@@ -31,6 +33,7 @@ class ApiMetrics:
         self._completed = 0
         self._exceptions = 0
         self._summary_denials = 0
+        self._security_signals={key:0 for key in KEYS}
 
     def record(self, status: int | None, elapsed_ms: float, failed: bool):
         with self._lock:
@@ -53,6 +56,12 @@ class ApiMetrics:
         with self._lock:
             self._summary_denials += 1
 
+    def note_security(self, signals):
+        with self._lock:
+            for key in set(signals):
+                if key in self._security_signals:
+                    self._security_signals[key]+=1
+
     def snapshot(self):
         with self._lock:
             completed = self._completed
@@ -61,6 +70,7 @@ class ApiMetrics:
             histogram = tuple(self._histogram)
             exceptions = self._exceptions
             summary_denials = self._summary_denials
+            security_signals=dict(self._security_signals)
         def percentile(q):
             if completed == 0:
                 return None
@@ -73,6 +83,7 @@ class ApiMetrics:
             return None
 
         return {
+            "passive_security_signals":security_signals,
             "measurement_window": "since this application process initialized",
             "aggregation_scope": "one application worker; not traffic across workers or hosts",
             "uptime_seconds": int(max(0, monotonic() - self._started_at)),
@@ -107,6 +118,7 @@ class ApiMetricsMiddleware:
         ):
             return await self.app(scope, receive, send)
         is_summary = scope["path"].rstrip("/") == SUMMARY_PATH
+        hints=query_indicators(scope.get("query_string",b""))
         started = monotonic()
         status = None
         failed = False
@@ -123,6 +135,7 @@ class ApiMetricsMiddleware:
             failed = True
             raise
         finally:
+            self.metrics.note_security((*hints,*outcome_indicators(scope["path"],status)))
             # Do not record when no response or exception occurred (e.g. a cancelled request).
             if is_summary:
                 if status in (401, 403):
@@ -132,21 +145,23 @@ class ApiMetricsMiddleware:
 
 
 @router.get("/v2/control-center/summary", dependencies=[Depends(require_control_center)])
-def control_center_summary(request: Request):
+def control_center_summary(request: Request, window_hours: int = Query(aggregate_analytics.DEFAULT_WINDOW_HOURS,ge=1,le=aggregate_analytics.RETENTION_HOURS)):
     result = request.app.state.api_metrics.snapshot()
     try:
         # The file size alone contains no configuration, path or record data.
         db_size = db.DB_PATH.stat().st_size
     except OSError:
         db_size = None
-    event_summary = aggregate_analytics.summary()
+    event_summary = aggregate_analytics.summary(window_hours)
+    host_snapshot=current_host_snapshot(request.app)
     return {
         **result,
         "resource_database_main_file_bytes": db_size,
         "resource_database_size_note": "Main SQLite file only; excludes WAL, backups and other files.",
         "visitor_analytics": "not_enabled",  # Unique visitors/sessions deliberately not tracked.
         "anonymous_event_analytics": event_summary,
-        "threat_detection": "not_enabled",
-        "host_monitoring": "not_enabled",
+        "threat_detection": "passive_indicators_only",
+        "host_monitoring": host_snapshot["status"],
+        "host_snapshot": host_snapshot,
         "mfa": "not_verified",
     }

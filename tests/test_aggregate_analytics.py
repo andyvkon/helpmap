@@ -34,8 +34,8 @@ class AnonymousAnalyticsTests(unittest.TestCase):
     def accept(self, counts, headers=ORIGIN):
         return self.client.post(BATCH,headers=headers,json={"counts":counts})
 
-    def metrics(self):
-        return self.client.get(SUMMARY,headers=ADMIN).json()["anonymous_event_analytics"]
+    def metrics(self,hours=analytics.DEFAULT_WINDOW_HOURS):
+        return self.client.get(SUMMARY,headers=ADMIN,params={"window_hours":hours}).json()["anonymous_event_analytics"]
 
     def event(self,event="search_click",category="all",count=1):
         return {"event":event,"category":category,"count":count}
@@ -49,7 +49,7 @@ class AnonymousAnalyticsTests(unittest.TestCase):
             self.assertEqual(self.accept([self.event()]).status_code,503)
             self.assertEqual(self.metrics()["status"],"disabled")
         with sqlite3.connect(db.DB_PATH) as conn:
-            self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='aggregate_events'").fetchone())
+            self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='aggregate_events_v2'").fetchone())
 
     def test_coarse_counts_persist_through_new_worker(self):
         r=self.accept([self.event(count=4),self.event("category_select","education",5),self.event("category_select","food",1)])
@@ -61,9 +61,9 @@ class AnonymousAnalyticsTests(unittest.TestCase):
         self.assertEqual(m["category_counts"],{"education":5})
         self.assertEqual(m["small_category_buckets_suppressed"],1)
         with sqlite3.connect(self.path) as conn:
-            cols=[r[1] for r in conn.execute("PRAGMA table_info(aggregate_events)")]
+            cols=[r[1] for r in conn.execute("PRAGMA table_info(aggregate_events_v2)")]
             self.assertEqual(cols,["utc_hour","event","category","count"])
-            rows=conn.execute("SELECT utc_hour,event,category,count FROM aggregate_events").fetchall()
+            rows=conn.execute("SELECT utc_hour,event,category,count FROM aggregate_events_v2").fetchall()
             self.assertEqual(len(rows),3)
             self.assertTrue(all(abs(r[0]-analytics.hour())<=1 for r in rows))
         second=self.enterContext(TestClient(create_app()))
@@ -101,16 +101,33 @@ class AnonymousAnalyticsTests(unittest.TestCase):
     def test_retention_excludes_and_purges_old_clock_hours(self):
         current=analytics.hour()
         with sqlite3.connect(self.path) as conn:
-            conn.execute("INSERT INTO aggregate_events VALUES(?,?,?,?)",(current-analytics.RETENTION_HOURS,"map_view","all",100))
-            conn.execute("INSERT INTO aggregate_events VALUES(?,?,?,?)",(analytics.cutoff(current),"map_view","all",2))
-        self.assertEqual(self.metrics()["event_counts"]["map_view"],2)
+            conn.execute("INSERT INTO aggregate_events_v2 VALUES(?,?,?,?)",(current-analytics.RETENTION_HOURS,"map_view","all",100))
+            conn.execute("INSERT INTO aggregate_events_v2 VALUES(?,?,?,?)",(analytics.cutoff(current),"map_view","all",2))
+        self.assertEqual(self.metrics(analytics.RETENTION_HOURS)["event_counts"]["map_view"],2)
         with sqlite3.connect(self.path) as conn:
-            self.assertEqual(conn.execute("SELECT count(*) FROM aggregate_events").fetchone()[0],2)
+            self.assertEqual(conn.execute("SELECT count(*) FROM aggregate_events_v2").fetchone()[0],2)
         # New worker startup maintenance purges old buckets; same routine repeats hourly.
         self.enterContext(TestClient(create_app()))
         with sqlite3.connect(self.path) as conn:
-            self.assertEqual(conn.execute("SELECT count(*) FROM aggregate_events").fetchone()[0],1)
-        self.assertEqual(self.metrics()["event_counts"]["map_view"],2)
+            self.assertEqual(conn.execute("SELECT count(*) FROM aggregate_events_v2").fetchone()[0],1)
+        self.assertEqual(self.metrics(analytics.RETENTION_HOURS)["event_counts"]["map_view"],2)
+
+    def test_period_comparison_and_v2_legacy_consent_separation(self):
+        now=analytics.hour()
+        with sqlite3.connect(self.path) as conn:
+            conn.executemany("INSERT INTO aggregate_events_v2 VALUES(?,?,?,?)",[
+                (now,"map_view","all",8),(now-25,"map_view","all",5),
+                (now,"language_select","es",5),(now,"category_select","food",2)])
+            conn.execute("CREATE TABLE aggregate_events(utc_hour INTEGER,event TEXT,category TEXT,count INTEGER)")
+            conn.execute("INSERT INTO aggregate_events VALUES(?,?,?,?)",(now,"map_view","all",900))
+        m=self.metrics(24)
+        self.assertEqual(m["event_counts"]["map_view"],8)
+        self.assertEqual(m["previous_event_counts"]["map_view"],5)
+        self.assertEqual(m["language_counts"],{"es":5})
+        self.assertEqual(m["category_counts"],{})
+        self.assertEqual(self.metrics(analytics.RETENTION_HOURS)["event_counts"]["map_view"],13)
+        self.assertFalse(self.metrics(analytics.RETENTION_HOURS)["comparison_available"])
+        self.assertEqual(self.client.get(SUMMARY,headers=ADMIN,params={"window_hours":0}).status_code,422)
 
     def test_invalid_private_path_or_unrelated_database_fails_closed(self):
         self.dir.chmod(0o755)

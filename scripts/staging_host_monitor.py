@@ -6,12 +6,15 @@ import os
 from pathlib import Path
 import shutil
 import sys
+import stat
+import tempfile
 import time
 from urllib.parse import urlencode
 
 from scripts import staging_monitor as base
 
 STAGING_ROOT = Path("/srv/helpmap-staging")
+SNAPSHOT_PATH = STAGING_ROOT / "monitor" / "host-health.json"
 RAM_LIMIT = 10.0
 DISK_LIMIT = 10.0
 LOAD_LIMIT = 1.5
@@ -88,9 +91,32 @@ def sender(token, chat, opener=base.request):
     return send
 
 
+def write_snapshot(path, metrics, breaches, *, now=None):
+    """Write only the service-private snapshot, atomic replacement; no raw details."""
+    from app.host_metrics_snapshot import validated_snapshot
+    now=int(time.time()) if now is None else now
+    if path.resolve()!=path or path.name!="host-health.json":
+        raise ValueError("Unexpected snapshot path")
+    parent=path.parent.stat()
+    if not stat.S_ISDIR(parent.st_mode) or parent.st_uid!=os.getuid() or stat.S_IMODE(parent.st_mode)!=0o700:
+        raise ValueError("Snapshot parent must be private")
+    if path.exists():
+        old=path.stat()
+        if not stat.S_ISREG(old.st_mode) or old.st_uid!=os.getuid() or stat.S_IMODE(old.st_mode)!=0o600 or old.st_nlink!=1:
+            raise ValueError("Unexpected existing snapshot")
+    obj={"scope":"staging","observed_at":now,"metrics":metrics,"breaches":breaches}
+    validated_snapshot(obj,now)
+    with tempfile.NamedTemporaryFile("w",dir=path.parent,delete=False) as f:
+        json.dump(obj,f,sort_keys=True);f.flush();os.fsync(f.fileno());name=f.name
+    try:os.replace(name,path)
+    finally:
+        if os.path.exists(name):os.unlink(name)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--state", required=True, type=Path)
+    p.add_argument("--snapshot",action="store_true",help="Write private staging host-health snapshot")
     a = p.parse_args()
     if os.getenv("HELPMAP_STAGING_HOST_MONITOR_ENABLED") != "1":
         print('{"scope":"staging","host_monitor":"disabled"}')
@@ -106,6 +132,7 @@ def main():
             observed["metrics"], observed["breaches"] = sample()
             return not observed["breaches"]
         result = base.monitor(a.state, check=check, send=send)
+        if a.snapshot:write_snapshot(SNAPSHOT_PATH,observed["metrics"],observed["breaches"])
         print(json.dumps({**result, **observed}, sort_keys=True))
         return 0
     except (OSError, ValueError, TypeError):

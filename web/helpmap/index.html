@@ -1214,7 +1214,7 @@
           <p data-i18n="aboutHelpMapAvailability">Coverage varies by area. Check with the provider before visiting: hours, availability and eligibility can change.</p>
           <details id="analytics-privacy">
             <summary data-i18n="analyticsPrivacyTitle">Privacy and anonymous usage counting</summary>
-            <p data-i18n="analyticsPrivacyCopy">Optional: HelpMap can count broad map actions and categories to improve the directory. It does not store identities, IP addresses, searches, precise locations, phone numbers or links in this analytics feature. Only grouped counts are kept for 30 days. Other infrastructure logs are separate. You may stop counting at any time; past combined counts cannot be individually identified or removed.</p>
+            <p data-i18n="analyticsPrivacyCopy">Optional: HelpMap can count broad map actions and categories to improve the directory. It does not store identities, IP addresses, searches, precise locations, phone numbers or links in this analytics feature. Only grouped counts are kept for 90 days. Other infrastructure logs are separate. You may stop counting at any time; past combined counts cannot be individually identified or removed.</p>
             <p id="analytics-consent-status" role="status">Anonymous event counting is off.</p>
             <div id="analytics-consent-actions">
               <button type="button" id="analytics-consent-yes" data-i18n="analyticsAllow" disabled>Allow anonymous counting</button>
@@ -2532,8 +2532,9 @@
       const initialSnap = drawerSnap;
       const pending = performSearch(), requestSeq=zipRequestId;
       // Keep error/empty guidance visible and avoid collapsing a keyboard user's focus.
-      if (touchSubmit) pending.then(()=>{
-        if (requestSeq===zipRequestId && drawerSnap===initialSnap && searchState==="ready") {
+      pending.then(()=>{
+        if(requestSeq===zipRequestId && searchState==="empty") window.HelpMapAnalytics?.emptySearch();
+        if (touchSubmit && requestSeq===zipRequestId && drawerSnap===initialSnap && searchState==="ready") {
           setDrawerSnap("peek");
         }
       });
@@ -2543,6 +2544,7 @@
 
     searchRadiusEl.addEventListener("change", () => {
       searchRadiusMiles = Number(searchRadiusEl.value);
+      window.HelpMapAnalytics?.filterUsed();
       searchOptionsChanged();
     });
 
