@@ -25,8 +25,15 @@ def main():
                         page.on('pageerror',lambda exc:errors.append(True))
                         stage=f'{profile}: load secured Staging map'
                         response=page.goto(BASE+'/web/helpmap/index.html',wait_until='domcontentloaded',timeout=30000)
-                        if not response or response.status!=200 or not page.url.startswith(BASE+'/'):raise RuntimeError()
-                        assert 'no-store' in response.headers.get('cache-control','')
+                        stage=f'{profile}: authenticated HTTP status and origin'
+                        if not response:raise RuntimeError()
+                        # Status and two header flags only, never page content, URLs or credentials.
+                        cache=response.headers.get('cache-control','').lower()
+                        print(f'{profile}: HTTP {response.status}; expected origin={page.url.startswith(BASE+"/")}; no-store={"no-store" in cache}; no-cache={"no-cache" in cache}',flush=True)
+                        if response.status!=200 or not page.url.startswith(BASE+'/'):raise RuntimeError()
+                        stage=f'{profile}: live HTTP cache policy'
+                        assert 'no-store' in cache
+                        stage=f'{profile}: map coverage data available'
                         page.wait_for_function('typeof coverageSnapshot!=="undefined" && coverageSnapshot!==null',timeout=30000)
                         stage=f'{profile}: independent housing counters'
                         assert page.locator('[data-type="shelter"]').count()==0
@@ -67,9 +74,9 @@ def main():
                         print(f'PASS {profile}: live category scope, counts, national reset, expert review form; read-only.')
                     finally:context.close()
             finally:browser.close()
-    except Exception:
+    except Exception as exc:
         # Deliberately avoid exceptions/traces containing authenticated page data.
-        print('FAIL: '+stage+' (sanitized; no authenticated DOM or credentials logged)')
+        print('FAIL: '+stage+'; exception type='+type(exc).__name__+' (sanitized; no authenticated DOM or credentials logged)')
         return 1
     return 0
 if __name__=='__main__':sys.exit(main())
