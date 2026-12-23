@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 from mobile_layout_check import start_local_app
@@ -27,6 +27,17 @@ def main():
                     k:v for k,v in pw.devices["iPhone 14"].items() if k != "default_browser_type"}
                 context = browser.new_context(**device, locale="en-US", reduced_motion="reduce", service_workers="block")
                 page = context.new_page()
+                # Deterministic permission success/denial; no real device location.
+                page.add_init_script("""(() => {
+                    window.__qaGeoCalls=0;window.__qaGeoMode="allow";window.__qaGeoOptions=null;
+                    Object.defineProperty(navigator,"geolocation",{configurable:true,value:{
+                        getCurrentPosition(success,error,options){
+                            window.__qaGeoCalls++;window.__qaGeoOptions=options;
+                            setTimeout(()=>window.__qaGeoMode==="deny"?error({code:1,message:"synthetic denial"}):
+                                success({coords:{latitude:42.10491,longitude:-88.03123}}),0);
+                        }
+                    }});
+                })()""")
                 traffic, errors = [], []
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
                 def observe(req):
@@ -147,18 +158,45 @@ def main():
                 page.locator("#resetFilters").click()
                 expect(page.locator("#search")).to_have_value("")
                 assert page.evaluate("searchMode==='overview' && selectedCategories.length===0 && searchRadiusMiles===10")
-                # Import polling must not replay explicit map-area or device coordinate search.
-                page.evaluate("map.setView([42.1,-88.03],12,{animate:false})")
-                page.get_by_role("button",name="Search map center").click()
-                page.wait_for_function("searchMode==='area' && searchState==='ready'")
+                # Explicit Near me uses only a rounded coordinate and a fixed
+                # 15mi radius. Import polling never repeats that scope.
+                expect(page.locator("#searchThisArea")).to_have_count(0)
+                assert page.evaluate("window.__qaGeoCalls")==0
+                page.locator("#locateBtn").click()
+                page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
+                expect(page.locator("#areaLabel")).to_have_text("Within 15 mi of your approximate location")
+                assert page.evaluate("window.__qaGeoCalls")==1 and page.evaluate("nearMeCenter")=={"lat":42.1,"lng":-88.03}
                 count = count_nearby()
+                def last_nearby():
+                    return parse_qs(urlparse([u for _,u in traffic if "/resources/nearby?" in u][-1]).query)
+                q=last_nearby()
+                assert q["lat"]==["42.1"] and q["lng"]==["-88.03"] and q["radius"]==["15"]
+                map_before=snapshot();before=int(page.locator("#count").inner_text())
                 add("New area "+profile,"food")
                 page.evaluate("loadCoverage()")
                 page.wait_for_timeout(400)
+                assert count_nearby()==count and snapshot()==map_before
+                assert page.evaluate("window.__qaGeoCalls")==1
+                expect(page.locator("#count")).to_have_text(str(before))
+                expect(page.locator("#resourceList")).not_to_contain_text("New area "+profile)
+                page.evaluate("loadCoverage()")
+                page.wait_for_timeout(250)
                 assert count_nearby()==count
+                # A deliberate category choice reuses coarse memory, but not a
+                # new geolocation call or background fetch.
+                page.locator('[data-type="food"]').click()
+                expect(page.locator("#resourceList")).to_contain_text("New area "+profile)
+                assert count_nearby()==count+1 and page.evaluate("window.__qaGeoCalls")==1
+                q=last_nearby()
+                assert q["lat"]==["42.1"] and q["lng"]==["-88.03"] and q["radius"]==["15"] and q["category"]==["food"]
+                assert snapshot()==map_before
+                assert page.evaluate("localStorage.length===0 && sessionStorage.length===0")
+                page.locator("#resetFilters").click()
+                assert page.evaluate("nearMeCenter===null && selectedCategories.length===0")
+                assert count_nearby()==count+1
                 assert not errors,errors
                 assert all(method=="GET" for method,_ in traffic),traffic
-                print(profile+": reset, scoped state/city/ZIP refresh, unchanged poll, stale-response cancellation, map stability, area privacy, GET-only passed")
+                print(profile+": reset, scoped state/city/ZIP refresh, unchanged poll, stale-response cancellation, map stability, fixed near-me privacy and no polling replay, GET-only passed")
                 context.close()
             browser.close()
         finally:

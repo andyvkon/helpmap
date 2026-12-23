@@ -3,7 +3,7 @@ const src=fs.readFileSync(path.join(__dirname,"../web/helpmap/index.html"),"utf8
 const begin=src.indexOf("    let categoryStateCounts ="), end=src.indexOf("    function drawCategoryStates()",begin);
 const code=src.slice(begin,end);
 let calls=0;
-const ctx=vm.createContext({console,URLSearchParams,AbortController,STAGING_PREVIEW:false,selectedCategories:["rental-assistance"],coverageVersion:0,stateEl:{options:[]},STATE_ANCHORS:{CA:[],NY:[]},drawCategoryStates(){},drawStateTotals(){},fetch:async()=>{calls++;return {ok:true,json:async()=>({states:[{state:"CA",count:3},{state:"NY",count:4}]})}}});
+const ctx=vm.createContext({categoryRequestPending:false,updateLoadingIndicator(){},console,URLSearchParams,AbortController,STAGING_PREVIEW:false,selectedCategories:["rental-assistance"],coverageVersion:0,stateEl:{options:[]},STATE_ANCHORS:{CA:[],NY:[]},drawCategoryStates(){},drawStateTotals(){},fetch:async()=>{calls++;return {ok:true,json:async()=>({states:[{state:"CA",count:3},{state:"NY",count:4}]})}}});
 vm.runInContext(code,ctx);
 (async()=>{
  await vm.runInContext("loadCategoryCoverage()",ctx);assert.equal(calls,1);

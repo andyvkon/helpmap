@@ -47,6 +47,17 @@ def main():
                             {k: v for k, v in pw.devices["iPhone 14"].items() if k != "default_browser_type"})
                 context = browser.new_context(**viewport, locale="en-US", reduced_motion="reduce")
                 page = context.new_page()
+                # Deterministic permission success/denial; no real device location.
+                page.add_init_script("""(() => {
+                    window.__qaGeoCalls=0;window.__qaGeoMode="allow";window.__qaGeoOptions=null;
+                    Object.defineProperty(navigator,"geolocation",{configurable:true,value:{
+                        getCurrentPosition(success,error,options){
+                            window.__qaGeoCalls++;window.__qaGeoOptions=options;
+                            setTimeout(()=>window.__qaGeoMode==="deny"?error({code:1,message:"synthetic denial"}):
+                                success({coords:{latitude:40.23424,longitude:-75.6789}}),0);
+                        }
+                    }});
+                })()""")
                 errors, requests, viewports, state_summaries = [], [], [], []
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
                 page.on("request", lambda req: requests.append(parse_qs(urlparse(req.url).query))
@@ -119,51 +130,99 @@ def main():
                                     animations="disabled", scale="css")
                 assert not requests, requests
                 assert page.locator(".category-btn").count() == 25
-                page.get_by_role("button", name="Search map center").click()
+                # Keep the selected-place radius visibly independent from Near me.
+                page.locator("#zipSearchToggle").click()
+                expect(page.locator("#searchThisArea")).to_have_count(0)
+                expect(page.locator("#locateBtn")).to_have_attribute("aria-label","Find resources near me, 15 miles")
+                assert page.evaluate("window.__qaGeoCalls") == 0 and not requests
+                drawer_before=page.locator("#resourceSidebar").get_attribute("data-drawer-position")
+                held_nearby=[]
+                def hold_nearby(route):held_nearby.append(route)
+                page.route("**/api/v2/resources/nearby?*",hold_nearby)
+                page.locator("#locateBtn").click()
+                expect(page.locator("#mapLoading")).to_be_visible()
+                expect(page.locator("#resourceList")).to_have_attribute("aria-busy","true")
+                assert page.locator("#mapLoading").evaluate("(e)=>getComputedStyle(e).pointerEvents==='none'")
+                page.wait_for_function("searchMode==='near-me' && searchState==='loading'")
+                page.wait_for_timeout(200)
+                assert len(held_nearby)==1
+                page.unroute("**/api/v2/resources/nearby?*",hold_nearby)
+                held_nearby[0].continue_()
+                page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
+                expect(page.locator("#mapLoading")).to_be_hidden()
+                expect(page.locator("#resourceList")).to_have_attribute("aria-busy","false")
+                assert page.locator("#resourceSidebar").get_attribute("data-drawer-position")==drawer_before
+                assert page.evaluate("window.__qaGeoCalls") == 1
+                assert page.evaluate("window.__qaGeoOptions")=={"enableHighAccuracy":False,"timeout":7000,"maximumAge":0}
                 expect(page.locator(".resource-name")).to_have_count(2)
                 expect(page.locator("#resourceList")).to_contain_text("Mental area QA")
                 expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
-                assert requests == [{"lat":["40.23"],"lng":["-75.68"],"radius":["10"],"limit":["400"],
+                assert requests == [{"lat":["40.23"],"lng":["-75.68"],"radius":["15"],"limit":["400"],
                                      "categories":["mental-health","dental"]}], requests
-                expect(page.locator("#areaLabel")).to_contain_text("searched map center")
-                expect(page.locator("#searchModeNote")).to_contain_text("map center")
+                expect(page.locator("#areaLabel")).to_have_text("Within 15 mi of your approximate location")
+                expect(page.locator("#searchModeNote")).to_contain_text("Your exact location is not stored")
                 assert page.evaluate("searchFootprint.getLayers().length") == 2
-                assert page.evaluate("Math.abs(searchFootprint.getLayers()[0].getRadius()-10*1609.344)<1")
-
-                assert page.evaluate("Math.abs(map.getCenter().lat - 40.23424) < .001")
+                assert page.evaluate("Math.abs(searchFootprint.getLayers()[0].getRadius()-15*1609.344)<1")
+                assert page.evaluate("nearMeCenter")=={"lat":40.23,"lng":-75.68}
+                assert page.evaluate("Math.abs(map.getCenter().lat-40.23)<.001 && Math.abs(map.getCenter().lng+75.68)<.001 && map.getZoom()===11")
                 assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
+                assert "40.23424" not in page.url and "-75.6789" not in page.url
+                expect(page.locator("#search")).to_have_value("")
                 if args.screenshots:
                     page.locator("#resultsHeading").scroll_into_view_if_needed()
                     page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-area-results-fixture.png",
                                     animations="disabled", scale="css")
                 page.locator("#searchRadius").select_option("25")
-                expect(page.locator("#searchHint")).to_contain_text("current map center")
+                page.wait_for_timeout(300)
+                assert len(requests) == 1 and page.evaluate("window.__qaGeoCalls") == 1
+                assert page.evaluate("Math.abs(searchFootprint.getLayers()[0].getRadius()-15*1609.344)<1")
                 page.evaluate("map.panTo([40.250, -75.69], {animate:false})")
-                multi.click()
+                page.wait_for_timeout(300)
+                assert len(requests)==1 and not viewports
+                multi.click() # explicit category-mode action reduces the selected set
                 expect(multi).to_have_attribute("aria-pressed","false")
+                page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
+                assert len(requests)==2 and requests[-1]["category"]==["mental-health"]
                 page.locator("[data-type=food]").click()
                 expect(page.locator("[data-type=food]")).to_have_attribute("aria-pressed","true")
                 expect(page.locator("[data-type=dental]")).to_have_attribute("aria-pressed","false")
-                assert len(requests) == 1, requests
-                page.get_by_role("button", name="Search map center").click()
                 expect(page.locator("#searchHint")).to_contain_text("No listed matches")
-                assert requests[-1]["radius"] == ["25"] and requests[-1]["category"] == ["food"], requests
+                assert len(requests)==3 and requests[-1]["category"]==["food"]
+                for q in requests:
+                    assert q["radius"]==["15"] and q["lat"]==["40.23"] and q["lng"]==["-75.68"],q
+                assert page.evaluate("window.__qaGeoCalls")==1 and page.evaluate("nearMeCenter")=={"lat":40.23,"lng":-75.68}
+                assert page.evaluate("localStorage.length===0 && sessionStorage.length===0")
                 if page.locator("#search").is_hidden():
                     page.locator("#zipSearchToggle").click()
+                before_zip=len(requests)
                 page.locator("#search").fill("60074")
+                page.locator("#searchRadius").select_option("10")
+                page.wait_for_timeout(200)
+                assert len(requests)==before_zip and page.evaluate("nearMeCenter===null")
+                expect(page.locator("#count")).to_have_text("—")
+                expect(page.locator("#areaLabel")).to_have_text("Search not run yet")
                 page.get_by_role("button", name="Find Resources").click()
                 expect(page.locator(".resource-name")).to_have_text("Food QA Fixture")
                 assert requests[-1]["lat"] == ["42.115"], requests
                 page.locator("[data-type=medical]").click()
                 expect(page.locator(".resource-name")).to_have_text("Medical QA Fixture")
                 assert requests[-1]["category"] == ["medical"], requests
-                context.grant_permissions(["geolocation"], origin=base)
-                context.set_geolocation({"latitude": 40.3012, "longitude": -75.7823})
-                request_count = len(requests)
-                page.get_by_role("button", name="Use my location").click()
-                page.wait_for_function("Math.abs(map.getCenter().lat - 40.3012) < 0.001")
-                assert len(requests) == request_count, requests
-                assert not viewports, viewports
+                # Denial preserves an existing ZIP result and actual map/drawer
+                # state, without sending a request or changing its scope.
+                page.evaluate("window.__qaGeoMode='deny'")
+                request_count=len(requests)
+                def ui_snapshot():
+                    return page.evaluate("JSON.stringify([map.getCenter().lat,map.getCenter().lng,map.getZoom(),drawerSnap,searchMode,selectedCategories,searchState,document.getElementById('resourceList').textContent,document.getElementById('count').textContent])")
+                before_denial=ui_snapshot()
+                page.locator("#locateBtn").click()
+                expect(page.locator("#mapStatus")).to_contain_text("Location unavailable")
+                expect(page.locator("#mapStatus")).to_be_visible()
+                expect(page.locator("#locateBtn")).to_be_enabled()
+                page.wait_for_timeout(300)
+                assert ui_snapshot()==before_denial
+                assert len(requests)==request_count and not viewports
+                assert page.evaluate("window.__qaGeoCalls")==2
+                assert page.evaluate("nearMeCenter===null && localStorage.length===0 && sessionStorage.length===0")
                 page.locator("#nationalOverview").click()
                 page.locator("[data-type=all]").click()
                 page.locator("#aboutHelpMap > summary").click()

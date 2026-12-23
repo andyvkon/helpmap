@@ -39,6 +39,17 @@ def main():
                 ctx = browser.new_context(**device, locale="en-US",
                                           reduced_motion="reduce", service_workers="block")
                 page = ctx.new_page()
+                # Deterministic permission success/denial; no real device location.
+                page.add_init_script("""(() => {
+                    window.__qaGeoCalls=0;window.__qaGeoMode="allow";window.__qaGeoOptions=null;
+                    Object.defineProperty(navigator,"geolocation",{configurable:true,value:{
+                        getCurrentPosition(success,error,options){
+                            window.__qaGeoCalls++;window.__qaGeoOptions=options;
+                            setTimeout(()=>window.__qaGeoMode==="deny"?error({code:1,message:"synthetic denial"}):
+                                success({coords:{latitude:38.904243,longitude:-77.016765}}),0);
+                        }
+                    }});
+                })()""")
                 partitions, nearby, zips, errors = [], [], [], []
                 page.on("pageerror", lambda error: errors.append(str(error)))
 
@@ -152,15 +163,32 @@ def main():
                 expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("0")
                 assert partitions == ["IL.json","DC.json"] and len(nearby) == requests + 1, nearby
                 assert nearby[-1]["lat"] == ["38.904243"] and not zips
-                page.locator("#searchThisArea").click()
-                expect(page.locator("#areaLabel")).to_contain_text("searched map center")
+                expect(page.locator("#searchThisArea")).to_have_count(0)
+                expect(page.locator(".search-button-row > #findResources")).to_be_visible()
+                expect(page.locator(".search-button-row > #resetFilters")).to_have_text("Clear filters")
+                near_before=len(nearby)
+                assert page.evaluate("window.__qaGeoCalls")==0
+                page.locator("#locateBtn").click()
+                page.wait_for_function("searchMode==='near-me' && ['ready','empty'].includes(searchState)")
+                expect(page.locator("#areaLabel")).to_have_text("Within 15 mi of your approximate location")
+                expect(state).to_have_value("")
+                expect(city).to_have_value("")
+                expect(page.locator("#radiusWrap")).to_be_hidden()
+                assert len(nearby)==near_before+1 and nearby[-1]["lat"]==["38.9"] and nearby[-1]["lng"]==["-77.02"] and nearby[-1]["radius"]==["15"]
+                assert sorted(nearby[-1]["categories"])==["food","wic"]
+                assert page.evaluate("window.__qaGeoCalls")==1 and page.evaluate("nearMeCenter")=={"lat":38.9,"lng":-77.02}
+                assert page.evaluate("localStorage.length===0 && sessionStorage.length===0")
                 assert not zips
                 # State-only search uses the existing state coverage API, not a
-                # radius around a guessed point. The city is intentionally optional.
+                # radius around a guessed point. Editing selected geography never
+                # resends the device location, and state-only hides radius.
+                requests=len(nearby)
                 choose_state("Ill", "Illinois")
                 city.fill("")
+                page.wait_for_timeout(250)
+                assert len(nearby)==requests and page.evaluate("nearMeCenter===null")
+                assert page.evaluate("window.__qaGeoCalls")==1
                 expect(page.locator("#radiusWrap")).to_be_hidden()
-                requests = len(nearby)
                 page.locator("#findResources").click()
                 expect(page.locator("#areaLabel")).to_have_text("Illinois")
                 expect(hint).to_contain_text("listed resources in Illinois")
@@ -198,14 +226,21 @@ def main():
                 expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("7")
                 expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("0")
                 assert zips == ["/us/60074"]
+                clear_before=len(nearby)
                 page.locator("#resetFilters").click()
                 expect(page.locator("#citySearchToggle")).to_have_attribute("aria-pressed","true")
+                expect(page.locator("#stateInput")).to_have_value("")
+                expect(page.locator("#searchCity")).to_have_value("")
+                expect(page.locator("#search")).to_have_value("")
+                expect(page.locator("#radiusWrap")).to_be_hidden()
+                assert page.evaluate("nearMeCenter===null && searchMode==='overview' && selectedCategories.length===0")
+                assert len(nearby)==clear_before and page.evaluate("window.__qaGeoCalls")==1
                 expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("9")
                 expect(page.locator('[data-type="dental"] .hm-category-count')).to_have_text("2")
                 expect(page.locator("#categoryScopeLabel")).to_contain_text("nationwide")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert not errors, errors
-                print(f"{args.engine} {profile}: PASS city radius, duplicate/unknown, category union, area, ZIP and language switches")
+                print(f"{args.engine} {profile}: PASS city radius, duplicate/unknown, category union, near me 15mi, no passive resend, ZIP, clear and language switches")
                 ctx.close()
         finally:
             browser.close()

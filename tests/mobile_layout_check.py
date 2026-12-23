@@ -57,11 +57,11 @@ def touch_scroll(context, page, panel):
         for (const f of [.78,.66,.54,.42,.30,.18]) {
             const x=b.left+b.width*.1,y=b.top+b.height*f;
             const hit=document.elementFromPoint(x,y);
-            if (hit && e.contains(hit) && !hit.closest('.categories,select,input,button')) return [x,y];
+            if (hit && e.contains(hit) && !hit.closest('select,input,button')) return [x,y];
         }
         return null;
     }""")
-    # Do not start a drawer swipe on its independently scrolling category grid.
+    # Start away from form controls; compact categories flow into this same scroll surface.
     if point:
         x,y = map(round,point)
     else:
@@ -339,16 +339,40 @@ def main():
                                 expect(grip).to_be_visible()
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")
                                 # CSS reduced-motion still uses a 10ms transition for all elements.
-                                # Wait for both intended half sizes, not the prior full frame.
-                                page.wait_for_function("()=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-innerHeight*.70)<2 && Math.abs(document.querySelector('.categories').getBoundingClientRect().height-Math.min(innerHeight*.35,280))<2")
+                                # Wait for the intended half sheet height, not the prior full frame.
+                                page.wait_for_function("()=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-innerHeight*.70)<2")
                                 half_height=sidebar.bounding_box()["height"]
                                 half_grid_height=page.locator(".categories").bounding_box()["height"]
-                                def grid_geometry():
-                                    return page.evaluate("""() => {const e=document.querySelector('.categories'), c=getComputedStyle(e);return {position:document.querySelector('.sidebar').dataset.drawerPosition,classes:document.querySelector('.sidebar').className,height:e.getBoundingClientRect().height,cssHeight:c.height,maxHeight:c.maxHeight,inlineHeight:e.style.height,scrollHeight:e.scrollHeight,viewport:[innerWidth,innerHeight],portrait:matchMedia('(orientation:portrait)').matches}}""")
-                                print("Half category geometry",grid_geometry(),flush=True)
+                                grid=page.locator(".categories")
+                                def assert_single_scroll():
+                                    assert grid.evaluate("""e=>{const c=getComputedStyle(e);return c.overflowY==='visible' && c.maxHeight==='none' && !e.style.height && !e.style.maxHeight && e.scrollHeight<=e.clientHeight+1 && e.scrollTop===0;}"""), "Compact category grid must flow without its own scrolling"
+                                    assert page.evaluate("""()=>['#drawerGrip','#sidebarToggle','#helpmapFooter summary'].every(sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(sel);})"""), "Grip, green toggle and footer must remain usable"
                                 cdp=context.new_cdp_session(page)
-                                def drag_grip(dy):
-                                    box=grip.bounding_box()
+                                def category_swipe(index,dy):
+                                    # Setup aligns the chosen card; the scrolling assertion uses real touch input only.
+                                    button=grid.locator(".category-btn").nth(index)
+                                    button.evaluate("""e=>{const s=document.querySelector('#sidebarContent'),r=e.getBoundingClientRect(),p=s.getBoundingClientRect();s.scrollTop+=r.y+r.height/2-(p.y+p.height/2);}""")
+                                    page.wait_for_timeout(120)
+                                    point=button.evaluate("""e=>{const r=e.getBoundingClientRect(),s=document.querySelector('#sidebarContent').getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x:Math.round(x),y:Math.round(y),hit:e.contains(document.elementFromPoint(x,y)),up:y-s.top,down:s.bottom-y};}""")
+                                    assert point["hit"], (index, point, dy)
+                                    distance=min(abs(dy),int(point["up" if dy<0 else "down"])-5)
+                                    assert distance>=30, (index, point, dy)
+                                    dy=distance if dy>0 else -distance
+                                    x,y=point["x"],point["y"]
+                                    outer_before=scroll_surface.evaluate("e=>e.scrollTop")
+                                    cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+                                    for n in range(1,7):
+                                        cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y+round(dy*n/6)}]})
+                                        page.wait_for_timeout(28)
+                                    cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                                    page.wait_for_function("([before,dy])=>(document.querySelector('#sidebarContent').scrollTop-before)*Math.sign(dy)<-15",arg=[outer_before,dy])
+                                    assert_single_scroll()
+                                    page.wait_for_timeout(250)
+                                assert_single_scroll()
+                                category_swipe(0,-65)
+                                scroll_surface.evaluate("e=>e.scrollTop=0")
+                                def drag_grip(dy,target=grip):
+                                    box=target.bounding_box()
                                     x=round(box["x"]+box["width"]/2)
                                     y=round(box["y"]+box["height"]/2)
                                     start_height=sidebar.bounding_box()["height"]
@@ -370,22 +394,15 @@ def main():
                                     return !!document.elementFromPoint(r.left+14,r.top+Math.min(22,r.height/2))?.closest('#resourceSidebar');
                                 }"""), "Map zoom controls overlap expanded sheet title"
                                 capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-full-fixture")
-                                grid=page.locator(".categories")
-                                print("Full category geometry",grid_geometry(),flush=True)
-                                page.wait_for_function("h=>{const n=document.querySelector('.categories').getBoundingClientRect().height;return n>h+40 && Math.abs(n-Math.min(innerHeight*.48,420))<2}",arg=half_grid_height,timeout=5000)
-                                print("Expanded category scroll geometry",page.evaluate("() => ({positions:document.querySelector('.sidebar').dataset.drawerPosition,height:document.querySelector('.categories').getBoundingClientRect().height,max:getComputedStyle(document.querySelector('.categories')).maxHeight})"),flush=True)
-                                grid.scroll_into_view_if_needed()
-                                grid.evaluate("e=>e.scrollTop=0")
-                                outer_before=scroll_surface.evaluate("e=>e.scrollTop")
-                                grid_point=grid.evaluate("""e=>{const r=e.getBoundingClientRect(),y=Math.min(r.bottom-30,innerHeight-100),x=r.x+r.width*.25;return{x,y};}""")
-                                cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[grid_point]})
-                                for n in range(1,7):
-                                    cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":grid_point["x"],"y":grid_point["y"]-n*12}]})
-                                    page.wait_for_timeout(28)
-                                cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
-                                page.wait_for_function("document.querySelector('.categories').scrollTop>0")
-                                assert abs(scroll_surface.evaluate("e=>e.scrollTop")-outer_before)<4, "nested category swipe must not scroll outer menu"
-                                grid.evaluate("e=>e.scrollTop=0");scroll_surface.evaluate("e=>e.scrollTop=0")
+                                assert_single_scroll()
+                                assert abs(grid.bounding_box()["height"]-half_grid_height)<3, "Drawer expansion must not restore a nested grid clamp"
+                                # Finger begins on category tiles themselves: enter the list, traverse
+                                # its middle, and escape from the final tile back toward the search.
+                                category_swipe(0,-70)
+                                category_swipe(grid.locator(".category-btn").count()//2,-70)
+                                category_swipe(grid.locator(".category-btn").count()-1,70)
+                                capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-single-scroll-fixture")
+                                scroll_surface.evaluate("e=>e.scrollTop=0")
                                 drag_grip(75)
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")
                                 page.wait_for_function("h => document.querySelector('.sidebar').getBoundingClientRect().height<h+5",arg=half_height)
@@ -401,6 +418,20 @@ def main():
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")
                                 expect(page.locator("#sidebarContent")).to_be_visible()
                                 page.wait_for_function("h=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-h)<3",arg=half_height)
+                                # Swipe the title itself and the green button. A true swipe must
+                                # track the finger, while a plain green-button tap stays binary.
+                                drag_grip(-75,page.locator(".sidebar > .title-row h1"))
+                                expect(sidebar).to_have_attribute("data-drawer-position","full")
+                                page.wait_for_function("h=>document.querySelector('.sidebar').getBoundingClientRect().height>h+70",arg=half_height)
+                                drag_grip(75,toggle)
+                                expect(sidebar).to_have_attribute("data-drawer-position","half")
+                                page.wait_for_function("h=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-h)<3",arg=half_height)
+                                toggle.tap()
+                                expect(sidebar).to_have_attribute("data-drawer-position","peek")
+                                toggle.tap()
+                                expect(sidebar).to_have_attribute("data-drawer-position","full")
+                                grip.focus();page.keyboard.press("ArrowDown")
+                                expect(sidebar).to_have_attribute("data-drawer-position","half")
                                 cdp.detach()
                                 page.wait_for_timeout(300)
                             page.locator("#search").fill("60074")
@@ -485,8 +516,8 @@ def main():
                             else:
                                 scroll_mode = "mouse wheel"
                                 box = scroll_surface.bounding_box()
-                                # The categories now have their own intended scroller.
-                                # Wheel over the search/header area for the outer drawer check.
+                                # Desktop retains an independent list. Wheel over search/header
+                                # for the outer drawer check on all layouts.
                                 point = scroll_surface.evaluate("""e => {
                                     const b=e.getBoundingClientRect();
                                     for (const f of [.12,.22,.32,.42,.52,.62,.72,.82]) {
@@ -506,7 +537,7 @@ def main():
                         locate = page.locator("#locateBtn")
                         assert locate.evaluate("""e => {
                             const r=e.getBoundingClientRect();
-                            return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e;
+                            return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
                         }""")
                         capture(page, opts.screenshots, f"{opts.engine}-{name}-after")
                         audit_accessibility(page, opts.axe_core, name, "initial")
@@ -531,12 +562,22 @@ def main():
                             const flags = nodes.slice(1).map(n => n.querySelector(".hm-category-count").classList.contains("is-empty"));
                             return flags.every((empty,i) => !i || !flags[i-1] || empty);
                         }"""), "Zero-count categories must appear last"
-                        assert page.locator(".categories").evaluate("e => e.scrollHeight > e.clientHeight")
+                        grid=page.locator(".categories")
                         last_category = page.locator('.category-btn[data-type="benefits"]')
-                        last_category.scroll_into_view_if_needed()
-                        assert page.locator(".categories").evaluate("e => e.scrollTop > 0")
-                        expect(last_category).to_be_in_viewport()
-                        page.locator(".categories").evaluate("e => e.scrollTop = 0")
+                        if compact:
+                            assert grid.evaluate("e=>getComputedStyle(e).overflowY==='visible' && getComputedStyle(e).maxHeight==='none' && e.scrollHeight <= e.clientHeight+1")
+                            scroll_surface.evaluate("e=>e.scrollTop=0")
+                            last_category.scroll_into_view_if_needed()
+                            assert scroll_surface.evaluate("e=>e.scrollTop>0")
+                            assert grid.evaluate("e=>e.scrollTop===0")
+                            expect(last_category).to_be_in_viewport()
+                            scroll_surface.evaluate("e=>e.scrollTop=0")
+                        else:
+                            assert grid.evaluate("e=>e.scrollHeight > e.clientHeight")
+                            last_category.scroll_into_view_if_needed()
+                            assert grid.evaluate("e=>e.scrollTop>0")
+                            expect(last_category).to_be_in_viewport()
+                            grid.evaluate("e=>e.scrollTop = 0")
                         expect(page.locator("#categoryContext")).to_be_hidden()
                         page.locator("#search").fill("60074")
                         activate(page.locator("#findResources"))

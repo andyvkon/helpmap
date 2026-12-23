@@ -10,7 +10,7 @@ source = (ROOT / "web/helpmap/index.html").read_text(encoding="utf-8")
 styles = re.search(r"<style>(.*?)</style>", source, re.S).group(1)
 assert 'id="stagingUpdates"' not in source
 widget = source[source.index('  <button type="button" class="staging-history-toggle"'):source.index("</body>")]
-fixture = "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'><style>" + styles + "</style></head><body>" + widget + "</body></html>"
+fixture = "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><style>" + styles + "</style></head><body>" + widget + "</body></html>"
 drawer_markup = """<main class="map-page"><section class="sidebar is-collapsed" id="resourceSidebar" data-drawer-position="peek"><div class="title-row"><h1>HelpMap</h1><button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Expand menu">▲</button></div></section></main>"""
 drawer_fixture = fixture.replace("<body>","<body>"+drawer_markup,1)
 releases = [

@@ -120,8 +120,8 @@
     const target = event.target;
     const category = target.closest(".category-btn,[data-housing],[data-medical]");
     if (category) record("category_select", category.dataset.type || category.dataset.housing || category.dataset.medical || "other");
-    if (target.closest("#findResources")) record("search_click");
-    if (target.closest("#multiCategories,#resetFilters,#searchThisArea,#nationalOverview")) record("filter_use");
+    if (target.closest("#findResources,#locateBtn")) record("search_click");
+    if (target.closest("#multiCategories,#resetFilters,#nationalOverview")) record("filter_use");
     if (target.closest("#detailCard a[href^='tel:']")) record("resource_phone_click");
     if (target.closest('#detailCard a[data-i18n="openWebsite"],#detailCard a[data-i18n="programHudWebsite"]')) record("resource_website_click");
   }, true);

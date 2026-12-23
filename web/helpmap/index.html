@@ -194,7 +194,7 @@
     .hm-review-info .hm-review-explanation { margin:4px 0 0; padding:10px; border:1px solid #475875;
       border-radius:10px; background:#202b3e; }
     #resetFilters { border:1px solid #71809f; background:#202a3d; color:#dbe6f7;
-      border-radius:10px; min-height:44px; padding:6px 12px; font:inherit; cursor:pointer; width:100%; margin-top:8px; }
+      border-radius:10px; min-height:44px; padding:6px 10px; font:inherit; cursor:pointer; width:100%; margin:0; overflow-wrap:anywhere; }
 
 
     .subtitle {
@@ -545,7 +545,7 @@
       scrollbar-width: thin; scrollbar-color: #6682a8 #192333;
       scrollbar-gutter: stable;
     }
-    /* The inner list is deliberately narrower than the drawer's scrollbar. */
+    /* Desktop category scrollbar is deliberately narrower than the drawer scrollbar. */
     .sidebar, .sidebar-content, .detail-card, .hm-footer-panel, .geo-options,
     .hm-category-states ul, .staging-toast-history { scrollbar-width: thin; scrollbar-color: #66758e transparent; }
     @supports selector(::-webkit-scrollbar) {
@@ -559,7 +559,13 @@
           .geo-options, .hm-category-states ul, .staging-toast-history)::-webkit-scrollbar-thumb { background: #66758e; border-radius: 8px; }
     }
     @media (max-width:820px), (max-width:950px) and (max-height:500px) and (orientation:landscape) {
-      .categories { padding-right: 17px; }
+      /* Compact layouts use one vertical scroll surface: sidebar-content. */
+      .sidebar .categories {
+        padding-right: 17px; height:auto; max-height:none; overflow:visible;
+        overscroll-behavior-y:auto; touch-action:auto; -webkit-overflow-scrolling:auto;
+        scrollbar-gutter:auto; flex-shrink:0;
+      }
+      .sidebar .hm-category-states ul { max-height:none; overflow:visible; }
       .hm-category-count { padding-inline: 8px; min-width: 32px; }
     }
     .category-controls { margin: 0 14px 7px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -567,11 +573,7 @@
     .category-controls button[aria-pressed="true"] { background:#345c95; }
     .category-context { margin: 8px 14px 10px; }
     .category-context[hidden] { display:none; }
-    @media(max-width:820px) and (orientation:portrait) {
-      .sidebar .categories { height:min(35dvh,280px); max-height:min(35dvh,280px); flex-shrink:0; }
-      .sidebar.is-expanded .categories { height:min(48dvh,420px); max-height:min(48dvh,420px); }
-      .sidebar.is-dragging .categories { height:var(--drawer-category-height,min(35dvh,280px)); max-height:var(--drawer-category-height,min(35dvh,280px)); }
-    }
+
 
     .category-btn {
       width: 100%; min-width: 0;
@@ -766,27 +768,45 @@
       font-size: 12px;
       box-shadow: 0 12px 28px rgba(0,0,0,.25);
       transition: opacity .25s ease, transform .25s ease;
+      pointer-events:none; overflow-wrap:anywhere;
     }
 
     .map-status.hidden { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+    .hm-map-loading { position:absolute; z-index:850; top:max(12px,env(safe-area-inset-top)); left:64px;
+      display:grid; place-items:center; width:29px; height:29px; border-radius:50%;
+      background:rgba(14,20,32,.82); pointer-events:none; }
+    .hm-map-loading[hidden] { display:none; }
+    .hm-map-loading::after, .hm-drawer-loading::after { content:""; width:15px; height:15px; border:2px solid #7083a0;
+      border-top-color:#e8f4ff; border-radius:50%; animation:hm-read-spinner .75s linear infinite; }
+    @keyframes hm-read-spinner { to {transform:rotate(360deg);} }
+    .hm-drawer-loading { display:none; width:19px; height:19px; flex:0 0 19px; }
+    @media(max-width:820px), (max-width:950px) and (max-height:500px) and (orientation:landscape) {
+      .sidebar.is-expanded .hm-drawer-loading:not([hidden]),
+      .sidebar.hm-vv-docked .hm-drawer-loading:not([hidden]) { display:grid; place-items:center; }
+    }
+    @media(prefers-reduced-motion:reduce) { .hm-map-loading::after,.hm-drawer-loading::after { animation:none; border-top-color:#e8f4ff; } }
+    #lifeScenarios[hidden] { display:none!important; }
 
     .locate-btn {
       position: absolute;
       left: 18px;
       bottom: 22px;
       z-index: 900;
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
+      min-width: 46px; min-height: 46px; max-width: min(160px,46vw);
+      width: auto; height: auto; padding:6px 12px;
+      border-radius: 24px; display:flex; align-items:center; justify-content:center;
+      gap:6px; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
       border: 1px solid rgba(255,255,255,.08);
       background: rgba(14,20,32,.75);
       backdrop-filter: blur(14px);
       color: #fff;
       cursor: pointer;
       box-shadow: 0 10px 26px rgba(0,0,0,.3);
-      font-size: 18px;
+      font-size: 13px; font-weight:650;
     }
-
+    .locate-btn:disabled { opacity:.65; cursor:wait; }
+    .locate-btn span:first-child { font-size:19px; }
+    .locate-btn span:last-child { line-height:1.15; overflow-wrap:anywhere; }
     @media (max-width: 820px) {
       .sidebar {
         top: auto;
@@ -804,7 +824,7 @@
       .cat-icon { width: 28px; height: 28px; border-radius: 9px; }
       .cat-icon svg { width: 17px; height: 17px; }
       .locate-btn { left: auto; right: 10px; top: 10px; bottom: auto; }
-      .map-status { left: 54px; right: 66px; top: 10px; }
+      .map-status { left: 56px; right: max(136px, 42vw); top: 10px; }
       .detail-card {
         left: 10px;
         right: 10px;
@@ -846,10 +866,11 @@
     }
     .search-button-row {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
       gap: 8px;
     }
-    #findResources, #searchThisArea {
+    @media (max-width:360px) { .search-button-row { grid-template-columns:1fr; } }
+    #findResources {
       width: 100%;
       min-height: 44px;
       border: 0;
@@ -864,11 +885,6 @@
     #findResources:hover {
       background: #4074cc;
     }
-    #searchThisArea {
-      background: #202a3d;
-      border: 1px solid #7287ad;
-    }
-    #searchThisArea:hover { background: #2d3a54; }
     #searchHint {
       color: #aab7ce;
       font-size: 12px;
@@ -941,12 +957,15 @@
         overflow-x: hidden;
         overscroll-behavior-y: contain;
         scroll-padding-block: 8px;
+        touch-action: pan-y pinch-zoom;
+        -webkit-overflow-scrolling: touch;
       }
       .sidebar > .title-row {
         padding: 6px 12px 6px 14px;
         min-height: 56px;
         background: #121b2a;
         border-bottom: 1px solid var(--border);
+        touch-action:none; user-select:none; -webkit-user-select:none; cursor:ns-resize;
       }
       .title-row h1 { font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
       .title-row .status-dot { display: none; }
@@ -982,6 +1001,7 @@
   <link rel="apple-touch-icon" href="./icons/helpmap-192.png">
   <script src="./pwa-register.js?v=20261223-r02" defer></script>
   <link rel="stylesheet" href="./favorites.css?v=20261223-drawer-favorites">
+  <link rel="stylesheet" href="./map-viewport-recovery.css?v=20261223-vv-recovery">
   <link rel="stylesheet" href="./feedback.css?v=20261223-r02">
   <link rel="stylesheet" href="./aggregate-analytics.css?v=20261223-r02">
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
@@ -994,6 +1014,7 @@
     <div class="title-row">
       <h1 data-i18n="title">Community Aid Map</h1>
       <span class="status-dot" aria-hidden="true"></span>
+      <span id="drawerLoading" class="hm-drawer-loading" aria-hidden="true" hidden></span>
 
       <button class="sidebar-toggle" id="sidebarToggle" type="button"
         aria-controls="sidebarContent" aria-expanded="true" aria-label="Collapse menu"
@@ -1131,10 +1152,9 @@
     <div class="hm-search-action">
       <div class="search-button-row">
         <button id="findResources" data-i18n="find" type="submit">Find Resources</button>
-        <button id="searchThisArea" data-i18n="searchThisArea" type="button" aria-describedby="searchModeNote searchHint">Search map center</button>
+        <button id="resetFilters" type="button" data-i18n="resetFilters">Clear filters</button>
       </div>
-      <p id="searchModeNote" class="hm-search-mode-note" aria-live="polite">Find Resources uses the selected location. Map center ignores city or ZIP.</p>
-      <button id="resetFilters" type="button" data-i18n="resetFilters">Reset filters</button>
+      <p id="searchModeNote" class="hm-search-mode-note" aria-live="polite">Find Resources uses the selected state, city or ZIP.</p>
       <div id="searchHint" role="status" tabindex="-1">Choose a state. The city is optional.</div>
       <button class="hm-retry" id="retryBrowse" type="button" data-i18n="retryMapArea" aria-describedby="searchHint" hidden>Retry map area</button>
       <div id="viewportCountRetryBox" hidden>
@@ -1143,7 +1163,7 @@
       </div>
     </div>
     </form>
-    <details class="life-scenarios" id="lifeScenarios">
+    <details class="life-scenarios" id="lifeScenarios" hidden aria-hidden="true">
       <summary data-i18n="lifeScenariosTitle">Help by life situation</summary>
       <div class="life-scenario-content">
         <p data-i18n="lifeScenariosIntro">Choose a situation to select related categories without changing your search area.</p>
@@ -1295,20 +1315,22 @@
   <div id="map" data-i18n-label="map" role="region" aria-label="Interactive map" aria-describedby="mapInstructions"></div>
   <p class="visually-hidden" id="mapInstructions" data-i18n="mapInstructions">Use the search results to explore resources without the map. With the map focused, use arrow keys to pan and the plus or minus keys to zoom.</p>
   <div id="mapStatus" class="map-status hidden" role="status"></div>
-  <button class="locate-btn" id="locateBtn" data-i18n-label="locate" type="button" aria-label="Use my location">◎</button>
+  <div id="mapLoading" class="hm-map-loading" role="status" aria-live="polite" hidden><span class="visually-hidden" data-i18n="mapLoadStatus">Loading resources…</span></div>
+  <button class="locate-btn" id="locateBtn" data-i18n-label="nearMeLabel" type="button" aria-label="Find resources near me, 15 miles"><span aria-hidden="true">◎</span><span data-i18n="nearMeButton">Near me · 15 mi</span></button>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-retry"></script>
+  <script src="./i18n.js?v=20261223-near-me"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./resource-link.js?v=20261223-public-link"></script>
   <script src="./favorites.js?v=20261223-public-link"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
-  <script src="./aggregate-analytics.js?v=20261223-context-v3" defer></script>
+  <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
   <script src="./housing-programs.js?v=20261223-r02"></script>
   <script src="./drawer-snap.js?v=20261223-drawer-favorites"></script>
+  <script src="./map-viewport-recovery.js?v=20261223-vv-recovery"></script>
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
@@ -1437,6 +1459,8 @@
     let activeLifeScenario = null;
     let currentQuery = "";
     let searchCenter = null;
+    const NEAR_ME_RADIUS=15;
+    let nearMeCenter=null, nearMeRequestId=0, locationStatusTimer, categoryRequestPending=false, countRequestPending=false, firstCoveragePending=false;
     let zipRequestId = 0;
     let searchRadiusMiles = 10;
     let searchActivated = false;
@@ -1471,6 +1495,12 @@
     let hintKey = "chooseState";
     let hintParams = {};
 
+    function updateLoadingIndicator(){
+      const pending=searchState==="loading" || categoryRequestPending || countRequestPending || firstCoveragePending ||
+        $("locateBtn").getAttribute("aria-busy")==="true";
+      $("mapLoading").hidden=!pending;$("drawerLoading").hidden=!pending;
+      resourceListEl.setAttribute("aria-busy",String(searchState==="loading"));
+    }
     function renderHint() {
       const params = hintKey === "found"
         ? {...hintParams, noun: i18n.resourceNoun(hintParams.count)}
@@ -1478,6 +1508,7 @@
       const formatted = Object.fromEntries(Object.entries(params).map(([name, item]) =>
         [name, typeof item === "number" ? i18n.number(item) : item]));
       searchHintEl.textContent = t(hintKey, formatted);
+      updateLoadingIndicator();
       $("retryBrowse").hidden = !(searchMode === "browse" && ["browseRefreshFailed","browseBusy","browseBusyStale","searchError"].includes(hintKey));
     }
 
@@ -1813,20 +1844,20 @@
     }
 
     function updateAreaLabel() {
-      $("searchModeNote").textContent=t(searchMode==="area"?"modeMapCenter":
+      $("searchModeNote").textContent=t(searchMode==="near-me"?"modeNearMe":
         ["city","zip","state"].includes(searchMode)?"modeSelectedLocation":"modeSearchChoice");
       if (searchMode === "state") { areaLabelEl.textContent = stateDisplayName(selectedState); }
       else if (searchMode === "overview") { areaLabelEl.textContent = t("coverageMapped"); }
       else if (searchMode === "browse") { areaLabelEl.textContent = t("browseArea"); }
-      else if (searchMode === "area") {
-        areaLabelEl.textContent = t("mapArea", {distance: i18n.number(searchRadiusMiles)});
+      else if (searchMode === "near-me") {
+        areaLabelEl.textContent = t("nearMeArea");
       } else {
         const distance = i18n.number(searchRadiusMiles);
         areaLabelEl.textContent = searchActivated && searchCenter
           ? searchMode === "city"
             ? t("cityArea", {distance, city: searchCenter.place, state: searchCenter.state})
             : t("area", {distance, zip: currentQuery})
-          : t("allAreas");
+          : t("searchNotRun");
       }
     }
 
@@ -1856,6 +1887,7 @@
       if (localCountsActive) updateCount(matchedTotal);
       else if (searchMode === "overview" && coverageSnapshot && !selectedCategories.length)
         updateCount(coverageSnapshot.mapped_resources);
+      else if(searchMode===null && searchState==="idle")updateCount(null);
       else updateCount(results.length);
     }
 
@@ -1884,11 +1916,12 @@
     }
 
     function render({ fit = false, markerPoints = results } = {}) {
+      updateLoadingIndicator();
       const points = results;
       showResultCount();
       $("retryBrowse").hidden = searchMode !== "browse" || searchState !== "error" || !["browseRefreshFailed","browseBusy","browseBusyStale","searchError"].includes(hintKey);
       drawCategoryBadges();
-      clearSearchEl.classList.toggle("enabled", Boolean(searchEl.value) || searchMode === "area");
+      clearSearchEl.classList.toggle("enabled", Boolean(searchEl.value));
       updateAreaLabel();
       updateResourceList(points);
       renderStatePagination();
@@ -2111,11 +2144,10 @@
       note.textContent = scenario?.note ? t(scenario.note) : "";
       if (!scenario) { status.textContent = ""; return; }
       let key = "lifeStatusChooseArea";
-      if (searchMode === "area" && !searchActivated) key = "lifeStatusSearchArea";
-      else if (searchState === "loading") key = "lifeStatusLoading";
+      if (searchState === "loading") key = "lifeStatusLoading";
       else if (searchState === "error") key = "lifeStatusError";
       else if (localCountsActive && matchedTotal === 0 && searchState === "empty") key = "lifeStatusEmpty";
-      else if (["state", "city", "zip", "area", "browse"].includes(searchMode) &&
+      else if (["state", "city", "zip", "near-me", "browse"].includes(searchMode) &&
                (searchState === "ready" || searchState === "empty")) key = "lifeStatusCurrentArea";
       const message = t(key);
       if (status.textContent !== message) status.textContent = message;
@@ -2264,7 +2296,9 @@
     function cancelSearch() {
       searchController?.abort();
       scopedRefreshController?.abort();
-      ++zipRequestId;
+      ++zipRequestId; ++nearMeRequestId;
+      const locate=$("locateBtn");locate.disabled=false;locate.removeAttribute("aria-busy");
+      clearTimeout(locationStatusTimer);
     }
 
     function resetSearch() {
@@ -2275,7 +2309,7 @@
       searchMode = null;
       selectedState = null; stateOffset = 0; stateTotal = 0;
       searchState = "idle";
-      searchCenter = null;
+      searchCenter = null; nearMeCenter=null;
       results = [];
       clearLocalCounts();
       mapStatusEl.classList.add("hidden");
@@ -2285,22 +2319,18 @@
     function searchOptionsChanged() {
       if (searchMode === "state" && selectedState) { openStateResults(selectedState); }
       else if (browseEnabled && browseInteracted) { queueBrowse(); }
-      else if (searchMode === "area") {
-        // Do not resend the user's map position just because a filter or radius changed.
-        resetSearch();
-        searchMode = "area";
-        setLocalCounts(null);
-        setHint("mapSearchReady");
-        render();
+      else if (searchMode === "near-me" && nearMeCenter) {
+        // An explicit category action may reuse the already consented coarse
+        // center in memory, but never resolves location or sends it on a timer.
+        executeNearMe({...nearMeCenter},false);
       } else if (searchActivated) {
         performSearch();
       }
     }
 
-    async function performSearch({area = false} = {}) {
+    async function performSearch() {
       closePicker(stateInput,stateChoices);closeCityPicker();
-      const byCity = !area && locationMode === "city";
-      if(area)radiusWrapEl.hidden=false;
+      const byCity = locationMode === "city";
       const query = byCity ? cityEl.value.trim() : searchEl.value.trim();
       const state = stateEl.value;
       if (byCity && !query && Object.hasOwn(STATE_ANCHORS,state)) {
@@ -2310,7 +2340,7 @@
       resetSearch();
       currentQuery = query;
       const validCity = key => key.length >= 2 && /\p{L}/u.test(key);
-      if (!area && (byCity ? !validCity(placeKey(query)) || !/^[A-Z]{2}$/.test(state) : !/^[0-9]{5}$/.test(query))) {
+      if (byCity ? !validCity(placeKey(query)) || !/^[A-Z]{2}$/.test(state) : !/^[0-9]{5}$/.test(query)) {
         setHint(byCity ? "invalidCity" : "invalidZip");
         render();
         return;
@@ -2319,19 +2349,14 @@
       const controller = new AbortController();
       searchController = controller;
       searchActivated = true;
-      searchMode = area ? "area" : byCity ? "city" : "zip";
+      searchMode = byCity ? "city" : "zip";
       setLocalCounts(null);
       searchState = "loading";
       setHint("searchingNearby");
       render();
 
       try {
-        // Send only an approximate map center, and only on an explicit area search.
-        // Neither map nor device coordinates are written to client-side storage.
-        const position = area ? map.getCenter().wrap() : null;
-        const center = area
-          ? {lat: Number(position.lat.toFixed(2)), lng: Number(position.lng.toFixed(2))}
-          : byCity ? await resolveCity(query, state, controller.signal) : await resolveZip(query, controller.signal);
+        const center = byCity ? await resolveCity(query, state, controller.signal) : await resolveZip(query, controller.signal);
         if (requestId !== zipRequestId) return;
         if (!center || center.ambiguous) {
           searchState = "idle";
@@ -2339,7 +2364,7 @@
           render();
           return;
         }
-        searchCenter = area ? null : center;
+        searchCenter = center;
         const match = await loadNearby(center, searchRadiusMiles, selectedCategories, controller.signal);
         if (requestId !== zipRequestId) return;
         results = match.resources;
@@ -2352,8 +2377,8 @@
           setHint(results.length ? "found" : "noMatches",
             {count: results.length, distance: searchRadiusMiles});
         }
-        render({fit: !area});
-        if (!area && !results.length) map.setView([center.lat, center.lng], 11);
+        render({fit: true});
+        if (!results.length) map.setView([center.lat, center.lng], 11);
       } catch(error) {
         if (requestId !== zipRequestId) return;
         searchState = "error";
@@ -2537,7 +2562,6 @@
       drawerSnap = drawerCollapsed ? "peek" : position === "full" && compact ? "full" : "half";
       resourceDrawer.dataset.drawerPosition = drawerSnap;
       resourceDrawer.classList.toggle("is-expanded", compact && drawerSnap === "full");
-      updateDrawerCategoryHeight();
       drawerGrip.setAttribute("aria-label", t("drawerGrip") + ": " + t("drawerPosition"+drawerSnap[0].toUpperCase()+drawerSnap.slice(1)));
       if (drawerCollapsed) $("aboutHelpMap").open = false;
       drawerContent.hidden = drawerCollapsed && compact;
@@ -2569,7 +2593,9 @@
       if (drawerSnap==="half"||surface.scrollTop===drawerScroll)restoreScrollPending=false;
     }
     for(const event of ["pointerdown","wheel","keydown"])drawerContent.addEventListener(event,()=>{restoreScrollPending=false;},{passive:true});
-    drawerToggle.addEventListener("click", () => {
+    drawerToggle.addEventListener("click", (event) => {
+      if (suppressGripClick && event.detail!==0) {suppressGripClick=false;return;}
+      suppressGripClick=false;
       if (mobileDrawerQuery.matches && snapLogic) {
         const next=snapLogic.toggle(drawerSnap);
         setDrawerCollapsed(next==="peek",true,next);
@@ -2587,34 +2613,27 @@
       const bottom=parseFloat(getComputedStyle(resourceDrawer).bottom)||22;
       return snapLogic.bounds(v,bottom);
     }
-    function updateDrawerCategoryHeight(pixels=null){
-      if(!portraitSheet()){
-        categoryGrid.style.removeProperty("height");
-        categoryGrid.style.removeProperty("max-height");
-        return;
-      }
-      const h=pixels===null
-        ? (drawerSnap==="full"?"min(48dvh, 420px)":"min(35dvh, 280px)")
-        : Math.max(180,Math.min(420,pixels*.48))+"px";
-      categoryGrid.style.height=h;
-      categoryGrid.style.maxHeight=h;
-    }
     function clearDragStyle(){
       if(dragFrame){cancelAnimationFrame(dragFrame);dragFrame=0;}
       resourceDrawer.classList.remove("is-dragging");
       resourceDrawer.style.removeProperty("height");
       resourceDrawer.style.removeProperty("max-height");
-      resourceDrawer.style.removeProperty("--drawer-category-height");
     }
-    drawerGrip.addEventListener("pointerdown", event => {
+    const drawerTitle = resourceDrawer.querySelector(".title-row");
+    function startGrip(event) {
       if (!mobileDrawerQuery.matches || !snapLogic || !event.isPrimary || event.button !== 0) return;
+      if (gripStart) return;
+      // Other interactive header controls must keep their native gestures.
+      const control=event.target.closest("button,a,input,select,textarea,[contenteditable=true]");
+      if (control && control!==drawerGrip && control!==drawerToggle) return;
+      const capture=control || event.currentTarget;
       suppressGripClick = false;
-      gripStart = {id:event.pointerId,x:event.clientX,y:event.clientY,
+      gripStart = {capture,id:event.pointerId,x:event.clientX,y:event.clientY,
         height:resourceDrawer.getBoundingClientRect().height,start:drawerSnap,
         bounds:sheetBounds(),continuous:portraitSheet(),dragging:false,dx:0,dy:0};
-      drawerGrip.setPointerCapture?.(event.pointerId);
-    });
-    drawerGrip.addEventListener("pointermove", event=>{
+      capture.setPointerCapture?.(event.pointerId);
+    }
+    function moveGrip(event) {
       const g=gripStart;if(!g||g.id!==event.pointerId)return;
       g.dx=event.clientX-g.x;g.dy=event.clientY-g.y;
       if(!g.continuous)return;
@@ -2630,9 +2649,8 @@
         const pixels=snapLogic.dragHeight(gripStart.height,gripStart.dy,gripStart.bounds);
         const height=pixels+"px";
         resourceDrawer.style.height=height;resourceDrawer.style.maxHeight=height;
-        updateDrawerCategoryHeight(pixels);
       });
-    });
+    }
     function finishGrip(event,cancelled=false){
       const g=gripStart;if(!g||g.id!==event.pointerId)return;
       const dx=event.clientX-g.x,dy=event.clientY-g.y;
@@ -2641,15 +2659,20 @@
         :snapLogic.step(g.start,dx,dy);
       suppressGripClick=cancelled||g.dragging||Math.abs(dx)>=40||Math.abs(dy)>=40;
       gripStart=null;
-      if(drawerGrip.hasPointerCapture?.(event.pointerId))drawerGrip.releasePointerCapture(event.pointerId);
+      if(g.capture.hasPointerCapture?.(event.pointerId))g.capture.releasePointerCapture(event.pointerId);
       if(suppressGripClick)event.preventDefault();
       clearDragStyle();
       if(next!==drawerSnap||g.dragging) setDrawerSnap(next);
     }
-    drawerGrip.addEventListener("pointerup",event=>finishGrip(event));
-    drawerGrip.addEventListener("pointercancel",event=>finishGrip(event,true));
-    drawerGrip.addEventListener("click", () => {
-      if (suppressGripClick) {suppressGripClick=false;return;}
+    for (const target of [drawerGrip,drawerTitle]) {
+      target.addEventListener("pointerdown",startGrip);
+      target.addEventListener("pointermove",moveGrip);
+      target.addEventListener("pointerup",event=>finishGrip(event));
+      target.addEventListener("pointercancel",event=>finishGrip(event,true));
+    }
+    drawerGrip.addEventListener("click", (event) => {
+      if (suppressGripClick && event.detail!==0) {suppressGripClick=false;return;}
+      suppressGripClick=false;
       if (snapLogic) setDrawerSnap(snapLogic.cycle(drawerSnap));
     });
     drawerGrip.addEventListener("keydown", event => {
@@ -2658,8 +2681,6 @@
       event.preventDefault();setDrawerSnap(snapLogic.step(drawerSnap,0,delta));
     });
     resourceDrawer.dataset.drawerPosition = drawerSnap;
-    updateDrawerCategoryHeight();
-    window.addEventListener("resize",()=>{if(!gripStart?.dragging)updateDrawerCategoryHeight();},{passive:true});
     // A keyboard-user entering a covered mobile marker needs to see the focused target.
     $("map").addEventListener("focusin", event => {
       const marker = event.target.closest(".leaflet-marker-icon");
@@ -2696,12 +2717,10 @@
       });
     });
 
-    $("searchThisArea").addEventListener("click", () => performSearch({area: true}));
-
     searchRadiusEl.addEventListener("change", () => {
       searchRadiusMiles = Number(searchRadiusEl.value);
       window.HelpMapAnalytics?.filterUsed();
-      searchOptionsChanged();
+      if(searchMode!=="near-me")searchOptionsChanged();
     });
 
     clearSearchEl.addEventListener("click", () => {
@@ -2713,19 +2732,57 @@
       searchEl.focus();
     });
 
+    function locationStatus(key,autoHide=false){
+      clearTimeout(locationStatusTimer);
+      updateLoadingIndicator();
+      mapStatusEl.dataset.i18n=key;mapStatusEl.textContent=t(key);
+      mapStatusEl.classList.remove("hidden");
+      if(autoHide)locationStatusTimer=setTimeout(()=>mapStatusEl.classList.add("hidden"),5500);
+    }
+    async function executeNearMe(center,first=true){
+      resetSearch();
+      if(first)clearGeographyInputs();
+      nearMeCenter=center;searchMode="near-me";searchActivated=true;searchState="loading";
+      setLocalCounts(null);setHint("searchingNearby");render();
+      const seq=zipRequestId,controller=new AbortController();searchController=controller;
+      try{
+        const match=await loadNearby(center,NEAR_ME_RADIUS,[...selectedCategories],controller.signal);
+        if(seq!==zipRequestId)return;
+        results=match.resources;setLocalCounts(match.areaCounts,match.total);
+        searchState=results.length?"ready":"empty";drawSearchFootprint(center,NEAR_ME_RADIUS);
+        if(match.truncated)setHint("truncated",{count:results.length,total:match.total});
+        else setHint(results.length?"found":"noMatches",{count:results.length,distance:NEAR_ME_RADIUS});
+        render();if(first)map.setView([center.lat,center.lng],11,{animate:false});
+        // The chosen state/radius form remains independent; do not close or
+        // collapse the search sheet on success or on permission failure.
+        if(searchState==="empty")window.HelpMapAnalytics?.emptySearch();
+      }catch(error){
+        if(seq!==zipRequestId)return;
+        searchState="error";setLocalCounts(null);
+        setHint(error?.message==="map-busy"?"mapBusy":"searchError");render();
+      }
+    }
     $("locateBtn").addEventListener("click", () => {
-      stopBrowse(); // Device position stays local until an explicit search.
-      if (!navigator.geolocation) return;
-      navigator.geolocation.getCurrentPosition(
-        pos => map.flyTo([pos.coords.latitude, pos.coords.longitude], 13, { animate: !reduceMotion, duration: .8 }),
-        () => {
-          mapStatusEl.dataset.i18n = "locationUnavailable";
-          mapStatusEl.textContent = t("locationUnavailable");
-          mapStatusEl.classList.remove("hidden");
-          setTimeout(() => mapStatusEl.classList.add("hidden"), 2500);
-        },
-        { enableHighAccuracy: false, timeout: 7000 }
-      );
+      const button=$("locateBtn");
+      if(!navigator.geolocation){locationStatus("nearMeUnavailable",true);return;}
+      const seq=++nearMeRequestId;
+      const failed=()=>{
+        if(seq!==nearMeRequestId)return;
+        button.disabled=false;button.removeAttribute("aria-busy");
+        // Preserve map position, zoom, drawer and existing results if access
+        // is denied or unavailable. Only the non-blocking status is changed.
+        locationStatus("nearMeUnavailable",true);
+      };
+      button.disabled=true;button.setAttribute("aria-busy","true");locationStatus("nearMeLocating");
+      try{navigator.geolocation.getCurrentPosition(pos=>{
+        if(seq!==nearMeRequestId)return;
+        const {latitude,longitude}=pos.coords;
+        if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){failed();return;}
+        // Approximate to ~0.7 mile, never persist or send raw device coordinates.
+        // Only this explicit action obtains permission; only the coarse center
+        // remains in memory for deliberate category actions in this result.
+        executeNearMe({lat:Number(latitude.toFixed(2)),lng:Number(longitude.toFixed(2))});
+      },failed,{enableHighAccuracy:false,timeout:7000,maximumAge:0});}catch{failed();}
     });
 
     document.addEventListener("helpmap:languagechange", () => {
@@ -2767,6 +2824,7 @@
       const seq = ++categoryCoverageSeq;
       categoryCoverageController?.abort();
       categoryStateCounts = null; categoryCoverageFailed = false; categoryCoverageBusy = false;
+      categoryRequestPending=false;updateLoadingIndicator();
       const key = [...selectedCategories].sort().join(",");
       const cached = stateSummaryCache.get(key);
       if (key && cached && cached.version === coverageVersion && Date.now()-cached.time < STATE_SUMMARY_TTL) {
@@ -2776,6 +2834,7 @@
       }
       drawCategoryStates(); drawStateTotals();
       if (!selectedCategories.length) return;
+      categoryRequestPending=true;updateLoadingIndicator();
       categoryCoverageController = new AbortController();
       try {
         const response = await fetch("/api/v2/resources/state-coverage?" + stateQuery(), {cache:"no-store", signal:categoryCoverageController.signal});
@@ -2792,6 +2851,8 @@
         if (seq !== categoryCoverageSeq) return;
         categoryCoverageFailed = true;
         categoryCoverageBusy = error?.message==="map-busy";
+      } finally {
+        if(seq===categoryCoverageSeq){categoryRequestPending=false;updateLoadingIndicator();}
       }
       drawCategoryStates(); drawStateTotals();
     }
@@ -2949,7 +3010,7 @@
       ++viewportCountSeq;
       clearTimeout(viewportCountTimer);
       viewportCountController?.abort();
-      viewportCountController=null; viewportCountKey=null;
+      viewportCountController=null; viewportCountKey=null;countRequestPending=false;updateLoadingIndicator();
       $("viewportCountRetryBox").hidden=true;
     }
     function requestViewportCounts(b) {
@@ -2961,6 +3022,7 @@
         setLocalCounts(cached.data);showResultCount();drawCategoryBadges();return;
       }
       setLocalCounts(null);showResultCount();drawCategoryBadges();
+      countRequestPending=true;updateLoadingIndicator();
       const seq=viewportCountSeq;
       viewportCountTimer=setTimeout(async()=>{
         const controller=new AbortController();viewportCountController=controller;
@@ -2981,6 +3043,8 @@
           viewportCountKey=null;
           setLocalCounts(null);showResultCount();drawCategoryBadges();
           if(searchMode==="browse")$("viewportCountRetryBox").hidden=false;
+        }finally{
+          if(seq===viewportCountSeq){countRequestPending=false;updateLoadingIndicator();}
         }
       },180);
     }
@@ -3180,6 +3244,16 @@
       // On narrow screens the drawer obscures much of the nationwide map.
       if (mobileDrawerQuery.matches) setDrawerCollapsed(true, true);
     });
+    window.HelpMapViewportRecovery?.install({
+      drawer:resourceDrawer,
+      compact:()=>mobileDrawerQuery.matches,
+      language:()=>i18n.language,
+      recover:()=>{
+        $("nationalOverview").click();
+        setDrawerCollapsed(false,false,"half");
+        map.invalidateSize({pan:false});
+      }
+    });
     $("resetFilters").addEventListener("click", () => {
       resetSearch();
       currentQuery = "";
@@ -3190,7 +3264,8 @@
       setCategories([]);
       multiCategoryMode = false;
       multiCategoryButton.setAttribute("aria-pressed", "false");
-      categoryGrid.scrollTop = 0;
+      if (mobileDrawerQuery.matches) drawerContent.scrollTop = 0;
+      else categoryGrid.scrollTop = 0;
       $("nationalOverview").click();
     });
     $("statePrevious").addEventListener("click",()=>openStateResults(selectedState,Math.max(0,stateOffset-RESULT_LIMIT),true));
@@ -3290,6 +3365,7 @@
     async function loadCoverage() {
       if (coverageLoading) return;
       coverageLoading = true;
+      if(!coverageSnapshot){firstCoveragePending=true;updateLoadingIndicator();}
       let changed = false;
       try {
         const response = await fetch("/api/v2/statistics" + (STAGING_PREVIEW ? "?scope=staging" : ""), {cache: "no-store"});
@@ -3317,7 +3393,7 @@
         coverageUnavailable = false;
         if (selectedCategories.length && (changed || first || categoryCoverageFailed)) loadCategoryCoverage();
       } catch (_) { coverageUnavailable = true; }
-      finally { coverageLoading = false; }
+      finally { coverageLoading = false;firstCoveragePending=false;updateLoadingIndicator(); }
       drawCoverage();
       if (!coverageUnavailable) refreshScopedSearch();
     }

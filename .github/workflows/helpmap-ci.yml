@@ -102,6 +102,9 @@ jobs:
           node tests/map_count_recovery_unit.js
           python tests/map_overload_recovery_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/public_shell_csp_browser_check.py
+          node tests/staging_update_drawer_geometry_unit.cjs
+          node tests/map_viewport_recovery_unit.cjs
+          python tests/map_viewport_recovery_browser_check.py
           python tests/staging_update_history_browser_check.py
           python tests/scoped_auth_browser_check.py
           node tests/analytics_context_unit.cjs

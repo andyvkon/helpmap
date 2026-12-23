@@ -51,18 +51,19 @@ def main():
                     page.locator("#helpmapLanguage").select_option("en")
                     if args.screenshots:args.screenshots.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(args.screenshots/f"roadmap-{profile}-fixture.png"),full_page=True)
                     page.goto(base+"/web/helpmap/impact.html")
-                    links=page.locator("a[href*='?scenario=']");assert links.count()==8
-                    actual={a.split("?scenario=")[1] for a in links.evaluate_all("els=>els.map(e=>e.getAttribute('href'))")}
-                    assert actual==set(CASES)
-                    # Exercise all eight on desktop, representative links on mobile.
+                    expect(page.locator("a[href*='?scenario=']")).to_have_count(0)
+                    examples=page.locator("[data-scenario-example]")
+                    expect(examples).to_have_count(8)
+                    assert set(examples.evaluate_all("els=>els.map(e=>e.dataset.scenarioExample)"))==set(CASES)
+                    # Old URLs remain compatible without a separate Life Situation
+                    # panel or an automatic location request. Mapping is preserved
+                    # for a later guided assistant, not advertised as current UI.
                     for key,cats in (CASES.items() if profile=="desktop" else (("job-loss",CASES["job-loss"]),("rent",CASES["rent"]))):
-                        page.goto(base+"/web/helpmap/impact.html");traffic.clear()
-                        page.locator(f'a[href$="?scenario={key}"]').click()
-                        expect(page.locator(f'[data-scenario="{key}"]')).to_have_attribute("aria-pressed","true")
-                        assert page.evaluate("key=>activeLifeScenario===key",arg=key)
+                        traffic.clear()
+                        page.goto(base+"/web/helpmap/index.html?scenario="+key)
+                        page.wait_for_function("key=>typeof activeLifeScenario!=='undefined'&&activeLifeScenario===key",arg=key)
+                        expect(page.locator("#lifeScenarios")).to_be_hidden()
                         assert page.evaluate("selectedCategories")==cats
-                        expect(page.locator("#lifeScenarios")).to_have_attribute("open","")
-                        expect(page.locator("#lifeScenarioStatus")).to_contain_text("Choose a state/city")
                         page.wait_for_function("coverageSnapshot!==null && categoryStateCounts!==null")
                         assert not any("/resources/nearby?" in u or "zippopotam" in u for u in traffic)
                         assert page.evaluate("searchCenter===null && !searchActivated")
@@ -72,7 +73,7 @@ def main():
                     page.goto(base+"/web/helpmap/index.html?scenario=food&scenario=job-loss")
                     page.wait_for_function("typeof coverageSnapshot!=='undefined' && coverageSnapshot!==null");assert page.evaluate("selectedCategories.length===0")
                     assert not errors,errors
-                    print(f"PASS {profile}: dated roadmap filters, accessible disclosure, viewport reflow, eight public scenario links, intentional category selection without location request, reset/invalid link.")
+                    print(f"PASS {profile}: dated roadmap filters, accessible disclosure, viewport reflow, eight static mission examples, hidden Life Situation UI, compatible deep links without location request, reset/invalid link.")
                     context.close()
             finally:browser.close()
         finally:server.should_exit=True;thread.join(10)

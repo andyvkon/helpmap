@@ -1,0 +1,41 @@
+/* Explicit control taps shouldn't invoke browser double-tap magnification.
+   Do not change touch-action on the map or disable browser pinch zoom. */
+.locate-btn, .sidebar-toggle, .sidebar-reopen,
+.leaflet-control-zoom a, .hm-vv-recovery-button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.hm-vv-recovery {
+  position: fixed;
+  left: 0; top: 0; z-index: 1900;
+  margin:0; padding:0; transform-origin:top left;
+  color:#eef5ff; font:600 13px/1.25 system-ui,sans-serif;
+}
+.hm-vv-recovery[hidden] { display:none; }
+.hm-vv-recovery-button {
+  display:block; min-height:44px; width:100%;
+  background:#1c4b3b; color:#e8fff1; border:2px solid #70d9ab;
+  border-radius:12px; padding:8px 10px; cursor:pointer;
+  font:700 14px/1.25 system-ui,sans-serif; overflow-wrap:anywhere;
+}
+.hm-vv-recovery-button:focus-visible { outline:3px solid #f5d485; outline-offset:2px; }
+.hm-vv-recovery-note {
+  display:block; background:#121b2a; color:#dce4f5;
+  padding:5px 8px; border-radius:7px; overflow-wrap:anywhere;
+}
+.sidebar.hm-vv-docked {
+  position:fixed !important;
+  left:var(--hm-vv-pane-x) !important; right:auto !important;
+  top:var(--hm-vv-pane-y) !important; bottom:auto !important;
+  width:var(--hm-vv-pane-width) !important;
+  height:var(--hm-vv-pane-height) !important;
+  max-height:var(--hm-vv-pane-height) !important;
+  min-width:0;
+  transition:none !important;
+}
+.sidebar.hm-vv-narrow .title-row { flex-wrap:wrap; }
+.sidebar.hm-vv-narrow .title-row h1 { min-width:0; overflow-wrap:anywhere; }
+.sidebar.hm-vv-narrow .categories { grid-template-columns:minmax(0,1fr); }
+.sidebar.hm-vv-narrow .search-button-row, .sidebar.hm-vv-narrow .search-modes {
+  grid-template-columns:minmax(0,1fr);
+}
