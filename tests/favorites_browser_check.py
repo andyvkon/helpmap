@@ -249,6 +249,11 @@ def main():
             expect(page.locator("#favoritesMapCount")).to_have_text("41 saved · 2 on map")
             expect(page.locator("#favoritesMapList")).to_contain_text("Remote public food fixture")
             assert page.locator("#resourceSearch").is_hidden()
+            expect(page.locator("#sidebarContent > .sidebar-header")).to_be_hidden()
+            expect(page.locator("#helpmapFavoritesShortcut")).to_be_hidden()
+            expect(page.locator("#languagePicker")).to_be_hidden()
+            expect(page.locator("#sidebarToggle")).to_be_visible()
+            expect(page.locator("#favoritesMapHeading")).to_be_focused()
             expect(page.locator("#favoritesMapList")).not_to_contain_text("Staging-only synthetic")
             assert [len(c["ids"])+len(c["pending_ids"]) for c in calls]==[40,1]
             assert all(not c["pending_ids"] for c in calls)
@@ -257,7 +262,7 @@ def main():
             assert page.url==base+"/web/helpmap/index.html"
             expect(page.locator("#favoritesMapCategories")).to_contain_text("2")
             expect(page.locator("#favoritesMapList .resource-item.hm-is-favorite")).to_have_count(2)
-            page.locator("#favoritesMapList").get_by_role("button",name="Remote public food fixture").click()
+            page.locator("#favoritesMapList button.resource-item").filter(has_text="Remote public food fixture").click()
             expect(page.locator("#detailCard")).to_contain_text("Remote public food fixture")
             page.locator("#favoriteAction button").click()
             expect(page.locator("#favoritesMapCount")).to_have_text("40 saved · 1 on map")
@@ -269,6 +274,8 @@ def main():
             assert page.evaluate("()=>map.hasLayer(clusters)&&!favoritesMapMode")
             assert len(calls)==2
             expect(page.locator("#helpmapFavoritesShortcut")).to_be_focused()
+            expect(page.locator("#sidebarContent > .sidebar-header")).to_be_visible()
+            expect(page.locator("#languagePicker")).to_be_visible()
             # Clean up only synthetic browser profile state, not database rows.
             page.evaluate("key=>localStorage.removeItem(key)",KEY)
             page.close()
@@ -322,19 +329,97 @@ def main():
                 assert len(stage_calls)==1 and stage_calls[0]=={"ids":[],"pending_ids":[r[0] for r in stage_rows]}
                 assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==2
                 expect(stage_page.locator("#favoritesMapList .resource-item.hm-is-favorite")).to_have_count(2)
+                # Compact Favorites layout: one visible card for sibling
+                # detail/star controls, horizontal header with non-overlapping
+                # title and Back, centered counts and separated status/cost.
+                # Both mobile widths and every existing locale must fit.
+                for width,height in ((375,667),(390,844)):
+                    stage_page.set_viewport_size({"width":width,"height":height})
+                    for lang in ("en","es","uk","ru"):
+                        stage_page.evaluate("lang=>HelpMapI18n.setLanguage(lang)",lang)
+                        expect(stage_page.locator("#favoritesMapBack")).to_be_visible()
+                        expect(stage_page.locator("#favoritesMapHeading")).to_be_visible()
+                        expect(stage_page.locator("#sidebarContent > .sidebar-header")).to_be_hidden()
+                        expect(stage_page.locator("#sidebarToggle")).to_be_visible()
+                        geometry=stage_page.evaluate("""()=>{
+                          const rect=e=>e.getBoundingClientRect(), by=id=>document.getElementById(id);
+                          const panel=by('favoritesMapPanel'), back=by('favoritesMapBack'), heading=by('favoritesMapHeading'),
+                                summary=by('favoritesMapCount'), cats=by('favoritesMapCategories'), list=by('favoritesMapList');
+                          const [p,b,h]=[panel,back,heading].map(rect);
+                          const rows=[...list.querySelectorAll('.hm-resource-row')];
+                          const ready=rows.filter(row=>row.querySelector('button.resource-item'));
+                          const badgeGap=row=>{
+                            const review=row.querySelector('.hm-review-label'),cost=row.querySelector('.hm-cost-badge');
+                            if(!review||!cost)return false;
+                            const r=rect(review),c=rect(cost);
+                            return c.left>=r.right+6||c.top>=r.bottom+2;
+                          };
+                          return {header:b.right<=h.left+1&&b.height>=44&&Math.abs((b.top+b.bottom)-(h.top+h.bottom))<6,
+                            inside:b.left>=p.left+10&&h.right<=p.right-10,
+                            counts:getComputedStyle(summary).textAlign==='center'&&getComputedStyle(cats).justifyContent==='center',
+                            noOverflow:[panel,list,cats].every(e=>e.scrollWidth<=e.clientWidth+1),
+                            oneCard:ready.every(row=>{
+                              const label=row.querySelector('button.resource-item'),pin=row.querySelector('[data-favorite-map-pin]'),
+                                    star=row.querySelector('.hm-favorite-star'),rr=rect(row),lr=rect(label),pr=rect(pin),sr=rect(star);
+                              return getComputedStyle(row).borderTopWidth==='1px'&&row.querySelectorAll('button').length===3&&
+                                !label.contains(star)&&!label.contains(pin)&&lr.right<=pr.left+1&&pr.right<=sr.left+1&&
+                                pr.width>=44&&pr.height>=44&&sr.width>=44&&sr.height>=44&&sr.right<=rr.right-1&&
+                                pin.getAttribute('aria-label')===pin.title&&!!pin.title&&
+                                getComputedStyle(star).borderTopColor==='rgba(0, 0, 0, 0)';
+                            }),
+                            gaps:rows.slice(1).every((row,i)=>rect(row).top-rect(rows[i]).bottom>=7),
+                            badges:ready.every(badgeGap)};
+                        }""")
+                        assert all(geometry.values()),(width,lang,geometry)
+                        label={
+                          "en":"Show Stage housing fixture on map",
+                          "es":"Mostrar Stage housing fixture en el mapa",
+                          "uk":"Показати Stage housing fixture на карті",
+                          "ru":"Показать Stage housing fixture на карте",
+                        }[lang]
+                        expect(stage_page.locator("#favoritesMapList li").filter(has_text="Stage housing fixture").locator("[data-favorite-map-pin]")).to_have_attribute("aria-label",label)
+                        assert stage_page.locator("#favoritesMapList button.resource-item").count()==2
+                        assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==2
+                        assert len(stage_calls)==1, "Language/layout must not refetch saved records"
+                    stage_page.evaluate("()=>HelpMapI18n.setLanguage('en')")
+                    if os.getenv("HELPMAP_QA_SCREENSHOTS"):
+                        dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"]);dest.mkdir(parents=True,exist_ok=True)
+                        stage_page.screenshot(path=str(dest/f"favorites-map-layout-{width}-synthetic-fixture.png"),scale="css")
                 for name in ("Stage protected fixture","Stage withdrawn fixture"):
                     row=stage_page.locator("#favoritesMapList li").filter(has_text=name)
                     expect(row).to_contain_text("Current location unavailable")
                     expect(row.locator("button.resource-item")).to_have_count(0)
-                stage_page.locator("#favoritesMapList").get_by_role("button",name="Stage housing fixture").click()
+                    expect(row.locator("[data-favorite-map-pin]")).to_have_count(0)
+                pin_requests=[]
+                stage_page.on("request",lambda req:pin_requests.append(req.url)
+                    if any(path in req.url for path in ("/api/v2/resources/nearby","/api/v2/resources/viewport","/api/v2/resources/favorites-map")) else None)
+                housing_row=stage_page.locator("#favoritesMapList li").filter(has_text="Stage housing fixture")
+                pin=housing_row.get_by_role("button",name="Show Stage housing fixture on map")
+                expect(pin).to_have_attribute("title","Show Stage housing fixture on map")
+                pin.click()
+                stage_page.wait_for_function("""()=>{
+                  const center=map.getCenter(),p=map.latLngToContainerPoint([33.4,-112.1]);
+                  return drawerSnap==='peek'&&favoritesMapMode&&Math.abs(center.lat-33.4)<0.001&&
+                    Math.abs(center.lng+112.1)<0.001&&map.getZoom()===14&&p.y<document.getElementById('resourceSidebar').getBoundingClientRect().top;
+                }""")
+                assert stage_page.evaluate("()=>!detailCardEl.classList.contains('active')")
+                expect(stage_page.locator("#sidebarToggle")).to_be_focused()
+                assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==2
+                assert pin_requests==[]
+                stage_page.locator("#sidebarToggle").click()
+                expect(stage_page.locator("#favoritesMapList")).to_be_visible()
+                stage_page.locator("#favoritesMapList button.resource-item").filter(has_text="Stage housing fixture").click()
                 expect(stage_page.locator("#detailCard")).to_contain_text("Pending review")
                 expect(stage_page.locator("#detailShare")).to_have_count(0)
                 stage_page.locator("#favoriteAction button").click()
                 expect(stage_page.locator("#favoritesMapCount")).to_have_text("3 saved · 1 on map")
                 assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==1
                 stage_page.keyboard.press("Escape")
+                stage_page.evaluate("()=>HelpMapI18n.setLanguage('ru')")
                 stage_page.locator("#favoritesMapBack").click()
-                assert stage_page.evaluate("()=>map.hasLayer(clusters)&&!favoritesMapMode")
+                assert stage_page.evaluate("()=>map.hasLayer(clusters)&&!favoritesMapMode&&HelpMapI18n.language==='ru'")
+                expect(stage_page.locator("#languagePicker")).to_be_visible()
+                expect(stage_page.locator("#helpmapFavoritesShortcut")).to_be_focused()
                 stage_page.reload()
                 expect(stage_page.locator("#helpmapFavoritesShortcut")).to_contain_text("(3)")
                 assert len(stage_calls)==1, "Reload must not automatically refetch favorites"

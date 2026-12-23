@@ -311,7 +311,7 @@ def main():
                     }"""), disclosure
                     heading.focus();page.keyboard.press("Enter")
                     expect(group).to_have_js_property("open",True)
-                    assert arrow.evaluate("e=>new DOMMatrix(getComputedStyle(e).transform).a < -.99")
+                    page.wait_for_function("e=>new DOMMatrix(getComputedStyle(e).transform).a < -.99", arg=arrow.element_handle(), timeout=3000)
                     heading.click()
                     expect(group).to_have_js_property("open",False)
                     expect(arrow).to_have_css("transform","none")
@@ -391,7 +391,7 @@ def main():
                 page.keyboard.press("Enter")
                 expect(detail).to_have_js_property("open",True)
                 expect(summary).to_be_focused()
-                assert chevron.evaluate("e=>new DOMMatrix(getComputedStyle(e).transform).a < -.99")
+                page.wait_for_function("e=>new DOMMatrix(getComputedStyle(e).transform).a < -.99", arg=chevron.element_handle(), timeout=3000)
                 summary.click()
                 expect(detail).to_have_js_property("open",False)
                 expect(chevron).to_have_css("transform","none")

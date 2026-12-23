@@ -12,6 +12,7 @@
   const catalog = {
     backToSearch: ["Back to search", "Volver a la búsqueda", "Назад до пошуку", "Назад к поиску"],
     mapTitle: ["Favorites", "Favoritos", "Обране", "Избранное"],
+    focusOnMap: ["Show {name} on map", "Mostrar {name} en el mapa", "Показати {name} на карті", "Показать {name} на карте"],
     savedCount: ["{name} saved", "{name} guardados", "{name} збережено", "{name} сохранено"],
     mappedCount: ["{name} on map", "{name} en el mapa", "{name} на карті", "{name} на карте"],
     loadingMap: ["Loading saved places…", "Cargando lugares guardados…", "Завантаження збережених місць…", "Загрузка сохранённых мест…"],

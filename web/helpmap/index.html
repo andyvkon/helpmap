@@ -291,6 +291,17 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .staging-toast-head { display: flex; flex: none; align-items: center; gap: 10px; }
+    .staging-toast-collapse {
+      display:flex; align-items:center; flex:1; min-width:0; min-height:44px; gap:10px;
+      border:0; border-radius:10px; background:transparent; color:inherit;
+      padding:0; margin:0; text-align:left; font:inherit; cursor:pointer; touch-action:manipulation;
+    }
+    .staging-toast-collapse:focus-visible { outline:2px solid #baf4cd; outline-offset:3px; }
+    .staging-toast-collapse .staging-history-body-title { display:block; }
+    .staging-toast-chevron {
+      display:block; flex:none; width:9px; height:9px; margin:5px 4px 0;
+      border-top:2px solid #baf4cd; border-left:2px solid #baf4cd; transform:rotate(45deg);
+    }
     .staging-toast-icon {
       display: grid; place-items: center; width: 34px; height: 34px;
       border-radius: 12px; flex: none; color: #d9ffeb;
@@ -1165,10 +1176,14 @@
     </div>
 
     <section id="favoritesMapPanel" hidden aria-labelledby="favoritesMapHeading">
-      <button id="favoritesMapBack" class="hm-favorite-back" type="button">← Back to search</button>
-      <h2 id="favoritesMapHeading" tabindex="-1">Favorites</h2>
-      <p id="favoritesMapCount" role="status"></p>
-      <p id="favoritesMapCategories"></p>
+      <div class="hm-favorite-panel-header">
+        <button id="favoritesMapBack" class="hm-favorite-back" type="button">← Back to search</button>
+        <h2 id="favoritesMapHeading" tabindex="-1">Favorites</h2>
+      </div>
+      <div class="hm-favorite-summary">
+        <p id="favoritesMapCount" role="status"></p>
+        <p id="favoritesMapCategories"></p>
+      </div>
       <p id="favoritesMapStatus" role="status" aria-live="polite"></p>
       <button type="button" id="favoritesMapRetry" hidden>Try again</button>
       <ul id="favoritesMapList" class="resource-list" role="list" aria-labelledby="favoritesMapHeading"></ul>
@@ -3796,8 +3811,13 @@
       $("favoritesMapHeading").textContent=ft("mapTitle");
       $("favoritesMapCount").textContent=ft("savedCount",i18n.number(saved.length))+
         " · "+ft("mappedCount",i18n.number(available.length));
-      $("favoritesMapCategories").textContent=[...counts].map(([type,n])=>
-        (CATEGORY_KEYS[type]?t(CATEGORY_KEYS[type]):type)+": "+i18n.number(n)).join(" · ");
+      const categorySummary=$("favoritesMapCategories");
+      categorySummary.replaceChildren();
+      counts.forEach((n,type)=>{
+        const group=document.createElement("span");
+        group.textContent=(CATEGORY_KEYS[type]?t(CATEGORY_KEYS[type]):type)+": "+i18n.number(n);
+        categorySummary.append(group);
+      });
       $("favoritesMapRetry").textContent=ft("retryMap");
       $("favoritesMapRetry").hidden=mode.loading || (!mode.error && available.length===saved.length);
       $("favoritesMapStatus").textContent=mode.loading?ft("loadingMap"):
@@ -3807,6 +3827,7 @@
       const hadFocus=favList.contains(document.activeElement);
       const focusedId=document.activeElement?.closest("[data-saved-id]")?.dataset.savedId;
       const focusWasRemove=document.activeElement?.matches("[data-favorite-control],.hm-fav-unavailable-remove");
+      const focusWasMapPin=document.activeElement?.matches("[data-favorite-map-pin]");
       favList.replaceChildren();
       mode.layer.clearLayers();
       saved.forEach((item,index)=>{
@@ -3819,7 +3840,8 @@
         if(r&&favAPI.isMatch(item,r)){
           label.type="button";
           label.innerHTML='<div class="resource-name">'+escapeHtml(r.name)+'</div>'+
-            reviewLabel(r)+costBadge(r)+'<div class="resource-meta">'+escapeHtml(resourceMeta(r))+'</div>';
+            '<div class="hm-resource-badges">'+reviewLabel(r)+' '+costBadge(r)+'</div>'+
+            '<div class="resource-meta">'+escapeHtml(resourceMeta(r))+'</div>';
           i18n.updateText(label);
           favAPI.decorate(label,r);
           label.addEventListener("click",()=>{
@@ -3827,6 +3849,24 @@
             showDetail(r,label);
           });
           row.append(label);
+          const pin=document.createElement("button");
+          pin.type="button";pin.className="hm-favorite-map-pin";pin.dataset.favoriteMapPin="true";
+          const pinLabel=ft("focusOnMap",r.name);
+          pin.setAttribute("aria-label",pinLabel);pin.title=pinLabel;
+          pin.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+          pin.addEventListener("click",()=>{
+            // Already-loaded eligible coordinates only. Never start a new
+            // lookup, geolocation or detail panel for this action.
+            if(favoritesMapMode!==mode||!favAPI.readSaved().some(item=>favAPI.isMatch(item,r)))return;
+            closeDetail(false);map.stop();
+            if(mobileDrawerQuery.matches){
+              setDrawerSnap("peek");
+              drawerToggle.focus({preventScroll:true});
+            }
+            const zoom=Math.min(map.getMaxZoom(),Math.max(map.getMinZoom(),14));
+            map.setView([r.lat,r.lng],zoom,{animate:false});
+          });
+          row.append(pin);
           favAPI.mountListAction(row,r,label.id,$("favoritesMapStatus"));
           mode.layer.addLayer(makeMarker(r));
         }else{
@@ -3849,7 +3889,8 @@
       });
       if(hadFocus){
         const same=Array.from(favList.children).find(row=>row.dataset.savedId===focusedId);
-        const target=same?.querySelector(focusWasRemove?"button[data-favorite-control],.hm-fav-unavailable-remove":"button");
+        const target=same?.querySelector(focusWasMapPin?"[data-favorite-map-pin]":
+          focusWasRemove?"button[data-favorite-control],.hm-fav-unavailable-remove":"button");
         (target||$("favoritesMapHeading")).focus({preventScroll:true});
       }
       updateLoadingIndicator();
@@ -3981,11 +4022,15 @@
   </div>
   <aside class="staging-toast" id="stagingToast" aria-label="Staging update history" hidden>
     <div class="staging-toast-head">
-      <span class="staging-toast-icon" aria-hidden="true">✓</span>
-      <div class="staging-toast-heading">
-        <strong>HelpMap updated</strong>
-        <div class="staging-history-body-title" id="stagingHistoryTitle">Update history</div>
-      </div>
+      <button class="staging-toast-collapse" id="stagingToastCollapse" type="button" aria-controls="stagingToast" aria-expanded="false" aria-labelledby="stagingToastHeading stagingHistoryTitle stagingToastCollapseLabel">
+        <span class="staging-toast-icon" aria-hidden="true">✓</span>
+        <span class="staging-toast-heading">
+          <strong id="stagingToastHeading">HelpMap updated</strong>
+          <span class="staging-history-body-title" id="stagingHistoryTitle">Update history</span>
+        </span>
+        <span class="staging-toast-chevron" aria-hidden="true"></span>
+        <span class="visually-hidden" id="stagingToastCollapseLabel">Collapse updates</span>
+      </button>
       <button class="staging-toast-close" id="stagingToastClose" type="button" aria-label="Dismiss updates until reload">×</button>
     </div>
     <div class="staging-toast-history" id="stagingToastHistory" role="region" aria-label="Scrollable update history" tabindex="0"></div>
@@ -4002,6 +4047,16 @@
       const dismissButton = $("stagingHistoryDismiss");
       const history = $("stagingToastHistory");
       const close = $("stagingToastClose");
+      const collapse = $("stagingToastCollapse");
+      const collapseLabel = $("stagingToastCollapseLabel");
+      const collapseText = {en:"Collapse updates",es:"Contraer actualizaciones",uk:"Згорнути оновлення",ru:"Свернуть обновления"};
+      function localizeCollapse(){
+        const lang = document.documentElement.lang.toLowerCase().split("-")[0];
+        collapseLabel.textContent = collapseText[lang] || collapseText.en;
+        collapse.title = collapseLabel.textContent;
+      }
+      document.addEventListener("helpmap:languagechange",localizeCollapse);
+      localizeCollapse();
       const clock = new Intl.DateTimeFormat("en-US", {
         timeZone: "America/Chicago", year: "numeric", month: "short", day: "numeric",
         hour: "numeric", minute: "2-digit", timeZoneName: "short"
@@ -4062,6 +4117,7 @@
         // the panel; either X still dismisses both until an actual page reload.
         badge.hidden = dismissed || !loaded;
         toggle.setAttribute("aria-expanded", String(open));
+        collapse.setAttribute("aria-expanded", String(open));
         toggle.title = open ? "Collapse updates" : "Expand updates";
         if(open&&!wasOpen) history.scrollTop=savedHistoryScroll;
         syncDrawerLayer();
@@ -4081,6 +4137,7 @@
         if(event.target.tabIndex===-1) safeFocus();
       });
       toggle.addEventListener("click", () => setExpanded(toast.hidden, true));
+      collapse.addEventListener("click", () => setExpanded(false, true));
       function collapseOnEscape(event) {
         if (event.key === "Escape" && !toast.hidden) {
           event.preventDefault();

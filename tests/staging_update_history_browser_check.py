@@ -80,6 +80,31 @@ def main():
         expect(toast).to_be_visible()
         expect(toggle).to_have_attribute("aria-expanded","true")
         assert abs(history.evaluate("(el)=>el.scrollTop")-saved_scroll)<=2
+        # The entire internal header (not X or scroll body) is a separate
+        # native disclosure button. It preserves scroll and restores focus.
+        header=page.locator("#stagingToastCollapse")
+        expect(header).to_have_attribute("aria-expanded","true")
+        expect(header).to_have_attribute("aria-controls","stagingToast")
+        expect(header).to_have_accessible_name(re.compile(r"HelpMap updated.*Collapse updates"))
+        assert header.evaluate("""el=>{const r=el.getBoundingClientRect(),x=document.querySelector('#stagingToastClose');
+          return el.tagName==='BUTTON' && r.width>=44 && r.height>=44 && !el.contains(x) &&
+            Math.abs(r.right-x.getBoundingClientRect().left)>=0 && r.right<=x.getBoundingClientRect().left}""")
+        for lang, label in [("es","Contraer actualizaciones"),("uk","Згорнути оновлення"),("ru","Свернуть обновления"),("en","Collapse updates")]:
+            page.evaluate("(lang)=>{document.documentElement.lang=lang; document.dispatchEvent(new Event('helpmap:languagechange'));}",lang)
+            expect(header).to_have_accessible_name(re.compile(re.escape(label)))
+        history.click()
+        expect(toast).to_be_visible()
+        history.evaluate("(el,top)=>el.scrollTop=top",saved_scroll)
+        for key in ("Enter","Space"):
+            header.focus()
+            page.keyboard.press(key)
+            expect(toast).to_be_hidden()
+            expect(toggle).to_be_focused()
+            expect(header).to_have_attribute("aria-expanded","false")
+            expect(toggle).to_have_attribute("aria-expanded","false")
+            toggle.click()
+            expect(header).to_have_attribute("aria-expanded","true")
+            assert abs(history.evaluate("(el)=>el.scrollTop")-saved_scroll)<=2
         # Escape from the still-focused pill also collapses without dismissing.
         page.keyboard.press("Escape")
         expect(toggle).to_be_visible()
@@ -172,6 +197,17 @@ def main():
         expect(page.locator("#stagingToastClose")).to_be_in_viewport()
         assert page.locator("#stagingToastHistory").evaluate("(el) => el.scrollHeight > el.clientHeight")
         screenshot(page,"expanded-toggle")
+        header=page.locator("#stagingToastCollapse")
+        expect(header).to_have_attribute("aria-expanded","true")
+        assert header.evaluate("el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44&&!!el.querySelector('.staging-toast-chevron')}")
+        header.locator(".staging-toast-icon").tap()
+        expect(toast).to_be_hidden()
+        expect(toggle).to_be_visible()
+        expect(toggle).to_be_focused()
+        expect(toggle).to_have_attribute("aria-expanded","false")
+        assert toggle.bounding_box()==initial
+        toggle.tap()
+        expect(header).to_have_attribute("aria-expanded","true")
         toggle.tap()
         expect(toast).to_be_hidden()
         expect(toggle).to_be_visible()

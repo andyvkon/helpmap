@@ -82,19 +82,52 @@
 .hm-detail-favorite-toast[data-outcome="addedToFavorites"] { color:#ffe39a; }
 .hm-detail-favorite-toast[data-outcome="removed"] { color:#c0c8d3; }
 /* Favorites occupies the existing drawer and its native single scroll surface. */
-.sidebar[data-favorites-mode="true"] #sidebarContent > :not(.sidebar-header):not(#favoritesMapPanel),
+.sidebar[data-favorites-mode="true"] #sidebarContent > :not(#favoritesMapPanel),
 .sidebar[data-favorites-mode="true"] #drawerSearchActions,
 body.hm-favorites-map-mode #locateBtn,
 body.hm-favorites-map-mode #nearMeRecovery { display:none !important; }
-.sidebar[data-favorites-mode="true"] .sidebar-header .subtitle { display:none; }
-#favoritesMapPanel { padding:6px 0 14px; }
+#favoritesMapPanel { box-sizing:border-box; padding:4px 14px 12px; min-width:0; }
 #favoritesMapPanel[hidden] { display:none !important; }
-#favoritesMapPanel h2 { margin:10px 0 4px; font-size:1.15rem; }
-#favoritesMapPanel p { margin:4px 0; }
-#favoritesMapList { margin-top:10px; }
+.hm-favorite-panel-header { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto);
+  align-items:center; gap:10px; }
+#favoritesMapPanel h2 { margin:0; font-size:1.0625rem; text-align:right; line-height:1.25;
+  overflow-wrap:anywhere; min-width:0; }
+.hm-favorite-summary { padding:6px 8px; margin:2px 0 8px; border:1px solid #425269;
+  border-radius:10px; background:rgba(255,255,255,.035); text-align:center; }
+#favoritesMapPanel p { margin:0; overflow-wrap:anywhere; }
+#favoritesMapCount { font-size:.875rem; line-height:1.4; font-weight:650; }
+#favoritesMapCategories { display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline;
+  column-gap:10px; row-gap:4px; color:#bac5d8; font-size:.75rem; line-height:1.4; }
+#favoritesMapCategories:not(:empty) { margin-top:4px; }
+#favoritesMapCategories span { max-width:100%; min-width:0; overflow-wrap:anywhere; }
+#favoritesMapStatus:not(:empty) { margin:4px 0 6px; font-size:.8rem; line-height:1.35; }
+#favoritesMapList { margin:6px 0 0; padding:0; display:grid; gap:8px; min-width:0; }
+/* A single slim card surrounds two sibling controls. Preserve separate tap
+   targets, keyboard focus and saved-marker treatment on the map. */
+#favoritesMapList .hm-resource-row { gap:0; padding-right:6px; box-sizing:border-box;
+  border:1px solid #a58b53; border-radius:12px; background:rgba(255,255,255,.025); }
+#favoritesMapList .resource-item.hm-is-favorite { outline:none; }
+#favoritesMapList .resource-item:focus-visible { outline:2px solid #87dace; outline-offset:-2px; }
+#favoritesMapList .resource-item:hover { transform:none; }
+#favoritesMapList div.resource-item { cursor:default; }
+#favoritesMapList .hm-favorite-star { border-color:transparent; background:transparent;
+  color:#ffe39a; min-width:44px; min-height:44px; border-radius:8px; }
+#favoritesMapList .hm-favorite-star:focus-visible { outline:2px solid #87dace; outline-offset:-2px; }
+#favoritesMapList .hm-favorite-map-pin { display:inline-flex; align-items:center; justify-content:center;
+  align-self:center; flex:0 0 44px; box-sizing:border-box; width:44px; min-width:44px; min-height:44px;
+  border:1px solid transparent; border-radius:8px; background:transparent;
+  color:#b8e1d2; cursor:pointer; padding:0; }
+#favoritesMapList .hm-favorite-map-pin:hover { color:#d5f5e5; }
+#favoritesMapList .hm-favorite-map-pin:focus-visible { outline:2px solid #87dace; outline-offset:-2px; }
 #helpmapFavoritesShortcut { background:transparent; cursor:pointer; font:inherit; }
-.hm-favorite-back { color:#d5f5e5; background:transparent; border:1px solid #82968c;
-  border-radius:10px; min-height:44px; padding:0 10px; cursor:pointer; }
+.hm-favorite-back { color:#d5f5e5; background:transparent; border:0;
+  border-radius:8px; min-height:44px; padding:0 4px 0 0; font:inherit; font-size:.8125rem;
+  line-height:1.3; text-align:left; overflow-wrap:anywhere; cursor:pointer; justify-self:start; }
+#favoritesMapRetry { min-height:44px; margin:4px 0; }
+#favoritesMapList .hm-resource-badges { display:flex; flex-wrap:wrap; align-items:baseline;
+  gap:3px 10px; margin-top:3px; }
+#favoritesMapList .hm-resource-badges .hm-review-label,
+#favoritesMapList .hm-resource-badges .hm-cost-badge { margin:0; }
 .hm-favorite-back:focus-visible, #helpmapFavoritesShortcut:focus-visible { outline:2px solid #ffe39a; outline-offset:2px; }
 .hm-favorite-cluster { display:grid;place-items:center;background:#182333;color:#ffe39a;
   font-weight:700;border:2px solid #e5b94f;border-radius:50%; }
