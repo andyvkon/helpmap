@@ -2,6 +2,7 @@ import os
 from hmac import compare_digest
 
 from fastapi import Header, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 
 
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN")
@@ -25,6 +26,29 @@ def require_admin(x_admin_token: str = Header(default="")):
 # Optional credentials are limited by route, not by a caller-supplied role.
 # Existing full ADMIN_TOKEN behavior is intentionally unchanged everywhere else.
 SCOPED_HEADER = "x-helpmap-scoped-token"
+MAX_CREDENTIAL_BYTES = 4096
+
+
+class AdminCredentialHeaderGuard:
+    """Reject ambiguous admin credential headers before any route parser.
+
+    Legacy and scoped routes accept exactly one header family. This guard
+    protects legacy scalar-header dependencies and manual token checks from
+    duplicate/dual headers. No header values are retained or logged.
+    """
+    _families = (b"x-admin-token", b"x-helpmap-scoped-token")
+    def __init__(self, app):
+        self.app=app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"]=="http" and scope.get("path","").startswith("/api/"):
+            credentials=[value for name,value in scope.get("headers",()) if name.lower() in self._families]
+            if len(credentials)>1 or any(len(value)>MAX_CREDENTIAL_BYTES for value in credentials):
+                response=JSONResponse({"detail":"Valid authorized token required"},status_code=401,
+                                      headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer"})
+                return await response(scope,receive,send)
+        return await self.app(scope,receive,send)
+
 
 
 def configure_scoped_credentials(app):
@@ -63,7 +87,7 @@ def _require_scope(request, scope):
     if len(legacy) + len(scoped) != 1:
         _deny_scoped()
     presented = (legacy or scoped)[0].encode("utf-8")
-    if not presented or len(presented) > 4096:
+    if not presented or len(presented) > MAX_CREDENTIAL_BYTES:
         _deny_scoped()
     # The full admin credential remains accepted for both existing workflows
     # and the updated scoped UI; legacy header never accepts a limited key.

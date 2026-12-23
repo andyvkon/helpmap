@@ -19,7 +19,7 @@ def query_indicators(query):
 
 def outcome_indicators(path,status):
     if not isinstance(path,str):return ()
-    protected=path.startswith("/api/v2/admin/") or path.rstrip("/")=="/api/v2/control-center/summary"
+    protected=path.startswith(("/api/v2/admin/","/api/v2/staging/review-import/")) or path.rstrip("/")=="/api/v2/control-center/summary"
     signals=[]
     if protected and status in (401,403):signals.append("protected_route_denial")
     if status==422:signals.append("validation_rejection")

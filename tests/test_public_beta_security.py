@@ -67,6 +67,30 @@ class PublicBetaSecurity(unittest.TestCase):
         with db.get_conn() as conn:
             self.assertEqual(conn.execute("SELECT status FROM grants WHERE id=?",(self.private_id,)).fetchone()[0],"draft")
 
+    def test_ambiguous_admin_header_guard_is_consistent_across_api(self):
+        paths=[("get","/api/v2/statistics?scope=review"),("get","/api/v2/admin/feedback"),
+               ("get","/api/v2/admin/reviews"),("post","/api/v2/staging/review-import/preview"),
+               ("patch",f"/api/v2/grants/{self.private_id}/publish")]
+        invalid=[
+            [("X-Admin-Token",ADMIN_TOKEN),("x-admin-token",ADMIN_TOKEN)],
+            [("X-Admin-Token",ADMIN_TOKEN),("X-HelpMap-Scoped-Token",ADMIN_TOKEN)],
+            [("X-Admin-Token","X"*4097)],
+            [("X-HelpMap-Scoped-Token",ADMIN_TOKEN),("X-HelpMap-Scoped-Token","OTHER_SYNTHETIC")],
+        ]
+        for method,path in paths:
+            for headers in invalid:
+                with self.subTest(path=path,headers=len(headers)):
+                    r=self.c.request(method,path,headers=headers,json={} if method=="post" else None)
+                    self.assertEqual(r.status_code,401,r.text)
+                    self.assertEqual(r.headers["cache-control"],"no-store")
+                    self.assertEqual(r.headers["referrer-policy"],"no-referrer")
+                    self.assertNotIn(ADMIN_TOKEN,r.text)
+                    self.assertNotIn("OTHER_SYNTHETIC",r.text)
+        self.assertEqual(self.c.get("/api/v2/statistics?scope=review",headers=ADMIN).status_code,200)
+        self.assertEqual(self.c.get("/api/v2/resources/state-coverage").status_code,200)
+        with db.get_conn() as conn:
+            self.assertEqual(conn.execute("SELECT status FROM grants WHERE id=?",(self.private_id,)).fetchone()[0],"draft")
+
     def test_cross_origin_preflight_cannot_send_admin_header(self):
         for method in ["GET","PATCH","POST"]:
             r=self.c.options("/api/v2/grants/",headers={"Origin":"https://partner.example",

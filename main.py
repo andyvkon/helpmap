@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.datastructures import MutableHeaders
 
 from app.start_v2 import mount_static_and_routes
-from app.security import configure_scoped_credentials
+from app.security import configure_scoped_credentials, AdminCredentialHeaderGuard
 from app.control_center import ApiMetrics, ApiMetricsMiddleware, SUMMARY_PATH
 
 
@@ -104,6 +104,7 @@ def create_app() -> FastAPI:
             allow_headers=[],
         )
 
+    app.add_middleware(AdminCredentialHeaderGuard)
     app.add_middleware(ResponsePrivacy)
     app.state.api_metrics = ApiMetrics()
     app.add_middleware(ApiMetricsMiddleware, metrics=app.state.api_metrics)

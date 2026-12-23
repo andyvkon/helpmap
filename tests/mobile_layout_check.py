@@ -363,6 +363,12 @@ def main():
                                 drag_grip(-75)
                                 expect(sidebar).to_have_attribute("data-drawer-position","full")
                                 page.wait_for_function("h => document.querySelector('.sidebar').getBoundingClientRect().height>h+70",arg=half_height)
+                                # Full sheet must paint above Leaflet's high-z zoom controls,
+                                # not clip the title or intercept grip touches.
+                                assert page.evaluate("""() => {
+                                    const r=document.querySelector('.sidebar > .title-row').getBoundingClientRect();
+                                    return !!document.elementFromPoint(r.left+14,r.top+Math.min(22,r.height/2))?.closest('#resourceSidebar');
+                                }"""), "Map zoom controls overlap expanded sheet title"
                                 capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-full-fixture")
                                 grid=page.locator(".categories")
                                 print("Full category geometry",grid_geometry(),flush=True)
@@ -386,6 +392,10 @@ def main():
                                 drag_grip(75)
                                 expect(sidebar).to_have_attribute("data-drawer-position","peek")
                                 expect(page.locator("#sidebarContent")).to_be_hidden()
+                                assert page.evaluate("""() => {
+                                    const z=document.querySelector('.leaflet-control-zoom-in');if(!z)return false;
+                                    const r=z.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.leaflet-control-zoom-in');
+                                }"""), "Map zoom control inaccessible in peek"
                                 capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-peek-fixture")
                                 drag_grip(-75)
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")

@@ -1,0 +1,9 @@
+# Administrative credential header consistency (Staging candidate)
+
+Legacy admin dependencies and manually checked review statistics used a scalar header parser, while scoped routes already rejected duplicate/dual credential headers. A small HTTP middleware now rejects ambiguous duplicate headers, simultaneous legacy and scoped credentials, and credentials exceeding 4096 bytes on API paths before route-specific parsing. A normal single owner or scoped credential follows the existing route's authorization unchanged. Public requests without credential headers remain anonymous and unaffected.
+
+The denial returns generic HTTP 401 and no-store/no-referrer headers without logging, returning, persisting, or modifying the token. Existing outer response-privacy and metrics middleware still apply. Passive protected-route denials now explicitly include the Staging preview/apply import path; no new data collection, IP attribution, auto-blocking, proxy/firewall edits or external calls. This is defense in depth, not MFA, a WAF, or proof of attack identity.
+
+Local isolated actual middleware tests check legacy/manual/scoped routes, ambiguous and oversized denial before handler, normal valid headers, anonymous public access and status aggregation. Hosted full integration regression checks existing statistics, admin feedback/reviews, guarded Staging import preview and publish mutations; expected no draft state change or credential echo. No real token or live mutation used in QA. Production/main unchanged.
+
+A real R11 offline iPhone fixture screenshot also exposed Leaflet zoom controls painting over the expanded drawer title. The map now establishes its own stacking context, keeping controls behind the drawer only where physically covered while leaving map controls and required attribution visible in the uncovered map. The same touch fixture explicitly checks title hit-testing in full and zoom hit-testing in peek. No redesign or removal of map attribution.
