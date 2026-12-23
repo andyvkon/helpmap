@@ -1,0 +1,9 @@
+{
+  "README.md": "2507f8b76de425bbbaac27e394d3f542e36b760adc1df2fbc05652da421e4def",
+  "schema.sql": "a030a83c86d512545ad3c6a0c1694426a2c075c98c6a7cb1eaef00b57b7b7c89",
+  "rehearse.py": "4a5401e6a158dd1984ab2c83bb5c833fe52e702889131a885ed4243d8f15359c",
+  "test_rehearse.py": "340ea8af7e84233c2e0c949d40ab2d1c9aa6e51d3b419ced0feaae4a7018eeab",
+  "scale_rehearsal.py": "0d8f90dcd8f65a87312e67d05b23bb300692bc61247391fdebf3f06f4610b9f3",
+  "test-results.txt": "2cf1f24d482fa8894723c942250838547216d9ecaff0f544e1ab0a1b903b4b10",
+  "scale-results.json": "d7994e5703be3ecf26a1f781594dc7cf33c56eeb30c1fe7b3a232571f9d7e252"
+}

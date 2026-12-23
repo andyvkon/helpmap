@@ -1283,7 +1283,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-public-link"></script>
+  <script src="./i18n.js?v=20261223-roadmap"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./resource-link.js?v=20261223-public-link"></script>
   <script src="./favorites.js?v=20261223-public-link"></script>
@@ -2099,12 +2099,19 @@
       const message = t(key);
       if (status.textContent !== message) status.textContent = message;
     }
+    function removeInitialScenarioLink() {
+      try {
+        const u=new URL(location.href);
+        if(u.searchParams.has("scenario")){u.searchParams.delete("scenario");history.replaceState(null,"",u);}
+      }catch{}
+    }
     function clearLifeScenario() {
       activeLifeScenario = null;
+      removeInitialScenarioLink();
       renderLifeScenario();
     }
 
-    function setCategories(categories) {
+    function setCategories(categories,{deferCoverage=false}={}) {
       categories = [...new Set(categories)].filter(key => key !== "shelter" && Object.hasOwn(CATEGORY_KEYS,key));
       const before = selectedCategories.join(",");
       selectedCategories = categories;
@@ -2121,24 +2128,25 @@
         closeDetail(false);
         $("categoryStatesDetails").open = false;
         searchOptionsChanged();
-        loadCategoryCoverage();
+        if(deferCoverage){drawCategoryStates();drawStateTotals();}else loadCategoryCoverage();
       }
       renderLifeScenario();
     }
 
+    function applyLifeScenario(key,{initial=false}={}) {
+      if (!Object.hasOwn(LIFE_SCENARIOS, key)) return;
+      if(!initial)removeInitialScenarioLink();
+      const preset=LIFE_SCENARIOS[key];
+      activeLifeScenario=key;
+      multiCategoryMode=preset.categories.length>1;
+      multiCategoryButton.setAttribute("aria-pressed",String(multiCategoryMode));
+      setCategories(preset.categories,{deferCoverage:initial});
+      // Existing submitted geography stays selected; a map-area search is
+      // never silently repeated. On first load only national summary is fetched.
+      renderLifeScenario();
+    }
     document.querySelectorAll("[data-scenario]").forEach(button => {
-      button.addEventListener("click", () => {
-        const key = button.dataset.scenario;
-        if (!Object.hasOwn(LIFE_SCENARIOS, key)) return;
-        const preset = LIFE_SCENARIOS[key];
-        activeLifeScenario = key;
-        multiCategoryMode = preset.categories.length > 1;
-        multiCategoryButton.setAttribute("aria-pressed", String(multiCategoryMode));
-        setCategories(preset.categories);
-        // Use ordinary filter refresh semantics: an already submitted state/city/ZIP
-        // stays selected; an explicit map-area search is never silently re-sent.
-        renderLifeScenario();
-      });
+      button.addEventListener("click", () => applyLifeScenario(button.dataset.scenario));
     });
 
     multiCategoryButton.addEventListener("click", () => {
@@ -3278,7 +3286,13 @@
     $("coverageAdminLink").hidden = location.hostname !== "staging.myhelpmap.com";
     document.addEventListener("helpmap:languagechange", () => { renderLifeScenario(); renderFilterCount(); drawCategoryBadges(); drawCoverage(); drawCategoryStates(); });
     drawCoverage();
-    loadCoverage();
+    const scenarioParams=new URLSearchParams(location.search).getAll("scenario");
+    const initialScenario=scenarioParams.length===1&&Object.hasOwn(LIFE_SCENARIOS,scenarioParams[0])?scenarioParams[0]:null;
+    if(initialScenario){
+      $("lifeScenarios").open=true;
+      applyLifeScenario(initialScenario,{initial:true});
+    }
+    loadCoverage().then(()=>{if(initialScenario&&selectedCategories.length&&coverageUnavailable)loadCategoryCoverage();});
     // Only the test site auto-refreshes while open; the public site loads once per visit.
     if (location.hostname === "staging.myhelpmap.com") setInterval(loadCoverage, 60000);
 

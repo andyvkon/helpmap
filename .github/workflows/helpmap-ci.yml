@@ -34,6 +34,7 @@ jobs:
         run: |
           python -m pip check
           python -m unittest discover -s tests -v
+          python -m unittest discover -s documentation/architecture/proposals/service-offerings -p test_rehearse.py -v
           python -m unittest discover -s scripts/sources -v
           python -m unittest discover -s scripts -p test_county_coverage.py -v
 
@@ -89,11 +90,13 @@ jobs:
           node tests/housing_counts_and_cache_unit.js
           node tests/drawer_snap_unit.js
           node tests/state_summary_cache_unit.js
-          python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/favorites_unit.cjs
           node tests/cost_guidance_unit.cjs
           node tests/resource_link_unit.cjs
-          python tests/public_resource_link_browser_check.py
+          HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/public_resource_link_browser_check.py
+          node tests/public_roadmap_unit.cjs
+          python tests/public_roadmap_paths_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/staging_update_history_browser_check.py
           python tests/scoped_auth_browser_check.py
           node tests/analytics_context_unit.cjs
@@ -114,6 +117,9 @@ jobs:
             ${{ runner.temp }}/helpmap-mobile-fixtures/*-after.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/*-landscape-collapsed-menu.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/analytics-context-synthetic-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/roadmap-*-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/cost-guidance-synthetic-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/public-resource-synthetic-fixture.png
           if-no-files-found: error
           retention-days: 30
 

@@ -1,0 +1,11 @@
+test_cli_dryrun_no_write (test_rehearse.RehearsalTests.test_cli_dryrun_no_write) ... ok
+test_copy_replay_and_legacy_exact (test_rehearse.RehearsalTests.test_copy_replay_and_legacy_exact) ... ok
+test_filter_counts_multi_service_and_mixed_cost (test_rehearse.RehearsalTests.test_filter_counts_multi_service_and_mixed_cost) ... ok
+test_no_price_without_evidence (test_rehearse.RehearsalTests.test_no_price_without_evidence) ... ok
+test_refuses_live_like_or_existing_target (test_rehearse.RehearsalTests.test_refuses_live_like_or_existing_target) ... ok
+test_rollback_ddl_and_data (test_rehearse.RehearsalTests.test_rollback_ddl_and_data) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.661s
+
+OK

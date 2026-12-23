@@ -1,0 +1,90 @@
+{
+  "costs_default": {
+    "unknown": 16595
+  },
+  "elapsed_seconds": 0.941,
+  "legacy_categories_unchanged": {
+    "affordable-housing": 10202,
+    "emergency-shelter": 28,
+    "jobs": 4621,
+    "medical": 1711,
+    "rental-assistance": 33
+  },
+  "legacy_visibility_unchanged": {
+    "draft": 16081,
+    "published": 514
+  },
+  "result": {
+    "counts": {
+      "hm_legacy_grant_link": 16595,
+      "hm_location": 16595,
+      "hm_offering": 16595,
+      "hm_offering_provenance": 16595,
+      "hm_organization": 16595
+    },
+    "legacy_tables_preserved": {
+      "grants": {
+        "columns": [
+          "id",
+          "title",
+          "summary",
+          "status",
+          "lat",
+          "lng",
+          "category",
+          "working_hours",
+          "weekly_service_hours",
+          "url",
+          "address",
+          "source_name",
+          "source_url",
+          "source_record_id",
+          "phone",
+          "city",
+          "county_geoid",
+          "state",
+          "zip",
+          "verification_date",
+          "imported_at"
+        ],
+        "rows": 16595,
+        "sha256": "e5d186d8390235a4df436247e8fd42fdc9904d0391166cb518fbe4d43c04dbc6"
+      },
+      "resource_feedback": {
+        "columns": [
+          "id",
+          "submission_id",
+          "resource_id",
+          "accurate",
+          "reasons",
+          "note",
+          "created_at",
+          "reviewed_at"
+        ],
+        "rows": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "resource_source_records": {
+        "columns": [
+          "id",
+          "resource_id",
+          "source_name",
+          "source_record_id",
+          "raw_data",
+          "needs_review"
+        ],
+        "rows": 16595,
+        "sha256": "f90caefb58532e61288fbc22d4155278ffbef8a13b1a3a0c05cca8d587b78027"
+      }
+    },
+    "live_changes": false,
+    "mode": "offline-copy-rehearsal",
+    "output_retained": true,
+    "replay_counts_equal": true,
+    "reviewed_public_locations": 0,
+    "reviewed_public_offerings": 0,
+    "source_sha256_before_after": "44a6faeca6db710a6b03826d5b8721e085ddb221d23cc93d3a86f116b2169ae0",
+    "sqlite_integrity": "ok"
+  },
+  "synthetic_only": true
+}

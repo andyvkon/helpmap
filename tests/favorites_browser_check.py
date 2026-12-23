@@ -1,5 +1,6 @@
 """Chromium QA fixture: explicit local save, refresh, remove, clear and protected/browse exclusions."""
 import argparse
+import os
 from pathlib import Path
 import tempfile
 from urllib.parse import urlparse
@@ -73,6 +74,10 @@ def main():
             expect(cost).to_have_attribute("open","")
             expect(cost.get_by_role("link",name="Official program policy")).to_have_attribute("href","https://www.jobcorps.gov/faqs/")
             expect(cost).to_contain_text("does not verify an individual price")
+            if os.getenv("HELPMAP_QA_SCREENSHOTS"):
+                dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"]);dest.mkdir(parents=True,exist_ok=True)
+                cost.scroll_into_view_if_needed()
+                page.screenshot(path=str(dest/"cost-guidance-synthetic-fixture.png"),scale="css")
             cost.locator("summary").click()
             save=page.locator("#favoriteAction button")
             expect(save).to_have_attribute("aria-pressed","false")
