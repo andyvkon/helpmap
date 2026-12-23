@@ -22,9 +22,12 @@ class IntegratedReleaseTests(unittest.TestCase):
 
     def test_navigation_and_private_shell_headers(self):
         public=self.client.get("/")
-        for route in ("/reviews","/web/helpmap/impact.html","/web/helpmap/roadmap.html"):
+        for route in ("/community-reviews","/professional-reviews","/web/helpmap/impact.html","/web/helpmap/roadmap.html"):
             self.assertIn('href="'+route+'"',public.text)
             self.assertEqual(self.client.get(route).status_code,200)
+        self.assertEqual(self.client.get("/reviews").status_code,200)
+        self.assertIn("?kind=community",str(self.client.get("/community-reviews").url))
+        self.assertIn("?kind=expert",str(self.client.get("/professional-reviews").url))
         self.assertNotIn('href="/control-center"',public.text)
         self.assertIn('href="/control-center"',self.client.get("/web/admin.html").text)
         for path in ("/web/review-moderation.html","/control-center","/web/admin.html"):

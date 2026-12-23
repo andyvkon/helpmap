@@ -2489,6 +2489,8 @@
       const next = snapLogic.step(drawerSnap,event.clientX-gripStart.x,event.clientY-gripStart.y);
       suppressGripClick = Math.abs(event.clientY-gripStart.y)>=40 || Math.abs(event.clientX-gripStart.x)>=40;
       gripStart = null;
+      if (drawerGrip.hasPointerCapture?.(event.pointerId)) drawerGrip.releasePointerCapture(event.pointerId);
+      if (suppressGripClick) event.preventDefault();
       if (next !== drawerSnap) setDrawerSnap(next);
     });
     drawerGrip.addEventListener("pointercancel", () => {gripStart=null;suppressGripClick=true;});

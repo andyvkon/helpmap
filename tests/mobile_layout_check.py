@@ -316,7 +316,7 @@ def main():
                                 window.drawerEvents=[];
                                 for(const type of ['pointerdown','pointerup','touchstart','touchend','click'])
                                     document.addEventListener(type,e=>{
-                                        if(window.drawerEvents.length<25) window.drawerEvents.push([type,e.target.id,e.target.tagName]);
+                                        if(window.drawerEvents.length<100) window.drawerEvents.push([type,e.target.id,e.target.tagName]);
                                     },true);
                             }""")
                             toggle.tap() if mobile else toggle.click()
@@ -342,6 +342,7 @@ def main():
                                     cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
                                     for f in range(1,7):
                                         cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y+round(dy*f/6)}]})
+                                        page.wait_for_timeout(28)
                                     cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
                                 drag_grip(-75)
                                 expect(sidebar).to_have_attribute("data-drawer-position","full")
@@ -357,7 +358,9 @@ def main():
                                 drag_grip(-75)
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")
                                 expect(page.locator("#sidebarContent")).to_be_visible()
+                                page.wait_for_function("h=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-h)<3",arg=half_height)
                                 cdp.detach()
+                                page.wait_for_timeout(300)
                             page.locator("#search").fill("60074")
                             scroll_surface.evaluate("e => { document.activeElement.blur(); e.scrollTop = Math.min(220, e.scrollHeight - e.clientHeight); }")
                             page.wait_for_timeout(150)
