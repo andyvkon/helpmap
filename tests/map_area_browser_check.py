@@ -441,6 +441,97 @@ def main():
                 page.wait_for_function("searchMode === 'overview' && selectedState === null && stateLayer.getLayers().length === 2")
                 expect(page.locator("#count")).to_have_text("2")
                 assert page.evaluate("stateLayer.getLayers().map(m=>m.options.title.slice(0,2)).sort().join(',')") == "CA,NY"
+                # Price filter regression uses actual API and temporary SQLite fixtures,
+                # added after previous assertions so existing baseline counts are unchanged.
+                with db.get_conn() as conn:
+                    conn.executemany("""INSERT INTO grants(title,category,status,lat,lng,state,city,zip,source_name,source_url,source_record_id)
+                        VALUES (?, 'snap','published',42.115,-88.016,'IL','Palatine','60074',?,?,?)""",[
+                            ("Illinois DHS SNAP application office — Price QA A","Illinois Department of Human Services","https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5","price-qa-a"),
+                            ("Illinois DHS SNAP application office — Price QA B","Illinois Department of Human Services","https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5","price-qa-b"),
+                            ("Unknown price QA","QA fixture","https://example.invalid/unknown","price-qa-u"),
+                        ])
+                try:
+                    cost_requests=[]
+                    page.on("request",lambda request: cost_requests.append((urlparse(request.url).path,parse_qs(urlparse(request.url).query))) if "/api/v2/resources/" in request.url else None)
+                    page.evaluate("setDrawerCollapsed(false,false,'full')")
+                    page.locator("#resetFilters").click()
+                    free=page.locator('[data-service-cost="free"]')
+                    paid=page.locator('[data-service-cost="paid"]')
+                    copay=page.locator('[data-service-cost="copay"]')
+                    expect(free).to_have_attribute("aria-pressed","false")
+                    free.click()
+                    expect(free).to_have_attribute("aria-pressed","true")
+                    page.wait_for_function("nationalCostCounts?.total===2")
+                    expect(page.locator("#count")).to_have_text("2")
+                    expect(page.locator('[data-type="snap"] .hm-category-count')).to_have_text("2")
+                    expect(page.locator('[data-type="medical"] .hm-category-count')).to_have_text("0")
+                    assert any(q.get("service_cost")==["free"] for path,q in cost_requests if path.endswith("state-coverage"))
+                    paid.click()
+                    page.wait_for_function("nationalCostCounts?.total===2 && selectedServiceCosts.length===2")
+                    assert any(set(q.get("service_cost",[]))=={"free","paid"} for path,q in cost_requests if path.endswith("state-coverage"))
+                    free.click()
+                    page.wait_for_function("nationalCostCounts?.total===0")
+                    expect(page.locator("#count")).to_have_text("0")
+                    copay.click()
+                    page.wait_for_function("nationalCostCounts?.total===0 && selectedServiceCosts.length===2")
+                    paid.click()
+                    page.wait_for_function("selectedServiceCosts.join(',')==='copay' && nationalCostCounts?.total===0")
+                    copay.click()
+                    expect(copay).to_have_attribute("aria-pressed","false")
+                    before_cached=len([p for p,q in cost_requests if p.endswith("state-coverage") and "state" not in q])
+                    free.click()
+                    page.wait_for_function("nationalCostCounts?.total===2")
+                    assert len([p for p,q in cost_requests if p.endswith("state-coverage") and "state" not in q])==before_cached, "Free overview must reuse its own cost-key cache"
+                    if not page.locator("#categoryStatesDetails").evaluate("e=>e.open"):
+                        page.locator("#categoryStatesDetails summary").click()
+                    page.locator("#categoryStateList button[data-state=IL]").click()
+                    page.wait_for_function("searchMode==='state' && searchState==='ready'")
+                    expect(page.locator("#count")).to_have_text("2")
+                    expect(page.locator("#resourceList")).not_to_contain_text("Unknown price QA")
+                    assert any(q.get("state")==["IL"] and q.get("service_cost")==["free"] for path,q in cost_requests if path.endswith("state-coverage"))
+                    page.locator(".resource-item").first.click()
+                    expect(page.locator(".hm-service-status")).to_contain_text("Free service")
+                    expect(page.locator(".hm-service-status")).to_have_class("hm-service-status is-free")
+                    page.locator(".detail-back").click()
+                    # Reuse mocked geolocation; only deliberate action sends coarse location.
+                    page.evaluate("""window.__qaGeoMock.getCurrentPosition=(success)=>{window.__qaGeoCalls++;success({coords:{latitude:42.115,longitude:-88.016}})}""")
+                    if profile!="desktop":page.evaluate("setDrawerCollapsed(false,false,'half')")
+                    page.locator("#locateBtn").click()
+                    page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
+                    expect(page.locator("#count")).to_have_text("2")
+                    assert requests[-1].get("service_cost")==["free"] and requests[-1]["radius"]==["15"]
+                    page.locator("#categoryNationalOverview").click()
+                    page.evaluate("armBrowse();map.setView([42.115,-88.016],11,{animate:false});queueBrowse()")
+                    page.wait_for_function("searchMode==='browse' && searchState==='ready' && localCounts?.matched===2")
+                    expect(page.locator("#count")).to_have_text("2")
+                    assert any(q.get("service_cost")==["free"] for path,q in cost_requests if path.endswith("viewport"))
+                    assert any(q.get("service_cost")==["free"] for path,q in cost_requests if path.endswith("viewport-counts"))
+                    page.evaluate("setDrawerCollapsed(false,false,'full')")
+                    page.locator("#resetFilters").click()
+                    expect(free).to_have_attribute("aria-pressed","false")
+                    if page.locator("#search").is_hidden():page.locator("#zipSearchToggle").click()
+                    page.locator("#search").fill("60074")
+                    page.locator('[data-type="snap"]').click()
+                    page.locator("#findResources").click()
+                    page.wait_for_function("searchMode==='zip' && searchState==='ready'")
+                    expect(page.locator("#count")).to_have_text("3")
+                    expect(page.locator("#resourceList")).to_contain_text("Unknown price QA")
+                    assert "service_cost" not in requests[-1]
+                    page.locator(".resource-item").filter(has_text="Unknown price QA").click()
+                    expect(page.locator(".hm-service-status")).to_contain_text("Cost unknown")
+                    expect(page.locator(".hm-service-status")).not_to_have_class("hm-service-status is-free")
+                    page.locator(".detail-back").click()
+                    if profile!="desktop":
+                        page.set_viewport_size({"width":375,"height":667})
+                        page.evaluate("setDrawerCollapsed(false,false,'full')")
+                        page.locator(".hm-service-filter").scroll_into_view_if_needed()
+                        assert page.locator(".hm-service-filter-chips").evaluate("""e=>{const b=e.getBoundingClientRect();return [...e.querySelectorAll('button')].every(x=>{const r=x.getBoundingClientRect();return r.height>=43&&r.left>=b.left-1&&r.right<=b.right+1;});}""")
+                        if args.screenshots:
+                            page.screenshot(path=args.screenshots/f"{args.engine}-{profile}-price-filter-375-fixture.png",animations="disabled",scale="css")
+                    print(f"{args.engine}/{profile}: real API cost filters, exact counts, union/cache, Nearby, viewport, reset, badges and 375px chip layout")
+                finally:
+                    with db.get_conn() as conn:
+                        conn.execute("DELETE FROM grants WHERE source_record_id IN ('price-qa-a','price-qa-b','price-qa-u')")
                 assert not errors, errors
                 print(f"{args.engine}/{profile}: exact category union, coarse on-demand coordinates, "
                       "no location storage or automatic area requests, ZIP flow, focus restoration passed")

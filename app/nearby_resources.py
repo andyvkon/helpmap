@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, StrictInt, field_validator
 
 from app.db import get_conn
 from app.staging_preview import scope as staging_scope
+from app.service_cost import ServiceCost, add_service_filter
 from app.resource_categories import LABELS, LEGACY_ALIASES, HOUSING_CATEGORIES
 
 router = APIRouter()
@@ -81,6 +82,7 @@ def nearby_resources(
     limit: int = Query(default=400, ge=1, le=500),
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
     include_pending: bool = Query(default=False),
+    service_cost: list[ServiceCost] | None = Query(default=None, max_length=3),
 ):
     if categories and (category != "all" or any(item not in LABELS for item in categories)):
         raise HTTPException(422, "Use either category or repeated canonical categories, without 'all' in categories.")
@@ -114,6 +116,7 @@ def nearby_resources(
         conn.execute("BEGIN")
         if include_pending:
             sql = sql.replace("status = 'published'", staging_scope(conn,bounds=tuple(params)), 1)
+        sql = add_service_filter(conn, sql, service_cost)
         # Keep the nearest limit points only. Negative keys make heap[0] the
         # furthest candidate (ties: largest ID), preserving (miles,id) order.
         nearest = []
@@ -150,6 +153,7 @@ def nearby_resources(
         "truncated": matched_total > limit,
         "area_counts": summarize_categories(grouped.items(), selected),
         "resources": resources,
+        **({"service_cost": sorted(set(service_cost))} if isinstance(service_cost,list) and service_cost else {}),
     }
 
 
@@ -163,6 +167,7 @@ def viewport_resources(
     limit: int = Query(default=400, ge=1, le=500),
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
     include_pending: bool = Query(default=False),
+    service_cost: list[ServiceCost] | None = Query(default=None, max_length=3),
 ):
     """Return bounded public markers only; never send the complete national dataset."""
     width = (east - west) % 360
@@ -182,9 +187,11 @@ def viewport_resources(
         conn.execute("BEGIN")
         if include_pending:
             where = where.replace("status='published'", staging_scope(conn,bounds=(south,north,west,east)), 1)
+        where = add_service_filter(conn, where, service_cost)
         total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
         rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ?", [*params, limit]).fetchall()
-        return {"total": total, "truncated": total > limit, "resources": [dict(row) for row in rows]}
+        return {"total": total, "truncated": total > limit, "resources": [dict(row) for row in rows],
+                **({"service_cost": sorted(set(service_cost))} if isinstance(service_cost,list) and service_cost else {})}
     finally:
         conn.close()
 
@@ -198,6 +205,7 @@ def viewport_counts(
     east: float = Query(ge=-180, le=180),
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
     include_pending: bool = Query(default=False),
+    service_cost: list[ServiceCost] | None = Query(default=None, max_length=3),
 ):
     """Exact visible-region counts without downloading markers or double-counting tiles."""
     width = (east - west) % 360
@@ -213,7 +221,10 @@ def viewport_counts(
         conn.execute("BEGIN")
         if include_pending:
             where = where.replace("status='published'", staging_scope(conn,bounds=(south,north,west,east)), 1)
-        return grouped_area(conn, where, [south, north, west, east], tuple(dict.fromkeys(categories or ())))
+        where = add_service_filter(conn, where, service_cost)
+        result = grouped_area(conn, where, [south, north, west, east], tuple(dict.fromkeys(categories or ())))
+        if isinstance(service_cost,list) and service_cost: result["service_cost"] = sorted(set(service_cost))
+        return result
     finally:
         conn.close()
 
@@ -222,6 +233,7 @@ def viewport_counts(
 def state_coverage(
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
     include_pending: bool = Query(default=False),
+    service_cost: list[ServiceCost] | None = Query(default=None, max_length=3),
     state: str | None = Query(default=None, pattern=r"^[A-Z]{2}$"),
     limit: int = Query(default=400, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
@@ -240,10 +252,18 @@ def state_coverage(
         conn.execute("BEGIN")
         if include_pending:
             where = where.replace("status='published'", staging_scope(conn,state=state), 1)
+        where = add_service_filter(conn, where, service_cost)
         if state is None:
             filtered, params = filter_categories(where, [], selected)
             rows = conn.execute("SELECT upper(trim(state)), COUNT(*)" + filtered + " GROUP BY 1", params)
-            return {"states": [{"state": code, "count": count} for code, count in rows if code in STATES_DC]}
+            result = {"states": [{"state": code, "count": count} for code, count in rows if code in STATES_DC]}
+            # With a price filter active, nationwide category badges need exact
+            # counts before selected categories, not the unfiltered statistics.
+            # Keep baseline response unchanged when price filter is omitted.
+            if isinstance(service_cost,list) and service_cost:
+                result["area_counts"] = grouped_area(conn, where, [], selected)
+                result["service_cost"] = sorted(set(service_cost))
+            return result
         where += " AND upper(trim(state))=?"
         if selected and not include_pending:
             # Reuse the exact SQLite category predicate for the page total.
@@ -270,7 +290,8 @@ def state_coverage(
             url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date, status"""
         rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ? OFFSET ?", [*params, limit, offset])
         return {"state": state, "total": total, "offset": offset, "area_counts": area_counts,
-                "resources": [dict(row) for row in rows]}
+                "resources": [dict(row) for row in rows],
+                **({"service_cost": sorted(set(service_cost))} if isinstance(service_cost,list) and service_cost else {})}
     finally:
         conn.close()
 

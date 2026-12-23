@@ -182,8 +182,16 @@
     .hm-review-label.is-verified { color:#a8e3c2; }
     .hm-cost-badge { display:inline-block; max-width:100%; margin:3px 0 0; font-size:11.5px; line-height:1.35;
       color:#c7d4e6; overflow-wrap:anywhere; }
+    .hm-service-filter { margin:8px 0 10px; }
+    .hm-service-filter-heading { color:#dbe6f6; font-size:13px; font-weight:600; margin:0 0 5px; }
+    .hm-service-filter-chips { display:flex; flex-wrap:wrap; gap:5px; }
+    .hm-service-filter-chips button { border:1px solid #71809f; border-radius:999px; color:#dbe6f7; background:#202a3d; padding:4px 10px; min-height:44px; font:inherit; font-size:12px; cursor:pointer; }
+    .hm-service-filter-chips button[aria-pressed="true"] { background:#23473d; color:#bcebd3; border-color:#a8e3c2; font-weight:700; }
+    .hm-service-filter-chips button[aria-pressed="true"]::after { content:" ✓"; }
+    .hm-service-filter-note { margin:4px 0 0; color:#bac5d8; font-size:11px; line-height:1.35; }
     .hm-detail-status-line { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:5px 12px; }
-    .hm-detail-status-line .hm-service-status { margin-left:auto; text-align:right; padding:4px 0; color:#c7d4e6; font-size:12px; line-height:1.4; }
+    .hm-detail-status-line .hm-review-info { margin:0 0 0 auto; min-width:0; max-width:100%; }
+    .hm-detail-status-line .hm-service-status { text-align:left; padding:8px 0; color:#c7d4e6; font-size:12px; line-height:1.4; }
     .hm-detail-status-line .hm-service-status.is-free { color:#a8e3c2; font-weight:600; }
     .hm-service-cost { margin:5px 0 9px; color:#c7d4e6; font-size:12px; line-height:1.45; }
     .hm-service-cost small { display:block; font-size:12px; }
@@ -1316,6 +1324,15 @@
     </div>
     <p id="categoryScopeLabel" class="hm-category-scope visually-hidden" aria-live="polite" data-i18n="categoryScopeNational">Categories · nationwide</p>
 
+    <section class="hm-service-filter" aria-labelledby="serviceFilterHeading">
+      <p class="hm-service-filter-heading" id="serviceFilterHeading" data-i18n="serviceFilterHeading">Service cost</p>
+      <div class="hm-service-filter-chips" role="group" aria-labelledby="serviceFilterHeading" aria-describedby="serviceFilterNote">
+        <button type="button" data-service-cost="free" aria-pressed="false" data-i18n-label="serviceFree"><span aria-hidden="true">✓ </span><span data-i18n="serviceFilterFree">Free</span></button>
+        <button type="button" data-service-cost="paid" aria-pressed="false" data-i18n-label="serviceFilterPaidLabel"><span aria-hidden="true">$ </span><span data-i18n="serviceFilterPaid">Paid</span></button>
+        <button type="button" data-service-cost="copay" aria-pressed="false" data-i18n-label="serviceFilterCopayLabel"><span aria-hidden="true">◐ </span><span data-i18n="serviceFilterCopay">Co-pay</span></button>
+      </div>
+      <p class="hm-service-filter-note" id="serviceFilterNote" data-i18n="serviceFilterNote"></p>
+    </section>
     <div class="category-controls">
       <span data-i18n="categories">Resource categories</span>
       <button type="button" id="multiCategories" aria-pressed="false" data-i18n="selectSeveral">Select several</button>
@@ -1604,6 +1621,17 @@
     let legacyData;
 
     let selectedCategories = [];
+    let selectedServiceCosts = [];
+    function addServiceCostParams(params) {
+      selectedServiceCosts.forEach(value=>params.append("service_cost",value));
+      return params;
+    }
+    function validateCostEcho(data, requested=selectedServiceCosts) {
+      if(requested.length && (!Array.isArray(data?.service_cost) ||
+          [...data.service_cost].sort().join(",") !== [...requested].sort().join(","))) {
+        throw new Error("Service cost filtering unavailable");
+      }
+    }
     // Presets are exact existing category IDs; no new API query or resource type.
     const LIFE_SCENARIOS = Object.freeze({
       "job-loss": {categories: ["jobs", "benefits"], note: "lifeJobLossNote"},
@@ -1803,6 +1831,7 @@
         lat: center.lat, lng: center.lng, radius, limit: RESULT_LIMIT
       });
       if (STAGING_PREVIEW) params.set("include_pending", "true");
+      const requestedCosts=[...selectedServiceCosts];addServiceCostParams(params);
       if (categories.length <= 1) {
         params.set("category", categories[0] || "all");
       } else {
@@ -1810,7 +1839,7 @@
       }
       const response = await fetch(NEARBY_URL + "?" + params, {cache: "no-store", signal});
       if(response.status===429)throw new Error("map-busy");
-      if (response.status === 404 && !STAGING_PREVIEW) {
+      if (response.status === 404 && !STAGING_PREVIEW && !requestedCosts.length) {
         // Compatibility with an older HelpMap backend. The whole legacy dataset is
         // fetched lazily on the first explicit search only, never when the map opens.
         if (!legacyData) {
@@ -1830,6 +1859,7 @@
       }
       if (!response.ok) throw new Error("Nearby resource lookup unavailable");
       const data = await response.json();
+      validateCostEcho(data,requestedCosts);
       if (!Array.isArray(data?.resources)) throw new Error("Invalid nearby response");
       return {
         resources: data.resources.map(normalizeResource).filter(isValidResource),
@@ -2091,7 +2121,8 @@
     function showResultCount() {
       if (localCountsActive) updateCount(matchedTotal);
       else if (searchMode === "overview")
-        updateCount(coverageSnapshot && !selectedCategories.length ? coverageSnapshot.mapped_resources : null);
+        updateCount(selectedServiceCosts.length ? nationalCostCounts?.matched
+          : coverageSnapshot && !selectedCategories.length ? coverageSnapshot.mapped_resources : null);
       else if(searchMode===null && searchState==="idle")updateCount(null);
       else updateCount(results.length);
     }
@@ -2277,7 +2308,7 @@
         </div>
         ${shareManual}
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
-        <div class="hm-detail-status-line">${reviewInfo}${serviceCostStatus(r)}</div>
+        <div class="hm-detail-status-line">${serviceCostStatus(r)}${reviewInfo}</div>
         ${serviceCostGuidance(r)}
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
         <p>${escapeHtml([r.address, r.city, r.state, r.zip].filter(Boolean).join(", "))}</p>
@@ -2516,6 +2547,24 @@
       button.addEventListener("click", () => applyLifeScenario(button.dataset.scenario));
     });
 
+    function setServiceCosts(values,{refresh=true}={}) {
+      selectedServiceCosts=[...new Set(values)].filter(value=>["free","paid","copay"].includes(value));
+      document.querySelectorAll("[data-service-cost]").forEach(button=>
+        button.setAttribute("aria-pressed",String(selectedServiceCosts.includes(button.dataset.serviceCost))));
+      if(!refresh)return;
+      closeDetail(false);
+      if(localCountsActive)setLocalCounts(null);
+      nationalCostCounts=null;categoryStateCounts=null;
+      searchOptionsChanged();
+      loadCategoryCoverage();
+      drawCategoryBadges();
+      showResultCount();
+    }
+    document.querySelectorAll("[data-service-cost]").forEach(button=>button.addEventListener("click",()=>{
+      const value=button.dataset.serviceCost;
+      setServiceCosts(selectedServiceCosts.includes(value)?selectedServiceCosts.filter(x=>x!==value):[...selectedServiceCosts,value]);
+    }));
+
     multiCategoryButton.addEventListener("click", () => {
       multiCategoryMode = !multiCategoryMode;
       multiCategoryButton.setAttribute("aria-pressed", String(multiCategoryMode));
@@ -2553,12 +2602,12 @@
         return;
       }
       const seq = zipRequestId, version = coverageVersion, radius = searchRadiusMiles;
-      const categories = [...selectedCategories], controller = new AbortController();
+      const categories = [...selectedCategories], costs=[...selectedServiceCosts], controller = new AbortController();
       scopedRefreshController = controller;
       const current = () => !favoritesMapMode && !controller.signal.aborted && seq === zipRequestId &&
         version === coverageVersion && mode === searchMode && code === selectedState &&
         center === searchCenter && radius === searchRadiusMiles &&
-        categories.join(",") === selectedCategories.join(",") &&
+        categories.join(",") === selectedCategories.join(",") && costs.join(",") === selectedServiceCosts.join(",") &&
         !detailCardEl.classList.contains("active") &&
         !resourceListEl.contains(document.activeElement) &&
         document.visibilityState !== "hidden";
@@ -2571,7 +2620,7 @@
             const response = await fetch("/api/v2/resources/state-coverage?" + params,
               {cache:"no-store",signal:controller.signal});
             if (!response.ok) throw new Error("State refresh unavailable");
-            return response.json();
+            const payload=await response.json();validateCostEcho(payload,costs);return payload;
           };
           let data = await fetchPage();
           if (!current()) return;
@@ -3217,6 +3266,7 @@
     // Nationwide totals are separate from the current local search result count.
 
     // State listing is separate from radius search. Counts and pages share the backend filter.
+    let nationalCostCounts=null;
     let categoryStateCounts = null, categoryCoverageFailed = false, categoryCoverageBusy = false, categoryCoverageSeq = 0, categoryCoverageController;
     const stateSummaryCache = new Map();
     const STATE_SUMMARY_TTL = 120000, STATE_SUMMARY_LIMIT = 12;
@@ -3228,22 +3278,22 @@
       const params = new URLSearchParams();
       if (STAGING_PREVIEW) params.set("include_pending", "true");
       selectedCategories.forEach(c => params.append("categories", c));
-      return params;
+      return addServiceCostParams(params);
     }
     async function loadCategoryCoverage() {
       const seq = ++categoryCoverageSeq;
       categoryCoverageController?.abort();
-      categoryStateCounts = null; categoryCoverageFailed = false; categoryCoverageBusy = false;
+      categoryStateCounts = null; nationalCostCounts=null; categoryCoverageFailed = false; categoryCoverageBusy = false;
       categoryRequestPending=false;updateLoadingIndicator();
-      const key = [...selectedCategories].sort().join(",");
+      const key = categoryCacheKey(),requestedCosts=[...selectedServiceCosts];
       const cached = stateSummaryCache.get(key);
       if (key && cached && cached.version === coverageVersion && Date.now()-cached.time < STATE_SUMMARY_TTL) {
-        categoryStateCounts = cached.counts;
-        drawCategoryStates(); drawStateTotals();
+        categoryStateCounts = cached.counts;nationalCostCounts=cached.areaCounts||null;
+        drawCategoryStates(); drawStateTotals();drawCategoryBadges();
         return;
       }
       drawCategoryStates(); drawStateTotals();
-      if (!selectedCategories.length) return;
+      if (!selectedCategories.length && !requestedCosts.length) return;
       categoryRequestPending=true;updateLoadingIndicator();
       categoryCoverageController = new AbortController();
       try {
@@ -3251,11 +3301,13 @@
         if (response.status===429) throw new Error("map-busy");
         if (!response.ok) throw new Error("Coverage unavailable");
         const data = await response.json();
-        if (!Array.isArray(data.states)) throw new Error("Invalid state coverage");
+        validateCostEcho(data,requestedCosts);
+        if (!Array.isArray(data.states) || (requestedCosts.length&&!validAreaCounts(data.area_counts))) throw new Error("Invalid state coverage");
         if (seq !== categoryCoverageSeq) return;
         categoryStateCounts = new Map(data.states.filter(r => Object.hasOwn(STATE_ANCHORS,r.state) && Number.isSafeInteger(r.count) && r.count>0).map(r => [r.state,r.count]));
+        nationalCostCounts=requestedCosts.length?data.area_counts:null;
         stateSummaryCache.delete(key);
-        stateSummaryCache.set(key,{counts:categoryStateCounts,version:coverageVersion,time:Date.now()});
+        stateSummaryCache.set(key,{counts:categoryStateCounts,areaCounts:nationalCostCounts,version:coverageVersion,time:Date.now()});
         if (stateSummaryCache.size > STATE_SUMMARY_LIMIT) stateSummaryCache.delete(stateSummaryCache.keys().next().value);
       } catch (error) {
         if (seq !== categoryCoverageSeq) return;
@@ -3264,11 +3316,11 @@
       } finally {
         if(seq===categoryCoverageSeq){categoryRequestPending=false;updateLoadingIndicator();}
       }
-      drawCategoryStates(); drawStateTotals();
+      drawCategoryStates(); drawStateTotals();drawCategoryBadges();
     }
     function drawCategoryStates() {
       const panel = $("categoryStates"), list = $("categoryStateList"), meta = $("categoryStatesMeta");
-      panel.hidden = !selectedCategories.length;
+      panel.hidden = !selectedCategories.length && !selectedServiceCosts.length;
       $("retryCategoryCoverage").hidden = panel.hidden || !categoryCoverageFailed;
       list.replaceChildren();
       if (panel.hidden) return;
@@ -3289,7 +3341,7 @@
       }
     }
     $("retryCategoryCoverage").addEventListener("click",()=>{
-      if(categoryCoverageFailed && selectedCategories.length){$("categoryStatesMeta").focus({preventScroll:true});loadCategoryCoverage();}
+      if(categoryCoverageFailed && (selectedCategories.length||selectedServiceCosts.length)){$("categoryStatesMeta").focus({preventScroll:true});loadCategoryCoverage();}
     });
     function renderStatePagination() {
       const pagination = $("statePagination");
@@ -3306,13 +3358,14 @@
       const seq = zipRequestId, controller = new AbortController();
       searchController = controller;
       setHint("browseLoading"); render();
-      const params = stateQuery();
+      const params = stateQuery(),requestedCosts=[...selectedServiceCosts];
       params.set("state",code); params.set("offset",offset); params.set("limit",RESULT_LIMIT);
       try {
         const response = await fetch("/api/v2/resources/state-coverage?" + params, {cache:"no-store",signal:controller.signal});
         if(response.status===429)throw new Error("map-busy");
         if (!response.ok) throw new Error("State lookup unavailable");
         const data = await response.json();
+        validateCostEcho(data,requestedCosts);
         if (seq !== zipRequestId) return;
         results = data.resources.map(normalizeResource).filter(isValidResource);
         stateTotal = data.total;
@@ -3356,7 +3409,7 @@
     const viewportCache = [];
     const VIEWPORT_CACHE_TTL = 120000, VIEWPORT_CACHE_LIMIT = 12;
     const BROWSE_ZOOM_MIN = 6;
-    const categoryCacheKey = () => [...selectedCategories].sort().join(",");
+    const categoryCacheKey = () => JSON.stringify([[...selectedCategories].sort(),[...selectedServiceCosts].sort()]);
     const wrapLongitude = x => ((x + 180) % 360 + 360) % 360 - 180;
     function viewportBounds() {
       const b = map.getBounds();
@@ -3401,7 +3454,7 @@
           west:wrapLongitude(west).toFixed(7),east:wrapLongitude(east).toFixed(7),limit:RESULT_LIMIT});
         if(STAGING_PREVIEW)p.set("include_pending","true");
         categories.forEach(c=>p.append("categories",c));
-        params.push(p);
+        params.push(addServiceCostParams(p));
       }
       return params;
     }
@@ -3441,10 +3494,12 @@
         const params=new URLSearchParams({south:b.south,north:b.north,west:wrapLongitude(b.west),east:wrapLongitude(b.east)});
         if(STAGING_PREVIEW)params.set("include_pending","true");
         selectedCategories.forEach(c=>params.append("categories",c));
+        const requestedCosts=[...selectedServiceCosts];addServiceCostParams(params);
         try{
           const response=await fetch("/api/v2/resources/viewport-counts?"+params,{cache:"no-store",signal:controller.signal});
           if(!response.ok)throw new Error("Counts unavailable");
           const data=await response.json();
+          validateCostEcho(data,requestedCosts);
           if(!validAreaCounts(data))throw new Error("Invalid counts");
           if(seq!==viewportCountSeq || searchMode!=="browse")return;
           viewportCountsCache.set(key,{data,at:Date.now()});
@@ -3473,7 +3528,7 @@
     }
     function focusState(code) {
       if (!STATE_ANCHORS[code]) return;
-      if (selectedCategories.length) { openStateResults(code,0,true); return; }
+      if (selectedCategories.length||selectedServiceCosts.length) { openStateResults(code,0,true); return; }
       cancelSearch(); closeDetail(false);
       browseEnabled = browseInteracted = true;
       searchActivated = false; searchMode = "browse";
@@ -3483,14 +3538,14 @@
     function drawStateTotals() {
       if(favoritesMapMode)return;
       stateLayer.clearLayers();
-      const counts = selectedCategories.length ? categoryStateCounts
+      const counts = (selectedCategories.length||selectedServiceCosts.length) ? categoryStateCounts
         : Array.isArray(coverageSnapshot?.mapped_breakdown?.state)
           ? new Map(coverageSnapshot.mapped_breakdown.state.map(v => [v.label,v.count])) : null;
       if (browseEnabled && (!viewportBounds() || searchMode === "overview")) {
         searchMode = "overview";
         cancelViewportCounts();clearLocalCounts();drawCategoryBadges();
         updateAreaLabel();
-        if (counts) updateCount([...counts.values()].reduce((sum,count)=>sum+count,0));
+        if (counts) updateCount(selectedServiceCosts.length ? nationalCostCounts?.matched : [...counts.values()].reduce((sum,count)=>sum+count,0));
         else updateCount(null);
       }
       if (!counts) { $("coverageStateList").replaceChildren(); return; }
@@ -3526,11 +3581,13 @@
       drawStateTotals();
     }
     async function fetchViewport(b,categories,signal) {
+      const requestedCosts=[...selectedServiceCosts];
       const payloads=await Promise.all(viewportPieces(b,categories).map(async params=>{
         const response=await fetch("/api/v2/resources/viewport?"+params,{cache:"no-store",signal});
         if(response.status===429)throw new Error("map-busy");
         if(!response.ok)throw new Error("Viewport unavailable");
         const data=await response.json();
+        validateCostEcho(data,requestedCosts);
         if(!Array.isArray(data.resources))throw new Error("Invalid viewport response");
         return data;
       }));
@@ -3680,7 +3737,9 @@
       setLocationMode(true);updateCityModeControls();
       searchRadiusEl.value = "10";
       searchRadiusMiles = 10;
+      setServiceCosts([],{refresh:false});
       setCategories([]);
+      loadCategoryCoverage();
       multiCategoryMode = false;
       multiCategoryButton.setAttribute("aria-pressed", "false");
       if (mobileDrawerQuery.matches) drawerContent.scrollTop = 0;
@@ -3704,6 +3763,7 @@
       const aliases={food:["food"],shelter:["shelter","housing"],medical:["medical","clinic","health"],
         legal:["legal"],jobs:["job","employment","workforce"],clothing:["cloth"],wic:["wic"]};
       function nationalCount(type) {
+        if(selectedServiceCosts.length)return nationalCostCounts?(type==="all"?nationalCostCounts.total:nationalCostCounts.categories[type]):null;
         if(!nationwide)return null;
         if(type==="all")return coverageSnapshot.mapped_resources;
         return [...counts].reduce((sum,[raw,count])=>{
@@ -3814,7 +3874,7 @@
         const first = !coverageSnapshot;
         coverageSnapshot = result;
         coverageUnavailable = false;
-        if (selectedCategories.length && (changed || first || categoryCoverageFailed)) loadCategoryCoverage();
+        if ((selectedCategories.length||selectedServiceCosts.length) && (changed || first || categoryCoverageFailed)) loadCategoryCoverage();
       } catch (_) { coverageUnavailable = true; }
       finally { coverageLoading = false;firstCoveragePending=false;updateLoadingIndicator(); }
       drawCoverage();

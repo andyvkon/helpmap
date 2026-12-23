@@ -1,0 +1,30 @@
+"use strict";
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const html=fs.readFileSync(require("node:path").join(__dirname,"../web/helpmap/index.html"),"utf8");
+const source=html.slice(html.indexOf("    let selectedServiceCosts = [];"),html.indexOf("    function validateCostEcho("));
+const validation=html.slice(html.indexOf("    function validateCostEcho("),html.indexOf("\n    }",html.indexOf("    function validateCostEcho("))+6);
+const setter=html.slice(html.indexOf("    function setServiceCosts("),html.indexOf('    document.querySelectorAll("[data-service-cost]").forEach(button=>button.addEventListener',html.indexOf("    function setServiceCosts(")));
+const cache=html.match(/const categoryCacheKey = .*?;/)[0];
+const buttons=["free","paid","copay"].map(value=>({dataset:{serviceCost:value},setAttribute(k,v){this[k]=v;}}));
+const ctx=vm.createContext({URLSearchParams,document:{querySelectorAll:()=>buttons},localCountsActive:false,
+ nationalCostCounts:null,categoryStateCounts:null,selectedCategories:[],
+ closeDetail(){},searchOptionsChanged(){},loadCategoryCoverage(){},drawCategoryBadges(){},showResultCount(){}});
+vm.runInContext(source+"\n"+validation+"\n"+setter+"\n"+cache+"\nthis.QA={addServiceCostParams,validateCostEcho,setServiceCosts,categoryCacheKey};",ctx);
+const api=ctx.QA;
+const initial=api.categoryCacheKey();
+assert.deepEqual(api.addServiceCostParams(new URLSearchParams()).getAll("service_cost"),[]);
+assert.doesNotThrow(()=>api.validateCostEcho({}));
+api.setServiceCosts(["free","paid","free"]);
+assert.deepEqual(api.addServiceCostParams(new URLSearchParams()).getAll("service_cost"),["free","paid"]);
+assert.notEqual(api.categoryCacheKey(),initial);
+assert.equal(buttons[0]["aria-pressed"],"true");assert.equal(buttons[2]["aria-pressed"],"false");
+assert.doesNotThrow(()=>api.validateCostEcho({service_cost:["paid","free"]}));
+assert.throws(()=>api.validateCostEcho({}));assert.throws(()=>api.validateCostEcho({service_cost:["free"]}));
+api.setServiceCosts([],{refresh:false});assert.equal(api.categoryCacheKey(),initial);
+assert.equal(buttons[0]["aria-pressed"],"false");
+assert.equal(api.addServiceCostParams(new URLSearchParams()).has("service_cost"),false);
+assert.match(html,/validateCostEcho\(data,requestedCosts\);\s*if \(!Array.isArray\(data\?\.resources\)\)/);
+assert.match(html,/params.push\(addServiceCostParams\(p\)\)/);
+assert.match(html,/return addServiceCostParams\(params\)/);
+assert.match(html,/selectedCategories.forEach\(c=>params.append\("categories",c\)\);\s*const requestedCosts=\[\.\.\.selectedServiceCosts\];addServiceCostParams\(params\);/);
+console.log("PASS actual chip selection, reset, union query, cache partition, stale backend fail-closed echo and query path contract.");

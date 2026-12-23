@@ -88,3 +88,6 @@ assert.equal(ctx.serviceCostGuidance({...snap,fee:20}),"");
 assert.equal(ctx.serviceCostGuidance(hrsa),"");
 assert.match(ctx.costGuidance(snap),/costFreeApply/);
 console.log("PASS scoped free service (IL SNAP public intake, MA HEAP application only), separate program/review status and 18+ negative cases.");
+
+// Cost filter client contract is part of the existing hosted Node gate.
+require("./service_filter_unit.cjs");
