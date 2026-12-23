@@ -201,7 +201,7 @@ def main():
                 assert len(requests)==before_zip and page.evaluate("nearMeCenter===null")
                 expect(page.locator("#count")).to_have_text("—")
                 expect(page.locator("#areaLabel")).to_have_text("Search not run yet")
-                page.get_by_role("button", name="Find Resources").click()
+                page.get_by_role("button", name="Find Resources", exact=True).click()
                 expect(page.locator(".resource-name")).to_have_text("Food QA Fixture")
                 assert requests[-1]["lat"] == ["42.115"], requests
                 page.locator("[data-type=medical]").click()
@@ -279,7 +279,7 @@ def main():
                 if page.locator("#search").is_hidden():
                     page.locator("#zipSearchToggle").click()
                 page.locator("#search").fill("60074")
-                page.get_by_role("button", name="Find Resources").click()
+                page.get_by_role("button", name="Find Resources", exact=True).click()
                 page.locator("[data-type=clothing]").click()
                 expect(page.locator("#searchHint")).to_contain_text("No listed matches")
                 page.locator("#categoryStatesDetails summary").click()
