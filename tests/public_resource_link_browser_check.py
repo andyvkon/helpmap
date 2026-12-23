@@ -23,6 +23,13 @@ def main():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:calls.append(req.url))
                 page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(base+"/") else r.abort())
+                # Install a print spy in the main document before app scripts
+                # run, then assert an actual user click invokes it. Do not open
+                # the host's real print dialog in unattended Chromium.
+                page.add_init_script("""() => {
+                    window.fixturePrintCalled=0;
+                    Object.defineProperty(window,"print",{configurable:true,writable:true,value:()=>{window.fixturePrintCalled++;}});
+                }""")
                 page.goto(base+f"/web/helpmap/resource.html?id={public}&zip=PRIVATE_SYNTHETIC_QUERY#private")
                 expect(page.locator("#resourcePage")).to_be_visible()
                 expect(page.locator("#resourcePageTitle")).to_have_text(title)
@@ -33,9 +40,9 @@ def main():
                 expect(page.locator("#resourcePublicLink")).to_have_value(base+f"/web/helpmap/resource.html?id={public}")
                 assert [u for u in calls if "/api/" in u]==[base+f"/api/v2/resources/public-detail/{public}"]
                 expect(page.locator("#resourceCostLabel")).to_have_text("Cost not confirmed")
-                page.evaluate("window.print=()=>{window.fixturePrintCalled=(window.fixturePrintCalled||0)+1;}")
+                assert page.evaluate("window.fixturePrintCalled===0"), "Print spy must initialize before scripts"
                 page.locator("#resourcePrint").click()
-                assert page.evaluate("window.fixturePrintCalled===1")
+                page.wait_for_function("window.fixturePrintCalled===1",timeout=3000)
                 page.emulate_media(media="print")
                 expect(page.locator(".actions")).to_be_hidden()
                 expect(page.locator("#resourcePageTitle")).to_be_visible()
