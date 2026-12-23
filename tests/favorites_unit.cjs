@@ -15,7 +15,10 @@ console.log('PASS: explicit generic save/remove; 10 category eligibility plus ex
 
 // Same synthetic browser and storage; new JS module with staging-only hostname.
 window.location.hostname='staging.myhelpmap.com';
-vm.runInNewContext(fs.readFileSync('web/helpmap/favorites.js','utf8'),{window,document,localStorage,URL,Set,Map,WeakMap});
+const timers=new Map();let timerId=0;
+const setTimeout=(fn,ms)=>{assert.equal(ms,2000);timers.set(++timerId,fn);return timerId;};
+const clearTimeout=id=>timers.delete(id);
+vm.runInNewContext(fs.readFileSync('web/helpmap/favorites.js','utf8'),{window,document,localStorage,URL,Set,Map,WeakMap,setTimeout,clearTimeout});
 const stage=window.HelpMapFavorites;const draft={...r,status:'draft',type:'jobs',id:19,name:'Synthetic employment office'};
 const stageRow=el(),stageDetail=el(),stageMarker=el();
 stage.mountListAction(stageRow,draft,'draft-title');stage.mountAction(stageDetail,draft);stage.decorate(stageMarker,draft);
@@ -25,3 +28,35 @@ assert.equal(stageDetail.children[0].attrs['aria-pressed'],'true');assert.equal(
 stageDetail.children[0].click();assert.equal(stageStar.textContent,'☆');assert.equal(storage.has(key),false);
 for(const bad of [{...draft,type:'emergency-shelter',public_location:true},{...draft,type:'domestic-violence'},{...draft,confidential:true},{...draft,name:'123 Private Way'},{...draft,name:'office 312-555-0100'},{...draft,name:'private@example.org'}]){const c=el();stage.mountListAction(c,bad);assert.equal(c.children.length,0);}
 console.log('PASS staging draft local-only scope, synchronized row/detail/marker, protected and personal/contact-like title exclusions.');
+
+// Synthetic IDHS imported office title contains an exact address suffix; only
+// the strictly matched office label (not address/contact details) may be saved.
+const snap={...draft,id:20,type:'snap',state:'IL',city:'Sample City',address:'123 Fixture Rd',
+  name:'Illinois DHS SNAP application office — Sample City (123 Fixture Rd)',
+  source:'Illinois Department of Human Services',sourceUrl:'https://www.dhs.state.il.us/page.aspx?item=42'};
+const snapHeader=el();stage.mountAction(snapHeader,snap,true);
+assert.equal(snapHeader.children.length,3);const [snapButton,privacy,snapStatus]=snapHeader.children;
+assert.equal(snapButton.textContent,'☆');assert.equal(snapButton.attrs['aria-describedby'],'detailFavoritePrivacy');
+assert.equal(snapButton.attrs['aria-pressed'],'false');assert.equal(snapStatus.attrs['aria-live'],'polite');
+const localized=[
+ ['en','Saved to favorites.','Removed from favorites.'],
+ ['es','Guardado en favoritos.','Eliminado de favoritos.'],
+ ['uk','Збережено в обраному.','Видалено з обраного.'],
+ ['ru','Сохранено в избранное.','Удалено из избранного.']
+];
+for(const [lang,added,removed] of localized){
+ window.HelpMapI18n.language=lang;
+ snapButton.click();assert.equal(snapButton.textContent,'★');assert.equal(snapStatus.textContent,added);
+ assert.deepEqual(JSON.parse(storage.get(key)),[{id:20,name:'Illinois DHS SNAP application office — Sample City',scope:'staging'}]);
+ snapButton.click();assert.equal(snapButton.textContent,'☆');assert.equal(snapStatus.textContent,removed);
+ assert.equal(timers.size,1);for(const [id,fn] of timers){timers.delete(id);fn();}
+ assert.equal(snapStatus.textContent,'');assert.equal(storage.has(key),false);
+}
+for(const bad of [{...snap,source:'Unverified directory'},{...snap,sourceUrl:'https://dhs.state.il.us.example.com/'},
+ {...snap,name:'Personal Name (123 Fixture Rd)'},{...snap,name:'Illinois DHS SNAP application office — Other City (123 Fixture Rd)'},
+ {...snap,name:'Illinois DHS SNAP application office — Sample City (123 Fixture Rd) 312-555-0100'},
+ {...snap,protected_address:true},{...snap,type:'domestic-violence'},{...snap,state:'TX'},{...snap,city:'Sample City 123'}]){
+ const c=el();stage.mountAction(c,bad,true);assert.equal(c.children.length,0);
+}
+const privatePublic=el();f.mountAction(privatePublic,snap,true);assert.equal(privatePublic.children.length,0);
+console.log('PASS exact IDHS synthetic office suffix minimization, four localized add/remove status strings and 2000ms timer replacement, public denial and nine rejection cases.');

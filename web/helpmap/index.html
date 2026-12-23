@@ -183,6 +183,7 @@
     .hm-cost-badge { display:inline-block; max-width:100%; margin:3px 0 0; font-size:11.5px; line-height:1.35;
       color:#c7d4e6; overflow-wrap:anywhere; }
     .hm-cost-badge.is-program { color:#dbeaff; font-weight:600; }
+    .hm-cost-badge.is-free, .hm-cost-guidance > summary .is-free { color:#a8e3c2; font-weight:600; }
     .hm-cost-inline { display:block; font-size:13px; line-height:1.4; color:#c7d4e6; overflow-wrap:anywhere; }
     .hm-cost-inline small { display:block; margin-top:4px; color:#b9c6d8; font-size:12px; }
     .hm-cost-guidance { margin:0; padding:0; border:0; min-width:0; }
@@ -714,6 +715,10 @@
       margin-bottom: 8px;
     }
 
+    .detail-toolbar { display:flex; justify-content:space-between; align-items:flex-start; gap:8px;
+      padding-bottom:8px; }
+    .detail-toolbar .detail-back { margin-bottom:0; min-width:0; }
+    .detail-toolbar #favoriteAction { margin:0; flex:0 0 auto; position:relative; }
     .detail-card h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
     .detail-card p { color: var(--muted); line-height: 1.45; font-size: 13px; }
     .detail-row { margin-top: 14px; }
@@ -866,15 +871,7 @@
       .cat-icon svg { width: 17px; height: 17px; }
       .locate-btn { left: auto; right: 10px; top: 10px; bottom: auto; }
       .map-status { left: 56px; right: max(136px, 42vw); top: 10px; }
-      .detail-card {
-        left: 10px;
-        right: 10px;
-        top: auto;
-        bottom: 10px;
-        width: auto;
-        max-height: 70%;
-      }
-      .detail-card:not(.active) { transform: translateY(24px) scale(.985); }
+
       .resource-name { font-size: 15px; }
       .resource-meta { font-size: 13px; }
       .detail-card p { font-size: 15px; }
@@ -884,8 +881,7 @@
     }
 
     @media (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
-      .sidebar,
-      .detail-card {
+      .sidebar {
         top: 8px;
         right: 8px;
         bottom: 8px;
@@ -899,7 +895,30 @@
       .cat-icon { width: 28px; height: 28px; }
       .locate-btn { left: 10px; right: auto; top: auto; bottom: 22px; }
       .map-status { left: 54px; right: 54%; }
-      .detail-card:not(.active) { transform: translateY(20px) scale(.985); }
+    }
+
+    /* A compact resource detail is a single full-height page, not a second
+       translucent sheet over the search drawer. The map-page already tracks
+       the dynamic viewport; the detail owns its own native scrollport. */
+    @media (max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
+      .detail-card {
+        inset: 0; width: auto; max-height: none;
+        background: #101522; border: 0; border-radius: 0;
+        backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+        padding: max(18px, calc(env(safe-area-inset-top, 0px) + 12px))
+                 max(18px, calc(env(safe-area-inset-right, 0px) + 12px))
+                 max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px))
+                 max(18px, calc(env(safe-area-inset-left, 0px) + 12px));
+        overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain;
+        scroll-padding-top: calc(70px + env(safe-area-inset-top, 0px));
+      }
+      .detail-card:not(.active) { transform: translateY(20px); }
+      body.hm-compact-detail-open .hm-vv-recovery,
+      body.hm-compact-detail-open #skipToResults { visibility:hidden; pointer-events:none; }
+      .detail-card .detail-toolbar {
+        position: sticky; top: env(safe-area-inset-top, 0px); z-index: 3;
+        background: #101522;
+      }
     }
 
     /* One real action row outside the scrollport. The categories and results
@@ -1058,7 +1077,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/helpmap-192.png">
   <script src="./pwa-register.js?v=20261223-r02" defer></script>
-  <link rel="stylesheet" href="./favorites.css?v=20261223-stars">
+  <link rel="stylesheet" href="./favorites.css?v=20261223-detail-star">
   <link rel="stylesheet" href="./map-viewport-recovery.css?v=20261223-vv-recovery">
   <link rel="stylesheet" href="./map-keyboard-dock.css?v=20261223-keyboard-dock">
   <link rel="stylesheet" href="./feedback.css?v=20261223-r02">
@@ -1373,7 +1392,7 @@
   </section>
 
   <button id="sidebarReopen" class="sidebar-reopen" type="button" hidden aria-controls="resourceSidebar" aria-expanded="false" data-i18n="expandMenu">Expand menu</button>
-  <section id="detailCard" class="detail-card" aria-labelledby="resourceDetailTitle" inert></section>
+  <section id="detailCard" class="detail-card" aria-labelledby="resourceDetailTitle" tabindex="-1" inert></section>
   <div id="map" data-i18n-label="map" role="region" aria-label="Interactive map" aria-describedby="mapInstructions"></div>
   <p class="visually-hidden" id="mapInstructions" data-i18n="mapInstructions">Use the search results to explore resources without the map. With the map focused, use arrow keys to pan and the plus or minus keys to zoom.</p>
   <div id="mapStatus" class="map-status hidden" role="status"></div>
@@ -1395,7 +1414,7 @@
   <script src="./i18n.js?v=20261223-near-me"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./resource-link.js?v=20261223-public-link"></script>
-  <script src="./favorites.js?v=20261223-stars"></script>
+  <script src="./favorites.js?v=20261223-detail-star"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
   <script src="./housing-programs.js?v=20261223-r02"></script>
@@ -1547,6 +1566,8 @@
     let detailReturnFocus = null;
     let detailOpenTimer = null;
     let detailProgramRequest = 0;
+    let compactDetailActive = false;
+    const detailBackground = new Map();
 
     const $ = (id) => document.getElementById(id);
     const searchEl = $("search");
@@ -1851,7 +1872,8 @@
     }
     function costBadge(r) {
       const p=costProfile(r);
-      return '<span class="hm-cost-badge'+(p.kind==="program"?" is-program":"")+'" data-i18n="'+p.label+'"></span>';
+      const icon=p.free?'<span aria-hidden="true">✓ </span>':p.kind==="unknown"?'<span aria-hidden="true">? </span>':"";
+      return '<span class="hm-cost-badge'+(p.kind==="program"?" is-program":"")+(p.free?" is-free":"")+'">'+icon+'<span data-i18n="'+p.label+'"></span></span>';
     }
     function costGuidance(r, program = null) {
       const p=costProfile(r);
@@ -1860,7 +1882,7 @@
         // pricing use a single non-interactive status, not an empty disclosure.
         const cost=program?.cost;
         const specific=cost && cost!=="programCostUnknown";
-        return '<div class="hm-cost-inline" id="costGuidance"><span data-i18n="'+
+        return '<div class="hm-cost-inline" id="costGuidance">'+(!specific?'<span aria-hidden="true">? </span>':'')+'<span data-i18n="'+
           (cost||p.label)+'"></span>'+
           (specific?'<small data-i18n="costNotVerification"></small>':
             !program?'<small data-i18n="'+p.note+'"></small>':'')+'</div>';
@@ -1868,7 +1890,7 @@
       // Preserve the official policy, source, limitations and any stronger
       // source-specific housing cost guidance in this same Cost row.
       const summary=(!p.href && program?.cost && program.cost!=="programCostUnknown")?program.cost:p.label;
-      return '<details class="hm-cost-guidance" id="costGuidance"><summary><span data-i18n="'+summary+'"></span></summary>'+
+      return '<details class="hm-cost-guidance" id="costGuidance"><summary><span'+(p.free?' class="is-free"':'')+'>'+(p.free?'<span aria-hidden="true">✓ </span>':'')+'<span data-i18n="'+summary+'"></span></span></summary>'+
         (program?.cost && program.cost!=="programCostUnknown" && program.cost!==summary?'<p data-i18n="'+program.cost+'"></p>':'')+
         '<p data-i18n="'+p.note+'"></p>'+
         (p.href?'<a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="costOfficialPolicy"></a>':'')+
@@ -2092,6 +2114,29 @@
       });
     }
 
+    function syncCompactDetail(open) {
+      const isolate = Boolean(open && mobileDrawerQuery.matches);
+      if (isolate) {
+        // Keep the current snap, scroll and map intact while removing covered
+        // controls from keyboard and assistive-technology navigation.
+        const background = [...detailCardEl.parentElement.children,
+          $("skipToResults"), $("stagingHistoryBadge"), $("stagingToast"),
+          document.querySelector(".hm-vv-recovery")];
+        for (const node of background) {
+          if (!node || node === detailCardEl || detailBackground.has(node)) continue;
+          detailBackground.set(node, node.inert);
+          node.inert = true;
+        }
+      } else if (compactDetailActive) {
+        for (const [node, wasInert] of detailBackground) node.inert = wasInert;
+        detailBackground.clear();
+        // Drawer can have changed breakpoint while the detail was displayed.
+        resourceDrawer.inert = drawerCollapsed && !mobileDrawerQuery.matches;
+      }
+      compactDetailActive = isolate;
+      document.body.classList.toggle("hm-compact-detail-open", isolate);
+    }
+
     function showDetail(r, opener) {
       const programRequest = ++detailProgramRequest;
       clearTimeout(detailOpenTimer);
@@ -2117,9 +2162,11 @@
       const publicPath=window.HelpMapResourceLink?.eligible?.(r)?window.HelpMapResourceLink.path?.(r.id):null;
       const shareLink=publicPath?'<div class="detail-row"><a class="detail-value" href="'+escapeAttr(publicPath)+'" data-i18n="shareOpenPage"></a></div>':"";
       detailCardEl.innerHTML = `
-        <button class="detail-back hm-nav-link hm-nav-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
+        <div class="detail-toolbar">
+          <button class="detail-back hm-nav-link hm-nav-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
+          <div id="favoriteAction"></div>
+        </div>
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
-        <div id="favoriteAction"></div>
         ${reviewInfo}
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
         <p>${escapeHtml([r.address, r.city, r.state, r.zip].filter(Boolean).join(", "))}</p>
@@ -2155,20 +2202,29 @@
         if (hoverOpened && !reviewDetails.contains(document.activeElement)) { reviewDetails.open = false; hoverOpened = false; }
       });
       reviewDetails.querySelector("summary").addEventListener("click", () => { hoverOpened = false; });
-      window.HelpMapFavorites?.mountAction($("favoriteAction"), r);
+      window.HelpMapFavorites?.mountAction($("favoriteAction"), r, true);
       window.HelpMapFeedback?.mount($("feedbackAction"), r);
       detailCardEl.removeAttribute("inert");
       detailCardEl.classList.add("active");
       detailCardEl.scrollTop = 0;
       $("resourceDetailTitle").focus({preventScroll: true});
+      syncCompactDetail(true);
       window.HelpMapAnalytics?.detailOpened();
     }
 
     function closeDetail(restoreFocus = true) {
       ++detailProgramRequest;
       clearTimeout(detailOpenTimer);
+      const wasCompactDetail = compactDetailActive;
+      syncCompactDetail(false);
       if (restoreFocus && detailReturnFocus?.isConnected) {
         detailReturnFocus.focus({preventScroll: true});
+      }
+      if (restoreFocus && wasCompactDetail && detailCardEl.contains(document.activeElement)) {
+        // A background refresh may have replaced the original list button.
+        const fallback = drawerCollapsed ? drawerToggle : $("resultsHeading");
+        fallback.focus({preventScroll: true});
+        if (!drawerCollapsed) fallback.scrollIntoView({block:"nearest"});
       }
       detailReturnFocus = null;
       detailCardEl.setAttribute("inert", "");
@@ -2672,8 +2728,8 @@
         if (moveFocus || resourceDrawer.contains(document.activeElement)) drawerReopen.focus({preventScroll:true});
         resourceDrawer.inert = true;
       } else {
-        resourceDrawer.inert = false;
-        if (moveFocus || drawerReopen === document.activeElement) {
+        resourceDrawer.inert = compactDetailActive && compact;
+        if (!compactDetailActive && (moveFocus || drawerReopen === document.activeElement)) {
           drawerToggle.focus({preventScroll:true});
           // A hidden reopen button can release focus during native activation.
           // Restore it after the browser has finished the activation, without stealing newly moved focus.
@@ -2836,7 +2892,10 @@
       const target = marker.getBoundingClientRect();
       if (target.bottom > resourceDrawer.getBoundingClientRect().top) setDrawerCollapsed(true);
     });
-    mobileDrawerQuery.addEventListener("change", () => {gripStart=null;clearDragStyle();setDrawerCollapsed(false);});
+    mobileDrawerQuery.addEventListener("change", () => {
+      gripStart=null;clearDragStyle();setDrawerCollapsed(false);
+      syncCompactDetail(detailCardEl.classList.contains("active"));
+    });
     resourceDrawer.addEventListener("keydown", (event) => {
       if (event.target !== resourceDrawer || event.altKey || event.ctrlKey || event.metaKey) return;
       const scrollSurface = drawerContent;

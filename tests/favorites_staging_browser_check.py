@@ -8,7 +8,7 @@ MAP="""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <link rel="stylesheet" href="./favorites.css"></head><body>
 <a id="helpmapFavoritesShortcut" href="./favorites.html">Favorites</a>
 <p id="favoriteListStatus" role="status"></p><ul id="resourceList"><li id="row" class="hm-resource-row"><button class="resource-item" id="label">Synthetic employment</button></li><li id="unsafe">Protected</li></ul>
-<div id="detail"></div><div id="marker"></div>
+<div id="detail"></div><div id="marker"></div><div id="snap-detail"></div><div id="snap-unsafe"></div>
 <script src="./i18n.js"></script><script src="./favorites.js"></script></body></html>"""
 KEY="helpmap.favorites.jobcorps.v1"
 
@@ -37,6 +37,11 @@ def main():
               window.HelpMapFavorites.mountAction(document.getElementById('detail'),r);
               window.HelpMapFavorites.decorate(document.getElementById('marker'),r);
               window.HelpMapFavorites.mountListAction(document.getElementById('unsafe'),{...r,id:48,type:'domestic-violence',protected_address:true});
+              const snap={id:49,status:'draft',type:'snap',state:'IL',city:'Sample City',
+                name:'Illinois DHS SNAP application office — Sample City (123 Fixture Rd)',address:'123 Fixture Rd',
+                source:'Illinois Department of Human Services',sourceUrl:'https://www.dhs.state.il.us/page.aspx?item=42'};
+              window.HelpMapFavorites.mountAction(document.getElementById('snap-detail'),snap,true);
+              window.HelpMapFavorites.mountAction(document.getElementById('snap-unsafe'),{...snap,protected_address:true},true);
             }""")
         stage="https://staging.myhelpmap.com"
         mount(stage)
@@ -68,7 +73,36 @@ def main():
         expect(saved.locator("#favoritesHeading")).to_be_focused()
         expect(star).to_have_text("☆")
         assert page.evaluate("k=>localStorage.getItem(k)",KEY) is None
+        snap=page.locator("#snap-detail .hm-detail-favorite-star")
+        note=page.locator("#snap-detail .hm-detail-favorite-toast")
+        expect(snap).to_have_text("☆")
+        expect(page.locator("#snap-unsafe button")).to_have_count(0)
+        for language,added,removed in (
+                ("en","Saved to favorites.","Removed from favorites."),
+                ("es","Guardado en favoritos.","Eliminado de favoritos."),
+                ("uk","Збережено в обраному.","Видалено з обраного."),
+                ("ru","Сохранено в избранное.","Удалено из избранного.")):
+            page.evaluate("(lang)=>HelpMapI18n.setLanguage(lang)",language)
+            snap.tap();expect(snap).to_have_text("★");expect(snap).to_have_attribute("aria-pressed","true")
+            expect(note).to_have_text(added)
+            expect(note).to_have_css("pointer-events","none")
+            assert page.evaluate("k=>JSON.parse(localStorage.getItem(k))",KEY)==[{
+                "id":49,"name":"Illinois DHS SNAP application office — Sample City","scope":"staging"}]
+            if language=="en":
+                expect(note).to_have_text("",timeout=3500)
+                mount(stage);expect(snap).to_have_text("★")
+                saved.reload()
+                expect(saved.locator("#favoritesList")).to_contain_text("Illinois DHS SNAP application office — Sample City")
+                expect(saved.locator("#favoritesList")).not_to_contain_text("123 Fixture Rd")
+                expect(saved.locator("#favoritesList a")).to_have_count(0)
+            snap.tap();expect(snap).to_have_text("☆")
+            expect(snap).to_have_attribute("aria-pressed","false")
+            expect(note).to_have_text(removed)
+            assert page.evaluate("k=>localStorage.getItem(k)",KEY) is None
+        expect(note).to_have_text("",timeout=3500)
+        page.evaluate("HelpMapI18n.setLanguage('en')")
         mount("https://myhelpmap.com")
+        expect(page.locator("#snap-detail button")).to_have_count(0)
         expect(page.locator("#row .hm-favorite-star")).to_have_count(0)
         expect(page.locator("#detail button")).to_have_count(0)
         assert not any("/api/" in path or "resource.html" in path for path in traffic),traffic

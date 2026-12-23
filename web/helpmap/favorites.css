@@ -59,3 +59,20 @@
 .hm-favorite-detail[aria-pressed="true"] { color:#ffe39a; background:#243750; border-color:#ffe39a; }
 .hm-favorite-star:focus-visible { outline:3px solid #87dace; outline-offset:2px; }
 #favoriteListStatus { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+
+/* Detail header star: one large target, gold outline and filled gold when
+   saved. Status is non-blocking and does not move the scrollport. */
+.hm-detail-favorite-star { border:1px solid #d6b35c; background:#243750; color:#c0c8d3; }
+.hm-detail-favorite-star[aria-pressed="true"] { color:#ffe39a; border-color:#ffe39a; }
+.hm-detail-favorite-privacy { position:absolute; width:1px; height:1px; padding:0;
+  overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.hm-detail-favorite-toast { position:absolute; z-index:4; top:100%; right:0; margin:0;
+  width:max-content; max-width:min(260px,70vw); pointer-events:none; color:#f5f7fb; }
+.hm-detail-favorite-toast:not(:empty) { padding:8px 12px; background:#243750;
+  border:1px solid #d6b35c; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,.4); }
+
+.detail-toolbar #favoriteAction:not(:empty) { margin:0; }
+.hm-detail-favorite-toast[data-transient="true"]:not(:empty) { animation:hm-favorite-toast-fade 2s ease both; }
+@keyframes hm-favorite-toast-fade { 0%, 85% {opacity:1;} 100% {opacity:0;} }
+@media(prefers-reduced-motion:reduce) { .hm-detail-favorite-toast[data-transient="true"] { animation:none; } }

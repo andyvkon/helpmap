@@ -26,6 +26,7 @@
     stagingNote: ["Pending review favorites can be saved on this test site, but have no public link. Search again to see the current record.", "Los favoritos pendientes pueden guardarse en este sitio de pruebas, pero no tienen enlace público. Busca de nuevo para ver el registro actual.", "Записи, що очікують перевірки, можна зберігати на тестовому сайті, але вони не мають публічного посилання. Повторіть пошук, щоб побачити актуальний запис.", "Записи, ожидающие проверки, можно сохранять на тестовом сайте, но публичной ссылки нет. Повторите поиск, чтобы увидеть актуальную запись."],
     empty: ["No favorites saved yet.", "Aún no tienes favoritos.", "В обраному ще нічого немає.", "В избранном пока ничего нет."],
     saved: ["Saved on this device.", "Guardado en este dispositivo.", "Збережено на цьому пристрої.", "Сохранено на этом устройстве."],
+    addedToFavorites: ["Saved to favorites.", "Guardado en favoritos.", "Збережено в обраному.", "Сохранено в избранное."],
     removed: ["Removed from favorites.", "Eliminado de favoritos.", "Видалено з обраного.", "Удалено из избранного."],
     cleared: ["All favorites cleared.", "Se borraron todos los favoritos.", "Усе обране очищено.", "Всё избранное очищено."],
     unavailable: ["Favorites storage is unavailable in this browser.", "No se pueden guardar favoritos en este navegador.", "У цьому браузері не вдалося зберегти обране.", "В этом браузере не удалось сохранить избранное."],
@@ -77,10 +78,28 @@
     // Explicitly public emergency shelter only; unknown/legacy shelter fails closed.
     if (kind.includes("shelter") && !(resource.is_public_location === true || resource.public_location === true ||
         resource.address_public === true || (resource.is_confidential === false && resource.protected_address === false))) return null;
-    const name = safeName(resource.name);
+    let name = safeName(resource.name);
     if (!name) return null;
     const address = String(resource.address || "").trim().toLowerCase();
-    if (address.length > 3 && name.toLowerCase().includes(address)) return null;
+    if (address.length > 3 && name.toLowerCase().includes(address)) {
+      // The IDHS import uses an exact generated public-office label with a
+      // redundant address suffix. Only this narrow Staging draft shape can
+      // be saved without the address; never permit arbitrary personal titles.
+      const city = String(resource.city || "").trim();
+      const source = String(resource.source || resource.source_name || "").trim();
+      let official = false;
+      try {
+        const u = new URL(resource.sourceUrl || resource.source_url || "");
+        official = u.protocol === "https:" && !u.port && !u.username && !u.password &&
+          ["www.dhs.state.il.us","dhs.state.il.us","dhs.illinois.gov","www.dhs.illinois.gov"].includes(u.hostname);
+      } catch {}
+      const label = "Illinois DHS SNAP application office — " + city;
+      const cleanTitle = label + " (" + String(resource.address || "").trim() + ")";
+      if (!draft || kind !== "snap" || String(resource.state).toUpperCase() !== "IL" ||
+          source !== "Illinois Department of Human Services" || !official ||
+          !/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(city) || name.toLowerCase() !== cleanTitle.toLowerCase()) return null;
+      name = label;
+    }
     if (draft && (/@|\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b/.test(name) ||
         /\b\d{1,6}\s+[^,]{1,45}\b(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way)\b/i.test(name))) return null;
     return draft ? {id:resource.id,name,scope:"staging"} : {id:resource.id, name};
@@ -137,12 +156,13 @@
   }
 
   const controlStates = new WeakMap();
-  function mountToggle(container, resource, compact=false, describedBy="") {
+  function mountToggle(container, resource, compact=false, describedBy="", header=false) {
     const item = eligible(resource);
     if (!container || !item) return;
     const button = node("button");
     button.type = "button";
-    button.className = compact ? "hm-favorite-star" : "hm-favorite-button hm-favorite-detail";
+    button.className = compact ? "hm-favorite-star" : header ?
+      "hm-favorite-star hm-favorite-detail hm-detail-favorite-star" : "hm-favorite-button hm-favorite-detail";
     button.dataset.favoriteControl = "true";
     if (describedBy) button.setAttribute("aria-describedby", describedBy);
     const hint = compact ? null : node("p");
@@ -151,13 +171,20 @@
       hint.className = "hm-favorite-note";
       status.className = "hm-favorite-note";
       status.setAttribute("role", "status");
+      if (header) {
+        hint.className += " hm-detail-favorite-privacy";
+        hint.id = "detailFavoritePrivacy";
+        button.setAttribute("aria-describedby", hint.id);
+        status.className += " hm-detail-favorite-toast";
+        status.setAttribute("aria-live", "polite");
+      }
       container.append(button,hint,status);
     } else container.append(button);
-    let message;
+    let message, toastTimer;
     const update = () => {
       const saved = savedKeys.has(identity(item)) || savedKeys.has(legacyIdentity(resource));
       const label = translate(saved ? "savedButton" : "save");
-      button.textContent = (saved ? "★" : "☆") + (compact ? "" : " " + label);
+      button.textContent = (saved ? "★" : "☆") + (compact || header ? "" : " " + label);
       button.setAttribute("aria-label", label);
       button.setAttribute("aria-pressed", String(saved));
       button.title = label;
@@ -170,15 +197,30 @@
       if (!found && items.length >= cap) message = "limit";
       else {
         const success = write(found ? items.filter(row => !match(row,resource)) : [...items, item]);
-        message = !success ? "unavailable" : found ? "removed" : "saved";
+        message = !success ? "unavailable" : found ? "removed" : header ? "addedToFavorites" : "saved";
       }
       refresh();
       if(compact && status) status.textContent=translate(message);
+      if (header) {
+        clearTimeout(toastTimer);
+        // Successful toggles are announced briefly; keep failure guidance.
+        const transient = message === "addedToFavorites" || message === "removed";
+        status.dataset.transient = String(transient);
+        if (transient) {
+          // An action during the previous fade must restart its own lifetime.
+          status.getAnimations?.().forEach(animation => { animation.cancel(); animation.play(); });
+          toastTimer = setTimeout(() => {
+            message = undefined;
+            status.textContent = "";
+            delete status.dataset.transient;
+          }, 2000);
+        }
+      }
     });
     controlStates.set(button,update);
     update();
   }
-  function mountAction(container,resource) {mountToggle(container,resource);}
+  function mountAction(container,resource,header=false) {mountToggle(container,resource,false,"",header);}
   function mountListAction(container,resource,describedBy) {mountToggle(container,resource,true,describedBy);}
 
   function refresh() {

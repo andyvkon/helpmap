@@ -22,3 +22,44 @@ for(const r of [{...job,source_record_id:""},{...job,sourceUrl:job.sourceUrl+".e
 assert.equal(profile(hud,()=>false).label,"costUnknown");
 assert.ok(!Object.values(profile(hrsa)).includes("free_if_eligible"));
 console.log("PASS conservative program policy guidance: exact HRSA/Job Corps/CareLink/HUD conditions, pending separate, missing identity/spoof/generic unknown.");
+
+// Exact existing queue row metadata matches owner screenshot; no live DB read.
+const snap={type:"snap",name:"Illinois DHS SNAP application office — Blue Island (3301 Wireton Rd)",source:"Illinois Department of Human Services",sourceUrl:"https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5",source_record_id:"IDHS-FCRC-113",state:"IL",status:"draft"};
+const wic={type:"wic",name:"County WIC clinic",source:"County Health Department",sourceUrl:"https://www.example.gov/wic",source_record_id:"synthetic-wic",state:"IL"};
+const heap={type:"utility",name:"HEAP application office",source:"Massachusetts",sourceUrl:"https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap",source_record_id:"synthetic-heap",state:"MA"};
+assert.equal(profile(snap).label,"costFreeApply");assert.equal(profile(snap).free,true);
+assert.equal(profile({...snap,status:"published"}).label,"costFreeApply");
+assert.equal(profile(wic).label,"costFreeEligible");assert.equal(profile(heap).label,"costFreeApply");
+for(const r of [
+ {...snap,name:"SNAP grocery store"}, {...snap,name:"SNAP retailer application office"},
+ {...snap,sourceUrl:"https://dhs.state.il.us.evil.com/page.aspx"}, {...snap,sourceUrl:"https://dhs.state.il.us@evil.com/"},
+ {...snap,sourceUrl:"http://dhs.state.il.us/"}, {...snap,source_record_id:""},
+ {...snap,source:"private consultant"}, {...snap,cost:"Paid"}, {...snap,copay:"$5"}, {...snap,fee:20},
+ {...wic,name:"WIC vendor clinic"}, {...wic,sourceUrl:"https://clinic.example.com/wic"}, {...wic,cost_status:"copay"},
+ {...heap,state:"IL"}, {...heap,name:"HEAP utility service"}, {...heap,sourceUrl:"https://www.mass.gov.evil.com/"},
+ {type:"medical",name:"CHIP application office",source:"Agency",sourceUrl:"https://www.example.gov/chip",source_record_id:"a"},
+ {type:"utility",name:"HIP assistance",source:"Agency",sourceUrl:"https://www.example.gov/",source_record_id:"b"},
+ {type:"financial",name:"SEED",source:"Agency",sourceUrl:"https://www.example.gov/",source_record_id:"c"}
+])assert.equal(profile(r).label,"costUnknown",JSON.stringify(r));
+assert.ok(!profile(hrsa).free);assert.ok(!profile(hud,()=>true).free);
+console.log("PASS official application/program cost: SNAP, WIC, MA HEAP; 18 negative spoof/retail/private/fee/copay/unknown cases; medical and housing not free.");
+
+// Representative existing queue source schemas (not a statement of live coverage).
+const ca={...snap,state:"CA",name:"CalFresh applications — Alameda County, Oakland",source:"California CDSS County Offices",sourceUrl:"https://www.cdss.ca.gov/county-offices"};
+const pa={...snap,state:"PA",name:"SNAP applications — Alle-Kiski District",source:"PA Open Data DHS County Assistance Offices",sourceUrl:"https://data.pa.gov/Services-Near-You/County-Assistance-Office-Current-Statewide-Human-S/ytxr-yigf"};
+const nv={...snap,state:"NV",name:"Nevada DSS SNAP application office — Carson",source:"Nevada Division of Social Services",sourceUrl:"https://www.dss.nv.gov/contact/welfare-district-offices-north/"};
+for(const r of [ca,pa,nv])assert.equal(profile(r).label,"costFreeApply");
+for(const r of [{...ca,sourceUrl:"https://www.cdss.ca.gov/not-office"},{...nv,state:"TX"},{...pa,name:"SNAP retailer applications"},{...snap,sourceUrl:"https://www.dhs.state.il.us/page.aspx?module=12"}])assert.equal(profile(r).label,"costUnknown");
+const fs=require("node:fs"),vm=require("node:vm");
+const html=fs.readFileSync(require("node:path").join(__dirname,"../web/helpmap/index.html"),"utf8");
+const from=html.indexOf("    function costBadge("),to=html.indexOf("    function updateResourceList(",from);
+const ctx=vm.createContext({costProfile:profile,escapeAttr:x=>x});
+vm.runInContext(html.slice(from,to),ctx);
+const badge=ctx.costBadge(snap),detail=ctx.costGuidance(snap,{cost:"programCostUnknown"});
+assert.match(badge,/is-free/);assert.match(badge,/✓/);assert.match(badge,/costFreeApply/);
+assert.match(detail,/<summary>.*is-free.*✓.*costFreeApply/);assert.match(detail,/costSnapApplyNote/);
+assert.doesNotMatch(detail,/programCostUnknown/);assert.match(detail,/costNotVerification/);
+const unknown=ctx.costBadge({...snap,fee:20});
+assert.match(unknown,/\? /);assert.match(unknown,/costUnknown/);assert.doesNotMatch(unknown,/is-free/);
+assert.match(ctx.costGuidance({...snap,fee:20},{cost:"programCostUnknown"}),/\? .*programCostUnknown/);
+console.log("PASS four exact official SNAP source cohorts and actual index badge/details rendering.");

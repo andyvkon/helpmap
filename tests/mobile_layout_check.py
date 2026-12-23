@@ -711,6 +711,12 @@ def main():
                             result = page.locator(".resource-item")
                             expect(result).to_contain_text(f"{category.title()} QA Fixture")
                         expected_result = page.locator(".resource-item")
+                        detail_profiles = ("iphone-se", "iphone-se-landscape", "iphone-14-portrait", "iphone-14-landscape")
+                        check_compact_detail = compact and name in detail_profiles
+                        if check_compact_detail:
+                            expected_result.scroll_into_view_if_needed()
+                            before_detail_snap = sidebar.get_attribute("data-drawer-position")
+                            before_detail_scroll = scroll_surface.evaluate("e=>e.scrollTop")
                         activate(expected_result)
                         expect(page.locator("#detailCard.active h2")).to_have_text("Wic QA Fixture")
                         expect(page.get_by_role("region", name="Wic QA Fixture")).to_be_visible()
@@ -719,6 +725,40 @@ def main():
                         expect(page.locator("#detailCard")).to_contain_text("2026-12-14")
                         expect(page.locator(".hm-review-info summary")).to_contain_text("Published")
                         assert page.locator(".hm-review-info .is-verified").count() == 0
+                        if check_compact_detail:
+                            detail = page.locator("#detailCard")
+                            expect(sidebar).to_have_attribute("inert", "")
+                            expect(page.locator("#map")).to_have_attribute("inert", "")
+                            expect(page.locator("#locateBtn")).to_have_attribute("inert", "")
+                            expect(page.locator("#skipToResults")).to_have_attribute("inert", "")
+                            expect(page.locator("#resourceDetailTitle")).to_be_focused()
+                            assert detail.evaluate("""e=>{
+                                const a=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();
+                                const style=getComputedStyle(e), header=e.querySelector('.detail-toolbar');
+                                const b=header.querySelector('.detail-back').getBoundingClientRect();
+                                const star=header.querySelector('.hm-detail-favorite-star').getBoundingClientRect();
+                                const topHit=document.elementFromPoint(a.left+a.width/2,a.top+2);
+                                return Math.abs(a.top-p.top)<=1 && Math.abs(a.bottom-p.bottom)<=1
+                                  && Math.abs(a.left-p.left)<=1 && Math.abs(a.right-p.right)<=1
+                                  && a.height>=innerHeight-2 && style.backgroundColor==='rgb(16, 21, 34)'
+                                  && style.overflowY==='auto' && e.scrollWidth<=e.clientWidth+1
+                                  && topHit && e.contains(topHit) && b.height>=44 && star.height>=44 && star.width>=44
+                                  && b.right<=star.left && Math.abs(b.top-star.top)<=2
+                                  && star.right>=a.right-parseFloat(style.paddingRight)-12 && star.right<=a.right-parseFloat(style.paddingRight)+2;
+                            }"""), (name, detail.bounding_box())
+                            expect(detail.locator("#favoriteAction button")).to_have_count(1)
+                            expect(detail.locator("#favoriteAction button")).to_have_text("☆")
+                            # Repeated sequential tabbing must not enter controls hidden behind the detail.
+                            for _ in range(12):
+                                page.keyboard.press("Tab")
+                                assert page.evaluate("document.querySelector('#detailCard').contains(document.activeElement) || document.activeElement===document.body")
+                            page.locator("#resourceDetailTitle").focus()
+                            expect(page.locator("#resourceDetailTitle")).to_be_focused()
+                            capture(page, opts.screenshots, f"{opts.engine}-{name}-drawer-detail-full-fixture")
+                        elif not compact:
+                            # Desktop layout retains the ordinary side-by-side card and operable drawer.
+                            assert not sidebar.evaluate("e=>e.inert")
+                            assert not page.locator("#map").evaluate("e=>e.inert")
                         if name == "iphone-14-portrait":
                             capture(page, opts.screenshots, f"{opts.engine}-{name}-wic-details-fixture")
                         if name in ("iphone-14-portrait", "desktop"):
@@ -753,10 +793,49 @@ def main():
                         expect(page.locator("#detailCard.active")).to_have_count(0)
                         expect(expected_result).to_be_focused()
                         expect(page.locator("#detailCard")).to_have_attribute("inert", "")
+                        if check_compact_detail:
+                            assert not sidebar.evaluate("e=>e.inert")
+                            assert not page.locator("#map").evaluate("e=>e.inert")
+                            assert not page.locator("#locateBtn").evaluate("e=>e.inert")
+                            expect(sidebar).to_have_attribute("data-drawer-position",before_detail_snap)
+                            assert abs(scroll_surface.evaluate("e=>e.scrollTop")-before_detail_scroll)<=3
                         activate(expected_result)
                         expect(page.locator("#detailCard.active h2")).to_be_visible()
+                        if check_compact_detail:
+                            # Render deliberately long synthetic notes through the real detail renderer
+                            # (no database changes). Test native touch / keyboard scrolling.
+                            page.evaluate("""()=>{
+                                const r=results.find(row=>row.name==='Wic QA Fixture');
+                                if(!r)throw Error('WIC fixture not loaded');
+                                showDetail({...r,notes:'Synthetic long note for scroll testing. '.repeat(100)},
+                                           document.querySelector('.resource-item'));
+                            }""")
+                            detail=page.locator("#detailCard")
+                            assert detail.evaluate("e=>e.scrollHeight>e.clientHeight+150")
+                            if opts.engine=="chromium" and mobile:
+                                touch_scroll(context,page,detail)
+                            else:
+                                detail.focus();page.keyboard.press("End")
+                            page.wait_for_function("document.querySelector('#detailCard').scrollTop>0")
+                            # Sticky header and actual hit-testing stay accessible deep in the scrollport.
+                            detail.locator('a[href^="https://www.google.com/maps/search/"]').scroll_into_view_if_needed()
+                            assert detail.evaluate("""e=>{
+                                const r=e.getBoundingClientRect();
+                                return [...e.querySelectorAll('.detail-toolbar button')].every(button=>{
+                                  const b=button.getBoundingClientRect();
+                                  const hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+                                  return b.top>=r.top && b.bottom<=r.top+110 && hit && button.contains(hit);
+                                });
+                            }""")
+                            capture(page, opts.screenshots, f"{opts.engine}-{name}-drawer-detail-scrolled-fixture")
                         activate(page.get_by_role("button", name="Back to map"))
                         expect(page.locator("#detailCard.active")).to_have_count(0)
+                        if check_compact_detail:
+                            expect(expected_result).to_be_focused()
+                            expect(sidebar).to_have_attribute("data-drawer-position",before_detail_snap)
+                            assert not sidebar.evaluate("e=>e.inert") and not page.locator("#map").evaluate("e=>e.inert")
+                            expect(page.locator("#count")).to_have_text("1")
+                            expect(page.locator('.category-btn[data-type="wic"]')).to_have_attribute("aria-pressed","true")
                         activate(page.locator('.category-btn[data-type="all"]'))
                         expect(page.locator("#count")).to_have_text("7")
                         assert len(nearby_calls) == 9, nearby_calls
