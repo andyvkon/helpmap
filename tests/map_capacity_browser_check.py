@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright,expect
-from mobile_layout_check import start_local_app
+from mobile_layout_check import start_local_app, CATEGORIES
 from app import db
 
 def main():
@@ -35,10 +35,18 @@ def main():
                 assert page.evaluate("searchState==='error'")
                 assert not any("/api/v2/grants/" in u for u in traffic)
                 busy=False
-                page.locator("#findResources").click()
+                with page.expect_response(lambda r:urlparse(r.url).path=="/api/v2/resources/nearby" and r.status==200) as success:
+                    page.locator("#findResources").click()
+                payload=success.value.json()
+                # start_local_app seeds seven category fixtures; the extra synthetic
+                # public office is the eighth. Verify API and UI independently.
+                assert payload["total"]==payload["area_counts"]["matched"]==len(CATEGORIES)+1
+                assert len(payload["resources"])==len(CATEGORIES)+1
                 expect(page.locator("#resourceList")).to_contain_text("Synthetic public office")
+                expect(page.locator("#resourceList")).not_to_contain_text("Unpublished fixture")
                 assert page.evaluate("searchState==='ready'")
-                expect(page.locator("#count")).to_have_text("1")
+                expect(page.locator("#count")).to_have_text(str(payload["total"]))
+                assert not any("/api/v2/grants/" in u for u in traffic)
                 assert not errors,errors
                 print("PASS hosted Chromium: bounded-read 429 friendly retry, no legacy full-dataset fallback, successful subsequent search.")
             finally:browser.close()
