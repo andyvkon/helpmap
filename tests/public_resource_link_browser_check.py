@@ -1,5 +1,6 @@
 """Hosted Chromium: public deep link, privacy, print and unavailable records."""
 import tempfile
+import os
 from pathlib import Path
 from playwright.sync_api import expect,sync_playwright
 from mobile_layout_check import start_local_app
@@ -26,10 +27,10 @@ def main():
                 # Install a print spy in the main document before app scripts
                 # run, then assert an actual user click invokes it. Do not open
                 # the host's real print dialog in unattended Chromium.
-                page.add_init_script("""() => {
+                page.add_init_script("""(() => {
                     window.fixturePrintCalled=0;
                     Object.defineProperty(window,"print",{configurable:true,writable:true,value:()=>{window.fixturePrintCalled++;}});
-                }""")
+                })();""")
                 page.goto(base+f"/web/helpmap/resource.html?id={public}&zip=PRIVATE_SYNTHETIC_QUERY#private")
                 expect(page.locator("#resourcePage")).to_be_visible()
                 expect(page.locator("#resourcePageTitle")).to_have_text(title)
@@ -49,6 +50,9 @@ def main():
                 page.emulate_media(media="screen")
                 page.locator("#resourceCopy").click()
                 expect(page.locator("#resourceActionStatus")).to_contain_text("public link",ignore_case=True)
+                if os.getenv("HELPMAP_QA_SCREENSHOTS"):
+                    dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"]);dest.mkdir(parents=True,exist_ok=True)
+                    page.screenshot(path=str(dest/"public-resource-synthetic-fixture.png"),full_page=True)
                 for lang,label in (("uk","Копіювати посилання"),("ru","Копировать ссылку"),("es","Copiar enlace")):
                     page.locator("#helpmapLanguage").select_option(lang)
                     expect(page.locator("#resourceCopy")).to_have_text(label)
