@@ -446,10 +446,9 @@ def main():
                             page.locator("#sidebarReopen").click()
                             page.wait_for_function("() => document.querySelector('.sidebar').getBoundingClientRect().right <= innerWidth + 1")
                             expect(toggle).to_have_attribute("aria-expanded", "true")
-                            expect(sidebar).to_have_attribute("data-drawer-position","full")
-                            grip.focus()
-                            page.keyboard.press("ArrowDown")
+                            # Desktop is a side panel, not a three-stop portrait sheet.
                             expect(sidebar).to_have_attribute("data-drawer-position","half")
+                            expect(page.locator("#drawerGrip")).to_be_hidden()
                             expect(page.locator("#search")).to_have_value("60074")
                             assert not sidebar.evaluate("e => e.inert")
                             assert abs(measure(sidebar)["scrollTop"] - scroll_before) <= 3, (name, scroll_before, measure(sidebar))
