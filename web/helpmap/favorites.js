@@ -3,13 +3,21 @@
   "use strict";
   // Preserve pilot key and old {name,url} rows without migration or loss.
   const key = "helpmap.favorites.jobcorps.v1";
-  const cap = 40;
+  const cap = 400;
   const staging = window.location?.hostname === "staging.myhelpmap.com";
   // Drafts are only eligible for explicit staging-local saves in these non-sensitive
   // service categories, not a general permission to save protected records.
   const safeDraftKinds = new Set(["jobs","education","food","wic","snap","tax-preparation","utility","affordable-housing","rental-assistance","clothing","financial"]);
   const languages = ["en", "es", "uk", "ru"];
   const catalog = {
+    backToSearch: ["Back to search", "Volver a la búsqueda", "Назад до пошуку", "Назад к поиску"],
+    mapTitle: ["Favorites", "Favoritos", "Обране", "Избранное"],
+    savedCount: ["{name} saved", "{name} guardados", "{name} збережено", "{name} сохранено"],
+    mappedCount: ["{name} on map", "{name} en el mapa", "{name} на карті", "{name} на карте"],
+    loadingMap: ["Loading saved places…", "Cargando lugares guardados…", "Завантаження збережених місць…", "Загрузка сохранённых мест…"],
+    mapError: ["Saved places could not load. Try again.", "No se cargaron los lugares guardados. Inténtalo de nuevo.", "Не вдалося завантажити збережені місця. Спробуйте ще раз.", "Не удалось загрузить сохранённые места. Повторите попытку."],
+    unavailablePlace: ["Current location unavailable", "Ubicación actual no disponible", "Поточне місце недоступне", "Текущее местоположение недоступно"],
+    retryMap: ["Try again", "Reintentar", "Спробувати ще раз", "Повторить"],
     heading: ["Favorites on this device", "Favoritos en este dispositivo", "Обране на цьому пристрої", "Избранное на этом устройстве"],
     link: ["Favorites", "Favoritos", "Обране", "Избранное"],
     save: ["Save to favorites", "Guardar en favoritos", "Зберегти в обране", "Сохранить в избранное"],
@@ -30,7 +38,7 @@
     removed: ["Removed from favorites.", "Eliminado de favoritos.", "Видалено з обраного.", "Удалено из избранного."],
     cleared: ["All favorites cleared.", "Se borraron todos los favoritos.", "Усе обране очищено.", "Всё избранное очищено."],
     unavailable: ["Favorites storage is unavailable in this browser.", "No se pueden guardar favoritos en este navegador.", "У цьому браузері не вдалося зберегти обране.", "В этом браузере не удалось сохранить избранное."],
-    limit: ["You can save up to 40 favorites. Remove one before adding another.", "Puedes guardar hasta 40 favoritos. Quita uno antes de añadir otro.", "Можна зберегти до 40 записів. Видаліть один, щоб додати інший.", "Можно сохранить до 40 записей. Удалите один, чтобы добавить другой."]
+    limit: ["You can save up to 400 favorites. Remove one before adding another.", "Puedes guardar hasta 400 favoritos. Quita uno antes de añadir otro.", "Можна зберегти до 400 записів. Видаліть один, щоб додати інший.", "Можно сохранить до 400 записей. Удалите один, чтобы добавить другой."]
   };
   const language = () => {
     const active = window.HelpMapI18n?.language ??
@@ -115,7 +123,7 @@
     try {
       const raw = JSON.parse(localStorage.getItem(key) || "[]");
       if (!Array.isArray(raw)) return [];
-      return Array.from(new Map(raw.slice(0, cap).map(stored).filter(Boolean).map(row => [identity(row),row])).values());
+      return Array.from(new Map(raw.map(stored).filter(Boolean).map(row => [identity(row),row])).values());
     } catch { return []; }
   }
   function write(items) {
@@ -156,7 +164,7 @@
   }
 
   const controlStates = new WeakMap();
-  function mountToggle(container, resource, compact=false, describedBy="", header=false) {
+  function mountToggle(container, resource, compact=false, describedBy="", header=false, listStatus=null) {
     const item = eligible(resource);
     if (!container || !item) return;
     const button = node("button");
@@ -166,7 +174,7 @@
     button.dataset.favoriteControl = "true";
     if (describedBy) button.setAttribute("aria-describedby", describedBy);
     const hint = compact ? null : node("p");
-    const status = compact ? document.getElementById("favoriteListStatus") : node("p");
+    const status = compact ? (listStatus || document.getElementById("favoriteListStatus")) : node("p");
     if (hint) {
       hint.className = "hm-favorite-note";
       status.className = "hm-favorite-note";
@@ -223,8 +231,9 @@
     update();
   }
   function mountAction(container,resource,header=false) {mountToggle(container,resource,false,"",header);}
-  function mountListAction(container,resource,describedBy) {mountToggle(container,resource,true,describedBy);}
+  function mountListAction(container,resource,describedBy,listStatus=null) {mountToggle(container,resource,true,describedBy,false,listStatus);}
 
+  const listeners = new Set();
   function refresh() {
     const link = document.getElementById("helpmapFavoritesLink");
     if (link) link.textContent = translate("link");
@@ -232,6 +241,7 @@
     if(shortcut){const count=read().length;shortcut.textContent=(count?"★ ":"☆ ")+translate("link")+" ("+count+")";}
     refreshHighlights();
     document.querySelectorAll("[data-favorite-control]").forEach(button=>controlStates.get(button)?.());
+    listeners.forEach(listener=>listener());
   }
   function mountPage() {
     const page = document.getElementById("helpmapFavoritesPage");
@@ -284,7 +294,15 @@
     render();
   }
 
-  window.HelpMapFavorites = Object.freeze({mountAction, mountListAction, decorate});
+  function removeSaved(item) {
+    const ok=write(read().filter(saved=>identity(saved)!==identity(item)));
+    if(ok)refresh();
+    return ok;
+  }
+  window.HelpMapFavorites = Object.freeze({mountAction, mountListAction, decorate,
+    readSaved:read, isMatch:match, removeSaved, translate,
+    subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener);}
+  });
   document.addEventListener("helpmap:languagechange", refresh);
   window.addEventListener("storage", event => { if (event.key === key || event.key === null) refresh(); });
   refresh();

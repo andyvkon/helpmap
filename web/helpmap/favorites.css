@@ -81,3 +81,20 @@
 
 .hm-detail-favorite-toast[data-outcome="addedToFavorites"] { color:#ffe39a; }
 .hm-detail-favorite-toast[data-outcome="removed"] { color:#c0c8d3; }
+/* Favorites occupies the existing drawer and its native single scroll surface. */
+.sidebar[data-favorites-mode="true"] #sidebarContent > :not(.sidebar-header):not(#favoritesMapPanel),
+.sidebar[data-favorites-mode="true"] #drawerSearchActions,
+body.hm-favorites-map-mode #locateBtn,
+body.hm-favorites-map-mode #nearMeRecovery { display:none !important; }
+.sidebar[data-favorites-mode="true"] .sidebar-header .subtitle { display:none; }
+#favoritesMapPanel { padding:6px 0 14px; }
+#favoritesMapPanel[hidden] { display:none !important; }
+#favoritesMapPanel h2 { margin:10px 0 4px; font-size:1.15rem; }
+#favoritesMapPanel p { margin:4px 0; }
+#favoritesMapList { margin-top:10px; }
+#helpmapFavoritesShortcut { background:transparent; cursor:pointer; font:inherit; }
+.hm-favorite-back { color:#d5f5e5; background:transparent; border:1px solid #82968c;
+  border-radius:10px; min-height:44px; padding:0 10px; cursor:pointer; }
+.hm-favorite-back:focus-visible, #helpmapFavoritesShortcut:focus-visible { outline:2px solid #ffe39a; outline-offset:2px; }
+.hm-favorite-cluster { display:grid;place-items:center;background:#182333;color:#ffe39a;
+  font-weight:700;border:2px solid #e5b94f;border-radius:50%; }

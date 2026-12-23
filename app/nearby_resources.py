@@ -4,7 +4,8 @@ from heapq import heappush, heapreplace
 from collections import Counter
 from math import asin, cos, degrees, isfinite, radians, sin, sqrt
 
-from fastapi import APIRouter, HTTPException, Query, Path
+from fastapi import APIRouter, HTTPException, Query, Path, Response
+from pydantic import BaseModel, Field, StrictInt, field_validator
 
 from app.db import get_conn
 from app.staging_preview import scope as staging_scope
@@ -303,5 +304,66 @@ def public_resource_detail(resource_id: int = Path(ge=1, le=2**53-1)):
         if row is None:
             raise HTTPException(404, "Public resource unavailable")
         return dict(row)
+    finally:
+        conn.close()
+
+
+# Favorites are an explicit, bounded lookup of already saved IDs only. POST
+# keeps saved IDs out of query strings, URL history and access-log paths.
+# Draft IDs have a distinct local staging scope; the same closed staging
+# predicate as the map is reapplied, including hold/withdrawal checks.
+FAVORITE_DRAFT_CATEGORIES = frozenset((
+    "jobs","education","food","wic","snap","tax-preparation","utility",
+    "affordable-housing","rental-assistance","clothing","financial",
+))
+
+
+class FavoritesMapLookup(BaseModel):
+    ids: list[StrictInt] = Field(max_length=40)
+    pending_ids: list[StrictInt] = Field(default_factory=list, max_length=40)
+
+    @field_validator("ids", "pending_ids")
+    @classmethod
+    def check_ids(cls, values):
+        if any(not 1 <= value <= 2**53-1 for value in values):
+            raise ValueError("Invalid resource ID")
+        return list(dict.fromkeys(values))
+
+
+@router.post("/v2/resources/favorites-map")
+def favorites_map(lookup: FavoritesMapLookup, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    ids = list(dict.fromkeys(lookup.ids + lookup.pending_ids))
+    if len(ids) > 40:
+        raise HTTPException(422, "At most 40 saved resources")
+    # Do not reveal why any ID is unavailable. No public draft status/metadata.
+    # Deliberately narrower than the ordinary map: no guarded shelter, DV,
+    # legacy aliases or other categories that require public-location flags.
+    fields = """id,title,summary,lat,lng,lower(trim(category)) AS category,
+              working_hours,weekly_service_hours,url,address,source_name,source_url,
+              source_record_id,phone,city,state,zip,verification_date,status"""
+    mapped = """ AND lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180
+              AND (lat<>0 OR lng<>0) AND trim(coalesce(title,''))<>''
+              AND trim(coalesce(address,''))<>'' """
+    public_categories = tuple(sorted(SHAREABLE_CATEGORIES))
+    draft_categories = tuple(sorted(FAVORITE_DRAFT_CATEGORIES))
+    def slots(values):
+        return ",".join("?" for _ in values)
+    if not ids:
+        return {"resources": []}
+    conn = get_conn()
+    try:
+        conn.execute("BEGIN")
+        public = f"(status='published' AND lower(trim(category)) IN ({slots(public_categories)}))"
+        args = [*ids, *public_categories]
+        where = public
+        if lookup.pending_ids:
+            # Production DB paths are rejected before any draft selection.
+            guarded = staging_scope(conn, ids=lookup.pending_ids)
+            where += f" OR (status='draft' AND id IN ({slots(lookup.pending_ids)}) AND lower(trim(category)) IN ({slots(draft_categories)}) AND {guarded})"
+            args.extend((*lookup.pending_ids, *draft_categories))
+        sql = f"SELECT {fields} FROM grants WHERE id IN ({slots(ids)}) {mapped} AND ({where}) ORDER BY id"
+        return {"resources": [dict(row) for row in conn.execute(sql,args)]}
     finally:
         conn.close()

@@ -1142,7 +1142,7 @@
             <button type="button" data-language-option="ru" lang="ru" aria-pressed="false">Русский</button>
           </div>
         </details>
-        <a id="helpmapFavoritesShortcut" class="hm-favorite-shortcut" href="./favorites.html">☆ Favorites (0)</a>
+        <button type="button" id="helpmapFavoritesShortcut" class="hm-favorite-shortcut" aria-controls="favoritesMapPanel" aria-expanded="false">☆ Favorites (0)</button>
       </div>
       <div class="subtitle" data-i18n="subtitle">U.S. resource search · coverage varies by area</div>
 
@@ -1151,6 +1151,15 @@
 
     </div>
 
+    <section id="favoritesMapPanel" hidden aria-labelledby="favoritesMapHeading">
+      <button id="favoritesMapBack" class="hm-favorite-back" type="button">← Back to search</button>
+      <h2 id="favoritesMapHeading" tabindex="-1">Favorites</h2>
+      <p id="favoritesMapCount" role="status"></p>
+      <p id="favoritesMapCategories"></p>
+      <p id="favoritesMapStatus" role="status" aria-live="polite"></p>
+      <button type="button" id="favoritesMapRetry" hidden>Try again</button>
+      <ul id="favoritesMapList" class="resource-list" role="list" aria-labelledby="favoritesMapHeading"></ul>
+    </section>
     <form id="resourceSearch">
     <div class="search-modes" role="group" data-i18n-label="locationSearchMode" aria-label="Search location by">
       <button id="citySearchToggle" type="button" aria-pressed="true" aria-controls="citySearchFields" data-i18n="stateCityMode">State &amp; city</button>
@@ -1546,6 +1555,7 @@
 
     const zipCache = new Map();
     const censusPlaceCache = new Map();
+    let favoritesMapMode = null;
     let results = [];
     let searchState = "idle";
     let searchController;
@@ -1608,7 +1618,7 @@
     const repeatedCountHintKeys = new Set(["found","stateResults","browseFound"]);
 
     function updateLoadingIndicator(){
-      const pending=searchState==="loading" || categoryRequestPending || countRequestPending || firstCoveragePending ||
+      const pending=favoritesMapMode ? !!favoritesMapMode.loading : searchState==="loading" || categoryRequestPending || countRequestPending || firstCoveragePending ||
         $("locateBtn").getAttribute("aria-busy")==="true";
       $("mapLoading").hidden=!pending;$("drawerLoading").hidden=!pending;
       resourceListEl.setAttribute("aria-busy",String(searchState==="loading"));
@@ -1837,7 +1847,7 @@
         className:"hm-search-radius-outline"}).addTo(searchFootprint);
       L.circleMarker([center.lat,center.lng],{radius:6,color:"#e3f0ff",weight:2,
         fillColor:"#3b82f6",fillOpacity:1,interactive:false,className:"hm-search-center-point"}).addTo(searchFootprint);
-      searchFootprint.addTo(map);
+      if(!favoritesMapMode) searchFootprint.addTo(map);
     }
     function drawDensityZone(points) {
       if (densityLayer) {
@@ -1860,7 +1870,7 @@
           className: "density-zone"
         }).addTo(densityLayer);
       });
-      densityLayer.addTo(map);
+      if(!favoritesMapMode) densityLayer.addTo(map);
     }
 
     function fitToData(points, options = {}) {
@@ -2064,7 +2074,7 @@
       renderStatePagination();
       renderLifeScenario();
       syncMarkers(markerPoints);
-      if (fit && searchCenter && points.length) {
+      if (!favoritesMapMode && fit && searchCenter && points.length) {
         const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
         bounds.extend([searchCenter.lat, searchCenter.lng]);
         const panel = drawerCollapsed ? {width:0,height:0} : document.querySelector(".sidebar").getBoundingClientRect();
@@ -2292,7 +2302,7 @@
       const returnedToOpener = detailReturnFocus?.isConnected && document.activeElement===detailReturnFocus;
       if (restoreFocus && wasCompactDetail && detailCardEl.contains(document.activeElement)) {
         // A background refresh may have replaced the original list button.
-        const fallback = drawerCollapsed ? drawerToggle : $("resultsHeading");
+        const fallback = drawerCollapsed ? drawerToggle : $(favoritesMapMode ? "favoritesMapHeading" : "resultsHeading");
         fallback.focus({preventScroll: true});
         if (!drawerCollapsed) fallback.scrollIntoView({block:"nearest"});
       }
@@ -2473,7 +2483,7 @@
     // Refresh only public state/ZIP/city searches the user already submitted.
     // Do not silently repeat ad-hoc map center or device-location lookups.
     async function refreshScopedSearch() {
-      if (!coverageRefreshPending || scopedRefreshController ||
+      if (favoritesMapMode || !coverageRefreshPending || scopedRefreshController ||
           document.visibilityState === "hidden" ||
           !["ready","empty"].includes(searchState) ||
           detailCardEl.classList.contains("active") ||
@@ -2486,7 +2496,7 @@
       const seq = zipRequestId, version = coverageVersion, radius = searchRadiusMiles;
       const categories = [...selectedCategories], controller = new AbortController();
       scopedRefreshController = controller;
-      const current = () => !controller.signal.aborted && seq === zipRequestId &&
+      const current = () => !favoritesMapMode && !controller.signal.aborted && seq === zipRequestId &&
         version === coverageVersion && mode === searchMode && code === selectedState &&
         center === searchCenter && radius === searchRadiusMiles &&
         categories.join(",") === selectedCategories.join(",") &&
@@ -2547,6 +2557,7 @@
     }
 
     function resetSearch() {
+      if(favoritesMapMode) exitFavoritesMap();
       clearSearchFootprint();
       stopBrowse();
       cancelSearch();
@@ -2623,7 +2634,7 @@
             {count: results.length, distance: searchRadiusMiles});
         }
         render({fit: true});
-        if (!results.length) map.setView([center.lat, center.lng], 11);
+        if (!favoritesMapMode && !results.length) map.setView([center.lat, center.lng], 11);
       } catch(error) {
         if (requestId !== zipRequestId) return;
         searchState = "error";
@@ -3007,7 +3018,7 @@
       // Keep error/empty guidance visible and avoid collapsing a keyboard user's focus.
       pending.then(()=>{
         if(requestSeq===zipRequestId && searchState==="empty") window.HelpMapAnalytics?.emptySearch();
-        if (touchSubmit && requestSeq===zipRequestId && drawerSnap===initialSnap && searchState==="ready") {
+        if (!favoritesMapMode && touchSubmit && requestSeq===zipRequestId && drawerSnap===initialSnap && searchState==="ready") {
           setDrawerSnap("peek");
         }
       });
@@ -3062,7 +3073,7 @@
         searchState=results.length?"ready":"empty";drawSearchFootprint(center,NEAR_ME_RADIUS);
         if(match.truncated)setHint("truncated",{count:results.length,total:match.total});
         else setHint(results.length?"found":"noMatches",{count:results.length,distance:NEAR_ME_RADIUS});
-        render();if(first)map.setView([center.lat,center.lng],11,{animate:false});
+        render();if(!favoritesMapMode && first)map.setView([center.lat,center.lng],11,{animate:false});
         // The chosen state/radius form remains independent; do not close or
         // collapse the search sheet on success or on permission failure.
         if(searchState==="empty")window.HelpMapAnalytics?.emptySearch();
@@ -3250,8 +3261,10 @@
         searchState = results.length ? "ready" : "empty";
         setHint("stateResults",{count:stateTotal,state:stateDisplayName(code)});
         render();
-        if (results.length) fitToData(results);
-        else map.setView(STATE_ANCHORS[code],8,{animate:false});
+        if (!favoritesMapMode) {
+          if (results.length) fitToData(results);
+          else map.setView(STATE_ANCHORS[code],8,{animate:false});
+        }
         if (jump) $("resultsHeading").scrollIntoView({block:"start"});
       } catch (error) {
         if (seq !== zipRequestId) return;
@@ -3409,6 +3422,7 @@
       queueBrowse();
     }
     function drawStateTotals() {
+      if(favoritesMapMode)return;
       stateLayer.clearLayers();
       const counts = selectedCategories.length ? categoryStateCounts
         : Array.isArray(coverageSnapshot?.mapped_breakdown?.state)
@@ -3467,6 +3481,7 @@
       return {resources:[...unique.values()],truncated:payloads.some(data=>data.truncated)};
     }
     function queueBrowse() {
+      if(favoritesMapMode)return;
       clearTimeout(browseTimer);
       if(!browseEnabled || !browseInteracted){drawStateTotals();return;}
       const b=viewportBounds(),key=categoryCacheKey();
@@ -3527,6 +3542,7 @@
     // Only intentional map interaction arms auto-loading. Programmatic zoom and
     // device geolocation do not silently send coordinates to the backend.
     const armBrowse = () => {
+      if(favoritesMapMode)return;
       // A state list is an explicit state-scoped search. User-driven map motion
       // exits that scope; programmatic fitToData/moveend alone never does.
       if (searchMode === "state") {
@@ -3560,7 +3576,7 @@
          (["+", "="].includes(e.key) && map.getZoom()>=map.getMaxZoom()))return;
       if(["+","-","=","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))armBrowse();
     },{capture:true});
-    map.on("moveend",()=>{if(browseEnabled)queueBrowse();});
+    map.on("moveend",()=>{if(browseEnabled&&!favoritesMapMode)queueBrowse();});
     function clearGeographyInputs() {
       currentQuery = "";
       searchEl.value = cityEl.value = stateEl.value = stateInput.value = "";
@@ -3745,6 +3761,185 @@
       drawCoverage();
       if (!coverageUnavailable) refreshScopedSearch();
     }
+
+    // Dedicated saved-place map/list. Ordinary search state and marker layer
+    // remain intact, but hidden; Back restores the exact view and drawer snap.
+    const favAPI=window.HelpMapFavorites;
+    const favPanel=$("favoritesMapPanel"), favList=$("favoritesMapList");
+    const ft=(key,name="")=>favAPI.translate(key,name);
+    function renderFavoritesMap() {
+      const mode=favoritesMapMode;
+      if(!mode)return;
+      const saved=favAPI.readSaved();
+      const available=saved.map(item=>[item,mode.records.get(item.id)])
+        .filter(([item,r])=>r&&favAPI.isMatch(item,r));
+      const counts=new Map();
+      available.forEach(([,r])=>counts.set(r.type,(counts.get(r.type)||0)+1));
+      $("favoritesMapBack").textContent="← "+ft("backToSearch");
+      $("favoritesMapHeading").textContent=ft("mapTitle");
+      $("favoritesMapCount").textContent=ft("savedCount",i18n.number(saved.length))+
+        " · "+ft("mappedCount",i18n.number(available.length));
+      $("favoritesMapCategories").textContent=[...counts].map(([type,n])=>
+        (CATEGORY_KEYS[type]?t(CATEGORY_KEYS[type]):type)+": "+i18n.number(n)).join(" · ");
+      $("favoritesMapRetry").textContent=ft("retryMap");
+      $("favoritesMapRetry").hidden=mode.loading || (!mode.error && available.length===saved.length);
+      $("favoritesMapStatus").textContent=mode.loading?ft("loadingMap"):
+        mode.error?ft("mapError"):saved.length?"" : ft("empty");
+      favList.setAttribute("aria-busy",String(mode.loading));
+      // No fake point for absent, protected, unavailable or legacy URL-only rows.
+      const hadFocus=favList.contains(document.activeElement);
+      const focusedId=document.activeElement?.closest("[data-saved-id]")?.dataset.savedId;
+      const focusWasRemove=document.activeElement?.matches("[data-favorite-control],.hm-fav-unavailable-remove");
+      favList.replaceChildren();
+      mode.layer.clearLayers();
+      saved.forEach((item,index)=>{
+        const r=mode.records.get(item.id), row=document.createElement("li");
+        row.className="hm-resource-row";
+        row.dataset.savedId=String(item.id||index);
+        const label=document.createElement(r&&favAPI.isMatch(item,r)?"button":"div");
+        label.id="favorites-resource-"+index;
+        label.className="resource-item";
+        if(r&&favAPI.isMatch(item,r)){
+          label.type="button";
+          label.innerHTML='<div class="resource-name">'+escapeHtml(r.name)+'</div>'+
+            reviewLabel(r)+costBadge(r)+'<div class="resource-meta">'+escapeHtml(resourceMeta(r))+'</div>';
+          i18n.updateText(label);
+          favAPI.decorate(label,r);
+          label.addEventListener("click",()=>{
+            map.setView([r.lat,r.lng],Math.max(map.getZoom(),14),{animate:false});
+            showDetail(r,label);
+          });
+          row.append(label);
+          favAPI.mountListAction(row,r,label.id,$("favoritesMapStatus"));
+          mode.layer.addLayer(makeMarker(r));
+        }else{
+          label.textContent=item.name;
+          const note=document.createElement("small");
+          note.className="hm-favorite-note";
+          note.textContent=mode.loading?ft("loadingMap"):ft("unavailablePlace");
+          label.append(note);
+          row.append(label);
+          const remove=document.createElement("button");
+          remove.type="button";remove.className="hm-favorite-star hm-fav-unavailable-remove";
+          remove.textContent="★";remove.setAttribute("aria-label",ft("removeOne",item.name));
+          remove.addEventListener("click",()=>{
+            const ok=favAPI.removeSaved(item);
+            $("favoritesMapStatus").textContent=ft(ok?"removed":"unavailable");
+          });
+          row.append(remove);
+        }
+        favList.append(row);
+      });
+      if(hadFocus){
+        const same=Array.from(favList.children).find(row=>row.dataset.savedId===focusedId);
+        const target=same?.querySelector(focusWasRemove?"button[data-favorite-control],.hm-fav-unavailable-remove":"button");
+        (target||$("favoritesMapHeading")).focus({preventScroll:true});
+      }
+      updateLoadingIndicator();
+    }
+    async function loadFavoritesMap(){
+      const mode=favoritesMapMode;
+      if(!mode)return;
+      mode.controller?.abort();
+      const controller=new AbortController();
+      mode.controller=controller; mode.loading=true;mode.error=false;mode.records=new Map();
+      renderFavoritesMap();
+      // The API accepts 40 IDs per lookup. Saved lists may be larger; load
+      // bounded chunks only after an intentional click, with no geolocation.
+      const items=favAPI.readSaved().filter(item=>Number.isSafeInteger(item.id));
+      try{
+        const records=new Map();
+        for(let start=0;start<items.length;start+=40){
+          const batch=items.slice(start,start+40);
+          const response=await fetch("/api/v2/resources/favorites-map",{
+            method:"POST",credentials:"same-origin",cache:"no-store",signal:controller.signal,
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({ids:batch.filter(item=>item.scope!=="staging").map(item=>item.id),
+              pending_ids:STAGING_PREVIEW?batch.filter(item=>item.scope==="staging").map(item=>item.id):[]})
+          });
+          if(!response.ok)throw new Error("Favorites unavailable");
+          const data=await response.json();
+          if(!Array.isArray(data.resources))throw new Error("Invalid favorites response");
+          data.resources.map(normalizeResource).forEach(r=>{
+            if(isValidResource(r)&&(r.lat!==0||r.lng!==0)&&batch.some(item=>item.id===r.id&&
+              (r.status==="published"||(STAGING_PREVIEW&&item.scope==="staging"&&r.status==="draft"))&&favAPI.isMatch(item,r)))
+              records.set(r.id,r);
+          });
+        }
+        if(favoritesMapMode!==mode||controller.signal.aborted)return;
+        mode.records=records;mode.loading=false;
+        renderFavoritesMap();
+        const points=favAPI.readSaved().map(item=>records.get(item.id)).filter(Boolean);
+        if(points.length){
+          // Fit the actual saved coordinates, respecting the existing zoom bounds.
+          const panel=resourceDrawer.getBoundingClientRect();
+          const bottomSheet=panel.width>map.getSize().x*.66;
+          const paddingBR=bottomSheet?[28,Math.min(panel.height+20,map.getSize().y*.7)]:[Math.min(panel.width+25,map.getSize().x*.55),35];
+          map.fitBounds(L.latLngBounds(points.map(r=>[r.lat,r.lng])),{
+            maxZoom:12,paddingTopLeft:[28,35],paddingBottomRight:paddingBR,animate:false});
+        }
+      }catch(error){
+        if(favoritesMapMode!==mode||controller.signal.aborted)return;
+        mode.loading=false;mode.error=true;renderFavoritesMap();
+      }
+    }
+    function enterFavoritesMap(){
+      if(favoritesMapMode){exitFavoritesMap();return;}
+      closeDetail(false);map.stop();
+      const mode={center:map.getCenter(),zoom:map.getZoom(),snap:drawerSnap,
+        collapsed:drawerCollapsed,scroll:drawerContent.scrollTop,records:new Map(),
+        resumeBrowse:browseEnabled && browseInteracted && (searchState==="loading"||!!browseRequest),
+        resumeCounts:browseEnabled && browseInteracted && countRequestPending,
+        layer:L.markerClusterGroup({maxClusterRadius:50,showCoverageOnHover:false,
+          disableClusteringAtZoom:13,iconCreateFunction:cluster=>L.divIcon({
+            className:"hm-favorite-cluster",html:'<span aria-hidden="true">★ '+cluster.getChildCount()+'</span>',
+            iconSize:[45,36],iconAnchor:[22,18]})})};
+      favoritesMapMode=mode;
+      // A browse response is viewport-dependent. Abort an in-flight normal
+      // browse before fitting saved places; resume only previously pending
+      // work against the restored normal viewport on exit.
+      cancelBrowseRequest();
+      if(mode.resumeCounts)cancelViewportCounts();
+      [clusters,stateLayer,densityLayer,searchFootprint].filter(Boolean).forEach(layer=>map.removeLayer(layer));
+      mode.layer.addTo(map);
+      resourceDrawer.dataset.favoritesMode="true";document.body.classList.add("hm-favorites-map-mode");
+      favPanel.hidden=false;$("helpmapFavoritesShortcut").setAttribute("aria-expanded","true");
+      setDrawerCollapsed(false,false,"half"); drawerContent.scrollTop=0;
+      $("favoritesMapHeading").focus({preventScroll:true});
+      loadFavoritesMap();
+    }
+    function exitFavoritesMap(){
+      const mode=favoritesMapMode;
+      if(!mode)return;
+      mode.controller?.abort();closeDetail(false);map.stop();
+      map.removeLayer(mode.layer);
+      // Set map view while browse is still suspended, to prevent an accidental
+      // new viewport lookup triggered by restoring this existing search.
+      map.setView(mode.center,mode.zoom,{animate:false});
+      favoritesMapMode=null;
+      delete resourceDrawer.dataset.favoritesMode;document.body.classList.remove("hm-favorites-map-mode");
+      $("helpmapFavoritesShortcut").setAttribute("aria-expanded","false");favPanel.hidden=true;
+      favList.replaceChildren();
+      [clusters,stateLayer,densityLayer,searchFootprint].filter(Boolean).forEach(layer=>map.addLayer(layer));
+      drawStateTotals();
+      setDrawerCollapsed(mode.collapsed,false,mode.snap);drawerContent.scrollTop=mode.scroll;
+      (mode.collapsed?drawerToggle:$("helpmapFavoritesShortcut")).focus({preventScroll:true});
+      if(mode.resumeBrowse)queueBrowse();
+      else if(mode.resumeCounts){const bounds=viewportBounds();if(bounds)requestViewportCounts(bounds);}
+      updateLoadingIndicator();
+    }
+    $("helpmapFavoritesShortcut").addEventListener("click",enterFavoritesMap);
+    $("helpmapFavoritesLink").addEventListener("click",event=>{event.preventDefault();enterFavoritesMap();});
+    $("favoritesMapBack").addEventListener("click",exitFavoritesMap);
+    $("favoritesMapRetry").addEventListener("click",loadFavoritesMap);
+    favAPI.subscribe(()=>{
+      if(!favoritesMapMode)return;
+      // Unavailable/cross-tab items can be refreshed explicitly. Same-page
+      // removal only updates markers/list/count; it needs no new request.
+      renderFavoritesMap();
+    });
+    document.addEventListener("helpmap:languagechange",renderFavoritesMap);
+
     $("coverageAdminLink").hidden = location.hostname !== "staging.myhelpmap.com";
     document.addEventListener("helpmap:languagechange", () => { renderLifeScenario(); renderFilterCount(); drawCategoryBadges(); drawCoverage(); drawCategoryStates(); });
     drawCoverage();

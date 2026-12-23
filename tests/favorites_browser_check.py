@@ -2,6 +2,8 @@
 import argparse
 import os
 from pathlib import Path
+from unittest.mock import patch
+from app import staging_preview as preview, staging_review_import as intake
 import tempfile
 from urllib.parse import urlparse
 
@@ -217,10 +219,125 @@ def main():
             favorites.get_by_role("button",name="Clear all favorites").click()
             expect(page.locator("#resourceList button.hm-is-favorite")).to_have_count(0)
             expect(page.locator("#helpmapFavoritesShortcut")).to_contain_text("(0)")
+            # Explicit saved-only map: cross-state IDs and absent IDs, no passive
+            # lookup, no redirect, same detail renderer, bounded chunks, and
+            # restoration of prior search/drawer/map after removal.
+            page.keyboard.press("Escape")
+            with db.get_conn() as cx:
+                inserted=cx.execute("INSERT INTO grants(title,status,category,lat,lng,address,city,state,zip) VALUES('Remote public food fixture','published','food',33.4,-112.1,'2 Fixture Rd','Phoenix','AZ','85001')")
+                remote_id=inserted.lastrowid
+                first_id=cx.execute("SELECT id FROM grants WHERE title=?",(GENERIC,)).fetchone()[0]
+            # On this origin the staging-only row cannot be fetched.
+            items=[{"id":first_id,"name":GENERIC},{"id":remote_id,"name":"Remote public food fixture"}]+[
+                {"id":90000+n,"name":"Unavailable synthetic "+str(n)} for n in range(39)]
+            items.append({"id":9999999,"name":"Staging-only synthetic","scope":"staging"})
+            page.evaluate("args=>localStorage.setItem(args[0],JSON.stringify(args[1]))",[KEY,items])
+            page.reload()
+            calls=[]
+            page.on("request",lambda request:calls.append(request.post_data_json) if request.url.endswith("/api/v2/resources/favorites-map") else None)
+            page.locator("#zipSearchToggle").click()
+            page.locator("#search").fill("60074")
+            page.locator("#findResources").click()
+            expect(page.locator("#resourceList")).to_contain_text(GENERIC)
+            if page.locator("#sidebarContent").is_hidden():
+                page.locator("#sidebarToggle").click()
+            original=page.evaluate("()=>({view:[map.getCenter().lat,map.getCenter().lng,map.getZoom()],snap:drawerSnap,scope:searchMode,zip:searchEl.value,ids:results.map(r=>r.id)})")
+            assert calls==[]
+            page.locator("#helpmapFavoritesShortcut").click()
+            expect(page.locator("#favoritesMapCount")).to_have_text("41 saved · 2 on map")
+            expect(page.locator("#favoritesMapList")).to_contain_text("Remote public food fixture")
+            assert page.locator("#resourceSearch").is_hidden()
+            expect(page.locator("#favoritesMapList")).not_to_contain_text("Staging-only synthetic")
+            assert [len(c["ids"])+len(c["pending_ids"]) for c in calls]==[40,1]
+            assert all(not c["pending_ids"] for c in calls)
+            assert page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==2
+            assert page.evaluate("()=>!map.hasLayer(clusters)&&!map.hasLayer(stateLayer)")
+            assert page.url==base+"/web/helpmap/index.html"
+            expect(page.locator("#favoritesMapCategories")).to_contain_text("2")
+            expect(page.locator("#favoritesMapList .resource-item.hm-is-favorite")).to_have_count(2)
+            page.locator("#favoritesMapList").get_by_role("button",name="Remote public food fixture").click()
+            expect(page.locator("#detailCard")).to_contain_text("Remote public food fixture")
+            page.locator("#favoriteAction button").click()
+            expect(page.locator("#favoritesMapCount")).to_have_text("40 saved · 1 on map")
+            assert page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==1
+            page.keyboard.press("Escape")
+            page.locator("#favoritesMapBack").click()
+            actual=page.evaluate("()=>({view:[map.getCenter().lat,map.getCenter().lng,map.getZoom()],snap:drawerSnap,scope:searchMode,zip:searchEl.value,ids:results.map(r=>r.id)})")
+            assert actual==original,(original,actual)
+            assert page.evaluate("()=>map.hasLayer(clusters)&&!favoritesMapMode")
+            assert len(calls)==2
+            expect(page.locator("#helpmapFavoritesShortcut")).to_be_focused()
+            # Clean up only synthetic browser profile state, not database rows.
+            page.evaluate("key=>localStorage.removeItem(key)",KEY)
             page.close()
             favorites.reload()
             expect(favorites.locator("#favoritesEmpty")).to_be_visible()
             context.close()
+
+            # Authorized staging origin simulated against SAME synthetic local
+            # server, not the deployed hostname. Every request is intercepted.
+            # Existing staging fingerprint/ledger visibility is real, with a
+            # withdrawn record and protected category intentionally included.
+            stage_dir=Path(tmp)/"staging-approvals";stage_dir.mkdir()
+            approved=stage_dir/"approved_draft_fingerprints.txt"
+            withdrawn=stage_dir/"withdrawn_draft_fingerprints.txt"
+            stage_rows=[]
+            with db.get_conn() as cx:
+                for name,category,lat,lng,state in [
+                    ("Stage utility fixture","utility",42.1,-88.1,"IL"),
+                    ("Stage housing fixture","affordable-housing",33.4,-112.1,"AZ"),
+                    ("Stage protected fixture","domestic-violence",42.2,-88.2,"IL"),
+                    ("Stage withdrawn fixture","clothing",42.3,-88.3,"IL")]:
+                    record_id=cx.execute("INSERT INTO grants(title,category,status,lat,lng,state,city,address,zip,source_name,source_record_id,source_url) VALUES(?,?,'draft',?,?,?,'Synthetic','1 Public Fixture Rd','60074','QA fixture',?,'https://example.invalid')",
+                        (name,category,lat,lng,state,name)).lastrowid
+                    row=cx.execute("SELECT * FROM grants WHERE id=?",(record_id,)).fetchone()
+                    stage_rows.append((record_id,name,preview.identity(row)))
+            approved.write_text("\n".join(row[2] for row in stage_rows)+"\n")
+            withdrawn.write_text(stage_rows[-1][2]+"\n")
+            with patch.object(preview,"DATA",stage_dir),patch.object(intake,"STAGING_DB",db.DB_PATH):
+                stage_context=browser.new_context(**config,locale="en-US",reduced_motion="reduce",service_workers="block")
+                stage_origin="https://staging.myhelpmap.com"
+                def stage_route(route):
+                    url=urlparse(route.request.url)
+                    if url.netloc=="staging.myhelpmap.com":
+                        target=base+url.path+("?" + url.query if url.query else "")
+                        return route.fulfill(response=route.fetch(url=target))
+                    if url.netloc=="unpkg.com":
+                        return cached_leaflet(route)
+                    return route.abort()
+                stage_context.route("**/*",stage_route)
+                stage_page=stage_context.new_page()
+                stage_page.goto(stage_origin+"/web/helpmap/index.html")
+                saved_stage=[{"id":row[0],"name":row[1],"scope":"staging"} for row in stage_rows]
+                stage_page.evaluate("args=>localStorage.setItem(args[0],JSON.stringify(args[1]))",[KEY,saved_stage])
+                stage_page.reload()
+                stage_calls=[]
+                stage_page.on("request",lambda req:stage_calls.append(req.post_data_json) if req.url.endswith("/api/v2/resources/favorites-map") else None)
+                expect(stage_page.locator("#helpmapFavoritesShortcut")).to_contain_text("(4)")
+                assert stage_calls==[]
+                stage_page.locator("#helpmapFavoritesShortcut").click()
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("4 saved · 2 on map")
+                assert len(stage_calls)==1 and stage_calls[0]=={"ids":[],"pending_ids":[r[0] for r in stage_rows]}
+                assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==2
+                expect(stage_page.locator("#favoritesMapList .resource-item.hm-is-favorite")).to_have_count(2)
+                for name in ("Stage protected fixture","Stage withdrawn fixture"):
+                    row=stage_page.locator("#favoritesMapList li").filter(has_text=name)
+                    expect(row).to_contain_text("Current location unavailable")
+                    expect(row.locator("button.resource-item")).to_have_count(0)
+                stage_page.locator("#favoritesMapList").get_by_role("button",name="Stage housing fixture").click()
+                expect(stage_page.locator("#detailCard")).to_contain_text("Pending review")
+                expect(stage_page.locator("#detailShare")).to_have_count(0)
+                stage_page.locator("#favoriteAction button").click()
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("3 saved · 1 on map")
+                assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==1
+                stage_page.keyboard.press("Escape")
+                stage_page.locator("#favoritesMapBack").click()
+                assert stage_page.evaluate("()=>map.hasLayer(clusters)&&!favoritesMapMode")
+                stage_page.reload()
+                expect(stage_page.locator("#helpmapFavoritesShortcut")).to_contain_text("(3)")
+                assert len(stage_calls)==1, "Reload must not automatically refetch favorites"
+                stage_context.close()
+
             browser.close()
             print("Chromium: no browse write, draft and shelter exclusions, ID/name only and non-Job Corps save, list highlighting, reload persistence, remove, clear all and cross-tab update passed.")
         finally:

@@ -20,10 +20,10 @@ def identity(row):
     except (ValueError, TypeError, KeyError, IndexError):
         return None
 
-def scope(conn, *, bounds=None, state=None):
+def scope(conn, *, bounds=None, state=None, ids=None):
     """Only guarded importer ledger or explicitly fingerprinted drafts.
 
-    Optional bounds/state narrow the explicit-identity scan AND the returned
+    Optional bounds/state/IDs narrow the explicit-identity scan AND the returned
     visibility predicate. Thus no out-of-scope ledger rows can bypass a
     withdrawal if a caller forgets its final geography filter. Use in one read
     transaction. Without restrictions national behavior is unchanged.
@@ -32,7 +32,7 @@ def scope(conn, *, bounds=None, state=None):
     intake.staging_only()
     approved = set((DATA / "approved_draft_fingerprints.txt").read_text().splitlines())
     withdrawn = set((DATA / "withdrawn_draft_fingerprints.txt").read_text().splitlines())
-    ids, held = [], []
+    approved_ids, held = [], []
     scan_sql = "SELECT id," + ",".join(IDENTITY_FIELDS) + ",lat,lng FROM grants WHERE status='draft'"
     params = []
     restrictions = []
@@ -47,6 +47,12 @@ def scope(conn, *, bounds=None, state=None):
     if state is not None:
         restrictions.append("upper(trim(state))=?")
         params.append(state)
+    if ids is not None:
+        ids = tuple(dict.fromkeys(ids))
+        if not ids or len(ids)>40 or any(type(value) is not int or not 1<=value<=2**53-1 for value in ids):
+            raise ValueError("Invalid bounded staging IDs")
+        restrictions.append("id IN (" + ",".join("?" for _ in ids) + ")")
+        params.extend(ids)
     if restrictions:
         scan_sql += " AND " + " AND ".join(restrictions)
     # If both lists are empty, ledger-only access still uses the exact SQL
@@ -58,14 +64,14 @@ def scope(conn, *, bounds=None, state=None):
             if fingerprint in withdrawn:
                 held.append(int(row["id"]))
             elif fingerprint in approved:
-                ids.append(int(row["id"]))
+                approved_ids.append(int(row["id"]))
     # Intake ledger entry must be created by the guarded review importer.
     ledger = """EXISTS (SELECT 1 FROM resource_source_records AS s
       WHERE s.resource_id=grants.id AND s.needs_review=1
       AND s.source_name=grants.source_name AND s.source_record_id=grants.source_record_id
       AND CASE WHEN json_valid(s.raw_data) THEN json_extract(s.raw_data,'$.preview_review') END
         = 'REVIEW_ONLY_RELEASE_PENDING')"""
-    explicit = " OR id IN (" + ",".join(map(str, ids)) + ")" if ids else ""
+    explicit = " OR id IN (" + ",".join(map(str, approved_ids)) + ")" if approved_ids else ""
     not_held = " AND id NOT IN (" + ",".join(map(str, held)) + ")" if held else ""
     result = "(status='published' OR (status='draft' AND category NOT IN ('domestic-violence','shelter') " + not_held + " AND (" + ledger + explicit + ")))"
     if restrictions:

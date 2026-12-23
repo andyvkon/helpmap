@@ -4,7 +4,7 @@ import os
 from threading import Lock
 from fastapi.responses import JSONResponse
 
-# Exact GET routes only. Map data queries and statistics share a bounded queue;
+# Exact GET map routes and the explicit read-only Favorites POST share a bounded queue;
 # authentication, writes, feedback/imports, static assets and health stay out.
 HEAVY_READS=frozenset((
     "/api/v2/resources/nearby","/api/v2/resources/viewport",
@@ -49,8 +49,10 @@ class MapReadCapacity:
         return await response(scope,receive,send)
 
     async def __call__(self,scope,receive,send):
-        if (scope["type"]!="http" or scope.get("method")!="GET" or
-            scope.get("path","").rstrip("/") not in HEAVY_READS):
+        path=scope.get("path","").rstrip("/")
+        method=scope.get("method")
+        is_read=(method=="GET" and path in HEAVY_READS) or (method=="POST" and path=="/api/v2/resources/favorites-map")
+        if scope["type"]!="http" or not is_read:
             return await self.app(scope,receive,send)
         state=self._state()
         if state.waiting>=self.max_waiters:
