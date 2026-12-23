@@ -1994,8 +1994,79 @@
       button.addEventListener("click", () => setCategories([button.dataset.housing || button.dataset.medical]));
     });
 
+    let scopedRefreshController = null;
+    let coverageRefreshPending = false, coverageVersion = 0, coverageLoading = false;
+    // Refresh only public state/ZIP/city searches the user already submitted.
+    // Do not silently repeat ad-hoc map center or device-location lookups.
+    async function refreshScopedSearch() {
+      if (!coverageRefreshPending || scopedRefreshController ||
+          document.visibilityState === "hidden" ||
+          !["ready","empty"].includes(searchState) ||
+          detailCardEl.classList.contains("active") ||
+          resourceListEl.contains(document.activeElement)) return;
+      const mode = searchMode, code = selectedState, center = searchCenter;
+      if (mode !== "state" && !((mode === "zip" || mode === "city") && center)) {
+        coverageRefreshPending = false;
+        return;
+      }
+      const seq = zipRequestId, version = coverageVersion, radius = searchRadiusMiles;
+      const categories = [...selectedCategories], controller = new AbortController();
+      scopedRefreshController = controller;
+      const current = () => !controller.signal.aborted && seq === zipRequestId &&
+        version === coverageVersion && mode === searchMode && code === selectedState &&
+        center === searchCenter && radius === searchRadiusMiles &&
+        categories.join(",") === selectedCategories.join(",") &&
+        !detailCardEl.classList.contains("active") &&
+        !resourceListEl.contains(document.activeElement) &&
+        document.visibilityState !== "hidden";
+      try {
+        let match, offset = stateOffset;
+        if (mode === "state") {
+          const params = stateQuery();
+          params.set("state", code); params.set("offset", offset); params.set("limit", RESULT_LIMIT);
+          const fetchPage = async () => {
+            const response = await fetch("/api/v2/resources/state-coverage?" + params,
+              {cache:"no-store",signal:controller.signal});
+            if (!response.ok) throw new Error("State refresh unavailable");
+            return response.json();
+          };
+          let data = await fetchPage();
+          if (!current()) return;
+          if (Number.isSafeInteger(data.total) && offset > 0 && offset >= data.total) {
+            offset = Math.max(0, Math.floor((data.total-1)/RESULT_LIMIT)*RESULT_LIMIT);
+            params.set("offset", offset);
+            data = await fetchPage();
+          }
+          match = {resources:data.resources.map(normalizeResource).filter(isValidResource),
+            total:data.total, areaCounts:data.area_counts};
+        } else {
+          // Reuse the resolved public place centroid, not map/device coordinates.
+          match = await loadNearby(center, radius, categories, controller.signal);
+        }
+        if (!current() || !validAreaCounts(match.areaCounts) || match.total !== match.areaCounts.matched) return;
+        coverageRefreshPending = false;
+        if (JSON.stringify(results) === JSON.stringify(match.resources) &&
+            JSON.stringify(localCounts) === JSON.stringify(match.areaCounts) && offset === stateOffset) return;
+        results = match.resources;
+        setLocalCounts(match.areaCounts,match.total);
+        searchState = results.length ? "ready" : "empty";
+        if (mode === "state") {
+          stateOffset = offset; stateTotal = match.total;
+          setHint("stateResults",{count:stateTotal,state:stateDisplayName(code)});
+        } else if (match.truncated) setHint("truncated",{count:results.length,total:match.total});
+        else setHint(results.length?"found":"noMatches",{count:results.length,distance:radius});
+        // No fitBounds, setView, loading clear or scroll jump on background refresh.
+        render();
+      } catch (_) {
+        // Keep prior results intact on failure; next successful poll can retry.
+      } finally {
+        if (scopedRefreshController === controller) scopedRefreshController = null;
+      }
+    }
+
     function cancelSearch() {
       searchController?.abort();
+      scopedRefreshController?.abort();
       ++zipRequestId;
     }
 
@@ -2702,6 +2773,7 @@
       if (searchMode === "state") {
         cancelSearch();
         selectedState=null; stateOffset=0; stateTotal=0;
+        clearGeographyInputs();
         browseEnabled=true; searchActivated=false; searchMode="browse";
         // Carry the last known state points only as a temporary loading layer,
         // not as a complete viewport cache.
@@ -2730,9 +2802,17 @@
       if(["+","-","=","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))armBrowse();
     },{capture:true});
     map.on("moveend",()=>{if(browseEnabled)queueBrowse();});
+    function clearGeographyInputs() {
+      currentQuery = "";
+      searchEl.value = cityEl.value = stateEl.value = stateInput.value = "";
+      closePicker(stateInput,stateChoices); closeCityPicker();
+      updateCityModeControls();
+    }
     $("nationalOverview").addEventListener("click",()=>{
       $("aboutHelpMap").open=false;
-      resetSearch();browseEnabled=true;browseInteracted=false;searchMode="overview";
+      resetSearch();
+      clearGeographyInputs();
+      browseEnabled=true;browseInteracted=false;searchMode="overview";
       setHint("stateOverviewHint");render();
       // Cancel any outstanding fit animation from state/ZIP search so that its
       // late moveend cannot pull the nationwide overview back to that state.
@@ -2853,17 +2933,37 @@
       drawStateTotals();
     }
     async function loadCoverage() {
+      if (coverageLoading) return;
+      coverageLoading = true;
+      let changed = false;
       try {
         const response = await fetch("/api/v2/statistics" + (STAGING_PREVIEW ? "?scope=staging" : ""), {cache: "no-store"});
         if (!response.ok) throw new Error("Coverage unavailable");
         const result = await response.json();
         if (!Number.isSafeInteger(result.mapped_resources) || !Number.isSafeInteger(result.total_resources)
           || !Number.isSafeInteger(result.states_and_dc_covered)) throw new Error("Invalid coverage");
+        const fingerprint = value => JSON.stringify([
+          value.mapped_resources,value.total_resources,value.published_resources,
+          value.pending_resources,value.last_recorded_import,
+          value.mapped_breakdown?.category,value.mapped_breakdown?.state
+        ]);
+        changed = !!coverageSnapshot && fingerprint(coverageSnapshot) !== fingerprint(result);
+        if (changed) {
+          coverageVersion++;
+          coverageRefreshPending = true;
+          // Invalidate buffered data, but don't repeat map-area/geolocation requests.
+          viewportCache.splice(0);
+          viewportCountsCache.clear();
+          viewportCountKey = null;
+        }
+        const first = !coverageSnapshot;
         coverageSnapshot = result;
         coverageUnavailable = false;
+        if (selectedCategories.length && (changed || first || categoryCoverageFailed)) loadCategoryCoverage();
       } catch (_) { coverageUnavailable = true; }
+      finally { coverageLoading = false; }
       drawCoverage();
-      if (selectedCategories.length) loadCategoryCoverage();
+      if (!coverageUnavailable) refreshScopedSearch();
     }
     $("coverageAdminLink").hidden = location.hostname !== "staging.myhelpmap.com";
     document.addEventListener("helpmap:languagechange", () => { renderFilterCount(); drawCategoryBadges(); drawCoverage(); drawCategoryStates(); });
