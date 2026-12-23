@@ -51,6 +51,13 @@ function render(data) {
   });
   cards("map-read-metrics",mapRows.length?mapRows:[["Map operation metrics","Not available"]]);
   cards("security-signals",Object.entries(data.passive_security_signals||{}).map(([k,v])=>[k.replaceAll("_"," "),number(v)]));
+  const workerLabels={worker_user_cpu_seconds:"Worker user CPU (cumulative seconds)",worker_system_cpu_seconds:"Worker system CPU (cumulative seconds)",worker_peak_rss_bytes:"Peak worker RSS (MiB)",worker_current_rss_bytes:"Current worker RSS (MiB)",worker_python_threads:"Active Python threads",worker_open_fd_count:"Open worker descriptors (approx.)",data_volume_total_bytes:"Data filesystem total (GiB)",data_volume_available_bytes:"Data filesystem available (GiB)"};
+  const worker=data.worker_process_health;
+  document.getElementById("worker-health-note").textContent=data.worker_process_health_note||"Not available";
+  cards("worker-health",worker?Object.entries(workerLabels).map(([key,label])=>{
+    const value=worker[key],divisor=key.startsWith("data_volume")?1073741824:key.endsWith("_bytes")?1048576:1;
+    return [label,Number.isFinite(value)?number(Math.round(value/divisor*100)/100):"Not available"];
+  }):[]);
   const host=data.host_snapshot;
   document.getElementById("host-status").textContent="Status: "+(host?.status||"not available");
   cards("host-metrics",host?.status==="fresh"?Object.entries(host.metrics).map(([k,v])=>[k.replaceAll("_"," "),typeof v==="boolean"?(v?"Yes":"No"):number(v)]):[]);
@@ -96,13 +103,13 @@ function render(data) {
 
 function clearMetrics() {
   result.hidden = true;
-  for (const id of ["summary-metrics", "status-classes", "response-indicators", "map-read-metrics", "limitations", "event-counts", "category-counts", "language-counts", "viewport-counts", "arrival-counts", "selected-state-counts", "daily-counts", "comparison-counts", "host-metrics", "security-signals"]) {
+  for (const id of ["summary-metrics", "status-classes", "response-indicators", "map-read-metrics", "limitations", "event-counts", "category-counts", "language-counts", "viewport-counts", "arrival-counts", "selected-state-counts", "daily-counts", "comparison-counts", "host-metrics", "worker-health", "security-signals"]) {
     document.getElementById(id).replaceChildren();
   }
   document.getElementById("window-note").textContent = "";
   document.getElementById("analytics-metrics").hidden = true;
   document.getElementById("analytics-suppressed").textContent = "";
-  document.getElementById("host-status").textContent="";document.getElementById("comparison-note").textContent="";exportData=null;document.getElementById("analytics-export").disabled=true;
+  document.getElementById("worker-health-note").textContent="";document.getElementById("host-status").textContent="";document.getElementById("comparison-note").textContent="";exportData=null;document.getElementById("analytics-export").disabled=true;
 }
 
 window.addEventListener("pagehide", () => {

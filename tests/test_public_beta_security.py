@@ -116,6 +116,25 @@ class PublicBetaSecurity(unittest.TestCase):
             self.assertEqual(r.headers["cache-control"],"no-store")
             self.assertNotIn(ADMIN_TOKEN,r.text)
 
+    def test_strict_public_shell_csp_and_permissions(self):
+        for name in ("resource","roadmap","impact","reviews","services","statistics","favorites"):
+            r=self.c.get("/web/helpmap/"+name+".html")
+            self.assertEqual(r.status_code,200,name)
+            policy=r.headers["content-security-policy"]
+            for directive in ("default-src 'none'","script-src 'self'","style-src 'self'","connect-src 'self'",
+                              "frame-ancestors 'none'","form-action 'none'","object-src 'none'"):
+                self.assertIn(directive,policy,name)
+            self.assertNotIn("unsafe-inline",policy)
+            self.assertNotIn("unsafe-eval",policy)
+            self.assertEqual(r.headers["referrer-policy"],"no-referrer")
+            self.assertEqual(r.headers["cache-control"],"no-store")
+            self.assertEqual(r.headers["permissions-policy"],"geolocation=(), camera=(), microphone=()")
+        map_page=self.c.get("/web/helpmap/index.html")
+        self.assertEqual(map_page.status_code,200)
+        self.assertNotIn("content-security-policy",map_page.headers)
+        self.assertIn("geolocation=(self)",map_page.headers["permissions-policy"])
+        self.assertEqual(self.c.get("/api/v2/statistics").status_code,200)
+
     def test_optional_reviews_candidate_private_scope(self):
         # Applies when the independently reviewed candidate is integrated.
         if self.c.get("/api/v2/reviews").status_code == 404:

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HelpMap Control Center — Operational Monitoring</title>
   <link rel="stylesheet" href="/web/control-center.css">
-  <script src="/web/control-center.js?v=20261223-map-read-metrics" defer></script>
+  <script src="/web/control-center.js?v=20261223-process-health" defer></script>
 </head>
 <body>
 <main>
@@ -52,6 +52,8 @@
       <button id="analytics-export" type="button" disabled>Download aggregate CSV</button>
     </div>
     <h3>Security signals (passive, aggregate)</h3><p>Patterns may be legitimate input; counts are not verified attacks or people. No IP address or request contents retained; no automatic block.</p><dl id="security-signals" class="cards"></dl>
+    <h3>Current application worker and data volume</h3>
+    <p id="worker-health-note"></p><dl class="cards" id="worker-health"></dl>
     <h3>Staging host monitor</h3><p id="host-status"></p><dl class="cards" id="host-metrics"></dl>
     <h3>Current boundaries</h3>
     <ul id="limitations"></ul>

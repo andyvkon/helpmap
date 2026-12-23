@@ -63,6 +63,19 @@ class PublicApiCors(CORSMiddleware):
         return await self.app(scope, receive, send)
 
 
+# Non-map public pages have external same-origin scripts/styles only. This
+# dedicated allowlist prevents the map's Leaflet/tile/geolocation dependencies
+# from broadening policy for information, review and public-link pages.
+STRICT_PUBLIC_SHELLS = frozenset(
+    "/web/helpmap/" + name + ".html"
+    for name in ("resource","roadmap","impact","reviews","services","statistics","favorites")
+)
+STRICT_PUBLIC_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+    "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'"
+)
+
+
 class ResponsePrivacy:
     def __init__(self, app):
         self.app = app
@@ -82,6 +95,11 @@ class ResponsePrivacy:
                 if path == "/api" or path.startswith("/api/") or path in {"/web/admin.html", "/web/control-center.html", "/control-center", "/web/review-moderation.html"}:
                     headers["Cache-Control"] = "no-store"
                     headers["Referrer-Policy"] = "no-referrer"
+                if path in STRICT_PUBLIC_SHELLS:
+                    headers["Cache-Control"] = "no-store"
+                    headers["Content-Security-Policy"] = STRICT_PUBLIC_CSP
+                    headers["Referrer-Policy"] = "no-referrer"
+                    headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
                 if path in {"/web/admin.html", "/web/control-center.html", "/web/review-moderation.html"}:
                     headers["Content-Security-Policy"] = (
                         "default-src 'none'; script-src 'self'; style-src 'self'; "

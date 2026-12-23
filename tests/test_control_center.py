@@ -128,6 +128,18 @@ class ControlCenterTest(unittest.TestCase):
         self.assertIsNone(group["success_latency_p95_upper_ms"])
         self.assertEqual(group["success_latency_overflow_count"],1)
 
+    def test_private_worker_process_snapshot_is_numeric_and_not_host_certification(self):
+        data=self.summary()
+        snapshot=data["worker_process_health"]
+        self.assertEqual(set(snapshot),{"worker_user_cpu_seconds","worker_system_cpu_seconds","worker_peak_rss_bytes",
+            "worker_current_rss_bytes","worker_python_threads","worker_open_fd_count","data_volume_total_bytes","data_volume_available_bytes"})
+        self.assertTrue(all(v is None or isinstance(v,(int,float)) and v>=0 for v in snapshot.values()))
+        self.assertGreater(snapshot["worker_python_threads"],0)
+        self.assertNotIn(str(db.DB_PATH),str(snapshot))
+        self.assertIn("Not CloudWatch",data["worker_process_health_note"])
+        self.assertIn("host_monitoring",data)
+        self.assertEqual(self.client.get(SUMMARY).status_code,401)
+
     def test_histogram_overflow_and_unhandled_error_are_not_fake_successes(self):
         counters = ApiMetrics()
         counters.record(200, 2, False)

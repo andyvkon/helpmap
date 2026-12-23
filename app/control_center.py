@@ -10,7 +10,7 @@ from time import monotonic
 
 from fastapi import APIRouter, Depends, Request, Query
 
-from app import db, aggregate_analytics
+from app import db, aggregate_analytics, process_health
 from app.security import require_control_center
 from app.host_metrics_snapshot import current_host_snapshot, staging_host_lifespan
 from app.security_signals import KEYS, query_indicators, outcome_indicators
@@ -193,6 +193,7 @@ def control_center_summary(request: Request, window_hours: int = Query(aggregate
         db_size = None
     event_summary = aggregate_analytics.summary(window_hours)
     host_snapshot=current_host_snapshot(request.app)
+    process_snapshot=process_health.snapshot(db.DB_PATH.parent)
     return {
         **result,
         "resource_database_main_file_bytes": db_size,
@@ -202,5 +203,7 @@ def control_center_summary(request: Request, window_hours: int = Query(aggregate
         "threat_detection": "passive_indicators_only",
         "host_monitoring": host_snapshot["status"],
         "host_snapshot": host_snapshot,
+        "worker_process_health": process_snapshot,
+        "worker_process_health_note": "Read-only point-in-time worker and data-volume observations; CPU seconds are cumulative since process start, RSS is process memory, descriptor count approximate. Not CloudWatch, host-wide monitoring, or actual user data. Shared data-volume capacity is not exclusive to HelpMap. Missing values are unavailable.",
         "mfa": "not_verified",
     }
