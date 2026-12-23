@@ -937,9 +937,9 @@
   <meta name="theme-color" content="#0d1624">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/helpmap-192.png">
-  <script src="./pwa-register.js" defer></script>
-  <link rel="stylesheet" href="./favorites.css">
-  <link rel="stylesheet" href="./feedback.css">
+  <script src="./pwa-register.js?v=20261223-r01b" defer></script>
+  <link rel="stylesheet" href="./favorites.css?v=20261223-r01b">
+  <link rel="stylesheet" href="./feedback.css?v=20261223-r01b">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1114,9 +1114,9 @@
         <span class="category-label" data-i18n="catFood">Food assistance</span>
       </button>
 
-      <button class="category-btn" data-type="shelter" type="button" aria-pressed="false">
+      <button class="category-btn" data-type="emergency-shelter" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 10.3l1.25 1.56L5.5 10.7V21h5.25v-5.2h2.5V21h5.25V10.7l1.45 1.16 1.25-1.56L12 3Z"/></svg></span>
-        <span class="category-label" data-i18n="catShelter">Housing &amp; shelter</span>
+        <span class="category-label" data-i18n="catEmergencyShelter">Homeless shelters</span>
       </button>
 
       <button class="category-btn" data-type="medical" type="button" aria-pressed="false">
@@ -1149,12 +1149,8 @@
 
     <section id="categoryContext" class="category-context" hidden>
       <div id="categoryContextName" class="detail-label"></div>
-      <div id="housingSubcategories" class="housing-subcategories" role="group" aria-label="Housing &amp; shelter" data-i18n-label="catShelter" hidden>
-        <button type="button" data-housing="shelter" aria-pressed="false"><span data-i18n="catAllHousing">All housing assistance</span></button>
-        <button type="button" data-housing="affordable-housing" aria-pressed="false"><span data-i18n="catAffordableHousing">Affordable housing</span></button>
-        <button type="button" data-housing="emergency-shelter" aria-pressed="false"><span data-i18n="catEmergencyShelter">Emergency shelters</span></button>
-        <button type="button" data-housing="rental-assistance" aria-pressed="false"><span data-i18n="catRentalAssistance">Rental assistance</span></button>
-        <p data-i18n="housingAvailabilityNote">Affordable housing may require rent, eligibility checks or a waitlist. Shelter listings do not guarantee an available bed.</p>
+      <div id="housingSubcategories" class="housing-subcategories" hidden>
+        <p id="housingCategoryNote"></p>
       </div>
       <div id="medicalSubcategories" class="housing-subcategories" role="group" data-i18n-label="catMedical" aria-label="Medical services" hidden>
         <button type="button" data-medical="medical" aria-pressed="false"><span data-i18n="catMedical"></span></button>
@@ -1219,10 +1215,10 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
-  <script src="./i18n.js"></script>
-  <script src="./favorites.js"></script>
-  <script src="./feedback.js"></script>
-  <script src="./housing-programs.js"></script>
+  <script src="./i18n.js?v=20261223-r01b"></script>
+  <script src="./favorites.js?v=20261223-r01b"></script>
+  <script src="./feedback.js?v=20261223-r01b"></script>
+  <script src="./housing-programs.js?v=20261223-r01b"></script>
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
@@ -1232,7 +1228,7 @@
     const RESULT_LIMIT = 400;
     // Canonical slugs are shared with app/resource_categories.py.
     const CATEGORY_KEYS = Object.freeze({
-      food: "catFood", shelter: "catShelter", medical: "catMedical", legal: "catLegal",
+      food: "catFood", shelter: "catHousingLegacy", medical: "catMedical", legal: "catLegal",
       jobs: "catJobs", clothing: "catClothing", wic: "catWic", "emergency-shelter": "catEmergencyShelter",
       "affordable-housing": "catAffordableHousing", "rental-assistance": "catRentalAssistance",
       "mental-health": "catMentalHealth", "substance-use": "catSubstanceUse", dental: "catDental", refugee: "catRefugee",
@@ -1240,7 +1236,8 @@
       education: "catEducation", financial: "catFinancial", "tax-preparation": "catTaxPreparation", veterans: "catVeterans",
       disability: "catDisability", "domestic-violence": "catDomesticViolence", benefits: "catBenefits"
     });
-    const HOUSING_CATEGORIES = Object.freeze(["shelter", "affordable-housing", "emergency-shelter", "rental-assistance"]);
+    const HOUSING_CATEGORIES = Object.freeze(["affordable-housing", "emergency-shelter", "rental-assistance"]);
+    const HOUSING_NOTES = Object.freeze({"emergency-shelter":"homelessShelterNote","affordable-housing":"subsidizedHousingNote","rental-assistance":"rentalAssistanceNote"});
     const NATIONAL_HELP = ["referral211", "https://211.org/"];
     const TAX_AIDE = ["referralTaxAide", "https://taxaide.aarpfoundation.org/"];
     const HUD_FINDER = ["referralHud", "https://www.hud.gov/findshelter"];
@@ -1521,11 +1518,10 @@
         const inArea = legacyData
           .map(r => ({...r, distance: distanceMiles(center.lat, center.lng, r.lat, r.lng)}))
           .filter(r => r.distance <= radius);
-        const matches = inArea.filter(r => !categories.length || categories.includes(r.type) ||
-          (categories.includes("shelter") && HOUSING_CATEGORIES.includes(r.type)))
+        const matches = inArea.filter(r => !categories.length || categories.includes(r.type))
           .sort((a,b)=>a.distance-b.distance);
         const counts = Object.fromEntries(Object.keys(CATEGORY_KEYS).map(key=>[key,
-          inArea.filter(r=>key==="shelter"?HOUSING_CATEGORIES.includes(r.type):r.type===key).length]));
+          inArea.filter(r=>r.type===key).length]));
         return {resources: matches.slice(0, RESULT_LIMIT), total: matches.length,
                 truncated: matches.length > RESULT_LIMIT, areaCounts:{total:inArea.length,matched:matches.length,categories:counts}};
       }
@@ -1922,7 +1918,7 @@
     }
 
     const categoryOrder = [
-      "all", "jobs", "education", "tax-preparation", "financial", "legal", "shelter",
+      "all", "jobs", "education", "tax-preparation", "financial", "legal",
       "emergency-shelter", "medical", "childcare", "transportation", "refugee",
       "disability", "veterans", "utility", "food", "clothing", "domestic-violence",
       "affordable-housing", "rental-assistance", "dental", "mental-health", "substance-use",
@@ -1951,8 +1947,9 @@
       const medical = medicalCategories.includes(selected);
       $("categoryContext").hidden = !selectedCategories.length;
       $("categoryContextName").hidden = !selected;
-      $("categoryContextName").textContent = selected ? t(housing ? "catShelter" : medical ? "catMedical" : CATEGORY_KEYS[selected]) : "";
+      $("categoryContextName").textContent = selected ? t(medical ? "catMedical" : CATEGORY_KEYS[selected]) : "";
       $("housingSubcategories").hidden = !housing;
+      $("housingCategoryNote").textContent = housing ? t(HOUSING_NOTES[selected]) : "";
       $("medicalSubcategories").hidden = !medical;
       document.querySelectorAll("[data-housing], [data-medical]").forEach(button => {
         button.setAttribute("aria-pressed", String((button.dataset.housing || button.dataset.medical) === selected));
@@ -1960,7 +1957,7 @@
     }
 
     function setCategories(categories) {
-      categories = [...new Set(categories)].filter(key => Object.hasOwn(CATEGORY_KEYS,key));
+      categories = [...new Set(categories)].filter(key => key !== "shelter" && Object.hasOwn(CATEGORY_KEYS,key));
       const before = selectedCategories.join(",");
       selectedCategories = categories;
       document.querySelectorAll(".category-btn").forEach(button => {
@@ -2859,8 +2856,8 @@
         if(type==="all")return coverageSnapshot.mapped_resources;
         return [...counts].reduce((sum,[raw,count])=>{
           const key=String(raw).trim().toLowerCase();
-          const exact=type==="shelter"?HOUSING_CATEGORIES.includes(key):key===type;
-          return sum+(exact||(!Object.hasOwn(CATEGORY_KEYS,key)&&(aliases[type]||[]).some(a=>key.includes(a)))?count:0);
+          const exact=key===type;
+          return sum+(exact||(!HOUSING_CATEGORIES.includes(type)&&!Object.hasOwn(CATEGORY_KEYS,key)&&(aliases[type]||[]).some(a=>key.includes(a)))?count:0);
         },0);
       }
       const mappedCount=type=>localCountsActive
@@ -2874,7 +2871,7 @@
       // Zero-count categories are always retained but moved to the bottom.
       const tiers = [
         ["jobs","education","tax-preparation","financial","legal","refugee","childcare","transportation"],
-        ["shelter","emergency-shelter","affordable-housing","rental-assistance","medical","dental","mental-health","substance-use","domestic-violence","disability","veterans"],
+        ["emergency-shelter","affordable-housing","rental-assistance","medical","dental","mental-health","substance-use","domestic-violence","disability","veterans"],
         ["food","clothing","utility","wic","snap","benefits"]
       ];
       const tier = type => { const i = tiers.findIndex(group=>group.includes(type)); return i < 0 ? tiers.length : i; };

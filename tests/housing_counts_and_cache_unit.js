@@ -1,0 +1,30 @@
+"use strict";
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.join(__dirname,'../web/helpmap');
+const src=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const between=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+const button=(type)=>({dataset:{type},append(e){this.badge=e},querySelector(){return this.badge},setAttribute(){},classList:{toggle(){}}});
+const btns=['all','emergency-shelter','affordable-housing','rental-assistance','medical'].map(button);
+const context=vm.createContext({console,buttons:btns,$:()=>({}),document:{querySelectorAll:()=>btns,createElement:()=>({classList:{toggle(){}}}),activeElement:null},categoryGrid:{querySelectorAll:()=>btns,contains:()=>false,append(){}},t:x=>x,i18n:{number:String},coverageSnapshot:{mapped_resources:10263,mapped_breakdown:{category:[{label:"emergency-shelter",count:28},{label:"affordable-housing",count:10202},{label:"rental-assistance",count:33},{label:"shelter",count:99}]}},localCountsActive:false});
+vm.runInContext(between('    const CATEGORY_KEYS =','    const NATIONAL_HELP')+between('    const categoryOrder =','    const categoryGrid =')+between('    function drawCategoryBadges()','    function drawCoverage()')+'\ndrawCategoryBadges();',context)
+assert.deepEqual(btns.slice(1,4).map(b=>b.badge.textContent),['28','10202','33']);
+context.localCountsActive=true;context.localCounts={total:6,categories:{'emergency-shelter':1,'affordable-housing':2,'rental-assistance':3,shelter:6}};
+vm.runInContext('drawCategoryBadges()',context);assert.deepEqual(btns.slice(1,4).map(b=>b.badge.textContent),['1','2','3']);
+assert(!/data-type="shelter"|data-housing="shelter"/.test(src));
+console.log('PASS: actual national/local count implementation isolates all three categories');
+const handlers={},deleted=[],stored=['helpmap-public-offline-v1','helpmap-public-offline-v2','unrelated-cache'],fetches=[];
+const sw=vm.createContext({URL,Request,Response,self:{registration:{scope:'https://fixture.invalid/web/helpmap/'},addEventListener:(k,v)=>handlers[k]=v,skipWaiting:async()=>{},clients:{claim:async()=>{}}},caches:{keys:async()=>stored,delete:async k=>deleted.push(k),open:async()=>({match:async()=>undefined,addAll:async()=>{}})},fetch:async(req,options)=>{fetches.push([req.url,options]);return 'ok'}});
+vm.runInContext(fs.readFileSync(path.join(root,'service-worker.js'),'utf8'),sw);
+(async()=>{
+ let promise;handlers.activate({waitUntil:p=>promise=p});await promise;assert.deepEqual(deleted,['helpmap-public-offline-v1']);
+ const fire=(url,mode='cors')=>{let response;handlers.fetch({request:{method:'GET',url,mode},respondWith:p=>response=p});return response};
+ assert.equal(await fire('https://fixture.invalid/web/helpmap/future-release.js?v=R02'),'ok');assert.equal(fetches[0][1].cache,'no-store');
+ assert.equal(await fire('https://fixture.invalid/web/helpmap/index.html','navigate'),'ok');assert.equal(fetches[1][1].cache,'no-store');
+ for(const url of ['https://fixture.invalid/api/v2/resources/nearby','https://fixture.invalid/web/helpmap/future-release.js?zip=60074','https://other.invalid/web/helpmap/future-release.js','https://fixture.invalid/web/admin.js'])assert.equal(fire(url),undefined);
+ console.log('PASS: actual worker revalidates public UI, deletes only obsolete HelpMap offline cache, leaves API/query/external/admin requests alone');
+ const h={}, state={controller:{}};let reloads=0,updates=0,registration;
+ const env={window:{isSecureContext:true,location:{reload:()=>reloads++}},navigator:{serviceWorker:{...state,addEventListener:(k,v)=>h[k]=v,register:async(url,opt)=>{registration=opt;return {update:async()=>updates++}}}}};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'pwa-register.js'),'utf8'),env);await Promise.resolve();await Promise.resolve();
+ assert.equal(registration.updateViaCache,'none');assert.equal(updates,1);h.controllerchange();h.controllerchange();assert.equal(reloads,1);
+ console.log('PASS: existing controller updated without HTTP cache and reloads once');
+})().catch(e=>{console.error(e);process.exitCode=1});

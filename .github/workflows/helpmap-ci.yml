@@ -82,6 +82,8 @@ jobs:
           python tests/scoped_refresh_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/housing_counts_and_cache_check.py
+          node tests/housing_counts_and_cache_unit.js
           python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/staging_update_history_browser_check.py
       - name: Save category discovery screenshots (offline QA fixtures only)
@@ -185,7 +187,7 @@ jobs:
           verify_static() {
             # StaticFiles reads these directly from the checked-out tree.
             # Confirm the actual local HTTP response matches the deployed bytes.
-            for path in web/helpmap/index.html web/helpmap/i18n.js web/helpmap/feedback.js web/helpmap/feedback.css; do
+            for path in web/helpmap/index.html web/helpmap/i18n.js web/helpmap/feedback.js web/helpmap/feedback.css web/helpmap/service-worker.js web/helpmap/pwa-register.js; do
               [[ -f "$path" ]] || continue
               saved_hash=$(sha256sum "$path" | cut -d' ' -f1)
               live_hash=$(curl -fsS --max-time 15 "http://127.0.0.1:8001/$path" | sha256sum | cut -d' ' -f1)

@@ -227,8 +227,9 @@ def main():
                 # report both West and East Coast state totals, not an empty list.
                 if page.locator("#multiCategories").get_attribute("aria-pressed") == "true":
                     page.locator("#multiCategories").click()
-                page.locator('[data-type="shelter"]').click()
-                page.locator('[data-housing="rental-assistance"]').click()
+                assert page.locator('[data-type="shelter"]').count() == 0
+                page.locator('[data-type="rental-assistance"]').click()
+                expect(page.locator("#housingCategoryNote")).to_contain_text("rent")
                 page.wait_for_function("categoryStateCounts?.size === 2")
                 page.locator("#categoryNationalOverview").click()
                 page.wait_for_function("searchMode === 'overview' && selectedState === null && stateLayer.getLayers().length === 2")

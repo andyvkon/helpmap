@@ -3,10 +3,15 @@
 // A deliberately tiny offline shell. No map, API results, query-bearing requests,
 // user data, geolocation, external assets, or admin routes enter this cache.
 const CACHE_PREFIX = "helpmap-public-offline-";
-const CACHE_NAME = CACHE_PREFIX + "v1";
+const CACHE_NAME = CACHE_PREFIX + "v2";
 const local = path => new URL(path, self.registration.scope).href;
 const OFFLINE_PAGE = local("./offline.html");
 const MAP_PAGE = local("./index.html");
+// Fetch UI scripts and styles from the network without storing them in Cache Storage.
+const PUBLIC_SCOPE = new URL(self.registration.scope);
+const isLocalUi = url => url.origin === PUBLIC_SCOPE.origin &&
+  url.pathname.startsWith(PUBLIC_SCOPE.pathname) &&
+  /^[A-Za-z0-9._-]+\.(?:js|css)$/.test(url.pathname.slice(PUBLIC_SCOPE.pathname.length));
 const STATIC_SHELL = new Set([
   OFFLINE_PAGE,
   local("./manifest.webmanifest"),
@@ -37,6 +42,8 @@ self.addEventListener("fetch", event => {
   // An exact match consequently rejects extra paths, query strings, cross-origin
   // URLs, and API traffic. Runtime fetches are never written to Cache Storage.
   if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  const isReleaseQuery = !url.search || /^\?v=[A-Za-z0-9._-]{1,64}$/.test(url.search);
   if (req.mode === "navigate" && req.url === MAP_PAGE) {
     event.respondWith((async () => {
       try {
@@ -47,6 +54,8 @@ self.addEventListener("fetch", event => {
         return await cache.match(OFFLINE_PAGE) ?? Response.error();
       }
     })());
+  } else if (isLocalUi(url) && isReleaseQuery) {
+    event.respondWith(fetch(req, {cache: "no-store"}));
   } else if (STATIC_SHELL.has(req.url)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);

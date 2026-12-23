@@ -23,7 +23,7 @@ from playwright.sync_api import expect, sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import db
 
-CATEGORIES = ("food", "shelter", "medical", "legal", "jobs", "clothing", "wic")
+CATEGORIES = ("food", "emergency-shelter", "medical", "legal", "jobs", "clothing", "wic")
 VIEWPORTS = {
     "iphone-se": (375, 667, "iPhone SE"),
     "iphone-14-portrait": (390, 844, "iPhone 14"),
@@ -458,15 +458,15 @@ def main():
                             else:
                                 activate(button)
                             expect(button).to_have_attribute("aria-pressed", "true")
-                            if category == "shelter":
+                            if category == "emergency-shelter":
                                 expect(page.locator("#housingSubcategories")).to_be_visible()
-                                expect(page.locator('[data-housing="shelter"]')).to_have_attribute("aria-pressed", "true")
+                                expect(page.locator("#housingCategoryNote")).to_contain_text("homelessness")
                             else:
                                 expect(page.locator("#housingSubcategories")).to_be_hidden()
                             if category == "medical":
                                 expect(page.locator("#medicalSubcategories")).to_be_visible()
                                 expect(page.locator('[data-medical="medical"]')).to_have_attribute("aria-pressed","true")
-                            elif category != "shelter":
+                            elif category != "emergency-shelter":
                                 expect(page.locator("#medicalSubcategories")).to_be_hidden()
                             expect(page.locator("#categoryContext")).to_be_visible()
                             expect(page.locator("#categoryContext #categoryNationalOverview")).to_be_visible()
@@ -527,7 +527,7 @@ def main():
                             expect(page.locator("#citySearchToggle")).to_have_attribute("aria-pressed","true")
                             expect(page.locator("#categoryScopeLabel")).to_contain_text("nationwide")
                             # Synthetic nationwide category breakdown; not real listings.
-                            expect(page.locator('.category-btn[data-type="shelter"] .hm-category-count')).to_have_text("1")
+                            expect(page.locator('.category-btn[data-type="emergency-shelter"] .hm-category-count')).to_have_text("1")
                             saved_coverage = page.evaluate("""() => {
                                 const saved = coverageSnapshot;
                                 coverageSnapshot = {...saved, mapped_resources: 10240,
@@ -538,8 +538,10 @@ def main():
                                 drawCoverage();
                                 return saved;
                             }""")
-                            expect(page.locator('.category-btn[data-type="shelter"] .hm-category-count')).to_have_text("10,240")
-                            expect(page.locator('[data-housing="affordable-housing"] .hm-category-count')).to_have_text("10,202")
+                            expect(page.locator('.category-btn[data-type="emergency-shelter"] .hm-category-count')).to_have_text("22")
+                            expect(page.locator('[data-type="affordable-housing"] .hm-category-count')).to_have_text("10,202")
+                            expect(page.locator('[data-type="rental-assistance"] .hm-category-count')).to_have_text("16")
+                            assert page.locator('[data-type="shelter"]').count() == 0
                             page.evaluate("(saved) => { coverageSnapshot = saved; drawCoverage(); }", saved_coverage)
                             activate(page.locator("#resetFilters"))
                             expect(page.locator("#search")).to_have_value("")
