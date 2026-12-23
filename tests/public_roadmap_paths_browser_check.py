@@ -58,8 +58,8 @@ def main():
                     for key,cats in (CASES.items() if profile=="desktop" else (("job-loss",CASES["job-loss"]),("rent",CASES["rent"]))):
                         page.goto(base+"/web/helpmap/impact.html");traffic.clear()
                         page.locator(f'a[href$="?scenario={key}"]').click()
-                        page.wait_for_function("key=>activeLifeScenario===key",arg=key)
                         expect(page.locator(f'[data-scenario="{key}"]')).to_have_attribute("aria-pressed","true")
+                        assert page.evaluate("key=>activeLifeScenario===key",arg=key)
                         assert page.evaluate("selectedCategories")==cats
                         expect(page.locator("#lifeScenarios")).to_have_attribute("open","")
                         expect(page.locator("#lifeScenarioStatus")).to_contain_text("Choose a state/city")
@@ -70,7 +70,7 @@ def main():
                     assert page.evaluate("activeLifeScenario===null && selectedCategories.length===0")
                     assert "scenario=" not in page.url
                     page.goto(base+"/web/helpmap/index.html?scenario=food&scenario=job-loss")
-                    page.wait_for_function("coverageSnapshot!==null");assert page.evaluate("selectedCategories.length===0")
+                    page.wait_for_function("typeof coverageSnapshot!=='undefined' && coverageSnapshot!==null");assert page.evaluate("selectedCategories.length===0")
                     assert not errors,errors
                     print(f"PASS {profile}: dated roadmap filters, accessible disclosure, viewport reflow, eight public scenario links, intentional category selection without location request, reset/invalid link.")
                     context.close()
