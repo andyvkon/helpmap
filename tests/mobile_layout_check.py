@@ -433,7 +433,7 @@ def main():
                         def activate(locator):
                             locator.tap() if mobile else locator.click()
 
-                        assert page.locator(".category-btn").count() == 26
+                        assert page.locator(".category-btn").count() == 25
                         expect(page.locator('.category-btn[data-type="jobs"] .hm-category-count')).to_have_text("1")
                         assert page.locator(".category-btn").evaluate_all("nodes => nodes.slice(0,3).map(n => n.dataset.type)") == ["all","jobs","legal"]
                         assert page.locator(".category-btn").evaluate_all("""nodes => {

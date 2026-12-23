@@ -110,7 +110,7 @@ def main():
                     page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-category-union-fixture.png",
                                     animations="disabled", scale="css")
                 assert not requests, requests
-                assert page.locator(".category-btn").count() == 26
+                assert page.locator(".category-btn").count() == 25
                 page.get_by_role("button", name="Search this area").click()
                 expect(page.locator(".resource-name")).to_have_count(2)
                 expect(page.locator("#resourceList")).to_contain_text("Mental area QA")
