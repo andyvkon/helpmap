@@ -765,7 +765,7 @@ def main():
                             expect(program).to_contain_text("Subsidized rent; not guaranteed free")
                             expect(program).to_contain_text("Older adults")
                             expect(program.locator("a[href='tel:+15303468115']")).to_be_visible()
-                            program.locator("summary").evaluate("e => e.parentElement.open = true")
+                            program.locator(":scope > details > summary").evaluate("e => e.parentElement.open = true")
                             expect(program).to_contain_text("not vacancies")
                             expect(program).to_contain_text("67")
                             if name == "iphone-14-portrait":
