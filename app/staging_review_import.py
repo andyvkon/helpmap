@@ -31,6 +31,21 @@ STREET_WORDS = {
     "place":"pl", "lane":"ln", "court":"ct", "parkway":"pkwy", "highway":"hwy", "terrace":"ter",
 }
 PENDING = "REVIEW_ONLY_RELEASE_PENDING"
+# Opt-in only, so older 14-column batches and previously ignored extra
+# working_hours columns retain identical plan/provenance/replay behavior.
+PUBLIC_HOURS = "SOURCE_REPORTED_PUBLIC_HOURS"
+HOURS_FIELDS = ("working_hours", "working_hours_source_url", "working_hours_review")
+# Explicit public-service types supported by existing review sources; never
+# infer public accessibility from a new or ambiguous location-kind spelling.
+PUBLIC_HOURS_LOCATION_KINDS = frozenset({
+    "public_office", "public_intake_office", "public_food_distribution",
+    "public_clothing_distribution", "public_clinic", "public_free_clinic",
+    "public_health_insurance_enrollment_office",
+    "public_medical_financial_assistance_office", "public_wic_clinic",
+    "public_appointment_intake", "public_rental_intake", "public_meal_site",
+    "public_community_meal", "public_food_pantry", "public_assessment_office",
+    "public_connection_site",
+})
 REQUIRED = {"source_record_id", "category", "title", "state", "city", "address", "zip", "lat", "lng", "source_name", "source_url", "location_kind", "preview_review"}
 FIELDS = ("source_record_id", "category", "title", "state", "city", "address", "zip", "lat", "lng", "phone", "source_name", "source_url", "location_kind", "preview_review", "last_checked")
 class Intake(BaseModel):
@@ -74,6 +89,8 @@ def parse_csv(text):
             if None in raw or any(value is None for value in raw.values()):
                 raise HTTPException(422, f"Malformed CSV row {i}")
             r = {f: str(raw.get(f, "") or "").strip() for f in FIELDS}
+            if str(raw.get("working_hours_review", "") or "").strip():
+                r.update({f: str(raw.get(f, "") or "").strip() for f in HOURS_FIELDS})
             rows.append((i, r))
         if not rows:
             raise HTTPException(422, "CSV is empty")
@@ -99,6 +116,10 @@ def validate(r):
         return "invalid state or ZIP"
     if not all(r[f] for f in ("title", "address", "city", "source_name", "source_record_id")) or not valid_url(r["source_url"]):
         return "missing source or address"
+    if "working_hours_review" in r:
+        reason = validate_public_hours(r)
+        if reason:
+            return reason
     if any(len(r[f]) > 1000 for f in FIELDS):
         return "field too long"
     try:
@@ -108,6 +129,32 @@ def validate(r):
     except (ValueError, OverflowError):
         return "invalid coordinates"
     return None
+
+def validate_public_hours(r):
+    # The protected-address rules remain unchanged. Even a public shelter
+    # intake does not publish hours here; never retain its raw schedule.
+    kind = r["location_kind"]
+    if r["category"] in {"shelter", "emergency-shelter", "domestic-violence"} or kind not in PUBLIC_HOURS_LOCATION_KINDS:
+        return "hours not allowed for protected or nonpublic location"
+    if r.get("working_hours_review") != PUBLIC_HOURS:
+        return "hours review not approved"
+    hours = r.get("working_hours", "")
+    if not hours or len(hours) > 1000 or any(ord(c) < 32 and c not in "\n\t" or 127 <= ord(c) <= 159 for c in hours):
+        return "invalid source-reported hours"
+    # The exact row source must carry the hours. This is a recorded reviewer
+    # attestation, not automated remote verification of that page.
+    if r.get("working_hours_source_url") != r["source_url"] or not valid_url(r.get("working_hours_source_url", "")):
+        return "hours source does not match row source"
+    try:
+        checked = r["last_checked"]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", checked):
+            raise ValueError("date format")
+        if datetime.strptime(checked, "%Y-%m-%d").date() > datetime.now(timezone.utc).date():
+            raise ValueError("future check")
+    except ValueError:
+        return "hours source check date invalid"
+    return None
+
 
 def seattle_address(value):
     # Directional variants before or after the street name resolve to one key.
@@ -262,6 +309,8 @@ def apply(payload: Intake):
             now = datetime.now(timezone.utc).isoformat()
             for r in candidates:
                 fields = ("source_record_id", "category", "title", "state", "city", "address", "zip", "lat", "lng", "phone", "source_name", "source_url")
+                if "working_hours_review" in r:
+                    fields += ("working_hours",)
                 cur = conn.execute("INSERT INTO grants (" + ",".join(fields) + ",status,summary,url,imported_at) VALUES (" + ",".join("?" for _ in range(len(fields)+4)) + ")", [r[f] for f in fields]+["draft", "Preliminary review only. Confirm details and release rights before publishing.", r["source_url"], now])
                 conn.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)", (cur.lastrowid, r["source_name"], r["source_record_id"], json.dumps(r, ensure_ascii=False)))
             if conn.execute("SELECT count(*) FROM grants WHERE status='published'").fetchone()[0] != before or conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":

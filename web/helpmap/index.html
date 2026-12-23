@@ -682,6 +682,18 @@
       border-radius:8px; color:var(--text); background:rgba(255,255,255,.055); }
     #medicalAccessModels summary:focus-visible { outline:2px solid #87dace; outline-offset:1px; }
     .hm-medical-access-options { display:grid;gap:5px;margin-top:5px; }
+    #medicalReferralLinks { border:1px solid #375373; border-radius:8px; }
+    #medicalReferralLinks summary { display:list-item; padding:11px 9px; min-height:44px;
+      cursor:pointer; color:var(--text); }
+    #medicalReferralLinks summary:focus-visible,#medicalReferralLinks a:focus-visible {
+      outline:2px solid #87dace; outline-offset:1px;
+    }
+    #medicalReferralLinks ul { margin:5px 8px 8px; padding:0; list-style:none; }
+    #medicalReferralLinks li { border-top:1px solid #375373; padding:4px 0 8px; }
+    #medicalReferralLinks a { display:flex; align-items:center; min-height:44px;
+      color:#a9dcd8; text-decoration:underline; overflow-wrap:anywhere; }
+    #medicalReferralLinks p { color:#bac5d8; line-height:1.4; }
+
     .housing-subcategories button[aria-pressed="true"] {
       background: rgba(90,143,255,.22); border-color: #5779b4;
     }
@@ -1423,6 +1435,28 @@
             <button type="button" data-medical="medical-financial-assistance" aria-pressed="false" hidden><span data-i18n="catMedicalFinancial"></span></button>
             <button type="button" data-medical="health-insurance-enrollment" aria-pressed="false" hidden><span data-i18n="catInsuranceEnrollment"></span></button>
           </div>
+        </details>
+        <details id="medicalReferralLinks">
+          <summary data-i18n="medicalReferralHeading">Official program links</summary>
+          <p data-i18n="medicalReferralNote">These links are separate from map results. Check eligibility and costs directly.</p>
+          <ul>
+            <li>
+              <a href="https://findahealthcenter.hrsa.gov/" rel="noreferrer" data-i18n="medicalReferralHrsa">HRSA health center finder</a>
+              <p data-i18n="medicalReferralHrsaNote">Ask about income-based discounts and the price of your visit.</p>
+            </li>
+            <li>
+              <a href="https://www.healthcare.gov/find-assistance/" rel="noreferrer" data-i18n="medicalReferralInsurance">HealthCare.gov enrollment help</a>
+              <p data-i18n="medicalReferralInsuranceNote">Find certified application help. Insurance and care may still cost money.</p>
+            </li>
+            <li>
+              <a href="https://cookcountyhealth.org/carelink/" rel="noreferrer" data-i18n="medicalReferralCareLink">CareLink — Cook County, Illinois only</a>
+              <p data-i18n="medicalReferralCareLinkNote">If you live in Cook County, ask a Cook County Health financial counselor about eligibility and discounts.</p>
+            </li>
+            <li>
+              <a href="https://www.nyccare.nyc/enroll/" rel="noreferrer" data-i18n="medicalReferralNyc">NYC Care — New York City only</a>
+              <p data-i18n="medicalReferralNycNote">If you live in one of the five boroughs, ask about enrollment and reduced fees through NYC Health + Hospitals.</p>
+            </li>
+          </ul>
         </details>
         <button type="button" data-medical="dental" aria-pressed="false"><span data-i18n="catDental"></span></button>
         <button type="button" data-medical="mental-health" aria-pressed="false"><span data-i18n="catMentalHealth"></span></button>

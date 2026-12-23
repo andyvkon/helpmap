@@ -234,6 +234,28 @@ def main():
                 expect(page.locator("#medicalCostCategoryNote")).to_contain_text("Care may cost money")
                 expect(page.locator(".resource-name")).to_have_text("Medical QA Fixture")
                 assert requests[-1]["category"] == ["medical"], requests
+                # Official links are guidance, not map resources; they remain
+                # available even when every new medical subtype has zero pins.
+                expect(page.locator("#medicalAccessModels")).to_be_hidden()
+                referral=page.locator("#medicalReferralLinks")
+                expect(referral.locator("summary")).to_be_visible()
+                before_links=(len(requests), len(viewports), page.locator("#count").inner_text())
+                assert referral.get_attribute("open") is None
+                referral.locator("summary").click()
+                links=referral.locator("a")
+                expect(links).to_have_count(4)
+                assert links.evaluate_all("(as)=>as.map(a=>[a.href,a.rel])")==[
+                    ["https://findahealthcenter.hrsa.gov/","noreferrer"],
+                    ["https://www.healthcare.gov/find-assistance/","noreferrer"],
+                    ["https://cookcountyhealth.org/carelink/","noreferrer"],
+                    ["https://www.nyccare.nyc/enroll/","noreferrer"]]
+                expect(referral).to_contain_text("Cook County, Illinois only")
+                expect(referral).to_contain_text("New York City only")
+                expect(referral).to_contain_text("five boroughs")
+                assert (len(requests), len(viewports), page.locator("#count").inner_text())==before_links
+                referral.locator("summary").click()
+                assert referral.get_attribute("open") is None
+
                 # Denial preserves an existing ZIP result and actual map/drawer
                 # state, without sending a request or changing its scope.
                 page.evaluate("window.__qaGeoMode='deny'")
