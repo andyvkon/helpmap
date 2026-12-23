@@ -52,9 +52,9 @@ def main():
                 page.locator("#resetFilters").click()
                 page.locator("#nationalOverview").click()
                 about=page.locator("#aboutHelpMap")
-                if about.get_attribute("open") is None:about.locator("summary").click()
+                if about.get_attribute("open") is None:about.locator(":scope > summary").click()
                 coverage=page.locator("#coverageStates")
-                if coverage.get_attribute("open") is None:coverage.locator("summary").click()
+                if coverage.get_attribute("open") is None:coverage.locator(":scope > summary").click()
                 page.locator("#coverageStateList button").filter(has_text=re.compile("^IL$")).click()
                 # Actual state click arms browse, then put fixture points in view.
                 page.evaluate("map.setView([42.115,-88.016],12,{animate:false})")
