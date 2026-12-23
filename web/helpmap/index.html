@@ -2468,7 +2468,7 @@
       const selected = selectedCategories.length === 1 ? selectedCategories[0] : null;
       const housing = HOUSING_CATEGORIES.includes(selected);
       const medical = medicalCategories.includes(selected);
-      $("categoryContext").hidden = !selectedCategories.length;
+      $("categoryContext").hidden = !selectedCategories.length && !selectedServiceCosts.length;
       $("categoryContextName").hidden = !selected;
       $("categoryContextName").textContent = selected ? t(medical ? "catMedical" : CATEGORY_KEYS[selected]) : "";
       $("housingSubcategories").hidden = !housing;
@@ -2551,6 +2551,7 @@
       selectedServiceCosts=[...new Set(values)].filter(value=>["free","paid","copay"].includes(value));
       document.querySelectorAll("[data-service-cost]").forEach(button=>
         button.setAttribute("aria-pressed",String(selectedServiceCosts.includes(button.dataset.serviceCost))));
+      renderFilterCount();
       if(!refresh)return;
       closeDetail(false);
       if(localCountsActive)setLocalCounts(null);
@@ -2889,7 +2890,7 @@
       event.preventDefault();
       if (drawerCollapsed) setDrawerCollapsed(false);
       if (event.currentTarget === $("resultsLink") && searchMode === "overview") {
-        if (selectedCategories.length) {
+        if (selectedCategories.length || selectedServiceCosts.length) {
           $("categoryStatesDetails").open=true;
           const summary=$("categoryStatesHeading");
           summary.focus({preventScroll:true});summary.scrollIntoView({block:"nearest"});

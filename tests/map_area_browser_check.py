@@ -482,6 +482,10 @@ def main():
                     free.click()
                     page.wait_for_function("nationalCostCounts?.total===2")
                     assert len([p for p,q in cost_requests if p.endswith("state-coverage") and "state" not in q])==before_cached, "Free overview must reuse its own cost-key cache"
+                    # Cost-only selection must reveal the whole discovery panel,
+                    # not merely unhide its child underneath a hidden ancestor.
+                    expect(page.locator("#categoryContext")).to_be_visible()
+                    expect(page.locator("#categoryStatesHeading")).to_be_visible()
                     if not page.locator("#categoryStatesDetails").evaluate("e=>e.open"):
                         page.locator("#categoryStatesDetails summary").click()
                     page.locator("#categoryStateList button[data-state=IL]").click()
@@ -509,6 +513,7 @@ def main():
                     page.evaluate("setDrawerCollapsed(false,false,'full')")
                     page.locator("#resetFilters").click()
                     expect(free).to_have_attribute("aria-pressed","false")
+                    expect(page.locator("#categoryContext")).to_be_hidden()
                     if page.locator("#search").is_hidden():page.locator("#zipSearchToggle").click()
                     page.locator("#search").fill("60074")
                     page.locator('[data-type="snap"]').click()

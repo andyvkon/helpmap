@@ -8,7 +8,7 @@ const cache=html.match(/const categoryCacheKey = .*?;/)[0];
 const buttons=["free","paid","copay"].map(value=>({dataset:{serviceCost:value},setAttribute(k,v){this[k]=v;}}));
 const ctx=vm.createContext({URLSearchParams,document:{querySelectorAll:()=>buttons},localCountsActive:false,
  nationalCostCounts:null,categoryStateCounts:null,selectedCategories:[],
- closeDetail(){},searchOptionsChanged(){},loadCategoryCoverage(){},drawCategoryBadges(){},showResultCount(){}});
+ closeDetail(){},searchOptionsChanged(){},loadCategoryCoverage(){},drawCategoryBadges(){},showResultCount(){},renderFilterCount(){}});
 vm.runInContext(source+"\n"+validation+"\n"+setter+"\n"+cache+"\nthis.QA={addServiceCostParams,validateCostEcho,setServiceCosts,categoryCacheKey};",ctx);
 const api=ctx.QA;
 const initial=api.categoryCacheKey();
@@ -18,6 +18,8 @@ api.setServiceCosts(["free","paid","free"]);
 assert.deepEqual(api.addServiceCostParams(new URLSearchParams()).getAll("service_cost"),["free","paid"]);
 assert.notEqual(api.categoryCacheKey(),initial);
 assert.equal(buttons[0]["aria-pressed"],"true");assert.equal(buttons[2]["aria-pressed"],"false");
+assert.match(html,/categoryContext"\)\.hidden = !selectedCategories\.length && !selectedServiceCosts\.length/);
+assert.match(setter,/renderFilterCount\(\)/);
 assert.doesNotThrow(()=>api.validateCostEcho({service_cost:["paid","free"]}));
 assert.throws(()=>api.validateCostEcho({}));assert.throws(()=>api.validateCostEcho({service_cost:["free"]}));
 api.setServiceCosts([],{refresh:false});assert.equal(api.categoryCacheKey(),initial);
