@@ -1,5 +1,6 @@
 """Read-only, bounded search of published map resources."""
 import re
+from heapq import heappush, heapreplace
 from collections import Counter
 from math import asin, cos, degrees, isfinite, radians, sin, sqrt
 
@@ -86,9 +87,7 @@ def nearby_resources(
     delta = radius / EARTH_MILES
     span = degrees(delta)
     params = [max(-90, lat - span), min(90, lat + span)]
-    sql = """SELECT id, title, summary, lat, lng, category, working_hours,
-               weekly_service_hours, url, address, source_name, source_url,
-               source_record_id, phone, city, state, zip, verification_date, status
+    sql = """SELECT id, lat, lng, category
              FROM grants WHERE status = 'published'
              AND lat BETWEEN ? AND ? AND lng BETWEEN -180 AND 180
              AND (lat<>0 OR lng<>0)"""
@@ -110,9 +109,14 @@ def nearby_resources(
     grouped = Counter()
     conn = get_conn()
     try:
+        # Pin the narrow scan and details lookup to the same database snapshot.
+        conn.execute("BEGIN")
         if include_pending:
-            sql = sql.replace("status = 'published'", staging_scope(conn), 1)
-        matches = []
+            sql = sql.replace("status = 'published'", staging_scope(conn,bounds=tuple(params)), 1)
+        # Keep the nearest limit points only. Negative keys make heap[0] the
+        # furthest candidate (ties: largest ID), preserving (miles,id) order.
+        nearest = []
+        matched_total = 0
         for row in conn.execute(sql, params):
             if not all(isinstance(row[k], (int, float)) and isfinite(row[k]) for k in ("lat", "lng")):
                 continue
@@ -120,16 +124,33 @@ def nearby_resources(
             if miles <= radius:
                 grouped[row["category"]] += 1
                 if category_matches(row["category"], selected):
-                    matches.append((miles, row["id"], row))
+                    matched_total += 1
+                    pair = (-miles, -row["id"])
+                    if len(nearest) < limit:
+                        heappush(nearest, pair)
+                    elif pair > nearest[0]:
+                        heapreplace(nearest, pair)
+        ordered = sorted((-neg_miles, -neg_id) for neg_miles, neg_id in nearest)
+        resources = []
+        if ordered:
+            ids = [resource_id for _, resource_id in ordered]
+            markers = ",".join("?" for _ in ids)
+            details = {row["id"]: row for row in conn.execute(
+                """SELECT id, title, summary, lat, lng, category, working_hours,
+               weekly_service_hours, url, address, source_name, source_url,
+               source_record_id, phone, city, state, zip, verification_date, status
+                   FROM grants WHERE id IN (""" + markers + ")", ids)}
+            resources = [dict(details[resource_id], distance_miles=round(miles, 3))
+                         for miles, resource_id in ordered]
     finally:
         conn.close()
-    matches.sort(key=lambda match: (match[0], match[1]))
     return {
-        "total": len(matches),
-        "truncated": len(matches) > limit,
+        "total": matched_total,
+        "truncated": matched_total > limit,
         "area_counts": summarize_categories(grouped.items(), selected),
-        "resources": [dict(row, distance_miles=round(miles, 3)) for miles, _, row in matches[:limit]],
+        "resources": resources,
     }
+
 
 
 @router.get("/v2/resources/viewport")
@@ -157,8 +178,9 @@ def viewport_resources(
         url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date, status"""
     conn = get_conn()
     try:
+        conn.execute("BEGIN")
         if include_pending:
-            where = where.replace("status='published'", staging_scope(conn), 1)
+            where = where.replace("status='published'", staging_scope(conn,bounds=(south,north,west,east)), 1)
         total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
         rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ?", [*params, limit]).fetchall()
         return {"total": total, "truncated": total > limit, "resources": [dict(row) for row in rows]}
@@ -187,8 +209,9 @@ def viewport_counts(
     where += " AND lng BETWEEN ? AND ?" if west < east else " AND (lng >= ? OR lng <= ?)"
     conn = get_conn()
     try:
+        conn.execute("BEGIN")
         if include_pending:
-            where = where.replace("status='published'", staging_scope(conn), 1)
+            where = where.replace("status='published'", staging_scope(conn,bounds=(south,north,west,east)), 1)
         return grouped_area(conn, where, [south, north, west, east], tuple(dict.fromkeys(categories or ())))
     finally:
         conn.close()
@@ -215,7 +238,7 @@ def state_coverage(
     try:
         conn.execute("BEGIN")
         if include_pending:
-            where = where.replace("status='published'", staging_scope(conn), 1)
+            where = where.replace("status='published'", staging_scope(conn,state=state), 1)
         if state is None:
             filtered, params = filter_categories(where, [], selected)
             rows = conn.execute("SELECT upper(trim(state)), COUNT(*)" + filtered + " GROUP BY 1", params)

@@ -50,6 +50,35 @@ class FingerprintTest(unittest.TestCase):
   self.assertEqual(set(whitespace),{chr(i) for i in range(0x110000) if re.fullmatch(r"\s",chr(i))})
   row={**self.row(),"title":whitespace+"Straße"+whitespace+"Test"+whitespace}
   self.assertEqual(preview.identity(row),original(row))
+ def test_bounded_scope_preserves_withdrawal_and_approval_in_same_geography(self):
+  with db.get_conn() as c:
+   c.execute("INSERT INTO grants(title,category,status,lat,lng,source_name,source_record_id,address,city,state,zip,source_url) VALUES('Far synthetic','jobs','draft',33,-112,'Test','far','2 Test Rd','Test','AZ','85001','https://example.invalid')")
+   c.execute("INSERT INTO grants(title,category,status,lat,lng,source_name,source_record_id,address,city,state,zip,source_url) VALUES('Wrap synthetic','food','draft',52,179,'Test','wrap','3 Test Rd','Test','AK','99501','https://example.invalid')")
+   c.execute("INSERT INTO grants(title,category,status,lat,lng,source_name,source_record_id,address,city,state,zip,source_url) VALUES('West wrap synthetic','food','draft',52,-179,'Test','west','4 Test Rd','Test','AK','99501','https://example.invalid')")
+   rows=c.execute("SELECT * FROM grants ORDER BY id").fetchall()
+   for r in rows:
+    c.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",(r["id"],r["source_name"],r["source_record_id"],json.dumps({"preview_review":"REVIEW_ONLY_RELEASE_PENDING"})))
+  self.approved.write_text("\n".join(preview.identity(r) for r in rows)+"\n")
+  self.withdrawn.write_text(preview.identity(rows[0])+"\n"+preview.identity(rows[3])+"\n")
+  with db.get_conn() as c:
+   c.execute("BEGIN")
+   for selector,params,options in [
+     ("lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?",[40,44,-90,-86],{"bounds":(40,44,-90,-86)}),
+     ("lat BETWEEN ? AND ? AND (lng >= ? OR lng <= ?)",[51,53,178,-178],{"bounds":(51,53,178,-178)}),
+     ("lat BETWEEN ? AND ?",[51,53],{"bounds":(51,53)}),
+     ("upper(trim(state))=?",["AK"],{"state":"AK"}),
+     ("upper(trim(state))=?",["AZ"],{"state":"AZ"})]:
+    query="SELECT id FROM grants WHERE {} AND "+selector+" ORDER BY id"
+    self.assertEqual(c.execute(query.format(preview.scope(c)),params).fetchall(),c.execute(query.format(preview.scope(c,**options)),params).fetchall())
+   self.assertEqual([r[0] for r in c.execute("SELECT id FROM grants WHERE "+preview.scope(c,bounds=(51,53,178,-178))+" AND lat BETWEEN 51 AND 53 AND (lng>=178 OR lng<=-178)")],[3])
+   # Even a missing outer geographic clause cannot make an outside held draft visible.
+   self.assertEqual([r[0] for r in c.execute("SELECT id FROM grants WHERE "+preview.scope(c,bounds=(51,53,178,-178)))],[3])
+   self.assertEqual(c.execute("SELECT count(*) FROM grants WHERE "+preview.scope(c,state="AK' OR 1=1 --")).fetchone()[0],0)
+  self.withdrawn.write_text("")
+  self.approved.write_text("")
+  with patch.object(preview,"identity",side_effect=AssertionError("empty fingerprint lists must avoid scanning")):
+   self.assertEqual(self.visible(),4)
+
  def test_staging_guard_unchanged(self):
   preview.identity(self.row())
   with patch.object(intake,'STAGING_DB',self.root/'not-stage.db'):
