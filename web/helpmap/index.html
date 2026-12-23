@@ -180,6 +180,13 @@
     .hm-review-label { display:inline-flex; align-items:center; gap:4px; color:#bac5d8;
       font-size:12px; font-weight:500; margin:2px 0; }
     .hm-review-label.is-verified { color:#a8e3c2; }
+    .hm-cost-badge { display:block; width:fit-content; max-width:100%; margin:4px 0; font-size:11.5px; line-height:1.25;
+      color:#ced8e8; border:1px solid #52617a; border-radius:6px; padding:3px 6px; overflow-wrap:anywhere; }
+    .hm-cost-badge.is-program { color:#e1eafb; border-color:#6b87ab; background:#1b2c43; }
+    .hm-cost-guidance { margin:6px 0 12px; padding:9px; border:1px solid #475875; border-radius:9px; }
+    .hm-cost-guidance summary { min-height:44px; cursor:pointer; color:#dbe6f6; }
+    .hm-cost-guidance p { font-size:13px; line-height:1.4; margin:4px 0 8px; }
+    .hm-cost-guidance a { color:#b8d1ff; text-decoration:underline; }
     .hm-review-info { margin:6px 0 12px; color:#c4cddd; font-size:13px; }
     .hm-review-info summary { display:flex; align-items:center; gap:8px; cursor:pointer; min-height:34px; }
     .hm-review-info .hm-question { display:inline-grid; place-items:center; width:24px; height:24px;
@@ -1276,7 +1283,8 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-context-v3"></script>
+  <script src="./i18n.js?v=20261223-cost-guidance"></script>
+  <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./favorites.js?v=20261223-drawer-favorites"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-context-v3" defer></script>
@@ -1709,6 +1717,21 @@
       return [distance, location].filter(Boolean).join(" · ");
     }
 
+    function costProfile(r) {
+      return window.HelpMapCostGuidance?.profile(r, value=>window.HelpMapHousingPrograms?.isHud(value)===true)
+        || {kind:"unknown",label:"costUnknown",note:"costUnknownNote",href:null};
+    }
+    function costBadge(r) {
+      const p=costProfile(r);
+      return '<span class="hm-cost-badge'+(p.kind==="program"?" is-program":"")+'" data-i18n="'+p.label+'"></span>';
+    }
+    function costGuidance(r) {
+      const p=costProfile(r);
+      return '<details class="hm-cost-guidance" id="costGuidance"><summary>'+costBadge(r)+'</summary><p data-i18n="'+p.note+'"></p>'+
+        (p.href?'<a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="costOfficialPolicy"></a>':'')+
+        '<p data-i18n="costNotVerification"></p></details>';
+    }
+
     function updateResourceList(points) {
       resourceListEl.innerHTML = "";
       if (!points.length) {
@@ -1747,6 +1770,7 @@
         btn.innerHTML = `
           <div class="resource-name">${escapeHtml(resource.name)}</div>
           ${reviewLabel(resource)}
+          ${costBadge(resource)}
           <div class="resource-meta">${escapeHtml(meta)}</div>
         `;
         i18n.updateText(btn);
@@ -1938,6 +1962,7 @@
         <button class="detail-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
         ${reviewInfo}
+        ${costGuidance(r)}
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
         <p>${escapeHtml([r.address, r.city, r.state, r.zip].filter(Boolean).join(", "))}</p>
         ${phone}

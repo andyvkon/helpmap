@@ -33,6 +33,7 @@ def main():
                      ("Protected shelter · QA fixture","published","shelter",SOURCE,SOURCE_URL,"https://protected-fixture.jobcorps.gov/")],
                 )
                 cx.execute("UPDATE grants SET lat=?, lng=? WHERE title=?",(42.18,-88.08,GENERIC))
+                cx.execute("UPDATE grants SET source_record_id=? WHERE title=?",("synthetic-jobcorps-123",ITEM))
             opts_browser = {"executable_path": opts.executable} if opts.executable else {}
             browser = pw.chromium.launch(**opts_browser)
             config={k:v for k,v in pw.devices["iPhone 14"].items() if k!="default_browser_type"}
@@ -57,6 +58,8 @@ def main():
             expect(page.locator("#resourceList")).to_contain_text(ITEM)
             expect(page.locator("#resourceList")).not_to_contain_text("Draft Job Corps Center")
             expect(page.locator("#resourceList")).to_contain_text(GENERIC)
+            expect(page.locator("#resourceList").get_by_role("button",name=ITEM)).to_contain_text("Job Corps: no-cost program if eligible")
+            expect(page.locator("#resourceList").get_by_role("button",name=GENERIC)).to_contain_text("Cost not confirmed")
             local=lambda:page.evaluate("key => JSON.parse(localStorage.getItem(key))",KEY)
             assert local() is None, "Browsing/searching must not store favorites"
             page.locator("#resourceList").get_by_role("button",name="Protected shelter · QA fixture").click()
@@ -64,6 +67,13 @@ def main():
             expect(page.get_by_role("button",name="Save to favorites")).to_have_count(0)
             page.keyboard.press("Escape")
             page.locator("#resourceList").get_by_role("button",name=ITEM).click()
+            cost=page.locator("#costGuidance")
+            expect(cost).to_contain_text("Job Corps: no-cost program if eligible")
+            cost.locator("summary").click()
+            expect(cost).to_have_attribute("open","")
+            expect(cost.get_by_role("link",name="Official program policy")).to_have_attribute("href","https://www.jobcorps.gov/faqs/")
+            expect(cost).to_contain_text("does not verify an individual price")
+            cost.locator("summary").click()
             save=page.locator("#favoriteAction button")
             expect(save).to_have_attribute("aria-pressed","false")
             assert local() is None, "Opening details does not save"

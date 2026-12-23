@@ -91,6 +91,7 @@ jobs:
           node tests/state_summary_cache_unit.js
           python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/favorites_unit.cjs
+          node tests/cost_guidance_unit.cjs
           python tests/staging_update_history_browser_check.py
           python tests/scoped_auth_browser_check.py
           node tests/analytics_context_unit.cjs
