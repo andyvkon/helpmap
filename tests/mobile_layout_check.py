@@ -249,7 +249,7 @@ def main():
                                 # its real CSS at every compact portrait/landscape size.
                                 zoom = page.locator(".leaflet-control-zoom")
                                 expect(zoom).to_be_visible()
-                                for history_id in ("stagingHistoryToggle", "stagingToast"):
+                                for history_id in ("stagingHistoryBadge", "stagingToast"):
                                     history = page.locator("#" + history_id)
                                     history.evaluate("e => e.hidden = false")
                                     expect(history).to_be_visible()
