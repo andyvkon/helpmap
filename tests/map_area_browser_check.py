@@ -293,6 +293,28 @@ def main():
                 page.locator("#nationalOverview").click()
                 page.locator("[data-type=all]").click()
                 page.locator("#aboutHelpMap > summary").click()
+                for disclosure,label in (("#coverageCategories","All category totals"),("#coverageStates","Map points by state")):
+                    group=page.locator(disclosure)
+                    heading=group.locator("summary")
+                    arrow=heading.locator(".hm-search-disclosure-chevron")
+                    expect(heading).to_have_text(label)
+                    expect(arrow).to_have_attribute("aria-hidden","true")
+                    expect(arrow).to_have_css("transform","none")
+                    heading.scroll_into_view_if_needed()
+                    assert heading.evaluate("""e=>{
+                        const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect(),
+                              l=e.querySelector('span').getBoundingClientRect(),c=e.querySelector('svg').getBoundingClientRect(),s=getComputedStyle(e);
+                        return s.display==='flex' && s.flexDirection==='column' && s.listStyleType==='none' &&
+                          r.height>=44 && Math.abs(r.width-p.width)<=2 &&
+                          Math.abs(l.left+l.width/2-r.left-r.width/2)<=2 &&
+                          Math.abs(c.left+c.width/2-r.left-r.width/2)<=2 && c.top>=l.bottom;
+                    }"""), disclosure
+                    heading.focus();page.keyboard.press("Enter")
+                    expect(group).to_have_js_property("open",True)
+                    assert arrow.evaluate("e=>new DOMMatrix(getComputedStyle(e).transform).a < -.99")
+                    heading.click()
+                    expect(group).to_have_js_property("open",False)
+                    expect(arrow).to_have_css("transform","none")
                 page.locator("#coverageStates summary").click()
                 page.locator("#coverageStateList button").filter(has_text="PA").click()
                 page.wait_for_function("searchMode === 'browse' && searchState !== 'loading' && searchState !== 'idle'")
@@ -344,7 +366,37 @@ def main():
                 page.get_by_role("button", name="Find Resources", exact=True).click()
                 page.locator("[data-type=clothing]").click()
                 expect(page.locator("#searchHint")).to_contain_text("No listed matches")
-                page.locator("#categoryStatesDetails summary").click()
+                detail=page.locator("#categoryStatesDetails")
+                summary=page.locator("#categoryStatesHeading")
+                chevron=summary.locator(".hm-search-disclosure-chevron")
+                expect(summary).to_have_text("Where this help is listed")
+                expect(detail).to_have_js_property("open",False)
+                expect(chevron).to_have_attribute("aria-hidden","true")
+                expect(chevron).to_have_attribute("focusable","false")
+                expect(chevron).to_have_css("transform","none")
+                summary.scroll_into_view_if_needed()
+                assert summary.evaluate("""e=>{
+                    const r=e.getBoundingClientRect(), p=e.parentElement.getBoundingClientRect(),
+                          l=e.querySelector('[data-i18n=categoryStates]').getBoundingClientRect(),
+                          c=e.querySelector('.hm-search-disclosure-chevron').getBoundingClientRect(), s=getComputedStyle(e);
+                    const center=b=>b.left+b.width/2;
+                    const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+                    return s.display==='flex' && s.flexDirection==='column' && s.alignItems==='center' &&
+                      s.listStyleType==='none' && s.textAlign==='center' && r.height>=44 &&
+                      Math.abs(r.width-p.width)<=2 && Math.abs(center(l)-center(r))<=2 &&
+                      Math.abs(center(c)-center(r))<=2 && c.top>=l.bottom && hit && e.contains(hit);
+                }"""), "Category discovery label and chevron must form one centered, full-width hit target"
+                # Retain native keyboard activation and disclosure state, then repeat by pointer.
+                summary.focus()
+                page.keyboard.press("Enter")
+                expect(detail).to_have_js_property("open",True)
+                expect(summary).to_be_focused()
+                assert chevron.evaluate("e=>new DOMMatrix(getComputedStyle(e).transform).a < -.99")
+                summary.click()
+                expect(detail).to_have_js_property("open",False)
+                expect(chevron).to_have_css("transform","none")
+                summary.click()
+                expect(detail).to_have_js_property("open",True)
                 expect(page.locator("#categoryStateList button")).to_have_count(1)
                 expect(page.locator("#categoryStateList")).to_contain_text("Washington (WA)")
                 expect(page.locator("#categoryStatesMeta")).to_contain_text("2 listed resources")

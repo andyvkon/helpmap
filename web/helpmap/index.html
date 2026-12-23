@@ -373,6 +373,19 @@
     .hm-state-bubble b { font-size: 13px; color: #fff; }
     .hm-category-states { margin: 7px 0 0; padding: 9px; border: 1px solid rgba(131,174,231,.28); border-radius: 12px; background: rgba(39,65,95,.22); }
     .hm-category-states summary { cursor: pointer; color: #e1ebfa; min-height: 44px; padding: 10px 0; font-size: 13px; font-weight: 600; }
+    /* Only the category-discovery disclosure: a full-width, centered native
+       summary, with a decorative chevron below its translated label. */
+    #categoryStatesHeading, #coverageCategories > summary, #coverageStates > summary {
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:3px; width:100%; min-height:50px; padding:7px 8px; text-align:center;
+      list-style:none; border-radius:8px; line-height:1.3;
+    }
+    :is(#categoryStatesHeading, #coverageCategories > summary, #coverageStates > summary)::marker { content:""; }
+    :is(#categoryStatesHeading, #coverageCategories > summary, #coverageStates > summary)::-webkit-details-marker { display:none; }
+    .hm-search-disclosure-chevron {
+      display:block; flex:none; width:18px; height:12px; color:#c8ddff;
+    }
+    :is(#categoryStatesDetails, #coverageCategories, #coverageStates)[open] > summary .hm-search-disclosure-chevron { transform:rotate(180deg); }
     .hm-category-states > button { width: 100%; }
     .hm-category-states > button:disabled { opacity: .5; cursor: default; }
     .hm-category-states[hidden], .hm-state-pagination[hidden] { display: none; }
@@ -1344,7 +1357,11 @@
       <section class="hm-category-states" id="categoryStates" hidden aria-labelledby="categoryStatesHeading">
         <button id="categoryNationalOverview" type="button" data-i18n="showCategoryMap">Show on U.S. map</button>
         <details id="categoryStatesDetails">
-          <summary id="categoryStatesHeading" data-i18n="categoryStates">Where this help is listed</summary>
+          <summary id="categoryStatesHeading">
+            <span data-i18n="categoryStates">Where this help is listed</span>
+            <svg class="hm-search-disclosure-chevron" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 6 6 6-6"/></svg>
+          </summary>
           <p id="categoryStatesMeta" role="status" tabindex="-1"></p>
           <button id="retryCategoryCoverage" class="hm-retry" type="button" aria-describedby="categoryStatesMeta" data-i18n="retryCoverage" hidden>Retry category coverage</button>
           <ul id="categoryStateList" class="hm-coverage-list hm-state-rows"></ul>
@@ -1394,10 +1411,10 @@
           <span data-i18n="coverageMapped">mapped nationwide</span></div>
         <div class="hm-coverage-meta" id="coverageMeta" role="status">Loading coverage…</div>
         <details id="coverageCategories" hidden>
-          <summary data-i18n="coverageCategories">All category totals</summary>
+          <summary><span data-i18n="coverageCategories">All category totals</span><svg class="hm-search-disclosure-chevron" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 6 6 6-6"/></svg></summary>
           <ul class="hm-coverage-list" id="coverageCategoryList"></ul>
         </details>
-        <details id="coverageStates" hidden><summary data-i18n="stateTotals">Map points by state</summary><ul class="hm-coverage-list hm-state-rows" id="coverageStateList"></ul></details>
+        <details id="coverageStates" hidden><summary><span data-i18n="stateTotals">Map points by state</span><svg class="hm-search-disclosure-chevron" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 6 6 6-6"/></svg></summary><ul class="hm-coverage-list hm-state-rows" id="coverageStateList"></ul></details>
       </section>
           <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
             <a href="/services" data-i18n="servicesPage">Service directories</a>
