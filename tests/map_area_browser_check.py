@@ -47,7 +47,7 @@ def main():
                             {k: v for k, v in pw.devices["iPhone 14"].items() if k != "default_browser_type"})
                 context = browser.new_context(**viewport, locale="en-US", reduced_motion="reduce")
                 page = context.new_page()
-                errors, requests, viewports = [], [], []
+                errors, requests, viewports, state_summaries = [], [], [], []
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
                 page.on("request", lambda req: requests.append(parse_qs(urlparse(req.url).query))
                         if "/api/v2/resources/nearby?" in req.url else None)
@@ -55,12 +55,15 @@ def main():
                 page.on("request", lambda req: viewports.append(parse_qs(urlparse(req.url).query))
                         if "/api/v2/resources/viewport?" in req.url else None)
 
+                page.on("request", lambda req: state_summaries.append(parse_qs(urlparse(req.url).query))
+                        if "/api/v2/resources/state-coverage?" in req.url and "state" not in parse_qs(urlparse(req.url).query) else None)
+
                 def leaflet(route):
                     filename = urlparse(route.request.url).path.rsplit("/", 1)[-1]
                     local = args.leaflet_cache / filename
                     if local.is_file():
                         route.fulfill(path=local, content_type="text/css" if local.suffix == ".css"
-                                      else "application/javascript")
+                                      else "application/javascript", headers={"Access-Control-Allow-Origin":"*"})
                     else:
                         route.abort()
 
@@ -244,6 +247,12 @@ def main():
                     page.locator("#sidebarToggle").click()
                 page.locator('[data-type="emergency-shelter"]').click()
                 page.wait_for_function("categoryStateCounts?.size === 2")
+                summary_calls=len(state_summaries)
+                page.locator('[data-type="rental-assistance"]').click()
+                page.wait_for_function("selectedCategories.join(',')==='rental-assistance' && categoryStateCounts?.size===2")
+                page.locator('[data-type="emergency-shelter"]').click()
+                page.wait_for_function("selectedCategories.join(',')==='emergency-shelter' && categoryStateCounts?.size===2")
+                assert len(state_summaries)==summary_calls, "Repeated categories must reuse lightweight state summaries"
                 page.locator("#categoryStatesDetails summary").click()
                 page.locator("#categoryStateList button[data-state=CA]").click()
                 expect(page.locator("#resourceList")).to_contain_text("West emergency shelter QA")

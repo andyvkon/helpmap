@@ -49,7 +49,7 @@ def main():
                 filename = urlparse(route.request.url).path.rsplit("/", 1)[-1]
                 path = opts.leaflet_cache / filename
                 if path.is_file():
-                    route.fulfill(path=path, content_type="text/css" if path.suffix == ".css" else "application/javascript")
+                    route.fulfill(path=path, content_type="text/css" if path.suffix == ".css" else "application/javascript", headers={"Access-Control-Allow-Origin":"*"})
                 else:
                     route.abort()
             context.route("https://unpkg.com/**", cached_leaflet)

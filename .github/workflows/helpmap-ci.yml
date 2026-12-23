@@ -76,7 +76,10 @@ jobs:
       - name: Test same-origin admin and mobile layouts
         run: |
           python tests/browser_admin_check.py
+          python tests/map_asset_integrity_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/legacy_viewer_security_browser_check.py
           python tests/mobile_layout_check.py --engine chromium --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js"
+          python tests/keyboard_focus_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/i18n_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/map_area_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-fixture-screenshots"
           python tests/scoped_refresh_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
@@ -84,6 +87,8 @@ jobs:
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/housing_counts_and_cache_check.py
           node tests/housing_counts_and_cache_unit.js
+          node tests/drawer_snap_unit.js
+          node tests/state_summary_cache_unit.js
           python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/staging_update_history_browser_check.py
       - name: Save category discovery screenshots (offline QA fixtures only)
@@ -291,3 +296,24 @@ jobs:
           echo "STAGING DEPLOYED $sha"
           DEPLOY
 
+  staging-live-qa:
+    name: Authorized live Staging read-only QA
+    needs: [staging-deploy]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dot-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.12'
+      - name: Install browser QA dependency
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Check authenticated Staging map without writing data
+        env:
+          STAGING_QA_USERNAME: ${{ secrets.STAGING_QA_USERNAME }}
+          STAGING_QA_PASSWORD: ${{ secrets.STAGING_QA_PASSWORD }}
+        run: python tests/staging_live_smoke.py

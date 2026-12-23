@@ -78,7 +78,7 @@ def main():
                 filename = urlparse(route.request.url).path.rsplit("/", 1)[-1]
                 local = opts.leaflet_cache / filename
                 if local.is_file():
-                    route.fulfill(path=local, content_type="text/css" if local.suffix == ".css" else "application/javascript")
+                    route.fulfill(path=local, content_type="text/css" if local.suffix == ".css" else "application/javascript", headers={"Access-Control-Allow-Origin":"*"})
                 else:
                     route.abort()
             def zipcode(route):

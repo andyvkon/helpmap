@@ -1,7 +1,6 @@
 """Closed staging map scope. No draft access from the production database."""
 import hashlib
 import json
-import re
 from pathlib import Path
 
 from app import staging_review_import as intake
@@ -12,7 +11,10 @@ IDENTITY_FIELDS = ("source_record_id", "category", "title", "state", "city", "ad
 
 def identity(row):
     try:
-        parts = [re.sub(r"\s+", " ", str(row[f] or "").strip()).casefold() for f in IDENTITY_FIELDS]
+        # split/join has the same Unicode-whitespace semantics as strip + re.sub,
+        # but avoids dispatching a regex substitution for each of nine fields and
+        # each draft on every staging query. Fingerprint bytes are unchanged.
+        parts = [" ".join(str(row[f] or "").split()).casefold() for f in IDENTITY_FIELDS]
         parts += [format(float(row[f]), ".5f") for f in ("lat", "lng")]
         return hashlib.sha256(json.dumps(parts, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
     except (ValueError, TypeError, KeyError, IndexError):

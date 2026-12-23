@@ -52,7 +52,7 @@ def run(args):
                 page = browser.new_page(**(device | {"viewport": viewport}), reduced_motion="reduce")
                 def asset(route):
                     f = args.leaflet / urlparse(route.request.url).path.rsplit("/", 1)[-1]
-                    route.fulfill(path=f) if f.is_file() else route.abort()
+                    route.fulfill(path=f, headers={"Access-Control-Allow-Origin":"*"}) if f.is_file() else route.abort()
                 page.route("https://unpkg.com/**", asset)
                 page.route("https://tiles.stadiamaps.com/**", lambda route: route.abort())
                 page.route("https://api.zippopotam.us/us/**", lambda route: route.fulfill(

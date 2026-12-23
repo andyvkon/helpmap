@@ -86,36 +86,67 @@ function deadlineClass(dateStr){
   return 'deadline-far';
 }
 
+// API fields are untrusted. Do not interpolate provider text or links into HTML.
+function node(tag, text, className){
+  const item = document.createElement(tag);
+  if(text !== undefined) item.textContent = String(text);
+  if(className) item.className = className;
+  return item;
+}
+function safeLink(value){
+  if(typeof value !== "string" || !value.trim()) return null;
+  try{
+    const url = new URL(value);
+    if(!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) return null;
+    return url.href;
+  }catch{ return null; }
+}
+function externalLink(value, label){
+  const href = safeLink(value);
+  if(!href) return null;
+  const a = node("a", label);
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
+}
 function table(elId, rows, cols){
   const el = document.getElementById(elId);
-  if(!rows.length){ el.innerHTML = '<div class="muted">No data</div>'; return; }
-
-  // special card mode for grants
-  if(cardMode && elId==='grants'){
+  el.replaceChildren();
+  if(!rows.length){ el.append(node("div", "No data", "muted")); return; }
+  if(cardMode && elId === "grants"){
     el.className = "card-mode";
-    el.innerHTML = rows.map(r=>`
-      <div class="grant-card">
-        <h4>${r.title||'Untitled'}</h4>
-        <p>${r.description||''}</p>
-        <p class="muted">${r.location||''}</p>
-        <p class="${deadlineClass(r.deadline)}">${r.deadline||''}</p>
-        ${r.link?`<a href="${r.link}" target="_blank">Apply here</a>`:''}
-      </div>`).join('');
+    for(const r of rows){
+      const card = node("div", undefined, "grant-card");
+      card.append(node("h4", r.title || "Untitled"), node("p", r.description || ""),
+        node("p", r.location || "", "muted"), node("p", r.deadline || "", deadlineClass(r.deadline)));
+      const link = externalLink(r.link, "Apply here");
+      if(link) card.append(link);
+      el.append(card);
+    }
     return;
-  } else {
-    el.className = "";
   }
-
-  const head = '<tr>' + cols.map(c=>`<th>${c.label}</th>`).join('') + '</tr>';
-  const body = rows.map(r=>{
-    return '<tr>' + cols.map(c=>{
-      let v = r[c.key] ?? '';
-      if(c.key==='link' && v) return `<td><a href="${v}" target="_blank" rel="noopener">link</a></td>`;
-      if(c.key==='deadline' && v) return `<td class="${deadlineClass(v)}">${v}</td>`;
-      return `<td>${String(v).replaceAll('<','&lt;')}</td>`;
-    }).join('') + '</tr>';
-  }).join('');
-  el.innerHTML = `<table>${head}${body}</table>`;
+  el.className = "";
+  const tableNode = node("table"), header = node("tr");
+  for(const column of cols) header.append(node("th", column.label));
+  const head = node("thead"); head.append(header); tableNode.append(head);
+  const body = node("tbody");
+  for(const r of rows){
+    const tr = node("tr");
+    for(const c of cols){
+      const value = r[c.key] ?? "", td = node("td");
+      if(c.key === "link"){
+        const link = externalLink(value, "link");
+        if(link) td.append(link);
+      }else{
+        td.textContent = String(value);
+        if(c.key === "deadline") td.className = deadlineClass(value);
+      }
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  tableNode.append(body); el.append(tableNode);
 }
 
 async function reload(){
@@ -125,7 +156,7 @@ async function reload(){
   const category = document.getElementById('category').value.trim();
 
   ['grants','courses','scholarships','nonprofits'].forEach(id=>{
-    document.getElementById(id).innerHTML = '<div class="loading">Loading…</div>';
+    document.getElementById(id).replaceChildren(node("div", "Loading…", "loading"));
   });
 
   try{
@@ -157,7 +188,7 @@ async function reload(){
     ]);
   }catch(err){
     ['grants','courses','scholarships','nonprofits'].forEach(id=>{
-      document.getElementById(id).innerHTML = `<div class="muted">Error: ${err.message}</div>`;
+      document.getElementById(id).replaceChildren(node("div", "Error: " + (err.message || "Request failed"), "muted"));
     });
   }
 }

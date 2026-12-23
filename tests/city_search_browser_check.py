@@ -56,7 +56,7 @@ def main():
                         asset = args.leaflet_cache / u.path.rsplit("/", 1)[-1]
                         if asset.is_file():
                             route.fulfill(path=asset, content_type="text/css" if asset.suffix==".css"
-                                          else "application/javascript")
+                                          else "application/javascript", headers={"Access-Control-Allow-Origin":"*"})
                         else:
                             route.abort()
                     elif u.netloc == "api.zippopotam.us":

@@ -223,7 +223,9 @@ def state_coverage(
         where += " AND upper(trim(state))=?"
         area_counts = grouped_area(conn, where, [state], selected)
         where, params = filter_categories(where, [state], selected)
-        total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
+        # With no category filter the area grouping already counted exactly
+        # the same rows in the same read transaction; avoid a redundant scan.
+        total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0] if selected else area_counts["total"]
         fields = """id, title, summary, lat, lng, category, working_hours, weekly_service_hours,
             url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date, status"""
         rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ? OFFSET ?", [*params, limit, offset])

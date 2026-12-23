@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.datastructures import MutableHeaders
 
 from app.start_v2 import mount_static_and_routes
+from app.security import configure_scoped_credentials
+from app.control_center import ApiMetrics, ApiMetricsMiddleware, SUMMARY_PATH
 
 
 def allowed_public_origins(config: str) -> tuple[str, ...]:
@@ -52,6 +54,8 @@ class PublicApiCors(CORSMiddleware):
         if (
             scope["type"] == "http"
             and scope["path"].startswith("/api/")
+            and scope["path"].rstrip("/") != SUMMARY_PATH
+            and not scope["path"].startswith("/api/v2/admin/")
             and scope["method"] in {"GET", "HEAD", "OPTIONS"}
         ):
             return await super().__call__(scope, receive, send)
@@ -74,10 +78,10 @@ class ResponsePrivacy:
                 headers.setdefault("X-Frame-Options", "DENY")
                 headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
                 headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
-                if path == "/api" or path.startswith("/api/") or path == "/web/admin.html":
+                if path == "/api" or path.startswith("/api/") or path in {"/web/admin.html", "/web/control-center.html", "/control-center", "/web/review-moderation.html"}:
                     headers["Cache-Control"] = "no-store"
                     headers["Referrer-Policy"] = "no-referrer"
-                if path == "/web/admin.html":
+                if path in {"/web/admin.html", "/web/control-center.html", "/web/review-moderation.html"}:
                     headers["Content-Security-Policy"] = (
                         "default-src 'none'; script-src 'self'; style-src 'self'; "
                         "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
@@ -89,6 +93,7 @@ class ResponsePrivacy:
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Edu Grants API", version="0.1.0")
+    configure_scoped_credentials(app)
     public_origins = allowed_public_origins(os.getenv("HELPMAP_PUBLIC_ORIGINS", ""))
     if public_origins:
         app.add_middleware(
@@ -100,6 +105,8 @@ def create_app() -> FastAPI:
         )
 
     app.add_middleware(ResponsePrivacy)
+    app.state.api_metrics = ApiMetrics()
+    app.add_middleware(ApiMetricsMiddleware, metrics=app.state.api_metrics)
 
     mount_static_and_routes(app)
     return app

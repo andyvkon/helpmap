@@ -1,0 +1,50 @@
+"""Combined release wiring/privacy tests. No live server or user data."""
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from app import db
+
+with TemporaryDirectory() as tmp, patch.object(db,"DB_PATH",Path(tmp)/"boot.db"), patch.dict(os.environ,{"ADMIN_TOKEN": os.environ.get("ADMIN_TOKEN", "integration-synthetic")}):
+    from main import create_app
+
+
+class IntegratedReleaseTests(unittest.TestCase):
+    def setUp(self):
+        tmp=self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.object(db,"DB_PATH",Path(tmp)/"test.db"))
+        self.enterContext(patch("app.security.ADMIN_TOKEN","integration-synthetic"))
+        self.enterContext(patch.dict(os.environ,{"HELPMAP_PUBLIC_ORIGINS":"https://fixture.invalid","HELPMAP_REVIEW_QUARANTINE_DIR":""}))
+        self.client=self.enterContext(TestClient(create_app()))
+
+    def test_navigation_and_private_shell_headers(self):
+        public=self.client.get("/")
+        for route in ("/reviews","/web/helpmap/impact.html","/web/helpmap/roadmap.html"):
+            self.assertIn('href="'+route+'"',public.text)
+            self.assertEqual(self.client.get(route).status_code,200)
+        self.assertNotIn('href="/control-center"',public.text)
+        self.assertIn('href="/control-center"',self.client.get("/web/admin.html").text)
+        for path in ("/web/review-moderation.html","/control-center","/web/admin.html"):
+            response=self.client.get(path)
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(response.headers["cache-control"],"no-store")
+            self.assertIn("frame-ancestors 'none'",response.headers["content-security-policy"])
+
+    def test_protected_routes_and_quarantine_off(self):
+        headers={"Origin":"https://fixture.invalid","X-Admin-Token":"integration-synthetic"}
+        for path in ("/api/v2/admin/reviews","/api/v2/control-center/summary"):
+            self.assertEqual(self.client.get(path).status_code,401)
+            authorized=self.client.get(path,headers=headers)
+            self.assertEqual(authorized.status_code,200)
+            self.assertNotIn("access-control-allow-origin",authorized.headers)
+            self.assertEqual(authorized.headers["cache-control"],"no-store")
+        self.assertEqual(self.client.post("/api/v2/reviews/quarantine",json={}).status_code,503)
+        self.assertEqual(self.client.get("/api/v2/admin/reviews/quarantine").status_code,401)
+        self.assertEqual(self.client.get("/api/v2/admin/reviews/quarantine",headers=headers).status_code,503)
+
+
+if __name__=="__main__":
+    unittest.main()

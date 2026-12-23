@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HelpMap Control Center — Operational Monitoring</title>
+  <link rel="stylesheet" href="/web/control-center.css">
+  <script src="/web/control-center.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>HelpMap Control Center</h1>
+    <p>Private operational monitoring · Initial implementation</p>
+    <nav><a href="/web/admin.html">Admin panel</a> · <a href="/statistics">Public statistics</a></nav>
+  </header>
+  <section aria-labelledby="auth-heading">
+    <h2 id="auth-heading">Authorization</h2>
+    <p>Enter your scoped Control Center token, or your existing admin token. This page never stores it after the request.</p>
+    <form id="monitor-form">
+      <label for="monitor-token">Control Center token</label>
+      <input id="monitor-token" type="password" autocomplete="off" spellcheck="false" required>
+      <button id="monitor-load" type="submit">Load aggregate metrics</button>
+    </form>
+    <p role="status" id="monitor-status" aria-live="polite">No private metrics loaded.</p>
+  </section>
+  <section id="metrics" aria-labelledby="metrics-heading" hidden>
+    <h2 id="metrics-heading">Application observations</h2>
+    <p id="window-note"></p>
+    <dl id="summary-metrics" class="cards"></dl>
+    <h3>HTTP response classes</h3>
+    <dl id="status-classes" class="cards"></dl>
+    <h3>Response indicators</h3>
+    <p>Response codes are signals for operational review, not identified attacks.</p>
+    <dl id="response-indicators" class="cards"></dl>
+    <div id="analytics-metrics" hidden>
+      <h3>Opt-in anonymous events (rolling 30 days)</h3>
+      <p>Event counts, not people or verified outcomes.</p>
+      <dl id="event-counts" class="cards"></dl>
+      <h3>Broad category clicks</h3>
+      <dl id="category-counts" class="cards"></dl>
+      <p id="analytics-suppressed"></p>
+    </div>
+    <h3>Current boundaries</h3>
+    <ul id="limitations"></ul>
+  </section>
+</main>
+</body>
+</html>

@@ -30,7 +30,7 @@ def run(args):
                 leaf = args.leaflet / urlparse(route.request.url).path.rsplit("/", 1)[-1]
                 if leaf.exists():
                     route.fulfill(path=leaf, content_type="text/css" if leaf.suffix == ".css"
-                                  else "application/javascript")
+                                  else "application/javascript", headers={"Access-Control-Allow-Origin":"*"})
                 else:
                     route.abort()
 

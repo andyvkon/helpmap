@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict");
+const snap=require("../web/helpmap/drawer-snap.js");
+assert.equal(snap.step("peek",4,-60),"half");
+assert.equal(snap.step("half",2,-60),"full");
+assert.equal(snap.step("full",0,-80),"full");
+assert.equal(snap.step("full",0,70),"half");
+assert.equal(snap.step("half",0,70),"peek");
+assert.equal(snap.step("peek",0,70),"peek");
+assert.equal(snap.step("half",80,-50),"half");
+assert.equal(snap.step("half",0,-15),"half");
+assert.equal(snap.cycle("peek"),"half");assert.equal(snap.cycle("half"),"full");assert.equal(snap.cycle("full"),"peek");
+console.log("PASS: 11 three-position drawer transition, threshold, horizontal-scroll and boundary assertions");

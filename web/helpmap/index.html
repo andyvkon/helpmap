@@ -5,8 +5,8 @@
   <title data-i18n="title">Community Aid Map</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="anonymous" />
 
   <style>
     :root {
@@ -157,6 +157,7 @@
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
+    .drawer-grip { display:none; }
     .sidebar-toggle svg { width: 22px; height: 22px; }
     .sidebar-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
     .sidebar-reopen { position:absolute; top:16px; right:16px; z-index:1001;
@@ -771,8 +772,8 @@
         right: 10px;
         bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
         width: auto;
-        max-height: 50%;
-        max-height: 50dvh;
+        max-height: 70%;
+        max-height: 70dvh;
         background: var(--glass-strong);
       }
       #search, #searchCity, #stateInput { font-size: 16px; } /* Prevent iOS from zooming on focus. */
@@ -924,6 +925,15 @@
       .title-row h1 { font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
       .title-row .status-dot { display: none; }
       .sidebar-toggle { display: inline-flex; touch-action: manipulation; }
+      .drawer-grip { display:inline-flex; align-items:center; justify-content:center;
+        flex:0 0 44px; width:44px; height:44px; border:1px solid var(--border);
+        border-radius:12px; background:#121b2a; color:#d7ffea; cursor:ns-resize; touch-action:none; }
+      .drawer-grip::before { content:""; width:24px; height:4px; border-radius:4px; background:currentColor; }
+      .drawer-grip:focus-visible { outline:2px solid #70d9ab; outline-offset:2px; }
+      .sidebar:not(.is-collapsed) { transition:max-height .22s ease; }
+      .sidebar.is-expanded { max-height:90%; max-height:min(90dvh,calc(100dvh - max(22px,env(safe-area-inset-bottom)) - 16px)); }
+      @media (orientation:portrait) { .sidebar.is-collapsed .title-row { min-height:clamp(56px,10dvh,100px); } }
+      @media (prefers-reduced-motion:reduce) { .sidebar:not(.is-collapsed) { transition:none; } }
       .sidebar.is-collapsed { overflow: hidden; }
       .sidebar.is-collapsed .title-row { border-bottom: 0; }
       .sidebar-header { padding: 4px 14px 10px; }
@@ -937,9 +947,11 @@
   <meta name="theme-color" content="#0d1624">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/helpmap-192.png">
-  <script src="./pwa-register.js?v=20261223-r01b" defer></script>
-  <link rel="stylesheet" href="./favorites.css?v=20261223-r01b">
-  <link rel="stylesheet" href="./feedback.css?v=20261223-r01b">
+  <script src="./pwa-register.js?v=20261223-r02" defer></script>
+  <link rel="stylesheet" href="./favorites.css?v=20261223-r02">
+  <link rel="stylesheet" href="./feedback.css?v=20261223-r02">
+  <link rel="stylesheet" href="./aggregate-analytics.css?v=20261223-r02">
+  <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -948,6 +960,7 @@
     <div class="title-row">
       <h1 data-i18n="title">Community Aid Map</h1>
       <span class="status-dot" aria-hidden="true"></span>
+      <button id="drawerGrip" class="drawer-grip" type="button" aria-controls="sidebarContent" aria-label="Swipe or cycle menu height" data-i18n-label="drawerGrip" title="Swipe or cycle menu height"></button>
       <button class="sidebar-toggle" id="sidebarToggle" type="button"
         aria-controls="sidebarContent" aria-expanded="true" aria-label="Collapse menu"
         data-i18n-label="collapseMenu" data-i18n-title="collapseMenu">
@@ -1089,6 +1102,24 @@
       <div id="searchHint" role="status">Choose a state. The city is optional.</div>
     </div>
     </form>
+    <details class="life-scenarios" id="lifeScenarios">
+      <summary data-i18n="lifeScenariosTitle">Help by life situation</summary>
+      <div class="life-scenario-content">
+        <p data-i18n="lifeScenariosIntro">Choose a situation to select related categories without changing your search area.</p>
+        <div class="life-scenario-list" role="group" aria-label="Life situations" data-i18n-label="lifeScenariosTitle">
+          <button type="button" data-scenario="job-loss" aria-pressed="false" data-i18n="lifeJobLoss">I lost my job</button>
+          <button type="button" data-scenario="food" aria-pressed="false" data-i18n="lifeFood">I need food assistance</button>
+          <button type="button" data-scenario="rent" aria-pressed="false" data-i18n="lifeRent">I need help paying rent</button>
+          <button type="button" data-scenario="english" aria-pressed="false" data-i18n="lifeEnglish">I want to learn English</button>
+          <button type="button" data-scenario="profession" aria-pressed="false" data-i18n="lifeProfession">I want to learn a new profession</button>
+          <button type="button" data-scenario="legal" aria-pressed="false" data-i18n="lifeLegal">I need legal assistance</button>
+          <button type="button" data-scenario="utility" aria-pressed="false" data-i18n="lifeUtility">I need help with utility bills</button>
+          <button type="button" data-scenario="business" aria-pressed="false" data-i18n="lifeBusiness">I want to start a small business</button>
+        </div>
+        <p id="lifeScenarioNote" hidden></p>
+        <p id="lifeScenarioStatus" role="status" aria-live="polite" hidden></p>
+      </div>
+    </details>
     <div class="stats">
       <a href="#resultsHeading" class="search-results-link" id="resultsLink"><strong id="count">0</strong><span id="countNoun"> resources</span></a>
       <span id="areaLabel" data-i18n="allAreas">All areas</span>
@@ -1181,6 +1212,15 @@
         <div class="hm-footer-panel">
           <p data-i18n="aboutHelpMapMission">Find nearby help, from food and shelter to job training, English classes and free tax preparation. You can search without an account.</p>
           <p data-i18n="aboutHelpMapAvailability">Coverage varies by area. Check with the provider before visiting: hours, availability and eligibility can change.</p>
+          <details id="analytics-privacy">
+            <summary data-i18n="analyticsPrivacyTitle">Privacy and anonymous usage counting</summary>
+            <p data-i18n="analyticsPrivacyCopy">Optional: HelpMap can count broad map actions and categories to improve the directory. It does not store identities, IP addresses, searches, precise locations, phone numbers or links in this analytics feature. Only grouped counts are kept for 30 days. Other infrastructure logs are separate. You may stop counting at any time; past combined counts cannot be individually identified or removed.</p>
+            <p id="analytics-consent-status" role="status">Anonymous event counting is off.</p>
+            <div id="analytics-consent-actions">
+              <button type="button" id="analytics-consent-yes" data-i18n="analyticsAllow" disabled>Allow anonymous counting</button>
+              <button type="button" id="analytics-consent-no" data-i18n="analyticsStop" disabled>Stop anonymous counting</button>
+            </div>
+          </details>
       <section class="hm-coverage" aria-label="Nationwide coverage" data-i18n-label="coverageTitle">
         <div class="hm-coverage-main"><strong id="coverageTotal">—</strong>
           <span data-i18n="coverageMapped">mapped nationwide</span></div>
@@ -1193,6 +1233,10 @@
       </section>
           <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
             <a href="/services" data-i18n="servicesPage">Service directories</a>
+            <a href="/community-reviews">Community feedback</a>
+            <a href="/professional-reviews">Independent expert evaluation</a>
+            <a href="/web/helpmap/impact.html">Our mission and public impact</a>
+            <a href="/web/helpmap/roadmap.html">Public roadmap</a>
             <a href="/docs" id="swaggerLink" hidden data-i18n="swaggerDocs">Swagger API</a>
             <a href="/web/admin.html" id="coverageAdminLink" data-i18n="coverageAdmin" hidden>Admin panel</a>
             <a href="./favorites.html" id="helpmapFavoritesLink" data-i18n="favoritesLink">Favorites</a>
@@ -1212,13 +1256,15 @@
   <button class="locate-btn" id="locateBtn" data-i18n-label="locate" type="button" aria-label="Use my location">◎</button>
   </main>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-r01b"></script>
-  <script src="./favorites.js?v=20261223-r01b"></script>
-  <script src="./feedback.js?v=20261223-r01b"></script>
-  <script src="./housing-programs.js?v=20261223-r01b"></script>
+  <script src="./i18n.js?v=20261223-r02"></script>
+  <script src="./favorites.js?v=20261223-r02"></script>
+  <script src="./feedback.js?v=20261223-r02"></script>
+  <script src="./aggregate-analytics.js?v=20261223-r02" defer></script>
+  <script src="./housing-programs.js?v=20261223-r02"></script>
+  <script src="./drawer-snap.js?v=20261223-r02"></script>
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
@@ -1333,6 +1379,18 @@
     let legacyData;
 
     let selectedCategories = [];
+    // Presets are exact existing category IDs; no new API query or resource type.
+    const LIFE_SCENARIOS = Object.freeze({
+      "job-loss": {categories: ["jobs", "benefits"], note: "lifeJobLossNote"},
+      food: {categories: ["food"]},
+      rent: {categories: ["rental-assistance"]},
+      english: {categories: ["education"], note: "lifeEnglishNote"},
+      profession: {categories: ["jobs", "education"], note: "lifeProfessionNote"},
+      legal: {categories: ["legal"]},
+      utility: {categories: ["utility"]},
+      business: {categories: ["jobs", "benefits"], note: "lifeBusinessNote"}
+    });
+    let activeLifeScenario = null;
     let currentQuery = "";
     let searchCenter = null;
     let zipRequestId = 0;
@@ -1753,6 +1811,7 @@
       updateAreaLabel();
       updateResourceList(points);
       renderStatePagination();
+      renderLifeScenario();
       syncMarkers(markerPoints);
       if (fit && searchCenter && points.length) {
         const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
@@ -1884,6 +1943,7 @@
       detailCardEl.classList.add("active");
       detailCardEl.scrollTop = 0;
       $("resourceDetailTitle").focus({preventScroll: true});
+      window.HelpMapAnalytics?.detailOpened();
     }
 
     function closeDetail(restoreFocus = true) {
@@ -1956,10 +2016,37 @@
       });
     }
 
+    function renderLifeScenario() {
+      document.querySelectorAll("[data-scenario]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.scenario === activeLifeScenario));
+      });
+      const scenario = LIFE_SCENARIOS[activeLifeScenario], status = $("lifeScenarioStatus"), note = $("lifeScenarioNote");
+      status.hidden = !scenario;
+      note.hidden = !scenario?.note;
+      note.textContent = scenario?.note ? t(scenario.note) : "";
+      if (!scenario) { status.textContent = ""; return; }
+      let key = "lifeStatusChooseArea";
+      if (searchMode === "area" && !searchActivated) key = "lifeStatusSearchArea";
+      else if (searchState === "loading") key = "lifeStatusLoading";
+      else if (searchState === "error") key = "lifeStatusError";
+      else if (localCountsActive && matchedTotal === 0 && searchState === "empty") key = "lifeStatusEmpty";
+      else if (["state", "city", "zip", "area", "browse"].includes(searchMode) &&
+               (searchState === "ready" || searchState === "empty")) key = "lifeStatusCurrentArea";
+      const message = t(key);
+      if (status.textContent !== message) status.textContent = message;
+    }
+    function clearLifeScenario() {
+      activeLifeScenario = null;
+      renderLifeScenario();
+    }
+
     function setCategories(categories) {
       categories = [...new Set(categories)].filter(key => key !== "shelter" && Object.hasOwn(CATEGORY_KEYS,key));
       const before = selectedCategories.join(",");
       selectedCategories = categories;
+      const presetCategories = LIFE_SCENARIOS[activeLifeScenario]?.categories;
+      if (presetCategories && (categories.length !== presetCategories.length ||
+          !presetCategories.every(category => categories.includes(category)))) clearLifeScenario();
       document.querySelectorAll(".category-btn").forEach(button => {
         const pressed = categories.length === 0 ? button.dataset.type === "all" : categories.includes(button.dataset.type);
         button.classList.toggle("active", pressed);
@@ -1972,7 +2059,23 @@
         searchOptionsChanged();
         loadCategoryCoverage();
       }
+      renderLifeScenario();
     }
+
+    document.querySelectorAll("[data-scenario]").forEach(button => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.scenario;
+        if (!Object.hasOwn(LIFE_SCENARIOS, key)) return;
+        const preset = LIFE_SCENARIOS[key];
+        activeLifeScenario = key;
+        multiCategoryMode = preset.categories.length > 1;
+        multiCategoryButton.setAttribute("aria-pressed", String(multiCategoryMode));
+        setCategories(preset.categories);
+        // Use ordinary filter refresh semantics: an already submitted state/city/ZIP
+        // stays selected; an explicit map-area search is never silently re-sent.
+        renderLifeScenario();
+      });
+    });
 
     multiCategoryButton.addEventListener("click", () => {
       multiCategoryMode = !multiCategoryMode;
@@ -1982,13 +2085,17 @@
     document.querySelectorAll(".category-btn").forEach(button => {
       button.addEventListener("click", () => {
         const key = button.dataset.type;
+        clearLifeScenario();
         setCategories(key === "all" ? [] : multiCategoryMode
           ? selectedCategories.includes(key) ? selectedCategories.filter(value => value !== key) : [...selectedCategories, key]
           : [key]);
       });
     });
     document.querySelectorAll("[data-housing], [data-medical]").forEach(button => {
-      button.addEventListener("click", () => setCategories([button.dataset.housing || button.dataset.medical]));
+      button.addEventListener("click", () => {
+        clearLifeScenario();
+        setCategories([button.dataset.housing || button.dataset.medical]);
+      });
     });
 
     let scopedRefreshController = null;
@@ -2325,12 +2432,17 @@
       "(max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape)"
     );
     const drawerReopen = $("sidebarReopen");
-    let drawerScroll = 0, drawerCollapsed = false;
-    function setDrawerCollapsed(collapsed, moveFocus = false) {
-      const compact = mobileDrawerQuery.matches;
+    let drawerScroll = 0, drawerCollapsed = false, drawerSnap = "half";
+    const drawerGrip = $("drawerGrip"), snapLogic = window.HelpMapDrawerSnap;
+    function setDrawerCollapsed(collapsed, moveFocus = false, position = "half") {
+      const compact = mobileDrawerQuery.matches, wasCollapsed = drawerCollapsed;
       const surface = drawerContent;
       if (collapsed && !drawerCollapsed) drawerScroll = surface.scrollTop;
       drawerCollapsed = Boolean(collapsed);
+      drawerSnap = drawerCollapsed ? "peek" : position === "full" && compact ? "full" : "half";
+      resourceDrawer.dataset.drawerPosition = drawerSnap;
+      resourceDrawer.classList.toggle("is-expanded", compact && drawerSnap === "full");
+      drawerGrip.setAttribute("aria-label", t("drawerGrip") + ": " + t("drawerPosition"+drawerSnap[0].toUpperCase()+drawerSnap.slice(1)));
       if (drawerCollapsed) $("aboutHelpMap").open = false;
       drawerContent.hidden = drawerCollapsed && compact;
       resourceDrawer.classList.toggle("is-collapsed", drawerCollapsed && compact);
@@ -2341,7 +2453,14 @@
         resourceDrawer.inert = true;
       } else {
         resourceDrawer.inert = false;
-        if (moveFocus || drawerReopen === document.activeElement) drawerToggle.focus({preventScroll:true});
+        if (moveFocus || drawerReopen === document.activeElement) {
+          drawerToggle.focus({preventScroll:true});
+          // A hidden reopen button can release focus during native activation.
+          // Restore it after the browser has finished the activation, without stealing newly moved focus.
+          if (!compact) setTimeout(() => {
+            if (!drawerCollapsed && document.activeElement === document.body) drawerToggle.focus({preventScroll:true});
+          }, 100);
+        }
       }
       drawerToggle.setAttribute("aria-expanded", String(!drawerCollapsed));
       const key = drawerCollapsed ? "expandMenu" : "collapseMenu";
@@ -2349,10 +2468,47 @@
       drawerToggle.dataset.i18nTitle = key;
       drawerToggle.setAttribute("aria-label", t(key));
       drawerToggle.title = t(key);
-      if (!drawerCollapsed) surface.scrollTop = drawerScroll;
+      if (collapsed) return;
+      if (surface.scrollTop !== drawerScroll && wasCollapsed) surface.scrollTop = drawerScroll;
     }
     drawerToggle.addEventListener("click", () => setDrawerCollapsed(!drawerCollapsed, true));
     drawerReopen.addEventListener("click", () => setDrawerCollapsed(false, true));
+    function setDrawerSnap(position) {
+      if (!mobileDrawerQuery.matches || !snapLogic || !snapLogic.positions.includes(position)) return;
+      setDrawerCollapsed(position === "peek", false, position);
+    }
+    let gripStart = null, suppressGripClick = false;
+    drawerGrip.addEventListener("pointerdown", event => {
+      if (!mobileDrawerQuery.matches || !event.isPrimary || event.button !== 0) return;
+      suppressGripClick = false;
+      gripStart = {id:event.pointerId,x:event.clientX,y:event.clientY};
+      drawerGrip.setPointerCapture?.(event.pointerId);
+    });
+    drawerGrip.addEventListener("pointerup", event => {
+      if (!gripStart || gripStart.id !== event.pointerId) return;
+      const next = snapLogic.step(drawerSnap,event.clientX-gripStart.x,event.clientY-gripStart.y);
+      suppressGripClick = Math.abs(event.clientY-gripStart.y)>=40 || Math.abs(event.clientX-gripStart.x)>=40;
+      gripStart = null;
+      if (next !== drawerSnap) setDrawerSnap(next);
+    });
+    drawerGrip.addEventListener("pointercancel", () => {gripStart=null;suppressGripClick=true;});
+    drawerGrip.addEventListener("click", () => {
+      if (suppressGripClick) {suppressGripClick=false;return;}
+      if (snapLogic) setDrawerSnap(snapLogic.cycle(drawerSnap));
+    });
+    drawerGrip.addEventListener("keydown", event => {
+      const delta=event.key==="ArrowUp"?-50:event.key==="ArrowDown"?50:0;
+      if (!delta || !snapLogic) return;
+      event.preventDefault();setDrawerSnap(snapLogic.step(drawerSnap,0,delta));
+    });
+    resourceDrawer.dataset.drawerPosition = drawerSnap;
+    // A keyboard-user entering a covered mobile marker needs to see the focused target.
+    $("map").addEventListener("focusin", event => {
+      const marker = event.target.closest(".leaflet-marker-icon");
+      if (!marker || !marker.matches(":focus-visible") || drawerCollapsed || !mobileDrawerQuery.matches) return;
+      const target = marker.getBoundingClientRect();
+      if (target.bottom > resourceDrawer.getBoundingClientRect().top) setDrawerCollapsed(true);
+    });
     mobileDrawerQuery.addEventListener("change", () => setDrawerCollapsed(false));
     resourceDrawer.addEventListener("keydown", (event) => {
       if (event.target !== resourceDrawer || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -2364,9 +2520,21 @@
       }
     });
 
+    let findPressedByTouch = false;
+    $("findResources").addEventListener("pointerdown", event => {findPressedByTouch=event.pointerType==="touch";});
+    $("findResources").addEventListener("pointercancel",()=>{findPressedByTouch=false;});
     searchFormEl.addEventListener("submit", event => {
       event.preventDefault();
-      performSearch();
+      const touchSubmit = findPressedByTouch && mobileDrawerQuery.matches;
+      findPressedByTouch = false;
+      const initialSnap = drawerSnap;
+      const pending = performSearch(), requestSeq=zipRequestId;
+      // Keep error/empty guidance visible and avoid collapsing a keyboard user's focus.
+      if (touchSubmit) pending.then(()=>{
+        if (requestSeq===zipRequestId && drawerSnap===initialSnap && searchState==="ready") {
+          setDrawerSnap("peek");
+        }
+      });
     });
 
     $("searchThisArea").addEventListener("click", () => performSearch({area: true}));
@@ -2423,6 +2591,9 @@
 
     // State listing is separate from radius search. Counts and pages share the backend filter.
     let categoryStateCounts = null, categoryCoverageFailed = false, categoryCoverageSeq = 0, categoryCoverageController;
+    const stateSummaryCache = new Map();
+    const STATE_SUMMARY_TTL = 120000, STATE_SUMMARY_LIMIT = 12;
+
     function stateDisplayName(code) {
       return Array.from(stateEl.options).find(o => o.value === code)?.textContent || code || "";
     }
@@ -2436,6 +2607,13 @@
       const seq = ++categoryCoverageSeq;
       categoryCoverageController?.abort();
       categoryStateCounts = null; categoryCoverageFailed = false;
+      const key = [...selectedCategories].sort().join(",");
+      const cached = stateSummaryCache.get(key);
+      if (key && cached && cached.version === coverageVersion && Date.now()-cached.time < STATE_SUMMARY_TTL) {
+        categoryStateCounts = cached.counts;
+        drawCategoryStates(); drawStateTotals();
+        return;
+      }
       drawCategoryStates(); drawStateTotals();
       if (!selectedCategories.length) return;
       categoryCoverageController = new AbortController();
@@ -2446,6 +2624,9 @@
         if (!Array.isArray(data.states)) throw new Error("Invalid state coverage");
         if (seq !== categoryCoverageSeq) return;
         categoryStateCounts = new Map(data.states.filter(r => Object.hasOwn(STATE_ANCHORS,r.state) && Number.isSafeInteger(r.count) && r.count>0).map(r => [r.state,r.count]));
+        stateSummaryCache.delete(key);
+        stateSummaryCache.set(key,{counts:categoryStateCounts,version:coverageVersion,time:Date.now()});
+        if (stateSummaryCache.size > STATE_SUMMARY_LIMIT) stateSummaryCache.delete(stateSummaryCache.keys().next().value);
       } catch (_) {
         if (seq !== categoryCoverageSeq) return;
         categoryCoverageFailed = true;
@@ -2951,6 +3132,7 @@
           // Invalidate buffered data, but don't repeat map-area/geolocation requests.
           viewportCache.splice(0);
           viewportCountsCache.clear();
+          stateSummaryCache.clear();
           viewportCountKey = null;
         }
         const first = !coverageSnapshot;
@@ -2963,7 +3145,7 @@
       if (!coverageUnavailable) refreshScopedSearch();
     }
     $("coverageAdminLink").hidden = location.hostname !== "staging.myhelpmap.com";
-    document.addEventListener("helpmap:languagechange", () => { renderFilterCount(); drawCategoryBadges(); drawCoverage(); drawCategoryStates(); });
+    document.addEventListener("helpmap:languagechange", () => { renderLifeScenario(); renderFilterCount(); drawCategoryBadges(); drawCoverage(); drawCategoryStates(); });
     drawCoverage();
     loadCoverage();
     // Only the test site auto-refreshes while open; the public site loads once per visit.

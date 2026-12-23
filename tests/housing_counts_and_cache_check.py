@@ -18,7 +18,7 @@ badges=between('    function drawCategoryBadges()','    function drawCoverage()'
 filters=between('    function renderFilterCount()','    multiCategoryButton.addEventListener')
 def build_fixture():
     grid=between('    <div class="categories"','    <section id="categoryContext"')
-    ctx='''<section id="categoryContext"><div id="categoryContextName"></div><div id="housingSubcategories"><p id="housingCategoryNote"></p></div><div id="medicalSubcategories"></div><details id="categoryStatesDetails"></details></section><p id="categoryScopeLabel"></p>'''
+    ctx='''<section id="categoryContext"><div id="categoryContextName"></div><div id="housingSubcategories"><p id="housingCategoryNote"></p></div><div id="medicalSubcategories"></div><details id="categoryStatesDetails"></details><p id="lifeScenarioStatus"></p><p id="lifeScenarioNote"></p></section><p id="categoryScopeLabel"></p>'''
     return grid+ctx
 def counts(page):
     page.set_content(build_fixture())
@@ -26,7 +26,7 @@ def counts(page):
 const $=id=>document.getElementById(id);
 const t=key=>key; const i18n={number:n=>String(n)};
 const categoryGrid=document.querySelector(".categories");
-let selectedCategories=[], localCountsActive=false,localCounts=null;
+let selectedCategories=[], localCountsActive=false,localCounts=null,activeLifeScenario=null; const LIFE_SCENARIOS={};
 let coverageSnapshot={mapped_resources:10263,mapped_breakdown:{category:[{label:"affordable-housing",count:10202},{label:"emergency-shelter",count:28},{label:"rental-assistance",count:33}]}};
 let requests=[]; function closeDetail(){} function searchOptionsChanged(){} function loadCategoryCoverage(){requests.push([...selectedCategories]);}
 for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"]')){const b=document.createElement("button");b.className="category-btn";b.dataset.type=c;categoryGrid.append(b);}}

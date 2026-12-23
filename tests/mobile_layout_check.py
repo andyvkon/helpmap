@@ -223,7 +223,7 @@ def main():
                                 asset = opts.leaflet_cache / filename
                                 if asset.is_file():
                                     route.fulfill(path=asset, content_type="text/css" if asset.suffix==".css"
-                                                  else "application/javascript")
+                                                  else "application/javascript", headers={"Access-Control-Allow-Origin":"*"})
                                 elif opts.offline:
                                     route.abort()
                                 else:
@@ -307,9 +307,9 @@ def main():
                             expect(toggle).to_be_visible()
                             expect(toggle).to_have_attribute("aria-expanded", "true")
                             if not side_drawer:
-                                assert height * .48 <= sidebar.bounding_box()["height"] <= height * .50 + 2, initial
+                                assert height * .68 <= sidebar.bounding_box()["height"] <= height * .70 + 2, initial
                                 assert page.evaluate("""() =>
-                                    Boolean(document.elementFromPoint(innerWidth/2, innerHeight*.40)?.closest('#map'))
+                                    Boolean(document.elementFromPoint(innerWidth/2, innerHeight*.20)?.closest('#map'))
                                 """), "Map is obstructed above the compact drawer"
                             assert toggle.bounding_box()["height"] >= 44
                             page.evaluate("""() => {
@@ -329,6 +329,35 @@ def main():
                             expect(toggle).to_have_attribute("aria-expanded", "false")
                             toggle.tap() if mobile else toggle.click()
                             expect(toggle).to_have_attribute("aria-expanded", "true")
+                            if name == "iphone-14-portrait" and opts.engine == "chromium":
+                                grip=page.locator("#drawerGrip")
+                                expect(grip).to_be_visible()
+                                expect(sidebar).to_have_attribute("data-drawer-position","half")
+                                half_height=sidebar.bounding_box()["height"]
+                                cdp=context.new_cdp_session(page)
+                                def drag_grip(dy):
+                                    box=grip.bounding_box()
+                                    x=round(box["x"]+box["width"]/2)
+                                    y=round(box["y"]+box["height"]/2)
+                                    cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+                                    for f in range(1,7):
+                                        cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y+round(dy*f/6)}]})
+                                    cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                                drag_grip(-75)
+                                expect(sidebar).to_have_attribute("data-drawer-position","full")
+                                page.wait_for_function("h => document.querySelector('.sidebar').getBoundingClientRect().height>h+70",arg=half_height)
+                                capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-full-fixture")
+                                drag_grip(75)
+                                expect(sidebar).to_have_attribute("data-drawer-position","half")
+                                page.wait_for_function("h => document.querySelector('.sidebar').getBoundingClientRect().height<h+5",arg=half_height)
+                                drag_grip(75)
+                                expect(sidebar).to_have_attribute("data-drawer-position","peek")
+                                expect(page.locator("#sidebarContent")).to_be_hidden()
+                                capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-peek-fixture")
+                                drag_grip(-75)
+                                expect(sidebar).to_have_attribute("data-drawer-position","half")
+                                expect(page.locator("#sidebarContent")).to_be_visible()
+                                cdp.detach()
                             page.locator("#search").fill("60074")
                             scroll_surface.evaluate("e => { document.activeElement.blur(); e.scrollTop = Math.min(220, e.scrollHeight - e.clientHeight); }")
                             page.wait_for_timeout(150)
@@ -345,7 +374,7 @@ def main():
                             expect(page.locator("#sidebarContent")).to_be_hidden()
                             expect(footer).to_be_hidden()
                             expect(page.locator("#search")).to_be_hidden()
-                            assert sidebar.bounding_box()["height"] <= 82, sidebar.bounding_box()
+                            assert sidebar.bounding_box()["height"] <= max(82,min(height*.12,105)), sidebar.bounding_box()
                             assert page.evaluate("""landscape =>
                                 Boolean(document.elementFromPoint(innerWidth * (landscape ? .25 : .5), innerHeight*.83)?.closest('#map'))
                             """, side_drawer), "Map still obstructed with the drawer collapsed"
@@ -431,7 +460,15 @@ def main():
                         audit_accessibility(page, opts.axe_core, name, "initial")
 
                         def activate(locator):
+                            is_find=locator.get_attribute("id")=="findResources"
                             locator.tap() if mobile else locator.click()
+                            if is_find and mobile and compact:
+                                page.wait_for_function("['ready','empty','error'].includes(searchState)")
+                                if page.evaluate("searchState==='ready'"):
+                                    expect(sidebar).to_have_attribute("data-drawer-position","peek")
+                                    expect(page.locator("#sidebarContent")).to_be_hidden()
+                                    toggle.tap()
+                                    expect(sidebar).to_have_attribute("data-drawer-position","half")
 
                         assert page.locator(".category-btn").count() == 25
                         expect(page.locator('.category-btn[data-type="jobs"] .hm-category-count')).to_have_text("1")

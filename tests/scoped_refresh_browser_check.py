@@ -37,7 +37,7 @@ def main():
                     if u.netloc == urlparse(base).netloc: route.continue_()
                     elif u.netloc == "unpkg.com":
                         asset = args.leaflet_cache / u.path.rsplit("/",1)[-1]
-                        if asset.is_file(): route.fulfill(path=asset, content_type="text/css" if asset.suffix==".css" else "application/javascript")
+                        if asset.is_file(): route.fulfill(path=asset, content_type="text/css" if asset.suffix==".css" else "application/javascript", headers={"Access-Control-Allow-Origin":"*"})
                         else: route.abort()
                     elif u.netloc == "api.zippopotam.us":
                         route.fulfill(json={"places":[{"latitude":"42.115","longitude":"-88.016"}]}, headers={"Access-Control-Allow-Origin":"*"})

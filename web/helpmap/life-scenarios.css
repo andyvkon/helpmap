@@ -1,0 +1,45 @@
+.life-scenarios {
+  margin: 6px 14px 8px;
+  border: 1px solid #455a75;
+  border-radius: 12px;
+  background: #182335;
+  color: #dbe6f7;
+}
+.life-scenarios > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 4px 12px;
+  color: #e0edff;
+  font-weight: 650;
+  cursor: pointer;
+}
+.life-scenarios > summary::before { content: "▸"; margin-right: .5rem; }
+.life-scenarios[open] > summary::before { content: "▾"; }
+.life-scenarios > summary::-webkit-details-marker { display: none; }
+.life-scenario-content { padding: 0 10px 10px; }
+.life-scenario-content p { font-size: 13px; line-height: 1.45; color: #c2d0e5; margin: 5px 2px 8px; }
+.life-scenario-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 110px),1fr)); gap: 6px; }
+.life-scenario-list button {
+  min-height: 44px;
+  font: 600 12.5px/1.35 system-ui,sans-serif;
+  text-align: left;
+  padding: 8px;
+  overflow-wrap: anywhere;
+  border: 1px solid #7185a0;
+  border-radius: 9px;
+  color: #e4efff;
+  background: #24354a;
+  cursor: pointer;
+}
+.life-scenario-list button[aria-pressed="true"] {
+  background: #20594d;
+  border-color: #9df0ce;
+  color: #eafff6;
+}
+.life-scenario-list button:hover { border-color: #d7ebff; }
+.life-scenario-list button:focus-visible,.life-scenarios > summary:focus-visible {
+  outline: 3px solid #c4e6ff;
+  outline-offset: 2px;
+}
+#lifeScenarioNote,#lifeScenarioStatus { border-left: 3px solid #78cbb1; padding-left: 8px; }

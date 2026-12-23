@@ -1,0 +1,269 @@
+"""Optional first-party aggregate event counting (no visitor records or identifiers).
+
+All persisted data are validated event/category count totals in UTC hour buckets.
+Operator activation requires a separate private SQLite path. No external service.
+"""
+import asyncio
+from contextlib import asynccontextmanager, closing, suppress
+import os
+from pathlib import Path
+import sqlite3
+import stat
+import time
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from starlette.concurrency import run_in_threadpool
+
+from app import db
+from app.resource_feedback import ALLOWED_ORIGINS
+
+RETENTION_HOURS = 30 * 24
+MAX_BODY = 2048
+MAX_BATCH = 50
+MAX_HOURLY_EVENTS = 20000
+APPLICATION_ID = 0x484D4147  # "HMAG"
+CATEGORY_BUCKETS = frozenset(("all", "food", "jobs", "education", "tax-preparation", "utility", "clothing", "other"))
+EVENTS = frozenset(("map_view", "search_click", "category_select", "resource_detail_open",
+                    "resource_website_click", "resource_phone_click"))
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Count(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    event: str = Field(min_length=1, max_length=24)
+    category: str = Field(min_length=1, max_length=20)
+    count: int = Field(strict=True, ge=1, le=MAX_BATCH)
+
+    @model_validator(mode="after")
+    def allowlist(self):
+        if self.event not in EVENTS:
+            raise ValueError("Unsupported event")
+        if self.event == "category_select":
+            if self.category not in CATEGORY_BUCKETS:
+                raise ValueError("Unsupported category")
+        elif self.category != "all":
+            raise ValueError("Unsupported dimension")
+        return self
+
+
+class Batch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    counts: list[Count] = Field(min_length=1, max_length=16)
+
+    @model_validator(mode="after")
+    def limits(self):
+        if sum(v.count for v in self.counts) > MAX_BATCH:
+            raise ValueError("Batch limit")
+        if len({(v.event, v.category) for v in self.counts}) != len(self.counts):
+            raise ValueError("Repeated event pair")
+        return self
+
+
+def configured_path():
+    raw = os.environ.get("HELPMAP_ANALYTICS_DB", "")
+    if not raw:
+        return None
+    p = Path(raw)
+    try:
+        # Parent must be canonical, precreated and service-private; files cannot be
+        # symlinked or located in the repo, web tree, resource DB or linked alias.
+        if (not p.is_absolute() or p.name != "aggregate-events.sqlite3" or p.resolve() != p
+                or p.is_relative_to(ROOT) or p == db.DB_PATH.resolve()):
+            return None
+        info = p.parent.stat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            return None
+        if p.exists():
+            info = p.stat()
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1:
+                return None
+        return p
+    except (OSError, RuntimeError):
+        return None
+
+
+def connect_existing(path, *, read_only=False, initialize=False):
+    if path is None or not path.exists() or configured_path() != path:
+        raise OSError("Analytics unavailable")
+    uri = path.as_uri() + ("?mode=ro" if read_only else "?mode=rw")
+    conn = sqlite3.connect(uri, uri=True, timeout=5)
+    try:
+        application_id = conn.execute("PRAGMA application_id").fetchone()[0]
+        if application_id != APPLICATION_ID:
+            if (not initialize or application_id != 0 or
+                    conn.execute("SELECT count(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").fetchone()[0]):
+                raise OSError("Analytics unavailable")
+        return conn
+    except (OSError, sqlite3.Error):
+        conn.close()
+        raise
+
+
+def hour():
+    return int(time.time() // 3600)
+
+
+def cutoff(current):
+    return current - RETENTION_HOURS + 1
+
+
+def initialize_and_purge():
+    path = configured_path()
+    if path is None:
+        return False
+    try:
+        if not path.exists():
+            try:
+                fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+                os.close(fd)
+            except FileExistsError:
+                pass
+        with closing(connect_existing(path, initialize=True)) as conn, conn:
+            conn.execute(f"PRAGMA application_id={APPLICATION_ID}")
+            conn.execute("""CREATE TABLE IF NOT EXISTS aggregate_events(
+                 utc_hour INTEGER NOT NULL,
+                 event TEXT NOT NULL,
+                 category TEXT NOT NULL,
+                 count INTEGER NOT NULL CHECK(count>0),
+                 PRIMARY KEY(utc_hour,event,category)
+            ) WITHOUT ROWID""")
+            conn.execute("DELETE FROM aggregate_events WHERE utc_hour < ?", (cutoff(hour()),))
+        return True
+    except (OSError, sqlite3.Error):
+        return False
+
+
+def ingest(batch):
+    path = configured_path()
+    current = hour()
+    if path is None:
+        raise HTTPException(503, "Analytics unavailable")
+    try:
+        with closing(connect_existing(path)) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute("DELETE FROM aggregate_events WHERE utc_hour < ?",(cutoff(current),))
+                received = sum(v.count for v in batch.counts)
+                existing = conn.execute(
+                    "SELECT coalesce(sum(count),0) FROM aggregate_events WHERE utc_hour=?", (current,)
+                ).fetchone()[0]
+                if existing + received > MAX_HOURLY_EVENTS:
+                    # Retention still applies; none of this batch is accepted.
+                    conn.commit()
+                    raise HTTPException(429, "Analytics capacity reached")
+                conn.executemany("""INSERT INTO aggregate_events(utc_hour,event,category,count)
+                   VALUES(?,?,?,?) ON CONFLICT(utc_hour,event,category)
+                   DO UPDATE SET count=count+excluded.count""",
+                   ((current,v.event,v.category,v.count) for v in batch.counts))
+                conn.commit()
+            finally:
+                if conn.in_transaction:
+                    conn.rollback()
+    except (OSError, sqlite3.Error):
+        raise HTTPException(503, "Analytics unavailable")
+    return {"ok": True}
+
+
+def summary():
+    path = configured_path()
+    base = {
+        "enabled": False,
+        "status": "disabled",
+        "retention_hours": RETENTION_HOURS,
+        "definitions": {
+            "events": "Opt-in, client-reported event counts, not unique people, confirmed referrals, or job/assistance outcomes.",
+            "categories": "Only broad non-sensitive categories; all other selections grouped as other. Small category cells (<5) suppressed.",
+            "window": "UTC hourly buckets, aggregated over rolling 720 clock-hour buckets; no raw events or individual sessions.",
+            "limitations": "Untrusted client-reported counts may include retries, repeated actions, automation or spam; batched events may be lost. No individual identity, precise location, sensitive search terms, URL, or user-agent stored.",
+            "retention": "Old hourly buckets purged at app-worker startup, hourly maintenance, and ingestion; external infrastructure logs are outside this feature.",
+        },
+    }
+    if path is None:
+        return base
+    current = hour()
+    try:
+        with closing(connect_existing(path, read_only=True)) as conn:
+            rows = conn.execute("""SELECT event,category,sum(count) FROM aggregate_events
+                WHERE utc_hour BETWEEN ? AND ? GROUP BY event,category""", (cutoff(current),current)).fetchall()
+    except (OSError, sqlite3.Error):
+        return {**base,"status":"unavailable"}
+    totals = {event:0 for event in sorted(EVENTS)}
+    categories = {}
+    for event,category,count in rows:
+        # Defensive allowlist on read too (the file could be corrupted externally).
+        if event not in EVENTS or not isinstance(count,int) or count<=0:
+            continue
+        if event == "category_select":
+            if category not in CATEGORY_BUCKETS:
+                continue
+            categories[category] = count
+        elif category != "all":
+            continue
+        totals[event] += count
+    return {
+        **base, "enabled": True, "status":"enabled",
+        "event_counts": totals,
+        "category_counts": {k:v for k,v in sorted(categories.items()) if v>=5},
+        "small_category_buckets_suppressed": sum(v<5 for v in categories.values()),
+    }
+
+
+@asynccontextmanager
+async def lifespan(app):
+    task = None
+    if configured_path() is not None:
+        await run_in_threadpool(initialize_and_purge)
+        async def cleanup():
+            while True:
+                await asyncio.sleep(3600)
+                await run_in_threadpool(initialize_and_purge)
+        task = asyncio.create_task(cleanup())
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+
+router = APIRouter(lifespan=lifespan)
+
+
+@router.get("/v2/analytics/config")
+def config():
+    # No secret, path, counts, or server information revealed.
+    path = configured_path()
+    try:
+        with closing(connect_existing(path, read_only=True)) as conn:
+            conn.execute("SELECT 1 FROM aggregate_events LIMIT 1").fetchone()
+        return {"enabled": True}
+    except (OSError, sqlite3.Error):
+        return {"enabled": False}
+
+
+@router.post("/v2/analytics/batch")
+async def accept_batch(request: Request):
+    if configured_path() is None:
+        raise HTTPException(503,"Analytics unavailable")
+    if request.headers.get("origin") not in ALLOWED_ORIGINS or request.headers.get("sec-fetch-site") not in (None,"same-origin"):
+        raise HTTPException(403,"Same-origin analytics required")
+    if request.headers.get("content-type","").split(";")[0].strip().lower() != "application/json":
+        raise HTTPException(415,"JSON required")
+    body=bytearray()
+    async for chunk in request.stream():
+        if len(body)+len(chunk)>MAX_BODY:
+            raise HTTPException(413,"Analytics batch too large")
+        body.extend(chunk)
+    try:
+        batch=Batch.model_validate_json(bytes(body))
+    except ValidationError:
+        # Do not echo untrusted content or parser details.
+        raise HTTPException(422,"Invalid analytics batch")
+    return await run_in_threadpool(ingest,batch)
+
+
+if __name__ == "__main__":
+    # Optional operator manual retention job, not a network call.
+    raise SystemExit(0 if initialize_and_purge() else 1)

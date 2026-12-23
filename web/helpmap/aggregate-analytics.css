@@ -1,0 +1,42 @@
+#analytics-privacy {
+  border-top: 1px solid #526985;
+  border-bottom: 1px solid #526985;
+  margin: .65rem 0;
+  padding: .2rem 0 .65rem;
+}
+#analytics-privacy > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #c6d8ff;
+  font: 600 .9rem/1.35 system-ui,sans-serif;
+  cursor: pointer;
+}
+#analytics-privacy > summary::before { content: "▸"; margin-right: .45rem; }
+#analytics-privacy[open] > summary::before { content: "▾"; }
+#analytics-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+#analytics-consent-actions button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .45rem .7rem;
+  border: 1px solid #90aac7;
+  border-radius: .55rem;
+  background: #25384e;
+  color: #e3efff;
+  font: 600 .82rem/1.4 system-ui,sans-serif;
+  cursor: pointer;
+}
+#analytics-consent-actions button:disabled {
+  background: #182335;
+  border-color: #526985;
+  color: #acb9ca;
+  cursor: default;
+}
+#analytics-consent-actions button:focus-visible,#analytics-privacy > summary:focus-visible {
+  outline: 3px solid #c2e2ff;
+  outline-offset: 2px;
+}

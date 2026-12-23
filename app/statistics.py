@@ -1,4 +1,6 @@
 """Aggregate existing HelpMap records without revealing addresses or internal IDs."""
+import sqlite3
+
 from fastapi import APIRouter, Header, Query
 
 from app.db import get_conn
@@ -24,35 +26,57 @@ def resource_statistics(
     metrics = ", ".join(f"COUNT({present(field)}) AS has_{field}" for field in FIELDS)
     conn = get_conn()
     try:
+        # One fresh read transaction for visibility fingerprints and every
+        # aggregate. The query-local CTE holds row IDs only, not provider data.
+        conn.execute("BEGIN")
         if scope == "staging":
             where, statuses = " WHERE " + staging_scope(conn), ()
-        row = conn.execute(
-            f"""SELECT COUNT(*) AS total, COUNT(DISTINCT lower({present("title")})) AS title_proxy,
+        mapped_count = (
+            "COUNT(CASE WHEN lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180 "
+            "AND (lat<>0 OR lng<>0) THEN 1 END)"
+        )
+        joined = " FROM visible JOIN grants USING(id)"
+        summary = f"""SELECT 0 AS group_id, NULL AS label, COUNT(*) AS total,
+                       COUNT(DISTINCT lower({present("title")})) AS title_proxy,
                        COUNT(DISTINCT upper({present("state")}) || ':' || lower({present("city")})) AS cities,
                        COUNT(DISTINCT county_geoid) AS counties,
                        COUNT(CASE WHEN status='draft' THEN 1 END) AS drafts,
                        MAX({present("imported_at")}) AS last_recorded_import,
-                       COUNT(CASE WHEN lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180
-                                  AND (lat<>0 OR lng<>0) THEN 1 END) AS mapped, {metrics}
-                FROM grants""" + where, statuses,
-        ).fetchone()
-        breakdown = {}
-        mapped_breakdown = {}
-        for group, expr in {
+                       {mapped_count} AS mapped, {metrics}""" + joined
+        groups = {
             "state": f"upper({present('state')})",
             "category": f"lower({present('category')})",
             "source": present("source_name"),
-        }.items():
-            grouped = conn.execute(
-                f"SELECT {expr}, COUNT(*), "
-                "COUNT(CASE WHEN lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180 "
-                "AND (lat<>0 OR lng<>0) THEN 1 END) FROM grants" + where +
-                " GROUP BY 1 ORDER BY 2 DESC, 1 ASC", statuses
-            ).fetchall()
-            breakdown[group] = [{"label": label, "count": amount}
-                                for label, amount, mapped in grouped if label is not None]
-            mapped_breakdown[group] = [{"label": label, "count": mapped}
-                                      for label, amount, mapped in grouped if label is not None]
+        }
+        # The old four SELECTs each repeated the full visibility predicate and
+        # correlated provenance lookup. Reuse its result within this single SQL
+        # statement. No schema changes or persistent cache are needed.
+        empty_fields = ", ".join("NULL" for _ in FIELDS)
+        grouped_queries = [
+            f"SELECT {i}, {expr}, COUNT(*), NULL, NULL, NULL, NULL, NULL, "
+            f"{mapped_count}, {empty_fields}" + joined + " GROUP BY 2"
+            for i, expr in enumerate(groups.values(), 1)
+        ]
+        # SQLite can inline a CTE even when referenced four times. Explicitly
+        # request statement-local materialization where supported (SQLite 3.35+).
+        # Older SQLite keeps valid CTE syntax; count semantics are unchanged.
+        materialized = " MATERIALIZED" if sqlite3.sqlite_version_info >= (3, 35, 0) else ""
+        sql = (
+            "WITH visible AS" + materialized + " (SELECT id FROM grants" + where + ") "
+            + " UNION ALL ".join((summary, *grouped_queries))
+            + " ORDER BY group_id ASC, total DESC, label ASC"
+        )
+        records = conn.execute(sql, statuses)
+        row = next(records)
+        breakdown = {group: [] for group in groups}
+        mapped_breakdown = {group: [] for group in groups}
+        group_names = tuple(groups)
+        for entry in records:
+            if entry["label"] is None:
+                continue
+            group = group_names[entry["group_id"] - 1]
+            breakdown[group].append({"label": entry["label"], "count": entry["total"]})
+            mapped_breakdown[group].append({"label": entry["label"], "count": entry["mapped"]})
     finally:
         conn.close()
     total = row["total"]
