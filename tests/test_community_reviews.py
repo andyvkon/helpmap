@@ -90,3 +90,46 @@ class ReviewsTests(unittest.TestCase):
     def test_static_page(self):
         self.assertEqual(self.c.get("/reviews").status_code,200)
         self.assertIn("Independent Expert Reviews",self.c.get("/web/helpmap/reviews.html").text)
+
+
+    def test_owner_evidence_export_strict_consent_independence_and_withdrawal(self):
+        url="/api/v2/admin/reviews/evidence-export"
+        checks={"identity":True,"credentials":True,"independence":True}
+        def expert(text, **kw):
+            values={"kind":"expert","review_date":str(date.today()),"project_version":"fixture",
+                    "method":"Isolated synthetic QA review","independence":"independent",
+                    "name":"Synthetic Reviewer","identity_consent":True,
+                    "evidence_use_consent":True,**kw}
+            self.assertEqual(self.post(self.payload(text=text,**values)).status_code,201)
+            return self.queue()[0]["id"]
+        def approval(i, flags=checks):
+            self.assertEqual(self.approve(i,verification=flags,evidence="Synthetic private evidence reference; do not export.").status_code,200)
+        one=expert("First eligible synthetic review.");approval(one)
+        two=expert("Second eligible synthetic review.");approval(two)
+        no_consent=expert("Declines evidence export in synthetic fixture.",evidence_use_consent=False);approval(no_consent)
+        unver=expert("No credentials checked in synthetic fixture.");approval(unver,{"identity":True,"independence":True})
+        conflict=expert("Conflict declared in synthetic fixture.",independence="not_independent");approval(conflict)
+        pending=expert("Pending review in synthetic fixture.")
+        private=expert("Private review in synthetic fixture.",public_consent=False,identity_consent=False,name="")
+        self.assertEqual(self.c.get(url).status_code,401)
+        with patch.dict(os.environ,{"HELPMAP_REVIEW_MODERATOR_TOKEN":"m"*32,"HELPMAP_CONTROL_CENTER_TOKEN":"c"*32}):
+            other=TestClient(create_app());self.addCleanup(other.close)
+            for token in ("m"*32,"c"*32,"wrong"):
+                self.assertEqual(other.get(url,headers={"X-HelpMap-Scoped-Token":token}).status_code,401)
+        self.assertEqual(self.c.get(url,headers=[("X-Admin-Token",ADMIN_TOKEN),("X-Admin-Token",ADMIN_TOKEN)]).status_code,401)
+        self.assertEqual(self.c.get(url,headers=[("X-Admin-Token",ADMIN_TOKEN),("X-HelpMap-Scoped-Token",ADMIN_TOKEN)]).status_code,401)
+        r=self.c.get(url,headers=ADMIN,params={"limit":1})
+        self.assertEqual(r.status_code,200,r.text);self.assertEqual(r.headers["cache-control"],"no-store")
+        self.assertEqual(r.headers["content-disposition"],'attachment; filename="helpmap-expert-evidence.json"')
+        data=r.json();self.assertEqual([x["id"] for x in data["items"]],[two]);self.assertEqual(data["next_before"],two)
+        self.assertEqual(data["items"][0]["verification"],checks)
+        for key in ("submission_id","fingerprint","moderation_note","verification_evidence","attachment_consent","content"):
+            self.assertNotIn(key,data["items"][0])
+        self.assertNotIn("Synthetic private evidence reference",r.text)
+        r=self.c.get(url,headers={"X-HelpMap-Scoped-Token":ADMIN_TOKEN},params={"limit":1,"before":two})
+        self.assertEqual(r.status_code,200);self.assertEqual([x["id"] for x in r.json()["items"]],[one])
+        self.assertIsNone(r.json()["next_before"])
+        self.assertEqual(self.c.patch(f"/api/v2/admin/reviews/{two}",json={"state":"withdrawn"},headers=ADMIN).status_code,200)
+        self.assertEqual([x["id"] for x in self.c.get(url,headers=ADMIN).json()["items"]],[one])
+        self.assertEqual(self.c.get(url,headers=ADMIN,params={"limit":51}).status_code,422)
+        self.assertIn("Private expert evidence export",self.c.get("/web/review-moderation.html").text)

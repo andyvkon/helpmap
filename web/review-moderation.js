@@ -9,3 +9,32 @@ async function load(reset){const seq=++requestNo;if(reset){cursor=null;$("items"
 $("load").addEventListener("click",()=>load(true));$("next").addEventListener("click",()=>load(false));$("filter").addEventListener("change",()=>{$("items").replaceChildren();$("next").hidden=true;cursor=null;++requestNo;$("load").disabled=$("next").disabled=false;$("status").textContent="Select Load queue."});
 
 window.addEventListener("pagehide",()=>{$("token").value="";$("items").replaceChildren();$("status").textContent="Select Load queue.";cursor=null;++requestNo});
+
+// A private evidence export is explicit, bounded, never cached or transmitted elsewhere.
+let evidenceCursor=null,evidenceRequest=0;
+async function downloadEvidence(reset){
+  const seq=++evidenceRequest,status=$("evidence-status"),download=$("evidence-download"),more=$("evidence-more");
+  if(reset){evidenceCursor=null;more.hidden=true;}
+  download.disabled=more.disabled=true;status.textContent="Preparing private export…";
+  try{
+    const q=new URLSearchParams({limit:"25"});
+    if(evidenceCursor)q.set("before",String(evidenceCursor));
+    const r=await fetch("/api/v2/admin/reviews/evidence-export?"+q,{cache:"no-store",headers:{"X-HelpMap-Scoped-Token":$("token").value}});
+    if(seq!==evidenceRequest)return;
+    if(!r.ok)throw Error("Export refused ("+r.status+"). Full owner/admin token required.");
+    const data=await r.json();
+    if(!Array.isArray(data.items)||data.items.length>25)throw Error("Unexpected export response.");
+    evidenceCursor=Number.isSafeInteger(data.next_before)&&data.next_before>0?data.next_before:null;
+    more.hidden=evidenceCursor===null;
+    if(!data.items.length){status.textContent="No eligible reviews. Nothing downloaded.";return;}
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));
+    const a=document.createElement("a");a.href=url;a.download="helpmap-expert-evidence-"+data.items[0].id+".json";
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status.textContent=data.items.length+" eligible review(s) downloaded. Keep this file private.";
+  }catch(err){if(seq===evidenceRequest)status.textContent=err.message||"Export unavailable."}
+  finally{if(seq===evidenceRequest)download.disabled=more.disabled=false;}
+}
+$("evidence-download").addEventListener("click",()=>downloadEvidence(true));
+$("evidence-more").addEventListener("click",()=>downloadEvidence(false));
+$("token").addEventListener("input",()=>{++evidenceRequest;evidenceCursor=null;$("evidence-more").hidden=true;$("evidence-download").disabled=$("evidence-more").disabled=false;$("evidence-status").textContent="";});
+window.addEventListener("pagehide",()=>{++evidenceRequest;evidenceCursor=null;$("evidence-more").hidden=true;$("evidence-status").textContent="";});

@@ -68,7 +68,7 @@ def _require_scope(request, scope):
     # The full admin credential remains accepted for both existing workflows
     # and the updated scoped UI; legacy header never accepts a limited key.
     is_admin = compare_digest(presented, ADMIN_TOKEN.encode("utf-8"))
-    permitted = getattr(request.app.state, "scoped_credentials", {}).get(scope)
+    permitted = getattr(request.app.state, "scoped_credentials", {}).get(scope) if scope is not None else None
     is_scoped = bool(scoped and permitted is not None and compare_digest(presented, permitted))
     if not (is_admin or is_scoped):
         _deny_scoped()
@@ -81,3 +81,8 @@ def require_control_center(request: Request):
 
 def require_review_moderator(request: Request):
     return _require_scope(request, "review_moderation")
+
+
+def require_evidence_export_owner(request: Request):
+    """A private export needs the owner/admin key, never a scoped moderator key."""
+    return _require_scope(request, None)

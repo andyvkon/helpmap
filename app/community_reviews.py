@@ -10,12 +10,13 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationError, model_validator
 from starlette.concurrency import run_in_threadpool
 
 from app import db
 from app.resource_feedback import ALLOWED_ORIGINS, resource_is_visible
-from app.security import require_review_moderator
+from app.security import require_review_moderator, require_evidence_export_owner
 
 router = APIRouter()
 MAX_BYTES = 16_384
@@ -246,6 +247,52 @@ def moderation_queue(state:Literal["pending","approved","rejected","withdrawn"]=
         rows=conn.execute("SELECT id,payload,created_at,state,moderated_at,moderation_note,verification,verification_evidence FROM community_reviews WHERE "+
                           where+" ORDER BY id DESC LIMIT ?",[*args,limit]).fetchall()
     return {"items":[dict(r,payload=json.loads(r["payload"]),verification=json.loads(r["verification"])) for r in rows]}
+
+
+# A consent to publish a review is NOT consent to export it as evidence.
+# This fail-closed pilot intentionally excludes private-only reviews: their
+# independent evidence moderation needs a distinct workflow before release.
+@router.get("/v2/admin/reviews/evidence-export", dependencies=[Depends(require_evidence_export_owner)], include_in_schema=False)
+def expert_evidence_export(limit:int=Query(25,ge=1,le=50), before:int|None=Query(None,gt=0)):
+    conditions=["kind='expert'", "state='approved'",
+                "json_type(payload,'$.public_consent')='true'",
+                "json_type(payload,'$.identity_consent')='true'",
+                "length(trim(json_extract(payload,'$.name'))) > 0",
+                "json_extract(payload,'$.evidence_use_consent')=1",
+                "json_extract(payload,'$.evidence_consent_version')='private-owner-counsel-uscis-v1'",
+                "json_extract(payload,'$.independence')='independent'",
+                "(json_type(payload,'$.evidence_use_consent')='true')",
+                "json_type(verification,'$.identity')='true'",
+                "json_type(verification,'$.credentials')='true'",
+                "json_type(verification,'$.independence')='true'",
+                "length(trim(verification_evidence))>=15"]
+    args=[]
+    if before is not None:
+        conditions.append("id<?"); args.append(before)
+    with closing(db.get_conn()) as conn:
+        rows=conn.execute("SELECT id,payload,created_at,moderated_at,verification FROM community_reviews WHERE "+
+                          " AND ".join(conditions)+" ORDER BY id DESC LIMIT ?",[*args,limit+1]).fetchall()
+    items=[]
+    for row in rows[:limit]:
+        p=json.loads(row["payload"])
+        # Explicit allowlist: no submission UUID, fingerprints, raw private
+        # references, identity without consent, internal notes or file bytes.
+        record=public_item(row)
+        record.update({"moderated_at":row["moderated_at"],
+                       "evidence_consent_version":p["evidence_consent_version"],
+                       "review_state":"approved",
+                       "verification_basis":"Moderator-recorded independent review checks; not independently validated by HelpMap software."})
+        items.append(record)
+    return JSONResponse(
+        {"schema":"helpmap-expert-evidence-v1",
+         "exported_at_utc_epoch":int(time.time()),
+         "scope":"Private owner-only export of approved, independently reviewed, expressly consented expert reviews. Not a legal conclusion or evidence of government endorsement.",
+         "attachment_policy":"No attachment bytes or unscanned quarantine data included.",
+         "items":items,
+         "next_before":items[-1]["id"] if len(rows)>limit else None},
+        headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer",
+                 "Content-Disposition":'attachment; filename="helpmap-expert-evidence.json"'}
+    )
 
 
 @router.patch("/v2/admin/reviews/{review_id}",dependencies=[Depends(require_review_moderator)])

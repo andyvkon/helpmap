@@ -92,6 +92,7 @@ jobs:
           python tests/favorites_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/favorites_unit.cjs
           python tests/staging_update_history_browser_check.py
+          python tests/scoped_auth_browser_check.py
       - name: Save category discovery screenshots (offline QA fixtures only)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

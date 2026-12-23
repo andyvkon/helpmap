@@ -1,5 +1,7 @@
 """Actual local Chromium: scoped UI permissions and credential handling."""
 import os
+import json
+from datetime import date
 import socket
 import sys
 import tempfile
@@ -60,6 +62,29 @@ def main():
                 page.get_by_role("button",name="Save decision").click()
                 expect(page.locator("#items article")).to_have_count(0)
                 assert page.evaluate("localStorage.length===0 && sessionStorage.length===0")
+                # Private export: wrong scoped role must fail, full owner key can
+                # download only explicit, separately verified synthetic consent.
+                expert={"kind":"expert","submission_id":str(uuid4()),"public_consent":True,
+                        "identity_consent":True,"evidence_use_consent":True,"name":"Synthetic Reviewer",
+                        "review_date":str(date.today()),"project_version":"fixture","method":"Isolated browser QA",
+                        "independence":"independent","text":"Synthetic expert export fixture only, not a real testimonial."}
+                assert page.request.post(root+"/api/v2/reviews",data=expert,headers={"Origin":root,"Content-Type":"application/json"}).status==201
+                admin_headers={"X-Admin-Token":os.environ["ADMIN_TOKEN"],"Origin":root,"Content-Type":"application/json"}
+                review_id=page.request.get(root+"/api/v2/admin/reviews",headers=admin_headers).json()["items"][0]["id"]
+                decision={"state":"approved","verification":{"identity":True,"credentials":True,"independence":True},"evidence":"Synthetic reference for browser-only testing"}
+                assert page.request.patch(root+"/api/v2/admin/reviews/"+str(review_id),data=decision,headers=admin_headers).status==200
+                page.locator("#evidence-download").click()
+                expect(page.locator("#evidence-status")).to_contain_text("401")
+                page.locator("#token").fill(os.environ["ADMIN_TOKEN"])
+                with page.expect_download() as info:
+                    page.locator("#evidence-download").click()
+                export=json.loads(Path(info.value.path()).read_text())
+                assert [x["id"] for x in export["items"]]==[review_id]
+                assert "verification_evidence" not in export["items"][0]
+                assert "Synthetic reference for browser-only testing" not in json.dumps(export)
+                expect(page.locator("#evidence-status")).to_contain_text("1 eligible review(s) downloaded")
+                expect(page.locator("#evidence-more")).to_be_hidden()
+                assert page.evaluate("localStorage.length===0 && sessionStorage.length===0")
                 # Leaving the moderation page clears the token/queue in the pagehide handler.
                 page.evaluate("window.dispatchEvent(new Event('pagehide'))")
                 expect(page.locator("#token")).to_have_value("")
@@ -69,7 +94,7 @@ def main():
                 page.locator("#monitor-token").fill(os.environ["ADMIN_TOKEN"]); page.locator("#monitor-load").click()
                 expect(page.locator("#metrics")).to_be_visible()
                 assert not errors,errors
-                print("PASS local Chromium: wrong-scope denied, scoped control read, scoped review moderation, admin fallback, transient credential fields and no persistent storage.")
+                print("PASS local Chromium: wrong-scope denied, scoped control read, scoped review moderation, admin fallback, private owner-only consented evidence export, transient credential fields and no persistent storage.")
             finally:browser.close()
         finally:server.should_exit=True;t.join(5)
 
