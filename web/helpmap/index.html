@@ -720,6 +720,21 @@
     .detail-toolbar .detail-back { margin-bottom:0; min-width:0; }
     .detail-toolbar #favoriteAction { margin:0; flex:0 0 auto; position:relative;
       display:flex; align-items:flex-start; }
+    .detail-toolbar-actions { display:flex; align-items:flex-start; gap:8px; flex:0 0 auto; }
+    .detail-share-action { position:relative; flex:0 0 auto; }
+    .detail-share-btn { display:inline-flex; align-items:center; justify-content:center;
+      box-sizing:border-box; width:44px; min-width:44px; height:44px; padding:0;
+      border:1px solid #8b9cbb; border-radius:12px; background:#243750; color:#edf4ff;
+      cursor:pointer; touch-action:manipulation; }
+    .detail-share-btn svg { width:23px; height:23px; }
+    .detail-share-status { position:absolute; top:100%; right:0; width:max-content; max-width:min(240px,65vw);
+      pointer-events:none; margin:0; z-index:4; color:#f5f7fb; font-size:13px; }
+    .detail-share-status:not(:empty) { padding:8px 10px; border:1px solid #8b9cbb; border-radius:8px; background:#243750; }
+    .detail-share-manual { margin:8px 0 12px; }
+    .detail-share-manual[hidden] { display:none; }
+    .detail-share-manual input { display:block; width:100%; min-height:44px; padding:8px; margin-top:6px;
+      font:inherit; color:#edf4ff; border:1px solid #8b9cbb; border-radius:8px; background:#243750; }
+    .detail-share-manual p { margin:6px 0; }
     .detail-card h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
     .detail-card p { color: var(--muted); line-height: 1.45; font-size: 13px; }
     .detail-row { margin-top: 14px; }
@@ -1412,9 +1427,9 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-near-me"></script>
+  <script src="./i18n.js?v=20261223-detail-share"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
-  <script src="./resource-link.js?v=20261223-public-link"></script>
+  <script src="./resource-link.js?v=20261223-detail-share"></script>
   <script src="./favorites.js?v=20261223-detail-star"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
@@ -2171,12 +2186,27 @@
       const reviewInfo = `<details class="hm-review-info"><summary><span class="hm-review-label${hasVerifiedStatus(r) ? " is-verified" : ""}">${hasVerifiedStatus(r) ? "✓ " : ""}<span data-i18n="${statusKey}"></span></span><span class="hm-question" aria-hidden="true">?</span></summary><div class="hm-review-explanation"><span data-i18n="${explanationKey}"></span> ${sourceUrl ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener">${sourceLabel}</a>` : '<span data-i18n="sourceUnavailable"></span>'}</div></details>`;
 
       const publicPath=window.HelpMapResourceLink?.eligible?.(r)?window.HelpMapResourceLink.path?.(r.id):null;
+      const shareUrl=window.HelpMapResourceLink?.publicUrl?.(r,location.origin);
+      const stagingShare=location.hostname==="staging.myhelpmap.com";
+      const shareLabel=stagingShare?"shareStagingResource":"shareResource";
+      const detailShare=shareUrl?`<div class="detail-share-action">
+        <button id="detailShare" class="detail-share-btn" type="button" data-i18n-label="${shareLabel}" data-i18n-title="${shareLabel}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3m-4 4 4-4 4 4M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9"/></svg>
+        </button>
+        <p class="detail-share-status" id="detailShareStatus" role="status" aria-live="polite"></p>
+      </div>`:"";
+      const shareManual=shareUrl?`<div class="detail-share-manual" id="detailShareManual" hidden>
+        <label for="detailShareInput" data-i18n="${stagingShare?"shareStagingLink":"sharePublicLink"}"></label>
+        <input id="detailShareInput" type="text" readonly />
+        <p role="status" data-i18n="${stagingShare?"shareStagingManual":"shareCopyManually"}"></p>
+      </div>`:"";
       const shareLink=publicPath?'<div class="detail-row"><a class="detail-value" href="'+escapeAttr(publicPath)+'" data-i18n="shareOpenPage"></a></div>':"";
       detailCardEl.innerHTML = `
         <div class="detail-toolbar">
           <button class="detail-back hm-nav-link hm-nav-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
-          <div id="favoriteAction"></div>
+          <div class="detail-toolbar-actions">${detailShare}<div id="favoriteAction"></div></div>
         </div>
+        ${shareManual}
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
         ${reviewInfo}
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
@@ -2214,6 +2244,31 @@
       });
       reviewDetails.querySelector("summary").addEventListener("click", () => { hoverOpened = false; });
       window.HelpMapFavorites?.mountAction($("favoriteAction"), r, true);
+      const shareButton=$("detailShare");
+      if(shareButton){
+        const status=$("detailShareStatus"), manual=$("detailShareManual"), input=$("detailShareInput");
+        let pending=false,statusTimer;
+        const setShareStatus=key=>{
+          clearTimeout(statusTimer);
+          status.dataset.i18n=key; status.textContent=t(key);
+          statusTimer=setTimeout(()=>{delete status.dataset.i18n;status.textContent="";},3000);
+        };
+        shareButton.addEventListener("click",async()=>{
+          if(pending)return;
+          pending=true;
+          clearTimeout(statusTimer);
+          manual.hidden=true;input.value="";delete status.dataset.i18n;status.textContent="";
+          const outcome=await window.HelpMapResourceLink.shareOrCopy(r,location.origin,navigator);
+          pending=false;
+          if(!shareButton.isConnected||!detailCardEl.classList.contains("active"))return;
+          if(outcome.status==="manual"){
+            manual.hidden=false;input.value=outcome.url;input.focus();input.select();
+          }else if(outcome.status==="copied")setShareStatus(stagingShare?"shareStagingCopied":"shareCopied");
+          else if(outcome.status==="shared")setShareStatus(stagingShare?"shareStagingHandedOff":"shareHandedOff");
+          else if(outcome.status==="cancelled")setShareStatus("shareCancelled");
+          else setShareStatus("shareUnavailable");
+        });
+      }
       window.HelpMapFeedback?.mount($("feedbackAction"), r);
       detailCardEl.removeAttribute("inert");
       detailCardEl.classList.add("active");

@@ -23,6 +23,28 @@
       return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password?u.href:null;
     }catch{return null;}
   }
-  const api=Object.freeze({eligible,path,readId,safeUrl});
+  function publicUrl(resource,origin){
+    if(!eligible(resource))return null;
+    try{
+      const base=new URL(origin);
+      if(!["https:","http:"].includes(base.protocol)||base.origin!==origin)return null;
+      return new URL(path(resource.id),base.origin+"/web/helpmap/").href;
+    }catch{return null;}
+  }
+  // User gesture only. The native share payload contains just the same-origin
+  // resource URL; never copy location, address, title, query or personal data.
+  async function shareOrCopy(resource,origin,nav){
+    const url=publicUrl(resource,origin);
+    if(!url)return {status:"unavailable",url:null};
+    if(typeof nav?.share==="function"){
+      try{await nav.share({url});return {status:"shared",url};}
+      catch(error){if(error?.name==="AbortError")return {status:"cancelled",url};}
+    }
+    try{
+      await nav.clipboard.writeText(url);
+      return {status:"copied",url};
+    }catch{return {status:"manual",url};}
+  }
+  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy});
   if(typeof module==="object"&&module.exports)module.exports=api;else root.HelpMapResourceLink=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

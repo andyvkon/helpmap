@@ -83,8 +83,72 @@ def main():
             page.locator("#resourceList").get_by_role("button",name="Protected shelter · QA fixture").click()
             expect(page.locator("#detailCard")).to_contain_text("Protected shelter")
             expect(page.locator("#favoriteAction button")).to_have_count(0)
+            expect(page.locator("#detailShare")).to_have_count(0)
+            page.keyboard.press("Escape")
+            # The actual detail renderer must hide Share even if a synthetic
+            # pending public-looking resource is supplied directly.
+            page.evaluate("""()=>showDetail(normalizeResource({id:9999,title:'Synthetic draft office',
+                status:'draft',category:'jobs',address:'1 Synthetic Address',city:'Fixture',
+                lat:42.1,lng:-88},0),null)""")
+            expect(page.locator("#detailCard.active")).to_be_visible()
+            expect(page.locator("#detailShare")).to_have_count(0)
+            expect(page.locator("#detailShareManual")).to_have_count(0)
             page.keyboard.press("Escape")
             page.locator("#resourceList").get_by_role("button",name=ITEM).click()
+            share=page.locator("#detailShare")
+            expect(share).to_be_visible()
+            expect(share).to_have_attribute("aria-label","Share link")
+            # A real user click, with isolated spies instead of any OS share or clipboard.
+            page.evaluate("""()=>{
+                window.qaShare=[],window.qaCopy=[];window.qaShareMode='success';
+                Object.defineProperty(navigator,'share',{configurable:true,value:async payload=>{
+                  qaShare.push(payload);if(qaShareMode==='cancel')throw new DOMException('Canceled','AbortError');
+                  if(qaShareMode==='fallback'||qaShareMode==='manual')throw Error('Unsupported');
+                }});
+                Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{
+                  if(qaShareMode==='manual')throw Error('Denied');qaCopy.push(value);
+                }}});
+            }""")
+            expected_url=page.evaluate("""()=>new URL(document.querySelector('#detailCard a[data-i18n=shareOpenPage]').getAttribute('href'),location.href).href""")
+            assert expected_url.startswith(base+"/web/helpmap/resource.html?id=") and expected_url[len(base+"/web/helpmap/resource.html?id="):].isdigit()
+            for viewport in ({"width":375,"height":667},{"width":390,"height":844}):
+                page.set_viewport_size(viewport)
+                assert page.locator(".detail-toolbar").evaluate("""e=>{
+                  const targets=[e.querySelector('.detail-back'),e.querySelector('#detailShare'),e.querySelector('.hm-detail-favorite-star')];
+                  const [b,s,f]=targets.map(button=>button.getBoundingClientRect());
+                  return targets.every((button,i)=>{const r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                    return r.width>=44&&r.height>=44&&hit&&button.contains(hit);}) &&
+                    Math.abs(b.top-s.top)<=2 && Math.abs(s.top-f.top)<=2 && b.right<=s.left && s.right<=f.left &&
+                    f.right<=innerWidth && b.left>=0 && document.getElementById('detailCard').scrollWidth<=document.getElementById('detailCard').clientWidth+1;
+                }""")
+            for lang,label in (("es","Compartir enlace"),("uk","Поділитися посиланням"),("ru","Поделиться ссылкой"),("en","Share link")):
+                page.evaluate("(lang)=>HelpMapI18n.setLanguage(lang)",lang)
+                expect(share).to_have_attribute("aria-label",label)
+                expect(share).to_have_attribute("title",label)
+            assert page.evaluate("qaShare.length===0&&qaCopy.length===0")
+            share.click();expect(page.locator("#detailShareStatus")).to_have_text("Link handed to the share menu.")
+            assert page.evaluate("qaShare")==[{"url":expected_url}]
+            assert page.evaluate("qaCopy")==[]
+            page.evaluate("qaShareMode='cancel'")
+            share.click();expect(page.locator("#detailShareStatus")).to_have_text("Share canceled.")
+            assert page.evaluate("qaCopy")==[]
+            page.evaluate("qaShareMode='fallback'")
+            share.click();expect(page.locator("#detailShareStatus")).to_have_text("Public link copied.")
+            assert page.evaluate("qaCopy")==[expected_url]
+            page.evaluate("qaShareMode='manual'")
+            share.click();expect(page.locator("#detailShareManual")).to_be_visible()
+            expect(page.locator("#detailShareInput")).to_have_value(expected_url)
+            expect(page.locator("#detailShareInput")).to_be_focused()
+            assert page.evaluate("qaCopy")==[expected_url]
+            # Successful fallback closes the manual field, never changes map data.
+            page.evaluate("qaShareMode='fallback'")
+            share.click();expect(page.locator("#detailShareManual")).to_be_hidden()
+            expect(page.locator("#detailShareStatus")).to_have_text("Public link copied.")
+            assert page.evaluate("qaCopy")==[expected_url,expected_url]
+            if os.getenv("HELPMAP_QA_SCREENSHOTS"):
+                dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"]);dest.mkdir(parents=True,exist_ok=True)
+                page.screenshot(path=str(dest/"chromium-iphone14-drawer-detail-share-fixture.png"),scale="css")
+
             cost=page.locator("#costGuidance")
             expect(cost).to_contain_text("Job Corps: no-cost program if eligible")
             expect(page.locator("#detailCard [data-i18n=programCost]")).to_have_count(1)
