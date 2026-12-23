@@ -95,7 +95,18 @@ body.hm-favorites-map-mode #nearMeRecovery { display:none !important; }
 .hm-favorite-summary { padding:6px 8px; margin:2px 0 8px; border:1px solid #425269;
   border-radius:10px; background:rgba(255,255,255,.035); text-align:center; }
 #favoritesMapPanel p { margin:0; overflow-wrap:anywhere; }
-#favoritesMapCount { font-size:.875rem; line-height:1.4; font-weight:650; }
+.hm-favorite-summary-top { display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr);
+  align-items:center; gap:8px; }
+#favoritesMapSavedCount { font-size:.8125rem; font-weight:650; text-align:center; line-height:1.35; }
+#favoritesMapCount { display:block; box-sizing:border-box; position:relative; width:100%;
+  min-height:44px; padding:4px 20px; border:1px solid #778391; border-radius:8px;
+  background:#243750; color:#f5f7fb; text-align:center; overflow-wrap:anywhere;
+  font:inherit; font-size:.875rem; line-height:1.4; font-weight:650; cursor:pointer; }
+#favoritesMapCount:not(:disabled)::after { content:""; position:absolute; right:10px; top:50%;
+  width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor;
+  transform:translateY(-70%) rotate(45deg); }
+#favoritesMapCount:disabled { cursor:default; background:transparent; color:#bac5d8; border-color:#425269; }
+#favoritesMapCount:focus-visible { outline:2px solid #87dace; outline-offset:2px; }
 #favoritesMapCategories { display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline;
   column-gap:10px; row-gap:4px; color:#bac5d8; font-size:.75rem; line-height:1.4; }
 #favoritesMapCategories:not(:empty) { margin-top:4px; }
@@ -120,8 +131,8 @@ body.hm-favorites-map-mode #nearMeRecovery { display:none !important; }
 #favoritesMapList .hm-favorite-map-pin:hover { color:#d5f5e5; }
 #favoritesMapList .hm-favorite-map-pin:focus-visible { outline:2px solid #87dace; outline-offset:-2px; }
 #helpmapFavoritesShortcut { background:transparent; cursor:pointer; font:inherit; }
-.hm-favorite-back { color:#d5f5e5; background:transparent; border:0;
-  border-radius:8px; min-height:44px; padding:0 4px 0 0; font:inherit; font-size:.8125rem;
+.hm-favorite-back { color:#b9ecd2; background:transparent; border:1px solid #65b693;
+  border-radius:8px; min-height:44px; padding:0 7px; font:inherit; font-size:.8125rem;
   line-height:1.3; text-align:left; overflow-wrap:anywhere; cursor:pointer; justify-self:start; }
 #favoritesMapRetry { min-height:44px; margin:4px 0; }
 #favoritesMapList .hm-resource-badges { display:flex; flex-wrap:wrap; align-items:baseline;
@@ -129,5 +140,8 @@ body.hm-favorites-map-mode #nearMeRecovery { display:none !important; }
 #favoritesMapList .hm-resource-badges .hm-review-label,
 #favoritesMapList .hm-resource-badges .hm-cost-badge { margin:0; }
 .hm-favorite-back:focus-visible, #helpmapFavoritesShortcut:focus-visible { outline:2px solid #ffe39a; outline-offset:2px; }
-.hm-favorite-cluster { display:grid;place-items:center;background:#182333;color:#ffe39a;
-  font-weight:700;border:2px solid #e5b94f;border-radius:50%; }
+.hm-favorite-cluster { box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;
+  align-items:center; background:#182333; color:#ffe39a; font-weight:700; border:2px solid #e5b94f;
+  border-radius:50%; line-height:1; }
+.hm-favorite-cluster-star { font-size:13px; }
+.hm-favorite-cluster-count { font-size:12px; font-variant-numeric:tabular-nums; line-height:1.1; white-space:nowrap; }

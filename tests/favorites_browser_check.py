@@ -246,7 +246,8 @@ def main():
             original=page.evaluate("()=>({view:[map.getCenter().lat,map.getCenter().lng,map.getZoom()],snap:drawerSnap,scope:searchMode,zip:searchEl.value,ids:results.map(r=>r.id)})")
             assert calls==[]
             page.locator("#helpmapFavoritesShortcut").click()
-            expect(page.locator("#favoritesMapCount")).to_have_text("41 saved · 2 on map")
+            expect(page.locator("#favoritesMapSavedCount")).to_have_text("41 saved")
+            expect(page.locator("#favoritesMapCount")).to_have_text("Show 2 on map")
             expect(page.locator("#favoritesMapList")).to_contain_text("Remote public food fixture")
             assert page.locator("#resourceSearch").is_hidden()
             expect(page.locator("#sidebarContent > .sidebar-header")).to_be_hidden()
@@ -265,7 +266,8 @@ def main():
             page.locator("#favoritesMapList button.resource-item").filter(has_text="Remote public food fixture").click()
             expect(page.locator("#detailCard")).to_contain_text("Remote public food fixture")
             page.locator("#favoriteAction button").click()
-            expect(page.locator("#favoritesMapCount")).to_have_text("40 saved · 1 on map")
+            expect(page.locator("#favoritesMapSavedCount")).to_have_text("40 saved")
+            expect(page.locator("#favoritesMapCount")).to_have_text("Show 1 on map")
             assert page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==1
             page.keyboard.press("Escape")
             page.locator("#favoritesMapBack").click()
@@ -325,7 +327,8 @@ def main():
                 expect(stage_page.locator("#helpmapFavoritesShortcut")).to_contain_text("(4)")
                 assert stage_calls==[]
                 stage_page.locator("#helpmapFavoritesShortcut").click()
-                expect(stage_page.locator("#favoritesMapCount")).to_have_text("4 saved · 2 on map")
+                expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("4 saved")
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("Show 2 on map")
                 assert len(stage_calls)==1 and stage_calls[0]=={"ids":[],"pending_ids":[r[0] for r in stage_rows]}
                 assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==2
                 expect(stage_page.locator("#favoritesMapList .resource-item.hm-is-favorite")).to_have_count(2)
@@ -344,7 +347,7 @@ def main():
                         geometry=stage_page.evaluate("""()=>{
                           const rect=e=>e.getBoundingClientRect(), by=id=>document.getElementById(id);
                           const panel=by('favoritesMapPanel'), back=by('favoritesMapBack'), heading=by('favoritesMapHeading'),
-                                summary=by('favoritesMapCount'), cats=by('favoritesMapCategories'), list=by('favoritesMapList');
+                                summary=by('favoritesMapCount'), saved=by('favoritesMapSavedCount'), cats=by('favoritesMapCategories'), list=by('favoritesMapList');
                           const [p,b,h]=[panel,back,heading].map(rect);
                           const rows=[...list.querySelectorAll('.hm-resource-row')];
                           const ready=rows.filter(row=>row.querySelector('button.resource-item'));
@@ -356,8 +359,8 @@ def main():
                           };
                           return {header:b.right<=h.left+1&&b.height>=44&&Math.abs((b.top+b.bottom)-(h.top+h.bottom))<6,
                             inside:b.left>=p.left+10&&h.right<=p.right-10,
-                            counts:getComputedStyle(summary).textAlign==='center'&&getComputedStyle(cats).justifyContent==='center',
-                            noOverflow:[panel,list,cats].every(e=>e.scrollWidth<=e.clientWidth+1),
+                            counts:getComputedStyle(summary).textAlign==='center'&&getComputedStyle(cats).justifyContent==='center'&&rect(saved).right<=rect(summary).left+1,
+                            noOverflow:[panel,list,cats,summary,saved].every(e=>e.scrollWidth<=e.clientWidth+1),
                             oneCard:ready.every(row=>{
                               const label=row.querySelector('button.resource-item'),pin=row.querySelector('[data-favorite-map-pin]'),
                                     star=row.querySelector('.hm-favorite-star'),rr=rect(row),lr=rect(label),pr=rect(pin),sr=rect(star);
@@ -378,6 +381,10 @@ def main():
                           "ru":"Показать Stage housing fixture на карте",
                         }[lang]
                         expect(stage_page.locator("#favoritesMapList li").filter(has_text="Stage housing fixture").locator("[data-favorite-map-pin]")).to_have_attribute("aria-label",label)
+                        action_label={"en":"Show 2 on map","es":"Ver 2 en el mapa","uk":"Показати 2 на карті","ru":"Показать 2 на карте"}[lang]
+                        expect(stage_page.locator("#favoritesMapCount")).to_have_attribute("aria-label",action_label)
+                        assert stage_page.locator("#favoritesMapCount").evaluate("(e)=>e.getBoundingClientRect().height>=44")
+                        assert stage_page.locator("#favoritesMapBack").evaluate("(e)=>getComputedStyle(e).borderTopWidth==='1px'")
                         assert stage_page.locator("#favoritesMapList button.resource-item").count()==2
                         assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==2
                         assert len(stage_calls)==1, "Language/layout must not refetch saved records"
@@ -408,11 +415,43 @@ def main():
                 assert pin_requests==[]
                 stage_page.locator("#sidebarToggle").click()
                 expect(stage_page.locator("#favoritesMapList")).to_be_visible()
+                # The count action fits all available saved points, not only the
+                # location selected by the preceding individual pin.
+                expect(stage_page.locator("#favoritesMapCount")).to_be_enabled()
+                stage_page.locator("#favoritesMapCount").click()
+                stage_page.wait_for_function("""()=>{
+                  const top=document.getElementById('resourceSidebar').getBoundingClientRect().top,size=map.getSize();
+                  const coords=favoritesMapMode?.layer.getLayers().map(marker=>marker.getLatLng())||[];
+                  return drawerSnap==='peek'&&coords.length===2&&map.getZoom()<14&&
+                    coords.every(c=>{const p=map.latLngToContainerPoint(c);return p.x>=0&&p.x<=size.x&&p.y>=0&&p.y<top;});
+                }""")
+                assert stage_page.evaluate("()=>!detailCardEl.classList.contains('active')")
+                expect(stage_page.locator("#sidebarToggle")).to_be_focused()
+                assert pin_requests==[]
+                # Render the exact cluster icon geometry for representative
+                # 1–3-digit counts on the isolated real Leaflet map.
+                circle=stage_page.evaluate("""()=>{
+                  const make=favoritesMapMode.layer.options.iconCreateFunction;
+                  return [1,12,400].map(n=>{
+                    const marker=L.marker(map.getCenter(),{icon:make({getChildCount:()=>n})}).addTo(map);
+                    const el=marker.getElement(), r=el.getBoundingClientRect(),
+                          count=el.querySelector('.hm-favorite-cluster-count'), cr=count.getBoundingClientRect(),
+                          style=getComputedStyle(el);
+                    const ok=Math.abs(r.width-r.height)<1&&Math.abs(r.width-44)<1&&
+                      cr.left>=r.left&&cr.right<=r.right&&cr.top>=r.top&&cr.bottom<=r.bottom&&
+                      style.borderTopLeftRadius==='50%'&&count.textContent===String(n);
+                    map.removeLayer(marker);return ok;
+                  });
+                }""")
+                assert all(circle),circle
+                stage_page.locator("#sidebarToggle").click()
+                expect(stage_page.locator("#favoritesMapList")).to_be_visible()
                 stage_page.locator("#favoritesMapList button.resource-item").filter(has_text="Stage housing fixture").click()
                 expect(stage_page.locator("#detailCard")).to_contain_text("Pending review")
                 expect(stage_page.locator("#detailShare")).to_have_count(0)
                 stage_page.locator("#favoriteAction button").click()
-                expect(stage_page.locator("#favoritesMapCount")).to_have_text("3 saved · 1 on map")
+                expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("3 saved")
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("Show 1 on map")
                 assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==1
                 stage_page.keyboard.press("Escape")
                 stage_page.evaluate("()=>HelpMapI18n.setLanguage('ru')")
@@ -423,6 +462,23 @@ def main():
                 stage_page.reload()
                 expect(stage_page.locator("#helpmapFavoritesShortcut")).to_contain_text("(3)")
                 assert len(stage_calls)==1, "Reload must not automatically refetch favorites"
+                # Synthetic local storage cohort: all available, then no
+                # available locations. No staged DB record is added or removed.
+                stage_page.evaluate("args=>localStorage.setItem(args[0],JSON.stringify(args[1]))",[KEY,saved_stage[:2]])
+                stage_page.reload()
+                stage_page.evaluate("()=>HelpMapI18n.setLanguage('en')")
+                stage_page.locator("#helpmapFavoritesShortcut").click()
+                expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("2 saved")
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("Show all 2 on map")
+                expect(stage_page.locator("#favoritesMapCount")).to_be_enabled()
+                stage_page.locator("#favoritesMapBack").click()
+                stage_page.evaluate("args=>localStorage.setItem(args[0],JSON.stringify(args[1]))",[KEY,saved_stage[2:]])
+                stage_page.reload()
+                stage_page.locator("#helpmapFavoritesShortcut").click()
+                expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("2 saved")
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("No saved places on map")
+                expect(stage_page.locator("#favoritesMapCount")).to_be_disabled()
+                assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length===0")
                 stage_context.close()
 
             browser.close()
