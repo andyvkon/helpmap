@@ -15,6 +15,23 @@ COPY = {
     "ru": ("Найти помощь", "Продовольственная помощь", "Почтовый индекс США (ZIP)", "1 ресурс", "← Назад к карте"),
 }
 
+RESULT_AREA = {
+    "en": "ZIP 60074 · 10 mi",
+    "es": "ZIP 60074 · 10 mi",
+    "uk": "ZIP 60074 · 10 миль",
+    "ru": "ZIP 60074 · 10 миль",
+}
+
+def assert_result_count(page, language):
+    # Count/noun localization is independent from the new combined geography.
+    expect(page.locator("#count")).to_have_text("1")
+    expect(page.locator("#countNoun")).to_have_text(COPY[language][3].split(" ",1)[1])
+    expect(page.locator("#areaLabel")).to_have_text(RESULT_AREA[language])
+    expected=f"{COPY[language][3]} ({RESULT_AREA[language]})"
+    expect(page.locator("#resultsLink")).to_have_text(expected)
+    expect(page.locator("#resultsLink")).to_have_accessible_name(expected)
+
+
 SUD_LABEL = {
     "en": "Substance use treatment", "es": "Tratamiento por consumo de sustancias",
     "uk": "Лікування розладів, пов’язаних із вживанням речовин",
@@ -146,14 +163,14 @@ def main():
             page.locator("#search").fill("60074")
             page.locator("#findResources").click()
             expect(page.locator("#resourceList")).to_contain_text("Food QA Fixture")
-            expect(page.locator("#resultsLink")).to_have_text(COPY["es"][3])
+            assert_result_count(page, "es")
             expect(page.locator("#searchHint")).to_contain_text("1 recurso")
             assert len(searches) == 1, searches
             for language in ("es", "uk", "ru", "en"):
                 if language != "es":
                     choose_lang(language)
                 assert_copy(page, language)
-                expect(page.locator("#resultsLink")).to_have_text(COPY[language][3])
+                assert_result_count(page, language)
                 expect(page.locator(".resource-name")).to_have_text("Food QA Fixture")
                 expect(page.locator("[data-type=food]")).to_have_attribute("aria-pressed", "true")
                 if opts.screenshots:
