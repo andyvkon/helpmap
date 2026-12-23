@@ -1231,7 +1231,7 @@
           <p data-i18n="aboutHelpMapAvailability">Coverage varies by area. Check with the provider before visiting: hours, availability and eligibility can change.</p>
           <details id="analytics-privacy">
             <summary data-i18n="analyticsPrivacyTitle">Privacy and anonymous usage counting</summary>
-            <p data-i18n="analyticsPrivacyCopy">Optional: HelpMap can count broad map actions and categories to improve the directory. It does not store identities, IP addresses, searches, precise locations, phone numbers or links in this analytics feature. Only grouped counts are kept for 90 days. Other infrastructure logs are separate. You may stop counting at any time; past combined counts cannot be individually identified or removed.</p>
+            <p data-i18n="analyticsPrivacyCopy">Optional: HelpMap can count broad map actions, categories, viewport-size classes, arrival-channel types and manually selected search states to improve the directory. It does not store identities, IP addresses, search text, exact locations, device models, referrer URLs, phone numbers or links in this analytics feature. Only grouped counts are kept for 90 days. Other infrastructure logs are separate. You may stop counting at any time; past combined counts cannot be individually identified or removed. Previous opt-in does not enable these additional counts automatically.</p>
             <p id="analytics-consent-status" role="status">Anonymous event counting is off.</p>
             <div id="analytics-consent-actions">
               <button type="button" id="analytics-consent-yes" data-i18n="analyticsAllow" disabled>Allow anonymous counting</button>
@@ -1276,10 +1276,10 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-drawer-favorites"></script>
+  <script src="./i18n.js?v=20261223-context-v3"></script>
   <script src="./favorites.js?v=20261223-drawer-favorites"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
-  <script src="./aggregate-analytics.js?v=20261223-r02" defer></script>
+  <script src="./aggregate-analytics.js?v=20261223-context-v3" defer></script>
   <script src="./housing-programs.js?v=20261223-r02"></script>
   <script src="./drawer-snap.js?v=20261223-drawer-favorites"></script>
   <script>
@@ -2346,7 +2346,7 @@
       setHint(!stateEl.value?"chooseState":!currentQuery&&Object.hasOwn(STATE_ANCHORS,stateEl.value)?"stateReady":"cityReady");render();
     }
     function selectState(code,name=stateOptions.find(row=>row[0]===code)?.[1]||"") {
-      if(stateEl.value!==code){cityEl.value="";closeCityPicker();}
+      if(stateEl.value!==code){cityEl.value="";closeCityPicker();window.HelpMapAnalytics?.stateSelected?.(code);}
       stateEl.value=code;stateInput.value=name;closePicker(stateInput,stateChoices);resetCityInput();
     }
     function renderStateChoices(filter=""){

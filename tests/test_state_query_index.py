@@ -18,7 +18,15 @@ class StateIndexTest(unittest.TestCase):
                     ("Fixture four","food","published",39,-88,"TX"),
                     ("Fixture five","food","published",None,-88,None)])
                 before=[tuple(r) for r in c.execute("SELECT * FROM grants ORDER BY id")]
-            db.init_db();db.init_db()
+            db.init_db()
+            # The separate migration review gate prevents automatic DDL.
+            # Test the proposal only against this synthetic disposable DB.
+            migration=Path(__file__).resolve().parents[1]/"docs"/"state-query-index-review.sql"
+            with db.get_conn() as c:
+                self.assertNotIn("idx_grants_status_state_lat",{r["name"] for r in c.execute("PRAGMA index_list(grants)")})
+                c.executescript(migration.read_text())
+                c.executescript(migration.read_text())
+            db.init_db()
             with db.get_conn() as c:
                 self.assertIn("idx_grants_status_state_lat",{r["name"] for r in c.execute("PRAGMA index_list(grants)")})
                 after=[tuple(r) for r in c.execute("SELECT * FROM grants ORDER BY id")]

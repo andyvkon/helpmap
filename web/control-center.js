@@ -74,19 +74,22 @@ function render(data) {
     cards("event-counts", Object.entries(analytics.event_counts).map(([key, value]) => [key.replaceAll("_", " "), number(value)]));
     cards("category-counts", Object.entries(analytics.category_counts).map(([key, value]) => [key, number(value)]));
     cards("language-counts",Object.entries(analytics.language_counts||{}).map(([key,value])=>[key,number(value)]));
+    cards("viewport-counts",Object.entries(analytics.viewport_counts||{}).map(([key,value])=>[key,number(value)]));
+    cards("arrival-counts",Object.entries(analytics.arrival_counts||{}).map(([key,value])=>[key.replaceAll("_"," "),number(value)]));
+    cards("selected-state-counts",Object.entries(analytics.selected_state_counts||{}).map(([key,value])=>[key,number(value)]));
     cards("daily-counts",(analytics.daily_activity_counts||[]).map(row=>[row.utc_date,row.events===null?"Suppressed":number(row.events)]));
     cards("comparison-counts",Object.entries(analytics.previous_event_counts||{}).map(([key,value])=>[key.replaceAll("_"," "),number(value)]));
     document.getElementById("comparison-note").textContent=analytics.comparison_available?"Previous equal reporting window. A zero count is not a unique visitor count.":"Comparison unavailable: preceding window exceeds retained aggregates.";
     exportData=analytics;document.getElementById("analytics-export").disabled=false;
     document.getElementById("analytics-metrics").hidden = false;
-    document.getElementById("analytics-suppressed").textContent = number(analytics.small_category_buckets_suppressed) + " small category bucket(s) suppressed.";
+    document.getElementById("analytics-suppressed").textContent = number(analytics.small_category_buckets_suppressed) + " small category bucket(s), "+number(analytics.small_context_buckets_suppressed||0)+" small context bucket(s) suppressed.";
   }
   result.hidden = false;
 }
 
 function clearMetrics() {
   result.hidden = true;
-  for (const id of ["summary-metrics", "status-classes", "response-indicators", "limitations", "event-counts", "category-counts", "language-counts", "daily-counts", "comparison-counts", "host-metrics", "security-signals"]) {
+  for (const id of ["summary-metrics", "status-classes", "response-indicators", "limitations", "event-counts", "category-counts", "language-counts", "viewport-counts", "arrival-counts", "selected-state-counts", "daily-counts", "comparison-counts", "host-metrics", "security-signals"]) {
     document.getElementById(id).replaceChildren();
   }
   document.getElementById("window-note").textContent = "";
@@ -135,6 +138,9 @@ document.getElementById("analytics-export").addEventListener("click",()=>{
   for(const [k,v] of Object.entries(exportData.event_counts||{}))rows.push([h,"event",k,v]);
   for(const [k,v] of Object.entries(exportData.category_counts||{}))rows.push([h,"category",k,v]);
   for(const [k,v] of Object.entries(exportData.language_counts||{}))rows.push([h,"language",k,v]);
+  for(const [k,v] of Object.entries(exportData.viewport_counts||{}))rows.push([h,"viewport",k,v]);
+  for(const [k,v] of Object.entries(exportData.arrival_counts||{}))rows.push([h,"arrival",k,v]);
+  for(const [k,v] of Object.entries(exportData.selected_state_counts||{}))rows.push([h,"selected_state",k,v]);
   for(const d of exportData.daily_activity_counts||[])rows.push([h,"utc_day",d.utc_date,d.events===null?"suppressed":d.events]);
   for(const [k,v] of Object.entries(exportData.previous_event_counts||{}))rows.push([h,"previous_event",k,v]);
   const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");

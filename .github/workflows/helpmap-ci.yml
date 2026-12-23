@@ -78,7 +78,7 @@ jobs:
           python tests/browser_admin_check.py
           python tests/map_asset_integrity_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/legacy_viewer_security_browser_check.py
-          python tests/mobile_layout_check.py --engine chromium --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js"
+          python tests/mobile_layout_check.py --engine chromium --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/keyboard_focus_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/i18n_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/map_area_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-fixture-screenshots"
@@ -93,11 +93,24 @@ jobs:
           node tests/favorites_unit.cjs
           python tests/staging_update_history_browser_check.py
           python tests/scoped_auth_browser_check.py
+          node tests/analytics_context_unit.cjs
+          HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/analytics_context_browser_check.py
       - name: Save category discovery screenshots (offline QA fixtures only)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: category-discovery-qa-fixtures
           path: ${{ runner.temp }}/helpmap-fixture-screenshots/*-category-state-coverage-fixture.png
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save responsive and analytics screenshot evidence (isolated synthetic fixtures)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: responsive-and-analytics-qa-fixtures
+          path: |
+            ${{ runner.temp }}/helpmap-mobile-fixtures/*-drawer-*-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/*-after.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/*-landscape-collapsed-menu.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/analytics-context-synthetic-fixture.png
           if-no-files-found: error
           retention-days: 30
 

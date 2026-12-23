@@ -28,8 +28,13 @@ MAX_HOURLY_EVENTS = 20000
 APPLICATION_ID = 0x484D4147  # "HMAG"
 CATEGORY_BUCKETS = frozenset(("all", "food", "jobs", "education", "tax-preparation", "utility", "clothing", "other"))
 LANGUAGE_BUCKETS = frozenset(("en","es","uk","ru"))
+CONTEXT_BUCKETS = {
+    "viewport_view": frozenset(("compact","medium","large")),
+    "arrival_view": frozenset(("direct_unknown","internal","search","social","external_other")),
+    "state_select": frozenset("AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY".split()),
+}
 EVENTS = frozenset(("map_view", "search_click", "category_select", "resource_detail_open",
-                    "resource_website_click", "resource_phone_click","filter_use","search_no_results","language_select"))
+                    "resource_website_click", "resource_phone_click","filter_use","search_no_results","language_select",*CONTEXT_BUCKETS))
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -48,6 +53,9 @@ class Count(BaseModel):
                 raise ValueError("Unsupported category")
         elif self.event == "language_select":
             if self.category not in LANGUAGE_BUCKETS: raise ValueError("Unsupported language")
+        elif self.event in CONTEXT_BUCKETS:
+            if self.category not in CONTEXT_BUCKETS[self.event]:
+                raise ValueError("Unsupported context bucket")
         elif self.category != "all":
             raise ValueError("Unsupported dimension")
         return self
@@ -187,10 +195,12 @@ def summary(window_hours=DEFAULT_WINDOW_HOURS):
         "status": "disabled",
         "retention_hours": RETENTION_HOURS,
         "window_hours": window_hours,
-        "consent_version": "aggregate-v2-90day",
+        "consent_version": "aggregate-v3-context-90day",
         "definitions": {
             "events": "Opt-in, client-reported event counts, not unique people, confirmed referrals, or job/assistance outcomes.",
-            "categories": "Only broad non-sensitive categories; all other selections grouped as other. Small category cells (<5) suppressed.",
+            "categories": "Only broad non-sensitive categories; all other selections grouped as other. Small dimension cells (<5) suppressed.",
+            "context": "V3 explicit opt-in adds coarse viewport class (not device model), arrival channel (not referrer URL/domain), and manually selected search states (not residence or user location). Known automated browser sessions are skipped in the client, not guaranteed bot exclusion. Existing v2 basic counts retain their original consent and retention; no migration or extended retention.",
+            "daily_context": "Daily activity totals exclude the new context-only counters to preserve historical event comparability; viewport and arrival counts are not unique people or sessions.",
             "window": "Selected rolling UTC reporting window, at most 90 days of hourly aggregate counts; no raw events or individual sessions.",
             "limitations": "Untrusted client-reported counts may include retries, repeated actions, automation or spam; batched events may be lost. No individual identity, precise location, sensitive search terms, URL, or user-agent stored.",
             "retention": "V2 aggregate buckets purged after 90 days; v1 buckets retain their original 30-day rule and are not migrated. External infrastructure logs are separate.",
@@ -210,6 +220,7 @@ def summary(window_hours=DEFAULT_WINDOW_HOURS):
     totals = {event:0 for event in sorted(EVENTS)}
     categories = {}
     languages = {}
+    context_counts = {event:{} for event in CONTEXT_BUCKETS}
     daily = {}
     preceding = {event:0 for event in sorted(EVENTS)}
     for utc_hour,event,category,count in rows:
@@ -220,6 +231,8 @@ def summary(window_hours=DEFAULT_WINDOW_HOURS):
             if category not in CATEGORY_BUCKETS: continue
         elif event == "language_select":
             if category not in LANGUAGE_BUCKETS: continue
+        elif event in CONTEXT_BUCKETS:
+            if category not in CONTEXT_BUCKETS[event]: continue
         elif category != "all": continue
         if utc_hour < start:
             preceding[event] += count
@@ -227,6 +240,10 @@ def summary(window_hours=DEFAULT_WINDOW_HOURS):
         if event == "category_select": categories[category] = categories.get(category,0)+count
         if event == "language_select": languages[category] = languages.get(category,0)+count
         totals[event] += count
+        if event in CONTEXT_BUCKETS:
+            bucket=context_counts[event]
+            bucket[category]=bucket.get(category,0)+count
+            continue
         day = datetime.fromtimestamp(utc_hour * 3600,tz=timezone.utc).date().isoformat()
         daily[day] = daily.get(day,0)+count
     return {
@@ -235,6 +252,10 @@ def summary(window_hours=DEFAULT_WINDOW_HOURS):
         "category_counts": {k:v for k,v in sorted(categories.items()) if v>=5},
         "small_category_buckets_suppressed": sum(v<5 for v in categories.values()),
         "language_counts": {k:v for k,v in sorted(languages.items()) if v>=5},
+        "viewport_counts": {k:v for k,v in sorted(context_counts["viewport_view"].items()) if v>=5},
+        "arrival_counts": {k:v for k,v in sorted(context_counts["arrival_view"].items()) if v>=5},
+        "selected_state_counts": {k:v for k,v in sorted(context_counts["state_select"].items()) if v>=5},
+        "small_context_buckets_suppressed": sum(v<5 for counts in context_counts.values() for v in counts.values()),
         "daily_activity_counts": [{"utc_date":k,"events":v if v>=5 else None} for k,v in sorted(daily.items())],
         "comparison_available": comparison_available,
         "previous_event_counts": preceding if comparison_available else None,

@@ -129,6 +129,23 @@ class AnonymousAnalyticsTests(unittest.TestCase):
         self.assertFalse(self.metrics(analytics.RETENTION_HOURS)["comparison_available"])
         self.assertEqual(self.client.get(SUMMARY,headers=ADMIN,params={"window_hours":0}).status_code,422)
 
+    def test_coarse_context_allowlists_suppression_and_core_daily_comparability(self):
+        rows=[self.event("viewport_view","compact",5),self.event("arrival_view","search",5),
+              self.event("state_select","IL",5),self.event("state_select","TX",2),self.event("map_view","all",7)]
+        self.assertEqual(self.accept(rows).status_code,200)
+        m=self.metrics(24)
+        self.assertEqual(m["viewport_counts"],{"compact":5})
+        self.assertEqual(m["arrival_counts"],{"search":5})
+        self.assertEqual(m["selected_state_counts"],{"IL":5})
+        self.assertEqual(m["small_context_buckets_suppressed"],1)
+        self.assertEqual(m["daily_activity_counts"][0]["events"],7)
+        self.assertEqual(m["event_counts"]["state_select"],7)
+        for event,bucket in (("viewport_view","390x844"),("arrival_view","example.invalid"),("state_select","60601"),("state_select","XX"),("arrival_view","https://x.test"),("viewport_view","iPhone14")):
+            r=self.accept([self.event(event,bucket)])
+            self.assertEqual(r.status_code,422)
+        with sqlite3.connect(self.path) as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM aggregate_events_v2 WHERE event='state_select'").fetchone()[0],2)
+
     def test_invalid_private_path_or_unrelated_database_fails_closed(self):
         self.dir.chmod(0o755)
         self.assertEqual(self.client.get(CONFIG).json(),{"enabled":False})
