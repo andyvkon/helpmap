@@ -1,7 +1,9 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const src=fs.readFileSync(path.join(__dirname,"../web/helpmap/index.html"),"utf8");
 const start=src.indexOf("    let categoryStateCounts ="),end=src.indexOf("    function drawCategoryStates()",start);
-const code=src.slice(start,end);let calls=0,busy=true;
-const ctx=vm.createContext({categoryRequestPending:false,updateLoadingIndicator(){},URLSearchParams,AbortController,STAGING_PREVIEW:false,selectedCategories:["food"],coverageVersion:0,stateEl:{options:[]},STATE_ANCHORS:{IL:[]},drawCategoryStates(){},drawStateTotals(){},fetch:async()=>{calls++;return busy?{ok:false,status:429}:{ok:true,status:200,json:async()=>({states:[{state:"IL",count:10}]})}}});
+const costState=src.slice(src.indexOf("    let selectedServiceCosts ="),src.indexOf("    // Presets are exact existing category IDs"));
+const cacheKey=src.slice(src.indexOf("    const categoryCacheKey ="),src.indexOf("\n",src.indexOf("    const categoryCacheKey =")))+"\n";
+const code=costState+cacheKey+"let nationalCostCounts=null;\n"+src.slice(start,end);let calls=0,busy=true;
+const ctx=vm.createContext({categoryRequestPending:false,updateLoadingIndicator(){},URLSearchParams,AbortController,STAGING_PREVIEW:false,selectedCategories:["food"],coverageVersion:0,stateEl:{options:[]},STATE_ANCHORS:{IL:[]},drawCategoryStates(){},drawStateTotals(){},drawCategoryBadges(){},fetch:async()=>{calls++;return busy?{ok:false,status:429}:{ok:true,status:200,json:async()=>({states:[{state:"IL",count:10}]})}}});
 vm.runInContext(code,ctx);
 (async()=>{await vm.runInContext("loadCategoryCoverage()",ctx);assert.equal(calls,1);assert.equal(vm.runInContext("categoryCoverageFailed && categoryCoverageBusy && categoryStateCounts===null",ctx),true);assert.equal(vm.runInContext("stateSummaryCache.size",ctx),0);busy=false;await vm.runInContext("loadCategoryCoverage()",ctx);assert.equal(calls,2);assert.equal(vm.runInContext("!categoryCoverageFailed && !categoryCoverageBusy && categoryStateCounts.get('IL')===10",ctx),true);await vm.runInContext("loadCategoryCoverage()",ctx);assert.equal(calls,2);console.log("PASS real extracted category scope function 429 no false zero or cache, explicit retry, success-only cache");})().catch(e=>{console.error(e);process.exitCode=1});
