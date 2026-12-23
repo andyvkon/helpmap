@@ -18,15 +18,17 @@ badges=between('    function drawCategoryBadges()','    function drawCoverage()'
 filters=between('    function renderFilterCount()','    multiCategoryButton.addEventListener')
 def build_fixture():
     grid=between('    <div class="categories"','    <section id="categoryContext"')
-    ctx='''<section id="categoryContext"><div id="categoryContextName"></div><div id="housingSubcategories"><p id="housingCategoryNote"></p></div><div id="medicalSubcategories"></div><details id="categoryStatesDetails"></details><p id="lifeScenarioStatus"></p><p id="lifeScenarioNote"></p></section><p id="categoryScopeLabel"></p>'''
+    ctx='''<section id="categoryContext"><div id="categoryContextName"></div><div id="housingSubcategories"><p id="housingCategoryNote"></p></div><div id="medicalSubcategories"></div><p id="medicalCostCategoryNote" hidden></p><details id="categoryStatesDetails"></details><p id="lifeScenarioStatus"></p><p id="lifeScenarioNote"></p></section><p id="categoryScopeLabel"></p>'''
     return grid+ctx
 def counts(page):
+    errors=[]
+    page.on("pageerror",lambda error:errors.append(str(error)))
     page.set_content(build_fixture())
     page.add_script_tag(content=keys+order+'''
 const $=id=>document.getElementById(id);
 const t=key=>key; const i18n={number:n=>String(n)};
 const categoryGrid=document.querySelector(".categories");
-let selectedCategories=[], localCountsActive=false,localCounts=null,activeLifeScenario=null,searchMode="overview"; const LIFE_SCENARIOS={};
+let selectedCategories=[], selectedServiceCosts=[], nationalCostCounts=null, localCountsActive=false,localCounts=null,activeLifeScenario=null,searchMode="overview"; const LIFE_SCENARIOS={};
 let coverageSnapshot={mapped_resources:10263,mapped_breakdown:{category:[{label:"affordable-housing",count:10202},{label:"emergency-shelter",count:28},{label:"rental-assistance",count:33}]}};
 let requests=[]; function closeDetail(){} function searchOptionsChanged(){} function loadCategoryCoverage(){requests.push([...selectedCategories]);}
 for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"]')){const b=document.createElement("button");b.className="category-btn";b.dataset.type=c;categoryGrid.append(b);}}
@@ -37,6 +39,10 @@ for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"
     expect(cls('rental-assistance')).to_have_text('33')
     assert page.locator('#categoryScopeLabel').evaluate("e=>e.classList.contains('visually-hidden')")
     assert page.locator('[data-type="shelter"],[data-housing="shelter"]').count()==0
+    # Preserve independent housing counters under explicit cost-filter scope.
+    page.evaluate('selectedServiceCosts=["free"];nationalCostCounts={total:4,categories:{"emergency-shelter":1,"affordable-housing":2,"rental-assistance":1}};drawCategoryBadges()')
+    for k,v in [('emergency-shelter','1'),('affordable-housing','2'),('rental-assistance','1')]:expect(cls(k)).to_have_text(v)
+    page.evaluate('selectedServiceCosts=[];nationalCostCounts=null;drawCategoryBadges()')
     # Legacy/mixed unknown entries must not contribute to any of the three cards.
     page.evaluate('coverageSnapshot.mapped_breakdown.category.push({label:"shelter",count:99},{label:"housing",count:7}); drawCategoryBadges()')
     expect(cls('emergency-shelter')).to_have_text('28')
@@ -52,6 +58,7 @@ for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"
         assert page.evaluate('selectedCategories')==[k]
     page.evaluate('setCategories(["shelter","affordable-housing","rental-assistance"])')
     assert page.evaluate('selectedCategories')==['affordable-housing','rental-assistance']
+    assert not errors, errors
     print('PASS: 3 independent national and local counters, legacy exclusion, selected filter and context, multiselect')
 def cache(browser):
     with tempfile.TemporaryDirectory() as temp:
