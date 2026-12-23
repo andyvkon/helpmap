@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from mobile_layout_check import start_local_app
 from test_map_asset_integrity import EXPECTED
 
@@ -53,6 +53,15 @@ def main():
                     assert not any("integrity" in e.lower() or "digest" in e.lower() for e in errors),errors
                     assert page.evaluate("getComputedStyle(document.querySelector('.leaflet-container')).overflow")=="hidden"
                     assert page.locator(".leaflet-control-zoom").count()==1
+                    # Attribution remains present at the documented destinations.
+                    attribution=page.locator(".leaflet-control-attribution")
+                    expect(attribution).to_be_visible()
+                    for label,url in (("Stadia Maps","https://stadiamaps.com/attribution/"),
+                                      ("OpenMapTiles","https://openmaptiles.org/"),
+                                      ("OpenStreetMap","https://www.openstreetmap.org/copyright")):
+                        credit=attribution.get_by_role("link",name=label,exact=True)
+                        expect(credit).to_be_visible()
+                        expect(credit).to_have_attribute("href",url)
                     if opts.screenshots:page.screenshot(path=opts.screenshots/f"{profile}-map-sri-fixture.png")
                     print(f"PASS Chromium {profile}: exact four assets, SRI accepted, Leaflet and marker clustering loaded, map controls visible")
                 ctx.close()
