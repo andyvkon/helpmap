@@ -48,11 +48,12 @@ def main():
                     expect(nav_links).to_have_count(expected_links)
                     back=page.locator("a.hm-nav-back").first
                     expect(back).to_be_visible()
+                    # Flex children are blockified even when declared inline-flex.
                     assert nav_links.evaluate_all("""links=>links.every(a=>{
                         const icon=a.querySelector('svg.hm-nav-icon'),text=a.querySelector('span'),r=a.getBoundingClientRect(),style=getComputedStyle(a);
                         return a.href && icon && icon.getAttribute('aria-hidden')==='true' && icon.getAttribute('focusable')==='false' &&
-                          text?.textContent.trim() && r.height>=44 && r.width>=44 && style.display==='inline-flex';
-                    })"""),(name,"icon, visible text, keyboard-native link, or 44px target missing")
+                          text?.textContent.trim() && r.height>=44 && r.width>=44 && ['inline-flex','flex'].includes(style.display);
+                    })"""),(name,"icon, visible text, keyboard-native link, or 44px target missing",nav_links.evaluate_all("links=>links.map(a=>({text:a.textContent.trim(),display:getComputedStyle(a).display,width:a.getBoundingClientRect().width,height:a.getBoundingClientRect().height,href:a.getAttribute('href')}))"))
                     assert back.evaluate("""a=>getComputedStyle(a).color==='rgb(220, 255, 237)' && getComputedStyle(a).backgroundColor==='rgb(23, 60, 49)'"""),(name,"back link green hierarchy missing")
                     assert back.get_attribute("href") in ("./index.html","index.html","/web/helpmap/index.html","/")
                     back.focus()
