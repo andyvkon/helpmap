@@ -553,9 +553,9 @@
     .category-context { margin: 8px 14px 10px; }
     .category-context[hidden] { display:none; }
     @media(max-width:820px) and (orientation:portrait) {
-      .categories { max-height:min(35dvh,280px); }
-      .sidebar.is-expanded .categories { max-height:min(48dvh,420px); }
-      .sidebar.is-dragging .categories { max-height:var(--drawer-category-height,min(35dvh,280px)); }
+      .sidebar .categories { height:min(35dvh,280px); max-height:min(35dvh,280px); flex-shrink:0; }
+      .sidebar.is-expanded .categories { height:min(48dvh,420px); max-height:min(48dvh,420px); }
+      .sidebar.is-dragging .categories { height:var(--drawer-category-height,min(35dvh,280px)); max-height:var(--drawer-category-height,min(35dvh,280px)); }
     }
 
     .category-btn {

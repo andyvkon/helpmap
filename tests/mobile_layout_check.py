@@ -359,7 +359,8 @@ def main():
                                 page.wait_for_function("h => document.querySelector('.sidebar').getBoundingClientRect().height>h+70",arg=half_height)
                                 capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-full-fixture")
                                 grid=page.locator(".categories")
-                                assert grid.bounding_box()["height"]>half_grid_height+40
+                                page.wait_for_function("h=>document.querySelector('.categories').getBoundingClientRect().height>h+40",arg=half_grid_height,timeout=5000)
+                                print("Expanded category scroll geometry",page.evaluate("() => ({positions:document.querySelector('.sidebar').dataset.drawerPosition,height:document.querySelector('.categories').getBoundingClientRect().height,max:getComputedStyle(document.querySelector('.categories')).maxHeight})"),flush=True)
                                 grid.scroll_into_view_if_needed()
                                 grid.evaluate("e=>e.scrollTop=0")
                                 outer_before=scroll_surface.evaluate("e=>e.scrollTop")
