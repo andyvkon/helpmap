@@ -135,6 +135,52 @@ def start_local_app(path):
         time.sleep(.02)
     raise RuntimeError("Local HelpMap did not start")
 
+def assert_control_boundary(control, surround, *, label, include_fill=True):
+    """Measure the actual computed opaque border and expected adjacent surfaces.
+
+    The selected controls have explicit opaque borders and opaque outer surfaces.
+    A transparent control fill is composed onto its surrounding surface; for a
+    native select of unspecified fill, assert the declared outer boundary only.
+    This is a targeted non-text contrast spot check, not a WCAG audit.
+    """
+    expect(control).to_be_visible()
+    def rgba(value):
+        match = re.fullmatch(r"rgba?\(([^)]+)\)", value.strip())
+        assert match, value
+        parts = [float(v.strip()) for v in match.group(1).split(",")]
+        assert len(parts) in (3, 4), value
+        return parts if len(parts) == 4 else parts + [1.0]
+
+    def lum(rgb):
+        values = [x / 255 for x in rgb]
+        linear = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in values]
+        return sum(w * v for w, v in zip((.2126, .7152, .0722), linear))
+
+    def ratio(a, b):
+        lo, hi = sorted((lum(a), lum(b)))
+        return (hi + .05) / (lo + .05)
+
+    edge = control.evaluate("""e => {
+        const s = getComputedStyle(e);
+        return {border:s.borderTopColor, width:parseFloat(s.borderTopWidth),
+                style:s.borderTopStyle, fill:s.backgroundColor};
+    }""")
+    background = surround.evaluate("e => getComputedStyle(e).backgroundColor")
+    border = rgba(edge["border"])
+    outer = rgba(background)
+    fill = rgba(edge["fill"])
+    assert edge["width"] >= 1 and edge["style"] not in ("none", "hidden"), edge
+    assert border[3] == 1 and outer[3] == 1, (edge, background)
+    measured = {"outer":ratio(border[:3], outer[:3])}
+    if include_fill:
+        composed = [a * fill[3] + b * (1 - fill[3]) for a, b in zip(fill[:3], outer[:3])]
+        measured["inner"] = ratio(border[:3], composed)
+    print(json.dumps({"spot_check":label,"computed_border":edge["border"],
+                      "computed_fill":edge["fill"],"computed_surround":background,
+                      "ratios":measured}), flush=True)
+    assert min(measured.values()) >= 3, (label, edge, background, measured)
+
+
 def capture(page, directory, name):
     if directory:
         page.screenshot(path=directory / f"{name}.png", animations="disabled",
@@ -680,9 +726,13 @@ def main():
                         if name in ("iphone-14-portrait", "desktop"):
                             feedback = page.locator(".hm-feedback")
                             expect(feedback.get_by_role("heading")).to_have_text("Is this information accurate?")
+                            assert_control_boundary(feedback.get_by_role("button", name="No"), feedback,
+                                                    label=f"{opts.engine}/{name}/feedback-no")
                             if name == "iphone-14-portrait":
                                 activate(feedback.get_by_role("button", name="No"))
                                 expect(feedback.get_by_role("group")).to_be_visible()
+                                assert_control_boundary(feedback.get_by_label("Additional details (optional)"),
+                                                        feedback, label=f"{opts.engine}/{name}/feedback-textarea")
                                 feedback.get_by_label("Opening hours").check()
                                 feedback.get_by_label("Additional details (optional)").fill("QA fixture: test correction")
                                 capture(page, opts.screenshots, f"{opts.engine}-{name}-accuracy-correction-fixture")

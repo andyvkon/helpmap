@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright,expect
-from mobile_layout_check import start_local_app
+from mobile_layout_check import start_local_app, assert_control_boundary
 from app import db
 
 def main():
@@ -43,6 +43,23 @@ def main():
                             if name=="statistics":expect(page.locator("#status")).to_contain_text("Public view: published records only")
                             if name=="reviews" or name=="professional":expect(page.locator("#results")).to_contain_text("No reviews have been published yet")
                             if name=="favorites":expect(page.locator("#favoritesEmpty")).to_contain_text("No favorites saved yet")
+                            if name in ("roadmap", "impact"):
+                                paper = page.locator("html")
+                                assert_control_boundary(page.locator("header select"), paper,
+                                                        label=f"{profile}/{name}/language-select")
+                                if name == "roadmap":
+                                    unselected = page.locator(".timeline-toolbar button[aria-pressed=false]")
+                                    expect(unselected).to_have_count(3)
+                                    for i, control in enumerate(unselected.all()):
+                                        assert_control_boundary(control, paper,
+                                                                label=f"{profile}/roadmap/unselected-{i}")
+                                else:
+                                    selects = page.locator("#outcome-form select")
+                                    expect(selects).to_have_count(3)
+                                    for i, control in enumerate(selects.all()):
+                                        # Native select fill can vary by UA; outer paper is explicit.
+                                        assert_control_boundary(control, paper, include_fill=False,
+                                                                label=f"{profile}/impact/outcome-select-{i}")
                             page.add_script_tag(url=base+"/__qa-pinned-axe.js")
                             result=page.evaluate("""async()=>axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}})""")
                             violations=[{"id":v["id"],"impact":v["impact"],"nodes":[{"target":n["target"],"failure":n.get("failureSummary")} for n in v["nodes"]]} for v in result["violations"]]

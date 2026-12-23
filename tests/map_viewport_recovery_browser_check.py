@@ -1,5 +1,6 @@
 """Isolated Chromium visual-viewport magnification fixture; not physical iOS."""
 from pathlib import Path
+import os
 import re
 from playwright.sync_api import sync_playwright, expect
 
@@ -61,6 +62,11 @@ def keyboard_fixture(browser):
     expect(drawer).to_have_class("sidebar")
     page.evaluate("qaResize(844)")
     dock(state);state.fill("Ill");page.keyboard.press("ArrowDown");expect(state).to_be_focused()
+    if os.environ.get("RUNNER_TEMP"):
+        # Existing hosted artifact wildcard *-drawer-*-fixture.png; fixture only.
+        evidence = Path(os.environ["RUNNER_TEMP"]) / "helpmap-mobile-fixtures"
+        evidence.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=evidence/"chromium-emulated-keyboard-drawer-dock-fixture.png", scale="css")
     page.locator("#stateOption").tap();expect(state).to_have_value("Illinois");expect(state).not_to_be_focused();undocked()
     assert page.evaluate("qaClicks.state===1")
     city=page.locator("#searchCity")

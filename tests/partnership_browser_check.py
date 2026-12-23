@@ -9,10 +9,13 @@ def main():
     with sync_playwright() as pw:
         browser=pw.chromium.launch()
         context=browser.new_context(viewport={"width":390,"height":844},has_touch=True)
-        posts=[];reads=[];attempt=[];errors=[]
+        posts=[];reads=[];attempt=[];errors=[];availability=[];enabled=False
         def route_request(route):
             request=route.request;u=urlparse(request.url)
             if u.netloc!="staging.myhelpmap.com":route.abort();return
+            if u.path=="/api/v2/partnerships/status":
+                availability.append(request.method)
+                route.fulfill(status=200 if enabled else 503,json={"available":True} if enabled else {"detail":"Unavailable"});return
             if u.path=="/api/v2/partnerships":
                 posts.append(request.post_data_json);route.fulfill(status=503 if len(posts)==1 else 201,json={"ok":True});return
             if u.path=="/api/v2/admin/partnerships":
@@ -38,9 +41,26 @@ def main():
         expect(back).to_have_css("background-color","rgb(23, 60, 49)")
         assert back.bounding_box()["height"]>=44
         assert page.locator("form#partnershipForm").count()==1
+        expect(page.locator("#partnershipForm")).to_be_hidden()
+        expect(page.locator("#partner-retry")).to_be_visible()
+        expect(page.locator("#partner-availability")).to_contain_text("temporarily unavailable")
+        assert availability==["GET"] and not posts
+        # Changing locale when inactive never sends a proposal or repeats readiness.
+        page.locator("#helpmapLanguage").select_option("es")
+        expect(page.locator("#partner-availability")).to_contain_text("no está disponible")
+        expect(page.locator("#partner-retry")).to_have_text("Comprobar de nuevo")
+        expect(page.locator("#partnershipForm")).to_be_hidden()
+        assert availability==["GET"] and not posts
+        page.locator("#helpmapLanguage").select_option("en")
+        enabled=True
+        page.locator("#partner-retry").click()
+        expect(page.locator("#partnershipForm")).to_be_visible()
+        expect(page.locator("#partner-retry")).to_be_hidden()
+        expect(page.locator("#partner-heading")).to_be_focused()
+        assert availability==["GET","GET"] and not posts
         for name in ("Your name","Organization","Business contact email","Brief partnership proposal (20–1000 characters)"):
             expect(page.get_by_label(name,exact=True)).to_be_visible()
-        assert not posts and not reads and page.evaluate("localStorage.length===0")
+        assert not posts and not reads and page.evaluate("Object.keys(localStorage).every(k=>k==='helpmap.language') && sessionStorage.length===0")
         page.locator("#partner-name").fill("Synthetic Liaison")
         page.locator("#partner-org").fill("Fixture Organization")
         page.locator("#partner-email").fill("fixture@example.org")

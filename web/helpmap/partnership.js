@@ -18,19 +18,39 @@ const dictionary={
  duplicate:["A similar proposal was already received.","Ya se recibió una propuesta similar.","Подібну пропозицію вже отримано.","Похожее предложение уже получено."],
  invalid:["Check the fields and remove sensitive information or links.","Revisa los campos y elimina información sensible o enlaces.","Перевірте поля та вилучіть чутливі дані або посилання.","Проверьте поля и удалите чувствительные данные или ссылки."],
  unavailable:["The private inbox is temporarily unavailable. Try again later.","El buzón privado no está disponible temporalmente. Inténtalo más tarde.","Приватна скринька тимчасово недоступна. Спробуйте пізніше.","Личный ящик временно недоступен. Попробуйте позже."],
+ checking:["Checking whether the private inbox is available…","Comprobando si el buzón privado está disponible…","Перевіряємо доступність приватної скриньки…","Проверяем доступность личного ящика…"],
+ retry:["Check again","Comprobar de nuevo","Перевірити знову","Проверить снова"],
  rate:["Too many submissions; try later.","Demasiados envíos; inténtalo más tarde.","Забагато запитів; спробуйте пізніше.","Слишком много запросов; попробуйте позже."]
 };
 const languages=["en","es","uk","ru"],form=document.getElementById("partnershipForm"),status=document.getElementById("partner-status");
-const submit=form.querySelector("button[type=submit]");
+const submit=form.querySelector("button[type=submit]"),availability=document.getElementById("partner-availability"),retry=document.getElementById("partner-retry");
 const t=key=>dictionary[key][Math.max(0,languages.indexOf(window.HelpMapI18n?.language || "en"))];
-let message=null,retryId=null,signature=null,pending=false;
+let message=null,retryId=null,signature=null,pending=false,stage="checking";
 function render(){
  document.querySelectorAll("[data-partner]").forEach(el=>el.textContent=t(el.dataset.partner));
  document.title=t("heading");status.textContent=message?t(message):"";
- submit.disabled=pending;submit.textContent=t(pending?"sending":"send");
+ submit.disabled=pending||stage!=="available";submit.textContent=t(pending?"sending":"send");
+ form.hidden=stage!=="available";
+ availability.hidden=stage==="available";
+ availability.textContent=stage==="checking"?t("checking"):stage==="unavailable"?t("unavailable"):"";
+ retry.hidden=stage!=="unavailable";retry.disabled=stage==="checking";
 }
+// Readiness response contains only a boolean, never names, counts, or credentials.
+async function checkAvailability(focusAfter=false){
+ stage="checking";render();
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ try{
+   const response=await fetch("/api/v2/partnerships/status",{cache:"no-store",signal:controller.signal});
+   const result=response.ok?await response.json():null;
+   stage=result?.available===true?"available":"unavailable";
+ }catch{stage="unavailable";}
+ finally{clearTimeout(timer);}
+ render();
+ if(focusAfter===true&&stage==="available")document.getElementById("partner-heading")?.focus({preventScroll:true});
+}
+retry.addEventListener("click",()=>checkAvailability(true));
 form.addEventListener("submit",async event=>{
- event.preventDefault();if(pending||!form.reportValidity())return;
+ event.preventDefault();if(stage!=="available"||pending||!form.reportValidity())return;
  const fd=new FormData(form),payload={name:String(fd.get("name")||"").trim(),organization:String(fd.get("organization")||"").trim(),email:String(fd.get("email")||"").trim(),proposal:String(fd.get("proposal")||"").trim(),website:String(fd.get("website")||""),consent:fd.get("consent")!==null};
  const current=JSON.stringify(payload);
  if(current!==signature){signature=current;retryId=crypto.randomUUID();}
@@ -42,5 +62,5 @@ form.addEventListener("submit",async event=>{
  }catch{message="unavailable";}
  finally{pending=false;render();}
 });
-document.addEventListener("helpmap:languagechange",render);render();
+document.addEventListener("helpmap:languagechange",render);render();checkAvailability();
 })();

@@ -2,7 +2,7 @@
 .hm-feedback h3 { margin: 0; font-size: 16px; font-weight: 700; color: #f0f4fa; }
 .hm-feedback p { margin: 8px 0 12px; }
 .hm-feedback-choices { display: flex; gap: 8px; }
-.hm-feedback button { border: 1px solid #536075; background: transparent; color: #eef2f8; font: inherit; font-size: 14px; font-weight: 600; border-radius: 12px; min-height: 42px; padding: 8px 12px; cursor: pointer; }
+.hm-feedback button { border: 1px solid #72849d; background: transparent; color: #eef2f8; font: inherit; font-size: 14px; font-weight: 600; border-radius: 12px; min-height: 42px; padding: 8px 12px; cursor: pointer; }
 .hm-feedback-choices button { flex: 1; }
 .hm-feedback button.hm-feedback-yes { color: #a2e8be; border-color: #3a8264; }
 .hm-feedback button:hover, .hm-feedback button[aria-expanded="true"] { background: #263449; }
@@ -13,7 +13,7 @@
 .hm-feedback fieldset { min-width: 0; border: 0; padding: 0; margin: 0 0 12px; }
 .hm-feedback legend { margin-bottom: 8px; font-weight: 600; font-size: 14px; }
 .hm-feedback label { display: flex; align-items: center; gap: 9px; padding: 6px 0; font-size: 14px; }
-.hm-feedback textarea { box-sizing: border-box; width: 100%; font: inherit; font-size: 14px; padding: 9px; color: #eef2f8; background: #101827; border: 1px solid #536075; border-radius: 8px; resize: vertical; }
+.hm-feedback textarea { box-sizing: border-box; width: 100%; font: inherit; font-size: 14px; padding: 9px; color: #eef2f8; background: #101827; border: 1px solid #72849d; border-radius: 8px; resize: vertical; }
 .hm-feedback .hm-feedback-privacy { font-size: 12px; }
 .hm-feedback .hm-feedback-submit { width: 100%; background: #2e5d9e; border-color: #5779ae; }
 .hm-feedback .hm-feedback-message { margin: 10px 0 0; color: #a9d9c1; }

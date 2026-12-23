@@ -4,10 +4,13 @@
 <body><main>
 <nav aria-label="HelpMap"><a href="./index.html" class="hm-nav-link hm-nav-back"><svg class="hm-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7"/></svg><span data-partner="back">Back to HelpMap</span></a>
 <label for="helpmapLanguage" data-partner="language">Language</label><select id="helpmapLanguage"><option value="en">English</option><option value="es">Español</option><option value="uk">Українська</option><option value="ru">Русский</option></select></nav>
-<h1 data-partner="heading">Partner with HelpMap</h1>
+<h1 id="partner-heading" tabindex="-1" data-partner="heading">Partner with HelpMap</h1>
 <p data-partner="intro">Represent a nonprofit, public agency, employer, educator or other community partner? Tell us how we could work together.</p>
 <p data-partner="privacy">This optional form sends your name, organization, business email and proposal to the private HelpMap owner inbox. It is not published or used as a review. Entries expire after 90 days; backups must be deleted within the same retention period. Do not include immigration status, SSNs, medical information, case numbers, addresses, phone numbers or other sensitive information. No files or links are needed.</p>
-<form method="post" id="partnershipForm" aria-describedby="privacy-consent">
+<div id="partner-availability" role="status" aria-live="polite" data-partner="checking">Checking whether the private inbox is available…</div>
+<button id="partner-retry" type="button" data-partner="retry" hidden>Check again</button>
+<noscript><p>Enable JavaScript to check whether the private partnership inbox is available. No contact details have been sent.</p></noscript>
+<form method="post" id="partnershipForm" aria-describedby="privacy-consent" hidden>
 <label for="partner-name" data-partner="name">Your name</label><input id="partner-name" name="name" maxlength="100" minlength="2" required autocomplete="name">
 <label for="partner-org" data-partner="organization">Organization</label><input id="partner-org" name="organization" maxlength="120" minlength="2" required autocomplete="organization">
 <label for="partner-email" data-partner="email">Business contact email</label><input id="partner-email" name="email" type="email" maxlength="180" required autocomplete="email">
