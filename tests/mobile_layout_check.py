@@ -340,6 +340,9 @@ def main():
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")
                                 half_height=sidebar.bounding_box()["height"]
                                 half_grid_height=page.locator(".categories").bounding_box()["height"]
+                                def grid_geometry():
+                                    return page.evaluate("""() => {const e=document.querySelector('.categories'), c=getComputedStyle(e);return {position:document.querySelector('.sidebar').dataset.drawerPosition,classes:document.querySelector('.sidebar').className,height:e.getBoundingClientRect().height,cssHeight:c.height,maxHeight:c.maxHeight,inlineHeight:e.style.height,scrollHeight:e.scrollHeight,viewport:[innerWidth,innerHeight],portrait:matchMedia('(orientation:portrait)').matches}}""")
+                                print("Half category geometry",grid_geometry(),flush=True)
                                 cdp=context.new_cdp_session(page)
                                 def drag_grip(dy):
                                     box=grip.bounding_box()
@@ -359,6 +362,7 @@ def main():
                                 page.wait_for_function("h => document.querySelector('.sidebar').getBoundingClientRect().height>h+70",arg=half_height)
                                 capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-full-fixture")
                                 grid=page.locator(".categories")
+                                print("Full category geometry",grid_geometry(),flush=True)
                                 page.wait_for_function("h=>document.querySelector('.categories').getBoundingClientRect().height>h+40",arg=half_grid_height,timeout=5000)
                                 print("Expanded category scroll geometry",page.evaluate("() => ({positions:document.querySelector('.sidebar').dataset.drawerPosition,height:document.querySelector('.categories').getBoundingClientRect().height,max:getComputedStyle(document.querySelector('.categories')).maxHeight})"),flush=True)
                                 grid.scroll_into_view_if_needed()

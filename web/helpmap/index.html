@@ -2479,6 +2479,7 @@
       drawerSnap = drawerCollapsed ? "peek" : position === "full" && compact ? "full" : "half";
       resourceDrawer.dataset.drawerPosition = drawerSnap;
       resourceDrawer.classList.toggle("is-expanded", compact && drawerSnap === "full");
+      updateDrawerCategoryHeight();
       drawerGrip.setAttribute("aria-label", t("drawerGrip") + ": " + t("drawerPosition"+drawerSnap[0].toUpperCase()+drawerSnap.slice(1)));
       if (drawerCollapsed) $("aboutHelpMap").open = false;
       drawerContent.hidden = drawerCollapsed && compact;
@@ -2528,6 +2529,18 @@
       const bottom=parseFloat(getComputedStyle(resourceDrawer).bottom)||22;
       return snapLogic.bounds(v,bottom);
     }
+    function updateDrawerCategoryHeight(pixels=null){
+      if(!portraitSheet()){
+        categoryGrid.style.removeProperty("height");
+        categoryGrid.style.removeProperty("max-height");
+        return;
+      }
+      const h=pixels===null
+        ? (drawerSnap==="full"?"min(48dvh, 420px)":"min(35dvh, 280px)")
+        : Math.max(180,Math.min(420,pixels*.48))+"px";
+      categoryGrid.style.height=h;
+      categoryGrid.style.maxHeight=h;
+    }
     function clearDragStyle(){
       if(dragFrame){cancelAnimationFrame(dragFrame);dragFrame=0;}
       resourceDrawer.classList.remove("is-dragging");
@@ -2559,7 +2572,7 @@
         const pixels=snapLogic.dragHeight(gripStart.height,gripStart.dy,gripStart.bounds);
         const height=pixels+"px";
         resourceDrawer.style.height=height;resourceDrawer.style.maxHeight=height;
-        resourceDrawer.style.setProperty("--drawer-category-height",Math.max(180,Math.min(420,pixels*.48))+"px");
+        updateDrawerCategoryHeight(pixels);
       });
     });
     function finishGrip(event,cancelled=false){
@@ -2587,6 +2600,8 @@
       event.preventDefault();setDrawerSnap(snapLogic.step(drawerSnap,0,delta));
     });
     resourceDrawer.dataset.drawerPosition = drawerSnap;
+    updateDrawerCategoryHeight();
+    window.addEventListener("resize",()=>{if(!gripStart?.dragging)updateDrawerCategoryHeight();},{passive:true});
     // A keyboard-user entering a covered mobile marker needs to see the focused target.
     $("map").addEventListener("focusin", event => {
       const marker = event.target.closest(".leaflet-marker-icon");
