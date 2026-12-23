@@ -24,7 +24,9 @@ def main():
         server, thread, base = start_local_app(Path(work) / "area-fixture.db")
         try:
             with db.get_conn() as conn:
-                conn.execute("DELETE FROM grants WHERE category='clothing'")
+                # Keep controlled two-state shelter/rental fixtures isolated from
+                # the shared mobile fixture's synthetic Illinois homeless shelter.
+                conn.execute("DELETE FROM grants WHERE category IN ('clothing','emergency-shelter')")
                 conn.executemany("""INSERT INTO grants (title, category, status, lat, lng, state, city, zip)
                    VALUES (?,?,?,?,?,?,?,?)""", [
                         ("Dental area QA", "dental", "published", 40.239, -75.681, "PA", "Test", "18000"),
