@@ -103,6 +103,13 @@ def main():
                 expect(city).to_have_value("Palatine village")
                 assert partitions == ["IL.json"] and not nearby and not zips
                 page.locator("#findResources").tap() if is_mobile else page.locator("#findResources").click()
+                if is_mobile:
+                    # User-approved touch search reveals the map; reopen to inspect
+                    # filters and the same result list without a new search.
+                    expect(page.locator("#resourceSidebar")).to_have_attribute("data-drawer-position","peek")
+                    expect(page.locator("#sidebarContent")).to_be_hidden()
+                    page.locator("#sidebarToggle").tap()
+                    expect(page.locator("#resourceSidebar")).to_have_attribute("data-drawer-position","half")
                 expect(page.locator("#count")).to_have_text("7")
                 expect(page.locator("#areaLabel")).to_have_text("Within 10 mi of Palatine, IL (approx.)")
                 expect(page.locator('[data-type="all"] .hm-category-count')).to_have_text("7")
