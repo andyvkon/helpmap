@@ -229,26 +229,29 @@
        preserves gradual clipping by the sheet instead of toggling visibility. */
     .staging-history-badge {
       position: fixed; z-index: 950; left: 20px; bottom: 86px;
-      display: flex; align-items: center; gap: 4px; pointer-events: none;
+      display:flex; align-items:center; gap:0; pointer-events:none;
+      border:1px solid rgba(129,232,183,.38); border-radius:24px;
+      background:rgba(17,34,43,.94); color:#d4ffe3;
+      box-shadow:0 8px 22px rgba(0,0,0,.35);
     }
     .staging-history-toggle, .staging-history-dismiss {
-      pointer-events: auto; touch-action: manipulation;
+      pointer-events:auto; touch-action:manipulation; border:0;
+      background:transparent; color:inherit; font:inherit; cursor:pointer;
+      margin:0; box-shadow:none;
     }
     .staging-history-dismiss {
-      display:grid; place-items:center; width:44px; height:44px;
-      border:1px solid rgba(129,232,183,.38); border-radius:50%;
-      background:rgba(17,34,43,.94); color:#d4ffe3; font:inherit; font-size:22px;
-      cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.35);
+      display:grid; place-items:center; flex:0 0 44px; width:44px; height:44px;
+      padding:0; border-radius:0 24px 24px 0; font-size:16px; line-height:1;
     }
     .staging-history-toggle {
-      display: flex; align-items: center; gap: 8px; min-height: 44px;
-      border: 1px solid rgba(129,232,183,.38); border-radius: 24px;
-      background: rgba(17,34,43,.94); color: #d4ffe3; font: inherit;
-      font-weight: 650; font-size: 13px; padding: 8px 15px; cursor: pointer;
-      box-shadow: 0 8px 22px rgba(0,0,0,.35);
+      display:flex; align-items:center; gap:6px; min-height:44px; min-width:44px;
+      border-radius:24px 0 0 24px; font-weight:650; font-size:13px; padding:6px 3px 6px 11px;
     }
-    .staging-history-toggle:focus-visible, .staging-history-dismiss:focus-visible, .staging-toast-close:focus-visible {
-      outline: 2px solid #baf4cd; outline-offset: 3px;
+    .staging-history-toggle:focus-visible, .staging-history-dismiss:focus-visible {
+      outline:2px solid #baf4cd; outline-offset:-3px;
+    }
+    .staging-toast-close:focus-visible {
+      outline:2px solid #baf4cd; outline-offset:3px;
     }
     .staging-history-toggle-count { color: #a8d9c0; font-size: 11px; }
     .staging-toast-history {

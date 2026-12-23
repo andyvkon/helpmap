@@ -15,11 +15,24 @@ const isLocalUi = url => url.origin === PUBLIC_SCOPE.origin &&
   /^[A-Za-z0-9._-]+\.(?:js|css)$/.test(url.pathname.slice(PUBLIC_SCOPE.pathname.length));
 // A reload can carry validators on the incoming Request itself. Remove only
 // HTTP cache validators for public map/UI GETs; never revalidate stale bytes.
-const networkFresh = req => {
+const networkFresh = async req => {
   const headers = new Headers(req.headers);
   headers.delete("if-none-match");
   headers.delete("if-modified-since");
-  return fetch(req, {cache:"no-store", headers});
+  const response = await fetch(req, {cache:"no-store", headers});
+  // A no-store upstream request alone does not forbid the browser from
+  // storing the returned response. Keep its UI copy uncacheable, too.
+  // Preserve already-fresh responses and redirect/error/opaque semantics;
+  // never reconstruct a response from another origin or final redirect URL.
+  if (response.status !== 200 || response.redirected ||
+      !["basic","default"].includes(response.type) ||
+      (response.url && new URL(response.url).origin !== PUBLIC_SCOPE.origin) ||
+      /(?:^|,)\s*no-store\s*(?:,|$)/i.test(response.headers.get("cache-control") || "")) return response;
+  const out = new Headers(response.headers);
+  out.set("Cache-Control", "no-store, max-age=0");
+  out.set("Pragma", "no-cache");
+  out.set("Expires", "0");
+  return new Response(response.body, {status:response.status,statusText:response.statusText,headers:out});
 };
 const STATIC_SHELL = new Set([
   OFFLINE_PAGE,

@@ -97,6 +97,18 @@ def main():
         toast=page.locator("#stagingToast")
         expect(toggle).to_be_visible()
         expect(toast).to_be_hidden()
+        # One shared pill surface, with two distinct accessible interactive
+        # areas. The unobtrusive X still has a 44-by-44 CSS-pixel target.
+        assert badge.evaluate("""el=>{
+            const [open,close]=el.children, outer=getComputedStyle(el), a=getComputedStyle(open), b=getComputedStyle(close);
+            const r=open.getBoundingClientRect(), x=close.getBoundingClientRect();
+            return el.children.length===2 && open.tagName==='BUTTON' && close.tagName==='BUTTON' &&
+                outer.borderTopWidth==='1px' && outer.backgroundColor!=='rgba(0, 0, 0, 0)' &&
+                a.borderTopWidth==='0px' && b.borderTopWidth==='0px' &&
+                a.backgroundColor==='rgba(0, 0, 0, 0)' && b.backgroundColor==='rgba(0, 0, 0, 0)' &&
+                parseFloat(b.fontSize)<=16 && x.width>=44 && x.height>=44 &&
+                Math.abs(r.right-x.left)<1 && el.getBoundingClientRect().width<180;
+        }"""), "Updates and small X must share one compact pill with independent full-size touch targets"
         screenshot(page,"peek")
         initial=toggle.bounding_box()
         def drag_to(top):

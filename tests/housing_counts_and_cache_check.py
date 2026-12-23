@@ -88,8 +88,14 @@ def cache(browser):
         base=f'http://127.0.0.1:{server.server_port}/index.html'
         try:
             navigations=[]
+            ui_responses=[]
+            page.on("response",lambda r:ui_responses.append({"url":r.url,"status":r.status,"cache":r.headers.get("cache-control",""),"worker":r.from_service_worker}) if "/fresh.js?" in r.url else None)
             page.on("framenavigated",lambda frame:navigations.append(frame.url) if frame==page.main_frame else None)
             guard="helpmap:pwa:reloaded-release"
+            def fresh_http_count():
+                return sum(path.startswith('/fresh.js') and code==200 for path,code,_,_ in http_events)
+            def assert_ui_no_store():
+                assert ui_responses and ui_responses[-1]["worker"] and ui_responses[-1]["status"]==200 and "no-store" in ui_responses[-1]["cache"],(ui_responses,http_events)
             def diagnostic():
                 return page.evaluate("""async()=>{
                     const r=await navigator.serviceWorker.getRegistration();
@@ -102,13 +108,13 @@ def cache(browser):
             def fresh_asset(asset):
                 try:page.wait_for_function("a=>window.assetVersion===a",arg=asset,timeout=10000)
                 except Exception:
-                    print("Fresh asset condition failed:",asset,diagnostic(),http_events,flush=True)
+                    print("Fresh asset condition failed:",asset,diagnostic(),http_events,ui_responses,flush=True)
                     raise
             def ready(version, asset):
                 fresh_asset(asset)
                 try:page.wait_for_function("v=>navigator.serviceWorker.controller?.scriptURL.endsWith('?v='+v)",arg=version,timeout=20000)
                 except Exception:
-                    print("Controller condition failed:",version,diagnostic(),http_events,flush=True)
+                    print("Controller condition failed:",version,diagnostic(),http_events,ui_responses,flush=True)
                     raise
             page.goto(base);ready(versions[0],1)
             page.wait_for_timeout(300)
@@ -125,10 +131,15 @@ def cache(browser):
             page.wait_for_function("v=>sessionStorage.getItem('helpmap:pwa:reloaded-release')===v",arg=versions[1])
             ready(versions[1],2);page.wait_for_timeout(500)
             assert len(navigations)==3,navigations
+            assert_ui_no_store()
+            before_same=fresh_http_count()
             page.reload(wait_until="commit");ready(versions[1],2);page.wait_for_timeout(400)
             assert len(navigations)==4,navigations # no loop on ordinary same-release refresh
+            assert fresh_http_count()>before_same,(http_events,ui_responses)
+            assert_ui_no_store()
             # A third startup release activates after real user input. It must
             # not reload a working form, even though the controller changed.
+            before_c=fresh_http_count()
             marker_gate[0]=threading.Event();marker_started[0]=threading.Event()
             marker(versions[2]);(p/'fresh.js').write_text('window.assetVersion=3')
             page.reload(wait_until="domcontentloaded")
@@ -136,6 +147,8 @@ def cache(browser):
             # Prove the previous B worker served new UI bytes independently of C
             # installation. The C marker remains held until genuine form input.
             fresh_asset(3)
+            assert fresh_http_count()>before_c,(http_events,ui_responses)
+            assert_ui_no_store()
             page.locator("#draft").click();page.keyboard.type("Keep this unfinished form")
             expect(page.locator("#draft")).to_have_value("Keep this unfinished form")
             with page.expect_response(lambda r:r.url.endswith('/release-version.json') and r.status==200,timeout=10000) as c_response:

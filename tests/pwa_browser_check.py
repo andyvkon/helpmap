@@ -54,9 +54,11 @@ def main():
                     route.abort()
             context.route("https://unpkg.com/**", cached_leaflet)
             context.route("https://tiles.stadiamaps.com/**", lambda route: route.abort())
-            page.goto(base + MAP)
+            initial_response=page.goto(base + MAP)
+            assert initial_response and "no-store" in initial_response.headers.get("cache-control",""), "Uncontrolled initial map must not enter browser cache"
             expect(page.locator("#stateInput")).to_be_visible()
             page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=15000)
+            assert page.evaluate("""async()=>{const r=await fetch('./pwa-register.js',{cache:'no-store'});return r.ok && (r.headers.get('cache-control')||'').includes('no-store');}"""), "Controlled UI script response must not enter browser cache"
             cdp = context.new_cdp_session(page)
             parsed = cdp.send("Page.getAppManifest")
             assert parsed["url"].endswith("/web/helpmap/manifest.webmanifest"), parsed
