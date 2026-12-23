@@ -1114,9 +1114,9 @@
         <span class="category-label" data-i18n="catFood">Food assistance</span>
       </button>
 
-      <button class="category-btn" data-type="shelter" type="button" aria-pressed="false">
+      <button class="category-btn" data-type="emergency-shelter" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 10.3l1.25 1.56L5.5 10.7V21h5.25v-5.2h2.5V21h5.25V10.7l1.45 1.16 1.25-1.56L12 3Z"/></svg></span>
-        <span class="category-label" data-i18n="catShelter">Housing &amp; shelter</span>
+        <span class="category-label" data-i18n="catEmergencyShelter">Homeless shelters</span>
       </button>
 
       <button class="category-btn" data-type="medical" type="button" aria-pressed="false">
@@ -1149,10 +1149,8 @@
 
     <section id="categoryContext" class="category-context" hidden>
       <div id="categoryContextName" class="detail-label"></div>
-      <div id="housingSubcategories" class="housing-subcategories" role="group" aria-label="Housing &amp; shelter" data-i18n-label="catShelter" hidden>
-        <button type="button" data-housing="shelter" aria-pressed="false"><span data-i18n="catAllHousing">All housing assistance</span></button>
+      <div id="housingSubcategories" class="housing-subcategories" role="group" aria-label="Housing assistance" data-i18n-label="catAffordableHousing" hidden>
         <button type="button" data-housing="affordable-housing" aria-pressed="false"><span data-i18n="catAffordableHousing">Affordable housing</span></button>
-        <button type="button" data-housing="emergency-shelter" aria-pressed="false"><span data-i18n="catEmergencyShelter">Emergency shelters</span></button>
         <button type="button" data-housing="rental-assistance" aria-pressed="false"><span data-i18n="catRentalAssistance">Rental assistance</span></button>
         <p data-i18n="housingAvailabilityNote">Affordable housing may require rent, eligibility checks or a waitlist. Shelter listings do not guarantee an available bed.</p>
       </div>
@@ -1240,6 +1238,7 @@
       education: "catEducation", financial: "catFinancial", "tax-preparation": "catTaxPreparation", veterans: "catVeterans",
       disability: "catDisability", "domestic-violence": "catDomesticViolence", benefits: "catBenefits"
     });
+    // Legacy API umbrella is retained for compatibility, not a selectable public tile.
     const HOUSING_CATEGORIES = Object.freeze(["shelter", "affordable-housing", "emergency-shelter", "rental-assistance"]);
     const NATIONAL_HELP = ["referral211", "https://211.org/"];
     const TAX_AIDE = ["referralTaxAide", "https://taxaide.aarpfoundation.org/"];
@@ -1922,7 +1921,7 @@
     }
 
     const categoryOrder = [
-      "all", "jobs", "education", "tax-preparation", "financial", "legal", "shelter",
+      "all", "jobs", "education", "tax-preparation", "financial", "legal",
       "emergency-shelter", "medical", "childcare", "transportation", "refugee",
       "disability", "veterans", "utility", "food", "clothing", "domestic-violence",
       "affordable-housing", "rental-assistance", "dental", "mental-health", "substance-use",
@@ -1947,11 +1946,11 @@
 
     function renderFilterCount() {
       const selected = selectedCategories.length === 1 ? selectedCategories[0] : null;
-      const housing = HOUSING_CATEGORIES.includes(selected);
+      const housing = ["affordable-housing", "rental-assistance"].includes(selected);
       const medical = medicalCategories.includes(selected);
       $("categoryContext").hidden = !selectedCategories.length;
       $("categoryContextName").hidden = !selected;
-      $("categoryContextName").textContent = selected ? t(housing ? "catShelter" : medical ? "catMedical" : CATEGORY_KEYS[selected]) : "";
+      $("categoryContextName").textContent = selected ? t(medical ? "catMedical" : CATEGORY_KEYS[selected]) : "";
       $("housingSubcategories").hidden = !housing;
       $("medicalSubcategories").hidden = !medical;
       document.querySelectorAll("[data-housing], [data-medical]").forEach(button => {

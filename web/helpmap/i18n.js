@@ -135,7 +135,7 @@
     chooseCategories: ["Choose one or more categories, or leave all unchecked to show everything.", "Elige una o más categorías o deja todas sin marcar para mostrar todo.", "Виберіть одну чи кілька категорій. Якщо не вибрати жодної, буде показано всі.", "Выберите одну или несколько категорий. Если не выбрать ни одной, будут показаны все."],
     applyCategories: ["Apply categories", "Aplicar categorías", "Застосувати категорії", "Применить категории"],
     categoriesSelected: ["Selected: {count}", "Selección: {count}", "Вибрано: {count}", "Выбрано: {count}"],
-    catEmergencyShelter: ["Emergency shelters", "Albergues de emergencia", "Екстрені притулки", "Экстренные приюты"],
+    catEmergencyShelter: ["Homeless shelters", "Albergues para personas sin hogar", "Притулки для бездомних", "Приюты для бездомных"],
     catAffordableHousing: ["Affordable housing", "Vivienda asequible", "Доступне житло", "Доступное жильё"],
     catRentalAssistance: ["Rental assistance", "Ayuda con el alquiler", "Допомога з орендою", "Помощь с арендой"],
     catMentalHealth: ["Mental health services", "Atención de salud mental", "Допомога з психічного здоров’я", "Помощь в области психического здоровья"],
