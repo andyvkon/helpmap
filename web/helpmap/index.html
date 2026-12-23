@@ -217,6 +217,14 @@
     }
 
     .staging-toast[hidden], .staging-history-toggle[hidden] { display: none; }
+    /* Map controls may not float above the compact search drawer. The
+       visibility class preserves the update panel's own hidden/open state. */
+    .staging-history-toggle.is-drawer-covered, .staging-toast.is-drawer-covered {
+      visibility:hidden; pointer-events:none;
+    }
+    @media (max-width:820px), (max-width:950px) and (max-height:500px) and (orientation:landscape) {
+      .staging-history-toggle { z-index:900; }
+    }
     .staging-history-toggle {
       position: fixed; z-index: 1150; left: 20px; bottom: 86px;
       display: flex; align-items: center; gap: 8px; min-height: 44px;
@@ -3364,6 +3372,31 @@
       let preference = null;
       let lastRendered = "";
       let loaded = false;
+      const drawer = $("resourceSidebar");
+      const compactDrawer=window.matchMedia("(max-width:820px), (max-width:950px) and (max-height:500px) and (orientation:landscape)");
+      function syncDrawerLayer(){
+        const d=drawer?.getBoundingClientRect();
+        for(const element of [toggle,toast]){
+          const r=element.getBoundingClientRect();
+          const horizontal=d && r.right>d.left && r.left<d.right;
+          // The chip disappears as the sheet reaches it. When a user has
+          // deliberately opened the history, keep that panel until the sheet
+          // covers its top; restore it on drag down without changing preference.
+          const covered=Boolean(compactDrawer.matches && d && !element.hidden && horizontal &&
+            r.height>0 && d.bottom>r.top && (element===toggle?d.top<r.bottom:d.top<=r.top+1));
+          if(covered && element.contains(document.activeElement)) $("sidebarToggle")?.focus({preventScroll:true});
+          element.classList.toggle("is-drawer-covered",covered);
+        }
+      }
+      // ResizeObserver follows the real continuously dragged sheet as well as
+      // its snap animation. No polling or visibility preference modification.
+      if(drawer && typeof ResizeObserver==="function"){
+        const observer=new ResizeObserver(syncDrawerLayer);observer.observe(drawer);
+        observer.observe(toggle);observer.observe(toast);
+      }
+      compactDrawer.addEventListener?.("change",syncDrawerLayer);
+      window.addEventListener("resize",syncDrawerLayer,{passive:true});
+      drawer?.addEventListener("transitionend",syncDrawerLayer);
       try { preference = sessionStorage.getItem(preferenceKey); } catch (_) {}
       function setExpanded(open, remember = false, moveFocus = false) {
         toast.hidden = !open;
@@ -3373,7 +3406,12 @@
           preference = open ? "no" : "yes";
           try { sessionStorage.setItem(preferenceKey, preference); } catch (_) {}
         }
-        if (moveFocus) (open ? close : toggle).focus({preventScroll: true});
+        syncDrawerLayer();
+        if (moveFocus) {
+          const target=open?close:toggle;
+          if((open?toast:toggle).classList.contains("is-drawer-covered")) $("sidebarToggle")?.focus({preventScroll:true});
+          else target.focus({preventScroll:true});
+        }
       }
       close.addEventListener("click", () => setExpanded(false, true, true));
       toggle.addEventListener("click", () => setExpanded(true, true, true));
@@ -3450,6 +3488,7 @@
           const firstLoad = !loaded;
           loaded = true;
           if (firstLoad) setExpanded(preference === "no");
+          else syncDrawerLayer();
           lastRendered = signature;
         } catch (_) {
           // A missing or invalid release feed must never interfere with the map.

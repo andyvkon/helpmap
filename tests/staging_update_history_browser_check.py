@@ -1,5 +1,6 @@
 """Exercise real release-history markup, CSS and script with offline staging fixtures."""
 from pathlib import Path
+import os
 import re
 import shutil
 from playwright.sync_api import sync_playwright, expect
@@ -10,6 +11,8 @@ styles = re.search(r"<style>(.*?)</style>", source, re.S).group(1)
 assert 'id="stagingUpdates"' not in source
 widget = source[source.index('  <button type="button" class="staging-history-toggle"'):source.index("</body>")]
 fixture = "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'><style>" + styles + "</style></head><body>" + widget + "</body></html>"
+drawer_markup = """<main class="map-page"><section class="sidebar is-collapsed" id="resourceSidebar" data-drawer-position="peek"><div class="title-row"><h1>HelpMap</h1><button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Expand menu">▲</button></div></section></main>"""
+drawer_fixture = fixture.replace("<body>","<body>"+drawer_markup,1)
 releases = [
     {"deployed_at": f"2026-12-{19-i:02d}T20:00:00Z", "commit": str(i),
      "changes": [f"Release {i} — a confirmed update", "<b>not HTML</b>"],
@@ -18,12 +21,16 @@ releases = [
 ]
 
 def main():
+    capture=Path(os.environ["RUNNER_TEMP"])/"helpmap-mobile-fixtures" if os.getenv("RUNNER_TEMP") else None
+    if capture:capture.mkdir(parents=True,exist_ok=True)
+    def screenshot(page,name):
+        if capture:page.screenshot(path=str(capture/("updates-drawer-"+name+"-after.png")))
     with sync_playwright() as p:
         # CI installs its pinned browser; system fallback for offline local QA.
         executable = p.chromium.executable_path
         fallback = shutil.which("chromium") if not Path(executable).is_file() else None
         browser = p.chromium.launch(headless=True, **({"executable_path": fallback} if fallback else {}))
-        state = {"feed": list(releases)}
+        state = {"feed": list(releases), "drawer": False}
         requests = []
         def intercept(route):
             url = route.request.url
@@ -31,7 +38,7 @@ def main():
                 requests.append(url)
                 route.fulfill(json={"releases": state["feed"]})
             else:
-                route.fulfill(content_type="text/html", body=fixture)
+                route.fulfill(content_type="text/html", body=drawer_fixture if state["drawer"] else fixture)
         context = browser.new_context(viewport={"width": 1440, "height": 900})
         context.route("**/*", intercept)
         context.add_init_script("window.setInterval = (fn) => { window.__releasePoll = fn; return 1; };")
@@ -75,6 +82,7 @@ def main():
         expect(toast).to_be_visible()
         context.close()
         # Mobile starts compact; both close button and independent scrolling are accessible.
+        state["drawer"]=True
         mobile = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         mobile.route("**/*", intercept)
         page = mobile.new_page()
@@ -84,6 +92,35 @@ def main():
         page.locator("#stagingHistoryToggle").tap()
         expect(page.locator("#stagingToastClose")).to_be_in_viewport()
         assert page.locator("#stagingToastHistory").evaluate("(el) => el.scrollHeight > el.clientHeight")
+        page.locator("#stagingToastClose").tap()
+        expect(page.locator("#stagingHistoryToggle")).to_be_visible()
+        screenshot(page,"peek")
+        # Actual sheet CSS and geometry: covered controls are hidden without
+        # changing the update preference, the original green toggle remains.
+        page.locator("#stagingHistoryToggle").focus()
+        page.evaluate("document.querySelector('#resourceSidebar').className='sidebar is-expanded'")
+        expect(page.locator("#stagingHistoryToggle")).to_be_hidden()
+        expect(page.locator("#sidebarToggle")).to_be_visible()
+        expect(page.locator("#sidebarToggle")).to_be_focused()
+        assert page.locator("#stagingHistoryToggle").get_attribute("hidden") is None
+        screenshot(page,"full")
+        page.evaluate("document.querySelector('#resourceSidebar').className='sidebar'")
+        expect(page.locator("#stagingHistoryToggle")).to_be_visible()
+        # Simulate intermediate actual drag height before settling.
+        page.evaluate("""() => {const d=document.querySelector('#resourceSidebar');d.className='sidebar is-dragging';d.style.height='780px';d.style.maxHeight='780px';}""")
+        expect(page.locator("#stagingHistoryToggle")).to_be_hidden()
+        screenshot(page,"drag")
+        page.evaluate("""() => {const d=document.querySelector('#resourceSidebar');d.className='sidebar is-collapsed';d.style.removeProperty('height');d.style.removeProperty('max-height');}""")
+        expect(page.locator("#stagingHistoryToggle")).to_be_visible()
+        page.locator("#stagingHistoryToggle").tap()
+        expect(page.locator("#stagingToast")).to_be_visible()
+        page.evaluate("document.querySelector('#resourceSidebar').className='sidebar is-expanded'")
+        expect(page.locator("#stagingToast")).to_be_hidden()
+        expect(page.locator("#sidebarToggle")).to_be_visible()
+        assert page.locator("#stagingHistoryToggle").get_attribute("aria-expanded")=="true"
+        page.evaluate("document.querySelector('#resourceSidebar').className='sidebar is-collapsed'")
+        expect(page.locator("#stagingToast")).to_be_visible()
+        expect(page.locator("#stagingToastHistory article")).to_have_count(13)
         page.locator("#stagingToastClose").tap()
         expect(page.locator("#stagingHistoryToggle")).to_be_visible()
         mobile.close()
@@ -97,7 +134,7 @@ def main():
         assert len(requests) == before
         public.close()
         browser.close()
-    print("Staging history: scroll, all 12+ entries, collapse/reopen, refresh, mobile, public isolation passed")
+    print("Staging history: scroll, all 12+ entries, collapse/reopen, refresh, mobile drawer overlap/drag restoration, green toggle and public isolation passed")
 
 if __name__ == "__main__":
     main()
