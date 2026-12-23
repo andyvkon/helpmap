@@ -361,9 +361,47 @@ def favorites_map(lookup: FavoritesMapLookup, response: Response):
         if lookup.pending_ids:
             # Production DB paths are rejected before any draft selection.
             guarded = staging_scope(conn, ids=lookup.pending_ids)
-            where += f" OR (status='draft' AND id IN ({slots(lookup.pending_ids)}) AND lower(trim(category)) IN ({slots(draft_categories)}) AND {guarded})"
+            # Do not broaden draft Legal Aid to all providers. The previous
+            # EOIR public-organization roster feed has a precise source tuple.
+            # New office IDs must also have the guarded public-office ledger
+            # location_kind. Legacy roster IDs must satisfy the same closed
+            # staging_scope (approved fingerprint or guarded ledger).
+            eoir = """(lower(trim(category))='legal'
+              AND source_name IN ('U.S. DOJ EOIR Recognized Organizations Roster',
+                                  'U.S. DOJ Executive Office for Immigration Review')
+              AND (source_url='https://www.justice.gov/eoir/media/1398081/dl?inline='
+                OR (substr(source_url,1, length('https://www.justice.gov/eoir/media/1398081/dl?inline#page=')) =
+                     'https://www.justice.gov/eoir/media/1398081/dl?inline#page='
+                    AND length(substr(source_url,length('https://www.justice.gov/eoir/media/1398081/dl?inline#page=')+1)) BETWEEN 1 AND 4
+                    AND substr(source_url,length('https://www.justice.gov/eoir/media/1398081/dl?inline#page=')+1) NOT GLOB '*[^0-9]*'))
+              AND lower(title) NOT LIKE '%confidential%' AND lower(title) NOT LIKE '%safe house%'
+              AND lower(title) NOT LIKE '%domestic violence%' AND lower(title) NOT LIKE '%shelter%'
+              AND lower(title) NOT LIKE '%battered%' AND lower(title) NOT LIKE '%survivor%'
+              AND instr(lower(title),lower(trim(address)))=0 AND instr(title,'@')=0
+              AND ((length(source_record_id)=29 AND substr(source_record_id,1,5)='eoir:'
+                    AND substr(source_record_id,6) NOT GLOB '*[^0-9a-f]*')
+                OR (length(source_record_id)=31 AND substr(source_record_id,1,7)='office:'
+                    AND substr(source_record_id,8) NOT GLOB '*[^0-9a-f]*'
+                    AND EXISTS(SELECT 1 FROM resource_source_records AS s
+                        WHERE s.resource_id=grants.id AND s.source_name=grants.source_name
+                        AND s.source_record_id=grants.source_record_id AND s.needs_review=1
+                        AND CASE WHEN json_valid(s.raw_data) THEN json_extract(s.raw_data,'$.location_kind') END
+                            ='public_nonprofit_immigration_legal_office_pending_renewal'))))"""
+            where += f" OR (status='draft' AND id IN ({slots(lookup.pending_ids)}) AND (lower(trim(category)) IN ({slots(draft_categories)}) OR {eoir}) AND {guarded})"
             args.extend((*lookup.pending_ids, *draft_categories))
         sql = f"SELECT {fields} FROM grants WHERE id IN ({slots(ids)}) {mapped} AND ({where}) ORDER BY id"
-        return {"resources": [dict(row) for row in conn.execute(sql,args)]}
+        rows=[]
+        for row in conn.execute(sql,args):
+            record=dict(row)
+            if record["status"]=="draft" and record["category"]=="legal":
+                name=record["title"].strip()
+                # Match the existing client-side contact/title exclusions
+                # before returning newly allowed draft legal coordinates.
+                if (not 0<len(name)<=150 or re.search(r"[<>\x00-\x1f@]",name)
+                    or re.search(r"\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b",name)
+                    or re.search(r"\b\d{1,6}\s+[^,]{1,45}\b(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way)\b",name,re.I)):
+                    continue
+            rows.append(record)
+        return {"resources": rows}
     finally:
         conn.close()

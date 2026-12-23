@@ -182,6 +182,12 @@
     .hm-review-label.is-verified { color:#a8e3c2; }
     .hm-cost-badge { display:inline-block; max-width:100%; margin:3px 0 0; font-size:11.5px; line-height:1.35;
       color:#c7d4e6; overflow-wrap:anywhere; }
+    .hm-detail-status-line { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:5px 12px; }
+    .hm-detail-status-line .hm-service-status { margin-left:auto; text-align:right; padding:4px 0; color:#c7d4e6; font-size:12px; line-height:1.4; }
+    .hm-detail-status-line .hm-service-status.is-free { color:#a8e3c2; font-weight:600; }
+    .hm-service-cost { margin:5px 0 9px; color:#c7d4e6; font-size:12px; line-height:1.45; }
+    .hm-service-cost small { display:block; font-size:12px; }
+    .hm-service-cost a { color:#b8d1ff; text-decoration:underline; }
     .hm-cost-badge.is-program { color:#dbeaff; font-weight:600; }
     .hm-cost-badge.is-free, .hm-cost-guidance > summary .is-free { color:#a8e3c2; font-weight:600; }
     .hm-cost-inline { display:block; font-size:13px; line-height:1.4; color:#c7d4e6; overflow-wrap:anywhere; }
@@ -1935,9 +1941,25 @@
         || {kind:"unknown",label:"costUnknown",note:"costUnknownNote",href:null};
     }
     function costBadge(r) {
+      const service=window.HelpMapCostGuidance?.serviceProfile(r);
+      if(service?.free)return '<span class="hm-cost-badge is-free"><span aria-hidden="true">✓ </span><span data-i18n="'+service.label+'"></span> · <span data-i18n="serviceCostScope"></span></span>';
       const p=costProfile(r);
       const icon=p.free?'<span aria-hidden="true">✓ </span>':p.kind==="unknown"?'<span aria-hidden="true">? </span>':"";
       return '<span class="hm-cost-badge'+(p.kind==="program"?" is-program":"")+(p.free?" is-free":"")+'">'+icon+'<span data-i18n="'+p.label+'"></span></span>';
+    }
+    function serviceCostStatus(r) {
+      const p=window.HelpMapCostGuidance?.serviceProfile(r);
+      const label=p?.free?"serviceFree":"serviceCostUnknownShort";
+      return '<span class="hm-service-status'+(p?.free?' is-free':'')+'">'+
+        (p?.free?'<span aria-hidden="true">✓ </span>':'<span aria-hidden="true">? </span>')+
+        '<span data-i18n="'+label+'"></span></span>';
+    }
+    function serviceCostGuidance(r) {
+      const p=window.HelpMapCostGuidance?.serviceProfile(r);
+      if(!p?.free)return "";
+      // An explicit scope next to the badge prevents mistaking the underlying
+      // benefit, other services or review status for an individual free service.
+      return '<section class="hm-service-cost"><small data-i18n="'+p.note+'"></small><a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="serviceCostEvidence"></a></section>';
     }
     function costGuidance(r, program = null) {
       const p=costProfile(r);
@@ -2255,7 +2277,8 @@
         </div>
         ${shareManual}
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
-        ${reviewInfo}
+        <div class="hm-detail-status-line">${reviewInfo}${serviceCostStatus(r)}</div>
+        ${serviceCostGuidance(r)}
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
         <p>${escapeHtml([r.address, r.city, r.state, r.zip].filter(Boolean).join(", "))}</p>
         ${phone}
@@ -3803,12 +3826,25 @@
     const favAPI=window.HelpMapFavorites;
     const favPanel=$("favoritesMapPanel"), favList=$("favoritesMapList");
     const ft=(key,name="")=>favAPI.translate(key,name);
+    const favoriteRowKey=item=>item.id?"id:"+item.id:"legacy:"+item.url;
     function renderFavoritesMap() {
       const mode=favoritesMapMode;
       if(!mode)return;
       const saved=favAPI.readSaved();
       const available=saved.map(item=>[item,mode.records.get(item.id)])
         .filter(([item,r])=>r&&favAPI.isMatch(item,r));
+      // Keep previously loaded, eligible rows until leaving this view (or an
+      // explicit fresh lookup). The retained snapshot holds only local IDs and
+      // names; current saved storage alone controls counts and map points.
+      const current=new Map(saved.map(item=>[favoriteRowKey(item),item]));
+      saved.forEach(item=>mode.rowOrder.add(favoriteRowKey(item)));
+      available.forEach(([item])=>mode.retained.set(favoriteRowKey(item),item));
+      const displayed=[];
+      for(const key of mode.rowOrder){
+        const item=current.get(key)||mode.retained.get(key);
+        if(item)displayed.push(item);
+        else mode.rowOrder.delete(key);
+      }
       const counts=new Map();
       available.forEach(([,r])=>counts.set(r.type,(counts.get(r.type)||0)+1));
       $("favoritesMapBack").textContent="← "+ft("backToSearch");
@@ -3842,27 +3878,30 @@
       const focusWasMapPin=document.activeElement?.matches("[data-favorite-map-pin]");
       favList.replaceChildren();
       mode.layer.clearLayers();
-      saved.forEach((item,index)=>{
+      displayed.forEach((item,index)=>{
+        const key=favoriteRowKey(item), isSaved=current.has(key);
         const r=mode.records.get(item.id), row=document.createElement("li");
-        row.className="hm-resource-row";
-        row.dataset.savedId=String(item.id||index);
-        const label=document.createElement(r&&favAPI.isMatch(item,r)?"button":"div");
+        const safe=!!r&&favAPI.isMatch(item,r);
+        row.className="hm-resource-row"+(!isSaved?" hm-favorite-card-retained":"");
+        row.dataset.savedId=key;
+        const label=document.createElement(safe&&isSaved?"button":"div");
         label.id="favorites-resource-"+index;
         label.className="resource-item";
-        if(r&&favAPI.isMatch(item,r)){
-          label.type="button";
+        if(safe){
+          if(isSaved)label.type="button";
           label.innerHTML='<div class="resource-name">'+escapeHtml(r.name)+'</div>'+
             '<div class="hm-resource-badges">'+reviewLabel(r)+' '+costBadge(r)+'</div>'+
             '<div class="resource-meta">'+escapeHtml(resourceMeta(r))+'</div>';
           i18n.updateText(label);
           favAPI.decorate(label,r);
-          label.addEventListener("click",()=>{
+          if(isSaved)label.addEventListener("click",()=>{
             map.setView([r.lat,r.lng],Math.max(map.getZoom(),14),{animate:false});
             showDetail(r,label);
           });
           row.append(label);
           const pin=document.createElement("button");
           pin.type="button";pin.className="hm-favorite-map-pin";pin.dataset.favoriteMapPin="true";
+          pin.disabled=!isSaved;
           const pinLabel=ft("focusOnMap",r.name);
           pin.setAttribute("aria-label",pinLabel);pin.title=pinLabel;
           pin.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
@@ -3880,8 +3919,8 @@
           });
           row.append(pin);
           favAPI.mountListAction(row,r,label.id,$("favoritesMapStatus"));
-          mode.layer.addLayer(makeMarker(r));
-        }else{
+          if(isSaved)mode.layer.addLayer(makeMarker(r));
+        }else if(isSaved){
           label.textContent=item.name;
           const note=document.createElement("small");
           note.className="hm-favorite-note";
@@ -3897,13 +3936,15 @@
           });
           row.append(remove);
         }
-        favList.append(row);
+        // A withdrawn/unavailable row that was removed is never retained
+        // or given a re-add action; only current eligible loaded rows can undo.
+        if(isSaved||safe)favList.append(row);
       });
       if(hadFocus){
         const same=Array.from(favList.children).find(row=>row.dataset.savedId===focusedId);
-        const target=same?.querySelector(focusWasMapPin?"[data-favorite-map-pin]":
-          focusWasRemove?"button[data-favorite-control],.hm-fav-unavailable-remove":"button");
-        (target||$("favoritesMapHeading")).focus({preventScroll:true});
+        const target=same?.querySelector(focusWasMapPin?"[data-favorite-map-pin]:not(:disabled)":
+          focusWasRemove?"button[data-favorite-control],.hm-fav-unavailable-remove":"button:not(:disabled)");
+        (target||same?.querySelector("button[data-favorite-control]")||$("favoritesMapHeading")).focus({preventScroll:true});
       }
       updateLoadingIndicator();
     }
@@ -3913,6 +3954,7 @@
       mode.controller?.abort();
       const controller=new AbortController();
       mode.controller=controller; mode.loading=true;mode.error=false;mode.records=new Map();
+      mode.retained.clear();mode.rowOrder.clear();
       renderFavoritesMap();
       // The API accepts 40 IDs per lookup. Saved lists may be larger; load
       // bounded chunks only after an intentional click, with no geolocation.
@@ -3976,10 +4018,8 @@
         collapsed:drawerCollapsed,scroll:drawerContent.scrollTop,records:new Map(),
         resumeBrowse:browseEnabled && browseInteracted && (searchState==="loading"||!!browseRequest),
         resumeCounts:browseEnabled && browseInteracted && countRequestPending,
-        layer:L.markerClusterGroup({maxClusterRadius:50,showCoverageOnHover:false,
-          disableClusteringAtZoom:13,iconCreateFunction:cluster=>L.divIcon({
-            className:"hm-favorite-cluster",html:'<span aria-hidden="true" class="hm-favorite-cluster-star">★</span><span class="hm-favorite-cluster-count">'+i18n.number(cluster.getChildCount())+'</span>',
-            iconSize:[44,44],iconAnchor:[22,22]})})};
+        retained:new Map(),rowOrder:new Set(),
+        layer:L.layerGroup()};
       favoritesMapMode=mode;
       // A browse response is viewport-dependent. Abort an in-flight normal
       // browse before fitting saved places; resume only previously pending

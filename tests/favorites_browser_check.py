@@ -270,6 +270,20 @@ def main():
             expect(page.locator("#favoritesMapCount")).to_have_text("Show 1 on map")
             assert page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==1
             page.keyboard.press("Escape")
+            retained=page.locator("#favoritesMapList li").filter(has_text="Remote public food fixture")
+            expect(retained).to_have_class("hm-resource-row hm-favorite-card-retained")
+            expect(retained.locator("[data-favorite-control]")).to_have_text("☆")
+            expect(retained.locator("[data-favorite-map-pin]")).to_be_disabled()
+            assert all(row["id"]!=remote_id for row in local())
+            retained.locator("[data-favorite-control]").click()
+            expect(page.locator("#favoritesMapSavedCount")).to_have_text("41 saved")
+            expect(page.locator("#favoritesMapCount")).to_have_text("Show 2 on map")
+            assert page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==2
+            assert any(row["id"]==remote_id for row in local())
+            retained.locator("[data-favorite-control]").click()
+            expect(page.locator("#favoritesMapSavedCount")).to_have_text("40 saved")
+            expect(retained.locator("[data-favorite-control]")).to_have_text("☆")
+            assert len(calls)==2
             page.locator("#favoritesMapBack").click()
             actual=page.evaluate("()=>({view:[map.getCenter().lat,map.getCenter().lng,map.getZoom()],snap:drawerSnap,scope:searchMode,zip:searchEl.value,ids:results.map(r=>r.id)})")
             assert actual==original,(original,actual)
@@ -428,22 +442,17 @@ def main():
                 assert stage_page.evaluate("()=>!detailCardEl.classList.contains('active')")
                 expect(stage_page.locator("#sidebarToggle")).to_be_focused()
                 assert pin_requests==[]
-                # Render the exact cluster icon geometry for representative
-                # 1–3-digit counts on the isolated real Leaflet map.
-                circle=stage_page.evaluate("""()=>{
-                  const make=favoritesMapMode.layer.options.iconCreateFunction;
-                  return [1,12,400].map(n=>{
-                    const marker=L.marker(map.getCenter(),{icon:make({getChildCount:()=>n})}).addTo(map);
-                    const el=marker.getElement(), r=el.getBoundingClientRect(),
-                          count=el.querySelector('.hm-favorite-cluster-count'), cr=count.getBoundingClientRect(),
-                          style=getComputedStyle(el);
-                    const ok=Math.abs(r.width-r.height)<1&&Math.abs(r.width-44)<1&&
-                      cr.left>=r.left&&cr.right<=r.right&&cr.top>=r.top&&cr.bottom<=r.bottom&&
-                      style.borderTopLeftRadius==='50%'&&count.textContent===String(n);
-                    map.removeLayer(marker);return ok;
-                  });
+                # Favorites uses individual actual resource markers, retaining
+                # their existing saved appearance but without a grouped count
+                # badge. Ordinary search keeps its own clustering.
+                assert stage_page.evaluate("""()=>{
+                  const group=favoritesMapMode.layer;
+                  return group instanceof L.LayerGroup&&!(group instanceof L.MarkerClusterGroup)&&
+                    group.getLayers().every(marker=>{
+                      const icon=marker.getElement()?.querySelector('.apple-marker');
+                      return marker instanceof L.Marker&&icon&&marker.getElement().classList.contains('hm-is-favorite');
+                    })&&!document.querySelector('.hm-favorite-cluster');
                 }""")
-                assert all(circle),circle
                 stage_page.locator("#sidebarToggle").click()
                 expect(stage_page.locator("#favoritesMapList")).to_be_visible()
                 stage_page.locator("#favoritesMapList button.resource-item").filter(has_text="Stage housing fixture").click()
@@ -454,6 +463,24 @@ def main():
                 expect(stage_page.locator("#favoritesMapCount")).to_have_text("Show 1 on map")
                 assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==1
                 stage_page.keyboard.press("Escape")
+                retained=stage_page.locator("#favoritesMapList li").filter(has_text="Stage housing fixture")
+                expect(retained).to_have_class("hm-resource-row hm-favorite-card-retained")
+                expect(retained.locator("[data-favorite-control]")).to_have_attribute("aria-pressed","false")
+                expect(retained.locator("[data-favorite-control]")).to_have_text("☆")
+                expect(retained.locator("[data-favorite-map-pin]")).to_be_disabled()
+                expect(retained.locator("button.resource-item")).to_have_count(0)
+                assert stage_page.evaluate("args=>!JSON.parse(localStorage.getItem(args[0])).some(item=>item.id===args[1])",[KEY,stage_rows[1][0]])
+                retained.locator("[data-favorite-control]").click()
+                expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("4 saved")
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("Show 2 on map")
+                expect(retained.locator("[data-favorite-control]")).to_have_text("★")
+                expect(retained.locator("[data-favorite-map-pin]")).to_be_enabled()
+                assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==2
+                retained.locator("[data-favorite-control]").click()
+                expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("3 saved")
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("Show 1 on map")
+                assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length")==1
+                assert pin_requests==[]
                 stage_page.evaluate("()=>HelpMapI18n.setLanguage('ru')")
                 stage_page.locator("#favoritesMapBack").click()
                 assert stage_page.evaluate("()=>map.hasLayer(clusters)&&!favoritesMapMode&&HelpMapI18n.language==='ru'")
@@ -462,6 +489,11 @@ def main():
                 stage_page.reload()
                 expect(stage_page.locator("#helpmapFavoritesShortcut")).to_contain_text("(3)")
                 assert len(stage_calls)==1, "Reload must not automatically refetch favorites"
+                stage_page.locator("#helpmapFavoritesShortcut").click()
+                expect(stage_page.locator("#favoritesMapList")).not_to_contain_text("Stage housing fixture")
+                stage_page.wait_for_function("()=>favoritesMapMode.layer.getLayers().length===1")
+                assert len(stage_calls)==2
+                stage_page.locator("#favoritesMapBack").click()
                 # Synthetic local storage cohort: all available, then no
                 # available locations. No staged DB record is added or removed.
                 stage_page.evaluate("args=>localStorage.setItem(args[0],JSON.stringify(args[1]))",[KEY,saved_stage[:2]])
@@ -471,6 +503,28 @@ def main():
                 expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("2 saved")
                 expect(stage_page.locator("#favoritesMapCount")).to_have_text("Show all 2 on map")
                 expect(stage_page.locator("#favoritesMapCount")).to_be_enabled()
+                # A separate tab can clear real local favorites. The open map
+                # retains only already-loaded safe rows as undo controls, not
+                # as active saves or markers.
+                peer=stage_context.new_page()
+                peer.goto(stage_origin+"/web/helpmap/favorites.html")
+                expect(peer.locator("#favoritesList")).to_contain_text("Stage utility fixture")
+                before_clear_calls=len(stage_calls)
+                peer.locator("#clearFavorites").click()
+                expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("0 saved")
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("No saved places on map")
+                expect(stage_page.locator("#favoritesMapCount")).to_be_disabled()
+                expect(stage_page.locator("#favoritesMapList .hm-favorite-card-retained")).to_have_count(2)
+                expect(stage_page.locator("#favoritesMapList button[data-favorite-control][aria-pressed=false]")).to_have_count(2)
+                assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length===0")
+                retained=stage_page.locator("#favoritesMapList li").filter(has_text="Stage housing fixture")
+                retained.locator("[data-favorite-control]").click()
+                expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("1 saved")
+                expect(stage_page.locator("#favoritesMapCount")).to_have_text("Show all 1 on map")
+                assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length===1")
+                expect(peer.locator("#favoritesList")).to_contain_text("Stage housing fixture")
+                assert len(stage_calls)==before_clear_calls
+                peer.close()
                 stage_page.locator("#favoritesMapBack").click()
                 stage_page.evaluate("args=>localStorage.setItem(args[0],JSON.stringify(args[1]))",[KEY,saved_stage[2:]])
                 stage_page.reload()
@@ -479,6 +533,49 @@ def main():
                 expect(stage_page.locator("#favoritesMapCount")).to_have_text("No saved places on map")
                 expect(stage_page.locator("#favoritesMapCount")).to_be_disabled()
                 assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length===0")
+                unavailable=stage_page.locator("#favoritesMapList li").filter(has_text="Stage withdrawn fixture")
+                unavailable.locator(".hm-fav-unavailable-remove").click()
+                expect(stage_page.locator("#favoritesMapList")).not_to_contain_text("Stage withdrawn fixture")
+                expect(stage_page.locator("#favoritesMapList .hm-favorite-card-retained")).to_have_count(0)
+                # Proven official EOIR public organization roster exception.
+                # These are synthetic IDs/addresses, guarded in the local test
+                # database, not the owner's real organization or live data.
+                stage_page.locator("#favoritesMapBack").click()
+                base_url="https://www.justice.gov/eoir/media/1398081/dl?inline"
+                titles=("Synthetic EOIR legacy office","Synthetic EOIR guarded office")
+                with db.get_conn() as cx:
+                    legal_ids=[]
+                    for i,(title,prefix,source,url) in enumerate([
+                        (titles[0],"eoir","U.S. DOJ Executive Office for Immigration Review",base_url+"#page=63"),
+                        (titles[1],"office","U.S. DOJ EOIR Recognized Organizations Roster",base_url+"="),
+                    ]):
+                        source_id=prefix+":"+format(i+1,"024x")
+                        rid=cx.execute("INSERT INTO grants(title,category,status,lat,lng,state,city,address,zip,source_name,source_record_id,source_url) VALUES(?,'legal','draft',?,?,'IL','Synthetic','1 Public Test Rd','60000',?,?,?)",
+                            (title,39.8+i*.5,-89.6+i*.5,source,source_id,url)).lastrowid
+                        legal_ids.append(rid)
+                        if prefix=="office":
+                            cx.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",
+                                (rid,source,source_id,'{"preview_review":"REVIEW_ONLY_RELEASE_PENDING","location_kind":"public_nonprofit_immigration_legal_office_pending_renewal"}'))
+                        else:
+                            row=cx.execute("SELECT * FROM grants WHERE id=?",(rid,)).fetchone()
+                            approved.write_text(approved.read_text()+preview.identity(row)+"\n")
+                # A real normal-map marker click opens the standard detail
+                # card, whose favorite action is now eligible for this source.
+                stage_page.evaluate("()=>openStateResults('IL')")
+                stage_page.evaluate("()=>{setDrawerSnap('peek'); map.setView([39.8,-89.6],14,{animate:false});}")
+                stage_page.locator(".leaflet-marker-icon[title='Synthetic EOIR legacy office · Pending review']").click()
+                expect(stage_page.locator("#detailCard")).to_contain_text(titles[0])
+                expect(stage_page.locator("#detailShare")).to_have_count(0)
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("☆")
+                stage_page.locator("#favoriteAction button").click()
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("★")
+                assert stage_page.evaluate("args=>JSON.parse(localStorage.getItem(args[0])).some(item=>item.id===args[1]&&item.scope==='staging')",[KEY,legal_ids[0]])
+                stage_page.keyboard.press("Escape")
+                if stage_page.locator("#sidebarContent").is_hidden():
+                    stage_page.locator("#sidebarToggle").click()
+                stage_page.locator("#helpmapFavoritesShortcut").click()
+                expect(stage_page.locator("#favoritesMapList button.resource-item")).to_contain_text(titles[0])
+                assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length===1")
                 stage_context.close()
 
             browser.close()

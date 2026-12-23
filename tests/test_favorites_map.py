@@ -80,6 +80,36 @@ class FavoritesMapTest(unittest.TestCase):
         for ids,pending_ids in [([1]*41,[]),([0],[]),(["1"],[]),([True],[]),([1.0],[]),([2**53],[]),(list(range(1,41)),[41])]:
             self.assertEqual(self.lookup(ids,pending_ids).status_code,422)
         self.assertEqual(self.path.read_bytes(),before)
+    def test_eoir_public_office_source_gate(self):
+        official="U.S. DOJ EOIR Recognized Organizations Roster"
+        legacy="U.S. DOJ Executive Office for Immigration Review"
+        base="https://www.justice.gov/eoir/media/1398081/dl?inline"
+        fixtures=[
+            (21,"Public legacy office",legacy,base+"#page=63","eoir",None),
+            (22,"Public guarded office",official,base+"=","office","public_nonprofit_immigration_legal_office_pending_renewal"),
+            (23,"Wrong office kind",official,base+"=","office","unverified_private_legal_office"),
+            (24,"Spoofed source",official,"https://evil.invalid/eoir/media/1398081/dl?inline=","eoir",None),
+            (25,"Confidential shelter",legacy,base+"#page=4","eoir",None),
+            (26,"Withdrawn office",legacy,base+"#page=5","eoir",None),
+            (27,"Unrelated legal office","Generic legal directory",base+"#page=9","eoir",None),
+            (28,"Call 312-555-0199",official,base+"=","office","public_nonprofit_immigration_legal_office_pending_renewal"),
+            (29,"Address suffix 123 Test Rd",legacy,base+"#page=11","eoir",None),
+            (30,"Invalid source page",legacy,base+"#page=9x","eoir",None),
+        ]
+        with db.get_conn() as c:
+            for i,name,source,url,prefix,kind in fixtures:
+                source_id=prefix+":"+format(i,"024x")
+                c.execute("INSERT INTO grants(id,title,category,status,lat,lng,state,city,address,zip,source_name,source_record_id,source_url) VALUES(?,?,'legal','draft',42,-88,'IL','Synthetic','123 Test Rd','60000',?,?,?)",(i,name,source,source_id,url))
+                if kind:
+                    c.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",(i,source,source_id,json.dumps({"preview_review":"REVIEW_ONLY_RELEASE_PENDING","location_kind":kind})))
+            rows=c.execute("SELECT * FROM grants WHERE id>=21").fetchall()
+        self.approved.write_text("\n".join(preview.identity(r) for r in rows)+"\n")
+        self.withdrawn.write_text(preview.identity(next(r for r in rows if r["id"]==26))+"\n")
+        self.assertEqual(self.ids(self.lookup([],list(range(21,31)))),[21,22])
+        self.assertEqual(self.ids(self.lookup(list(range(21,31)))),[])
+        with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
+            self.assertEqual(self.lookup([],[21,22]).status_code,404)
+
     def test_get_is_not_a_draft_endpoint(self):
         self.assertEqual(self.client.get("/api/v2/resources/favorites-map").status_code,405)
 

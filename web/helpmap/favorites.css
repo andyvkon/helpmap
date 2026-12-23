@@ -118,6 +118,9 @@ body.hm-favorites-map-mode #nearMeRecovery { display:none !important; }
 #favoritesMapList .hm-resource-row { gap:0; padding-right:6px; box-sizing:border-box;
   border:1px solid #a58b53; border-radius:12px; background:rgba(255,255,255,.025); }
 #favoritesMapList .resource-item.hm-is-favorite { outline:none; }
+#favoritesMapList .hm-favorite-card-retained { border-color:#425269; }
+#favoritesMapList .hm-favorite-card-retained .hm-favorite-star[aria-pressed="false"] { color:#b9c2cc; }
+#favoritesMapList .hm-favorite-map-pin:disabled { color:#8290a0; opacity:.65; cursor:default; }
 #favoritesMapList .resource-item:focus-visible { outline:2px solid #87dace; outline-offset:-2px; }
 #favoritesMapList .resource-item:hover { transform:none; }
 #favoritesMapList div.resource-item { cursor:default; }
@@ -128,7 +131,7 @@ body.hm-favorites-map-mode #nearMeRecovery { display:none !important; }
   align-self:center; flex:0 0 44px; box-sizing:border-box; width:44px; min-width:44px; min-height:44px;
   border:1px solid transparent; border-radius:8px; background:transparent;
   color:#b8e1d2; cursor:pointer; padding:0; }
-#favoritesMapList .hm-favorite-map-pin:hover { color:#d5f5e5; }
+#favoritesMapList .hm-favorite-map-pin:hover:not(:disabled) { color:#d5f5e5; }
 #favoritesMapList .hm-favorite-map-pin:focus-visible { outline:2px solid #87dace; outline-offset:-2px; }
 #helpmapFavoritesShortcut { background:transparent; cursor:pointer; font:inherit; }
 .hm-favorite-back { color:#b9ecd2; background:transparent; border:1px solid #65b693;
@@ -140,8 +143,4 @@ body.hm-favorites-map-mode #nearMeRecovery { display:none !important; }
 #favoritesMapList .hm-resource-badges .hm-review-label,
 #favoritesMapList .hm-resource-badges .hm-cost-badge { margin:0; }
 .hm-favorite-back:focus-visible, #helpmapFavoritesShortcut:focus-visible { outline:2px solid #ffe39a; outline-offset:2px; }
-.hm-favorite-cluster { box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;
-  align-items:center; background:#182333; color:#ffe39a; font-weight:700; border:2px solid #e5b94f;
-  border-radius:50%; line-height:1; }
-.hm-favorite-cluster-star { font-size:13px; }
-.hm-favorite-cluster-count { font-size:12px; font-variant-numeric:tabular-nums; line-height:1.1; white-space:nowrap; }
+/* Favorites uses individual resource pins; normal saved-marker styles remain. */

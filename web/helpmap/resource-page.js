@@ -26,7 +26,14 @@
     const website=L.safeUrl(r.url);if(website)field(fields,"website",i18n.t("openWebsite"),website);
     const src=L.safeUrl(r.source_url);field(fields,"source",r.source_name||(src?i18n.t("openSource"):null),src);
     field(fields,"reviewDate",r.verification_date);
-    const p=window.HelpMapCostGuidance?.profile({...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url},v=>window.HelpMapHousingPrograms?.isHud(v)===true);
+    const normalized={...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url};
+    const service=window.HelpMapCostGuidance?.serviceProfile(normalized);
+    const status=$("publicServiceStatus");
+    status.classList.toggle("is-free",!!service?.free);
+    message(status,service?.free?"serviceFree":"serviceCostUnknownShort");
+    $("resourceServiceCost").hidden=!service?.free;
+    if(service?.free)$("resourceServiceCostEvidence").href=service.href;
+    const p=window.HelpMapCostGuidance?.profile(normalized,v=>window.HelpMapHousingPrograms?.isHud(v)===true);
     if(p){message($("resourceCostLabel"),p.label);message($("resourceCostNote"),p.note);$("resourceCostPolicy").hidden=!p.href;if(p.href)$("resourceCostPolicy").href=p.href;$("resourceCost").hidden=false;}
     const maps=new URL("https://www.google.com/maps/search/");maps.searchParams.set("api","1");maps.searchParams.set("query",address);$("resourceDirections").href=maps.href;
     $("resourcePublicLink").value=publicUrl;article.hidden=false;status.hidden=true;

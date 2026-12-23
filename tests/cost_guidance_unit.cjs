@@ -53,13 +53,38 @@ for(const r of [{...ca,sourceUrl:"https://www.cdss.ca.gov/not-office"},{...nv,st
 const fs=require("node:fs"),vm=require("node:vm");
 const html=fs.readFileSync(require("node:path").join(__dirname,"../web/helpmap/index.html"),"utf8");
 const from=html.indexOf("    function costBadge("),to=html.indexOf("    function updateResourceList(",from);
-const ctx=vm.createContext({costProfile:profile,escapeAttr:x=>x});
+const ctx=vm.createContext({costProfile:profile,escapeAttr:x=>x,window:{HelpMapCostGuidance:require("../web/helpmap/cost-guidance.js")}});
 vm.runInContext(html.slice(from,to),ctx);
 const badge=ctx.costBadge(snap),detail=ctx.costGuidance(snap,{cost:"programCostUnknown"});
-assert.match(badge,/is-free/);assert.match(badge,/✓/);assert.match(badge,/costFreeApply/);
+assert.match(badge,/is-free/);assert.match(badge,/✓/);assert.match(badge,/serviceFree/);assert.match(badge,/serviceCostScope/);
 assert.match(detail,/<summary>.*is-free.*✓.*costFreeApply/);assert.match(detail,/costSnapApplyNote/);
 assert.doesNotMatch(detail,/programCostUnknown/);assert.match(detail,/costNotVerification/);
 const unknown=ctx.costBadge({...snap,fee:20});
 assert.match(unknown,/\? /);assert.match(unknown,/costUnknown/);assert.doesNotMatch(unknown,/is-free/);
 assert.match(ctx.costGuidance({...snap,fee:20},{cost:"programCostUnknown"}),/\? .*programCostUnknown/);
 console.log("PASS four exact official SNAP source cohorts and actual index badge/details rendering.");
+
+// Actual intake price is independent of program policy and review status.
+const {serviceProfile}=require("../web/helpmap/cost-guidance.js");
+assert.equal(serviceProfile(snap).label,"serviceFree");
+assert.equal(serviceProfile({...snap,status:"published"}).label,"serviceFree");
+assert.equal(serviceProfile(heap).label,"serviceFree");
+for(const r of [ca,pa,nv,wic,hrsa,bulk,care,hud,job,null,
+ {...snap,source_record_id:""},{...snap,fee:20},{...snap,copay:"$5"},
+ {...snap,name:"Illinois DHS SNAP application office grocery store"},
+ {...snap,source:"Private consultant"},{...snap,sourceUrl:"https://www.dhs.state.il.us.evil.com/"},
+ {...heap,sourceUrl:"https://www.mass.gov/unrelated"}, {...heap,name:"HEAP utility service"}]) {
+ assert.equal(serviceProfile(r).label,"serviceCostUnknown",JSON.stringify(r));
+ assert.ok(!serviceProfile(r).free);
+}
+ctx.window={HelpMapCostGuidance:{serviceProfile}};
+const serviceBadge=ctx.serviceCostGuidance(snap);
+assert.match(ctx.serviceCostStatus(snap),/is-free.*✓.*serviceFree/);
+assert.match(ctx.serviceCostStatus(hrsa),/serviceCostUnknownShort/);
+assert.doesNotMatch(ctx.serviceCostStatus(hrsa),/is-free/);
+assert.match(serviceBadge,/serviceIntakeOnly/);
+assert.match(serviceBadge,/serviceCostEvidence/);
+assert.equal(ctx.serviceCostGuidance({...snap,fee:20}),"");
+assert.equal(ctx.serviceCostGuidance(hrsa),"");
+assert.match(ctx.costGuidance(snap),/costFreeApply/);
+console.log("PASS scoped free service (IL SNAP public intake, MA HEAP application only), separate program/review status and 18+ negative cases.");

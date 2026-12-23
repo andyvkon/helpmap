@@ -60,3 +60,22 @@ for(const bad of [{...snap,source:'Unverified directory'},{...snap,sourceUrl:'ht
 }
 const privatePublic=el();f.mountAction(privatePublic,snap,true);assert.equal(privatePublic.children.length,0);
 console.log('PASS exact IDHS synthetic office suffix minimization, four localized add/remove status strings and 2000ms timer replacement, public denial and nine rejection cases.');
+
+// Exact previous EOIR public organization roster source tuple only.
+const eoir={...draft,id:81,type:'legal',name:'Synthetic legacy legal organization',address:'1 Fixture Rd',
+  source:'U.S. DOJ Executive Office for Immigration Review',
+  sourceUrl:'https://www.justice.gov/eoir/media/1398081/dl?inline#page=63',source_record_id:'eoir:'+'a'.repeat(24)};
+const office={...eoir,id:82,source:'U.S. DOJ EOIR Recognized Organizations Roster',
+  sourceUrl:'https://www.justice.gov/eoir/media/1398081/dl?inline=',source_record_id:'office:'+'b'.repeat(24)};
+for(const legal of [eoir,office]){
+  const c=el();stage.mountAction(c,legal,true);assert.equal(c.children.length,3);
+  c.children[0].click();assert.deepEqual(JSON.parse(storage.get(key)),[{id:legal.id,name:legal.name,scope:'staging'}]);
+  c.children[0].click();assert.equal(storage.has(key),false);
+  const publicC=el();f.mountAction(publicC,legal,true);assert.equal(publicC.children.length,0);
+}
+for(const bad of [{...eoir,source:'Generic legal directory'},{...eoir,sourceUrl:'https://www.justice.gov.evil.invalid/eoir/media/1398081/dl?inline='},
+ {...eoir,sourceUrl:'https://www.justice.gov/eoir/media/1398081/dl?inline#page=1x'},{...eoir,source_record_id:'fake'},
+ {...eoir,name:'Confidential shelter'},{...eoir,name:'Office 312-555-0123'},{...eoir,protected_address:true}]){
+ const c=el();stage.mountAction(c,bad,true);assert.equal(c.children.length,0);
+}
+console.log('PASS exact EOIR staging roster legacy/office ID saves, public pending denial, protected/contact/source spoof exclusions.');

@@ -69,7 +69,24 @@
     if(r.type==="affordable-housing"&&isHud(r)===true)return programs.hud;
     return UNKNOWN;
   }
-  const api=Object.freeze({profile});
+  // Cost of the specific intake service, not the benefit or all services at the location.
+  // Keep allowlisted source/title tuples and explicit fee evidence independent of program profiles.
+  const SERVICE_UNKNOWN=Object.freeze({label:"serviceCostUnknown",note:"serviceCostUnknownNote",href:null});
+  const SERVICE_IL_SNAP=Object.freeze({free:true,label:"serviceFree",note:"serviceIntakeOnly",href:"https://riverbendfoodbank.org/snap-assistance/"});
+  const SERVICE_MA_HEAP=Object.freeze({free:true,label:"serviceFree",note:"serviceIntakeOnly",href:"https://www.mass.gov/how-to/apply-for-home-energy-assistance-heap"});
+  function serviceProfile(r){
+    if(!r||!stableSource(r)||costConflict(r))return SERVICE_UNKNOWN;
+    // IDHS application offices: the existing exact source and title match confirms intake,
+    // and the Illinois-serving SNAP assistance nonprofit explicitly confirms no application fee.
+    if(identifiedBenefit(r)===programs.snap&&String(r.state||"").toUpperCase()==="IL")
+      return SERVICE_IL_SNAP;
+    // Massachusetts explicitly prohibits HEAP application fees at local administering agencies.
+    if(identifiedBenefit(r)===programs.heapMA&&
+       r.sourceUrl==="https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap")
+      return SERVICE_MA_HEAP;
+    return SERVICE_UNKNOWN;
+  }
+  const api=Object.freeze({profile,serviceProfile});
   if(typeof module==="object"&&module.exports)module.exports=api;
   else root.HelpMapCostGuidance=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
