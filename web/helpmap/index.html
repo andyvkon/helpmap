@@ -1972,14 +1972,14 @@
     }
     function costBadge(r) {
       const service=window.HelpMapCostGuidance?.serviceProfile(r);
-      if(service?.free)return '<span class="hm-cost-badge is-free"><span aria-hidden="true">✓ </span><span data-i18n="'+service.label+'"></span> · <span data-i18n="serviceCostScope"></span></span>';
+      if(service?.free)return '<span class="hm-cost-badge is-free"><span aria-hidden="true">✓ </span><span data-i18n="'+service.label+'"></span> · <span data-i18n="'+(service.scope||"serviceCostScope")+'"></span></span>';
       const p=costProfile(r);
       const icon=p.free?'<span aria-hidden="true">✓ </span>':p.kind==="unknown"?'<span aria-hidden="true">? </span>':"";
       return '<span class="hm-cost-badge'+(p.kind==="program"?" is-program":"")+(p.free?" is-free":"")+'">'+icon+'<span data-i18n="'+p.label+'"></span></span>';
     }
     function serviceCostStatus(r) {
       const p=window.HelpMapCostGuidance?.serviceProfile(r);
-      const label=p?.free?"serviceFree":"serviceCostUnknownShort";
+      const label=p?.free?p.label:"serviceCostUnknownShort";
       return '<span class="hm-service-status'+(p?.free?' is-free':'')+'">'+
         (p?.free?'<span aria-hidden="true">✓ </span>':'<span aria-hidden="true">? </span>')+
         '<span data-i18n="'+label+'"></span></span>';

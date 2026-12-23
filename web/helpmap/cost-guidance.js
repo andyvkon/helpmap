@@ -72,18 +72,44 @@
   // Cost of the specific intake service, not the benefit or all services at the location.
   // Keep allowlisted source/title tuples and explicit fee evidence independent of program profiles.
   const SERVICE_UNKNOWN=Object.freeze({label:"serviceCostUnknown",note:"serviceCostUnknownNote",href:null});
-  const SERVICE_IL_SNAP=Object.freeze({free:true,label:"serviceFree",note:"serviceIntakeOnly",href:"https://riverbendfoodbank.org/snap-assistance/"});
-  const SERVICE_MA_HEAP=Object.freeze({free:true,label:"serviceFree",note:"serviceIntakeOnly",href:"https://www.mass.gov/how-to/apply-for-home-energy-assistance-heap"});
+  const SERVICE_IL_SNAP=Object.freeze({free:true,label:"serviceFree",scope:"serviceCostScope",note:"serviceIntakeOnly",href:"https://riverbendfoodbank.org/snap-assistance/"});
+  const SERVICE_MA_HEAP=Object.freeze({free:true,label:"serviceFree",scope:"serviceCostScope",note:"serviceIntakeOnly",href:"https://www.mass.gov/how-to/apply-for-home-energy-assistance-heap"});
+  const SERVICE_SSA=Object.freeze({free:true,label:"serviceFree",scope:"serviceCostScope",note:"serviceSsaNote",href:"https://www.ssa.gov/OP_Home/handbook/handbook.15/handbook-1512.html"});
+  const SERVICE_JOBCORPS=Object.freeze({free:true,label:"serviceFreeEligible",scope:"serviceScopeTraining",note:"serviceJobCorpsNote",href:"https://www.jobcorps.gov/faqs"});
+  const SERVICE_NY_WIC=Object.freeze({free:true,label:"serviceFree",scope:"serviceScopeWicScreening",note:"serviceNyWicNote",href:"https://www.health.ny.gov/prevention/nutrition/wic/faqs.htm"});
+  const SERVICE_AUSTIN_WIC=Object.freeze({free:true,label:"serviceFreeEligible",scope:"serviceScopeWic",note:"serviceAustinWicNote",href:"https://www.austintexas.gov/health/programs/women-infants-and-children-wic"});
+  const SERVICE_HEADSTART=Object.freeze({free:true,label:"serviceFreeEligible",scope:"serviceScopeHeadStart",note:"serviceHeadStartNote",href:"https://uscode.house.gov/us/usc/119-120/t42/s9840/"});
   function serviceProfile(r){
     if(!r||!stableSource(r)||costConflict(r))return SERVICE_UNKNOWN;
-    // IDHS application offices: the existing exact source and title match confirms intake,
-    // and the Illinois-serving SNAP assistance nonprofit explicitly confirms no application fee.
-    if(identifiedBenefit(r)===programs.snap&&String(r.state||"").toUpperCase()==="IL")
-      return SERVICE_IL_SNAP;
-    // Massachusetts explicitly prohibits HEAP application fees at local administering agencies.
-    if(identifiedBenefit(r)===programs.heapMA&&
-       r.sourceUrl==="https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap")
-      return SERVICE_MA_HEAP;
+    // Explicit, existing archive cohorts only. Mirrored in app/service_cost.py.
+    // Use raw canonical category when available: a legacy UI alias must not
+    // acquire a cost label that the backend's exact price filter would omit.
+    const clean=value=>String(value??"").replace(/^[ \t\r\n\f\v]+|[ \t\r\n\f\v]+$/g,"");
+    const type=clean(r.category??r.type).toLowerCase(),name=clean(r.title??r.name),
+          source=clean(r.source_name??r.source),url=clean(r.source_url??r.sourceUrl),
+          state=String(r.state||"").toUpperCase(),id=String(r.source_record_id);
+    if(typeof r.source_record_id==="number"&&!Number.isSafeInteger(r.source_record_id))return SERVICE_UNKNOWN;
+    if(!source||!name||retail.test(name)||!id||id.length>128||/[^!-~]/.test(id))return SERVICE_UNKNOWN;
+    // IDHS public application offices and MA local intake, not benefit costs.
+    if(type==="snap"&&state==="IL"&&source==="Illinois Department of Human Services"&&
+       url==="https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5"&&/^Illinois DHS SNAP application office\b/i.test(name))return SERVICE_IL_SNAP;
+    if(type==="utility"&&state==="MA"&&url==="https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap"&&
+       /\b(?:LIHEAP|HEAP|home energy assistance)\b/i.test(name)&&applicantOffice.test(name))return SERVICE_MA_HEAP;
+    if(type==="benefits"&&source==="Social Security Administration"&&
+       url==="https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html"&&
+       /^Social Security field office[ 	]*[–-][ 	]*.+$/i.test(name)&&/^[A-Z0-9]{3}$/.test(id))return SERVICE_SSA;
+    if(type==="jobs"&&source==="U.S. Department of Labor / Job Corps"&&
+       url==="https://www.jobcorps.gov/api/location-search?query_type=get_all"&&
+       /\bJob Corps\b/i.test(name)&&/^[0-9]+$/.test(id))return SERVICE_JOBCORPS;
+    if(type==="wic"&&state==="NY"&&source==="New York State Department of Health"&&
+       url==="https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx"&&
+       /^[0-9]{3}-[0-9]{2}$/.test(id))return SERVICE_NY_WIC;
+    if(type==="wic"&&state==="TX"&&source==="Austin Public Health"&&
+       url==="https://www.austintexas.gov/health/wic-locations"&&
+       /\bWIC (?:Clinic|Center)\b/i.test(name)&&/^[a-z]+(?:-[a-z]+)*$/.test(id))return SERVICE_AUSTIN_WIC;
+    if(type==="childcare"&&source==="HHS Administration for Children and Families / Office of Head Start"&&
+       url==="https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11"&&
+       /\b(?:Early )?Head Start\b/i.test(name)&&/^[0-9]+$/.test(id))return SERVICE_HEADSTART;
     return SERVICE_UNKNOWN;
   }
   const api=Object.freeze({profile,serviceProfile});

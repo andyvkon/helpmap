@@ -537,6 +537,38 @@ def main():
                 finally:
                     with db.get_conn() as conn:
                         conn.execute("DELETE FROM grants WHERE source_record_id IN ('price-qa-a','price-qa-b','price-qa-u')")
+                # Public detail must preserve the independent service status,
+                # localized evidence note, and hide only the loading message.
+                with db.get_conn() as conn:
+                    job_id=conn.execute("""INSERT INTO grants(title,category,status,lat,lng,state,address,city,zip,source_name,source_url,source_record_id)
+                        VALUES ('Synthetic Job Corps center','jobs','published',42.11,-88.01,'IL','1 Fixture Rd','Palatine','60074',
+                        'U.S. Department of Labor / Job Corps','https://www.jobcorps.gov/api/location-search?query_type=get_all','984321')""").lastrowid
+                    unknown_id=conn.execute("""INSERT INTO grants(title,category,status,lat,lng,state,address,city,zip,source_name,source_url,source_record_id)
+                        VALUES ('Synthetic unknown service cost','jobs','published',42.11,-88.01,'IL','2 Fixture Rd','Palatine','60074',
+                        'Synthetic source','https://example.invalid','price-unknown')""").lastrowid
+                public_page=context.new_page()
+                try:
+                    public_page.goto(base+f"/web/helpmap/resource.html?id={job_id}")
+                    expect(public_page.locator("#resourcePage")).to_be_visible()
+                    expect(public_page.locator("#resourcePageStatus")).to_be_hidden()
+                    expect(public_page.locator("#publicServiceStatus")).to_be_visible()
+                    expect(public_page.locator("#publicServiceStatus")).to_have_text("Free if eligible")
+                    expect(public_page.locator("#resourceServiceCost p")).to_contain_text("career training")
+                    expect(public_page.locator("#resourceServiceCostEvidence")).to_have_attribute("href","https://www.jobcorps.gov/faqs")
+                    public_page.evaluate("HelpMapI18n.setLanguage('es')")
+                    expect(public_page.locator("#publicServiceStatus")).to_have_text("Gratis si cumples los requisitos")
+                    expect(public_page.locator("#resourceServiceCost p")).to_contain_text("formación laboral")
+                    public_page.evaluate("HelpMapI18n.setLanguage('en')")
+                    public_page.goto(base+f"/web/helpmap/resource.html?id={unknown_id}")
+                    expect(public_page.locator("#resourcePage")).to_be_visible()
+                    expect(public_page.locator("#resourcePageStatus")).to_be_hidden()
+                    expect(public_page.locator("#publicServiceStatus")).to_have_text("Cost unknown")
+                    expect(public_page.locator("#publicServiceStatus")).to_be_visible()
+                    expect(public_page.locator("#resourceServiceCost")).to_be_hidden()
+                finally:
+                    public_page.close()
+                    with db.get_conn() as conn:
+                        conn.execute("DELETE FROM grants WHERE id IN (?,?)",(job_id,unknown_id))
                 assert not errors, errors
                 print(f"{args.engine}/{profile}: exact category union, coarse on-demand coordinates, "
                       "no location storage or automatic area requests, ZIP flow, focus restoration passed")

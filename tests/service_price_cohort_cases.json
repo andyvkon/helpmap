@@ -1,0 +1,1416 @@
+[
+  {
+    "test": "ssa",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23"
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceSsaNote",
+    "api_fixture": true
+  },
+  {
+    "test": "ssa-wrong-category",
+    "row": {
+      "type": "medical",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-private-source",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Synthetic Consultant",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-wrong-url",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html#invalid",
+      "source_record_id": "A23"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-missing-id",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": ""
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-wrong-id",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "!bad!"
+    },
+    "free": false,
+    "api_fixture": true
+  },
+  {
+    "test": "ssa-id-newline",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23\n"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-retailer",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic Grocery Store",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-empty-title",
+    "row": {
+      "type": "benefits",
+      "name": "",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-unrelated-title",
+    "row": {
+      "type": "benefits",
+      "name": "Other service",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "job",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123"
+    },
+    "free": true,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeTraining",
+    "note": "serviceJobCorpsNote",
+    "api_fixture": true
+  },
+  {
+    "test": "job-wrong-category",
+    "row": {
+      "type": "medical",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "job-private-source",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "Synthetic Consultant",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "job-wrong-url",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all#invalid",
+      "source_record_id": "123"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "job-missing-id",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": ""
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "job-wrong-id",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "!bad!"
+    },
+    "free": false,
+    "api_fixture": true
+  },
+  {
+    "test": "job-id-newline",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123\n"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "job-retailer",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center Grocery Store",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "job-empty-title",
+    "row": {
+      "type": "jobs",
+      "name": "",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "job-unrelated-title",
+    "row": {
+      "type": "jobs",
+      "name": "Other service",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ny",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45"
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceScopeWicScreening",
+    "note": "serviceNyWicNote",
+    "api_fixture": true
+  },
+  {
+    "test": "ny-wrong-category",
+    "row": {
+      "type": "medical",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ny-private-source",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "Synthetic Consultant",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ny-wrong-url",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx#invalid",
+      "source_record_id": "123-45"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ny-missing-id",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": ""
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ny-wrong-id",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "!bad!"
+    },
+    "free": false,
+    "api_fixture": true
+  },
+  {
+    "test": "ny-id-newline",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45\n"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ny-retailer",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center Grocery Store",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ny-empty-title",
+    "row": {
+      "type": "wic",
+      "name": "",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ny-wrong-state",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "IL",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "austin",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic"
+    },
+    "free": true,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeWic",
+    "note": "serviceAustinWicNote",
+    "api_fixture": true
+  },
+  {
+    "test": "austin-wrong-category",
+    "row": {
+      "type": "medical",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "austin-private-source",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Synthetic Consultant",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "austin-wrong-url",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations#invalid",
+      "source_record_id": "synthetic-clinic"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "austin-missing-id",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": ""
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "austin-wrong-id",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "!bad!"
+    },
+    "free": false,
+    "api_fixture": true
+  },
+  {
+    "test": "austin-id-newline",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic\n"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "austin-retailer",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic Grocery Store",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "austin-empty-title",
+    "row": {
+      "type": "wic",
+      "name": "",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "austin-unrelated-title",
+    "row": {
+      "type": "wic",
+      "name": "Other service",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "austin-wrong-state",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "IL",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "head",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765"
+    },
+    "free": true,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeHeadStart",
+    "note": "serviceHeadStartNote",
+    "api_fixture": true
+  },
+  {
+    "test": "head-wrong-category",
+    "row": {
+      "type": "medical",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "head-private-source",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "Synthetic Consultant",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "head-wrong-url",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11#invalid",
+      "source_record_id": "98765"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "head-missing-id",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": ""
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "head-wrong-id",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "!bad!"
+    },
+    "free": false,
+    "api_fixture": true
+  },
+  {
+    "test": "head-id-newline",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765\n"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "head-retailer",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start Grocery Store",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "head-empty-title",
+    "row": {
+      "type": "childcare",
+      "name": "",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "head-unrelated-title",
+    "row": {
+      "type": "childcare",
+      "name": "Other service",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-canonical-whitespace",
+    "row": {
+      "type": " BENEFITS ",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": " Social Security Administration ",
+      "sourceUrl": " https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html ",
+      "source_record_id": "A23"
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceSsaNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-legacy-raw-category",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23",
+      "category": "legacy category"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceSsaNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-multiline-title",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – A\nB",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceSsaNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-line-separator",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – A B",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceSsaNote",
+    "api_fixture": false
+  },
+  {
+    "test": "job-canonical-whitespace",
+    "row": {
+      "type": " JOBS ",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": " U.S. Department of Labor / Job Corps ",
+      "sourceUrl": " https://www.jobcorps.gov/api/location-search?query_type=get_all ",
+      "source_record_id": "123"
+    },
+    "free": true,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeTraining",
+    "note": "serviceJobCorpsNote",
+    "api_fixture": false
+  },
+  {
+    "test": "job-legacy-raw-category",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123",
+      "category": "legacy category"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeTraining",
+    "note": "serviceJobCorpsNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ny-canonical-whitespace",
+    "row": {
+      "type": " WIC ",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": " New York State Department of Health ",
+      "sourceUrl": " https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx ",
+      "source_record_id": "123-45"
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceScopeWicScreening",
+    "note": "serviceNyWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ny-legacy-raw-category",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45",
+      "category": "legacy category"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeWicScreening",
+    "note": "serviceNyWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "austin-canonical-whitespace",
+    "row": {
+      "type": " WIC ",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": " Austin Public Health ",
+      "sourceUrl": " https://www.austintexas.gov/health/wic-locations ",
+      "source_record_id": "synthetic-clinic"
+    },
+    "free": true,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeWic",
+    "note": "serviceAustinWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "austin-legacy-raw-category",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic",
+      "category": "legacy category"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeWic",
+    "note": "serviceAustinWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "head-canonical-whitespace",
+    "row": {
+      "type": " CHILDCARE ",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": " HHS Administration for Children and Families / Office of Head Start ",
+      "sourceUrl": " https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11 ",
+      "source_record_id": "98765"
+    },
+    "free": true,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeHeadStart",
+    "note": "serviceHeadStartNote",
+    "api_fixture": false
+  },
+  {
+    "test": "head-legacy-raw-category",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765",
+      "category": "legacy category"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeHeadStart",
+    "note": "serviceHeadStartNote",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-il-snap",
+    "row": {
+      "type": "snap",
+      "name": "Illinois DHS SNAP application office – Synthetic",
+      "state": "IL",
+      "source": "Illinois Department of Human Services",
+      "sourceUrl": "https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5",
+      "source_record_id": "id-123"
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-il-snap-canonical-whitespace",
+    "row": {
+      "type": " SNAP ",
+      "name": "Illinois DHS SNAP application office – Synthetic",
+      "state": "IL",
+      "source": " Illinois Department of Human Services ",
+      "sourceUrl": " https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5 ",
+      "source_record_id": "id-123"
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-il-snap-legacy-category",
+    "row": {
+      "type": "snap",
+      "name": "Illinois DHS SNAP application office – Synthetic",
+      "state": "IL",
+      "source": "Illinois Department of Human Services",
+      "sourceUrl": "https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5",
+      "source_record_id": "id-123",
+      "category": "legacy category"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-il-snap-malformed-id",
+    "row": {
+      "type": "snap",
+      "name": "Illinois DHS SNAP application office – Synthetic",
+      "state": "IL",
+      "source": "Illinois Department of Human Services",
+      "sourceUrl": "https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5",
+      "source_record_id": "id-123\n"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-il-snap-control-id",
+    "row": {
+      "type": "snap",
+      "name": "Illinois DHS SNAP application office – Synthetic",
+      "state": "IL",
+      "source": "Illinois Department of Human Services",
+      "sourceUrl": "https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5",
+      "source_record_id": "id\u0000123"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-il-snap-boolean-id",
+    "row": {
+      "type": "snap",
+      "name": "Illinois DHS SNAP application office – Synthetic",
+      "state": "IL",
+      "source": "Illinois Department of Human Services",
+      "sourceUrl": "https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5",
+      "source_record_id": true
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-ma-heap",
+    "row": {
+      "type": "utility",
+      "name": "HEAP application office",
+      "state": "MA",
+      "source": "Massachusetts",
+      "sourceUrl": "https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap",
+      "source_record_id": "id-123"
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-ma-heap-canonical-whitespace",
+    "row": {
+      "type": " UTILITY ",
+      "name": "HEAP application office",
+      "state": "MA",
+      "source": " Massachusetts ",
+      "sourceUrl": " https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap ",
+      "source_record_id": "id-123"
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-ma-heap-legacy-category",
+    "row": {
+      "type": "utility",
+      "name": "HEAP application office",
+      "state": "MA",
+      "source": "Massachusetts",
+      "sourceUrl": "https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap",
+      "source_record_id": "id-123",
+      "category": "legacy category"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-ma-heap-malformed-id",
+    "row": {
+      "type": "utility",
+      "name": "HEAP application office",
+      "state": "MA",
+      "source": "Massachusetts",
+      "sourceUrl": "https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap",
+      "source_record_id": "id-123\n"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-ma-heap-control-id",
+    "row": {
+      "type": "utility",
+      "name": "HEAP application office",
+      "state": "MA",
+      "source": "Massachusetts",
+      "sourceUrl": "https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap",
+      "source_record_id": "id\u0000123"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "legacy-ma-heap-boolean-id",
+    "row": {
+      "type": "utility",
+      "name": "HEAP application office",
+      "state": "MA",
+      "source": "Massachusetts",
+      "sourceUrl": "https://www.mass.gov/info-details/learn-about-home-energy-assistance-heap",
+      "source_record_id": true
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceIntakeOnly",
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-raw-source-spoof",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23",
+      "source_name": "Unrelated raw source"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceSsaNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-raw-url-unicode-padding",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23",
+      "source_url": " https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceSsaNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-raw-ascii-padding",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23",
+      "source_url": " https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html ",
+      "source_name": " Social Security Administration "
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceSsaNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ssa-raw-title-retail",
+    "row": {
+      "type": "benefits",
+      "name": "Social Security field office – Synthetic",
+      "state": "IL",
+      "source": "Social Security Administration",
+      "sourceUrl": "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+      "source_record_id": "A23",
+      "title": "Social Security field office – Synthetic Grocery Store"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceCostScope",
+    "note": "serviceSsaNote",
+    "api_fixture": false
+  },
+  {
+    "test": "job-raw-source-spoof",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123",
+      "source_name": "Unrelated raw source"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeTraining",
+    "note": "serviceJobCorpsNote",
+    "api_fixture": false
+  },
+  {
+    "test": "job-raw-url-unicode-padding",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123",
+      "source_url": " https://www.jobcorps.gov/api/location-search?query_type=get_all"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeTraining",
+    "note": "serviceJobCorpsNote",
+    "api_fixture": false
+  },
+  {
+    "test": "job-raw-ascii-padding",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123",
+      "source_url": " https://www.jobcorps.gov/api/location-search?query_type=get_all ",
+      "source_name": " U.S. Department of Labor / Job Corps "
+    },
+    "free": true,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeTraining",
+    "note": "serviceJobCorpsNote",
+    "api_fixture": false
+  },
+  {
+    "test": "job-raw-title-retail",
+    "row": {
+      "type": "jobs",
+      "name": "Synthetic Job Corps center",
+      "state": "TX",
+      "source": "U.S. Department of Labor / Job Corps",
+      "sourceUrl": "https://www.jobcorps.gov/api/location-search?query_type=get_all",
+      "source_record_id": "123",
+      "title": "Synthetic Job Corps center Grocery Store"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeTraining",
+    "note": "serviceJobCorpsNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ny-raw-source-spoof",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45",
+      "source_name": "Unrelated raw source"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeWicScreening",
+    "note": "serviceNyWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ny-raw-url-unicode-padding",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45",
+      "source_url": " https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeWicScreening",
+    "note": "serviceNyWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ny-raw-ascii-padding",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45",
+      "source_url": " https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx ",
+      "source_name": " New York State Department of Health "
+    },
+    "free": true,
+    "label": "serviceFree",
+    "scope": "serviceScopeWicScreening",
+    "note": "serviceNyWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "ny-raw-title-retail",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic County Health Center",
+      "state": "NY",
+      "source": "New York State Department of Health",
+      "sourceUrl": "https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx",
+      "source_record_id": "123-45",
+      "title": "Synthetic County Health Center Grocery Store"
+    },
+    "free": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeWicScreening",
+    "note": "serviceNyWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "austin-raw-source-spoof",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic",
+      "source_name": "Unrelated raw source"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeWic",
+    "note": "serviceAustinWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "austin-raw-url-unicode-padding",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic",
+      "source_url": " https://www.austintexas.gov/health/wic-locations"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeWic",
+    "note": "serviceAustinWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "austin-raw-ascii-padding",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic",
+      "source_url": " https://www.austintexas.gov/health/wic-locations ",
+      "source_name": " Austin Public Health "
+    },
+    "free": true,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeWic",
+    "note": "serviceAustinWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "austin-raw-title-retail",
+    "row": {
+      "type": "wic",
+      "name": "Synthetic WIC Clinic",
+      "state": "TX",
+      "source": "Austin Public Health",
+      "sourceUrl": "https://www.austintexas.gov/health/wic-locations",
+      "source_record_id": "synthetic-clinic",
+      "title": "Synthetic WIC Clinic Grocery Store"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeWic",
+    "note": "serviceAustinWicNote",
+    "api_fixture": false
+  },
+  {
+    "test": "head-raw-source-spoof",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765",
+      "source_name": "Unrelated raw source"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeHeadStart",
+    "note": "serviceHeadStartNote",
+    "api_fixture": false
+  },
+  {
+    "test": "head-raw-url-unicode-padding",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765",
+      "source_url": " https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeHeadStart",
+    "note": "serviceHeadStartNote",
+    "api_fixture": false
+  },
+  {
+    "test": "head-raw-ascii-padding",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765",
+      "source_url": " https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11 ",
+      "source_name": " HHS Administration for Children and Families / Office of Head Start "
+    },
+    "free": true,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeHeadStart",
+    "note": "serviceHeadStartNote",
+    "api_fixture": false
+  },
+  {
+    "test": "head-raw-title-retail",
+    "row": {
+      "type": "childcare",
+      "name": "Synthetic Early Head Start",
+      "state": "CA",
+      "source": "HHS Administration for Children and Families / Office of Head Start",
+      "sourceUrl": "https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11",
+      "source_record_id": "98765",
+      "title": "Synthetic Early Head Start Grocery Store"
+    },
+    "free": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeHeadStart",
+    "note": "serviceHeadStartNote",
+    "api_fixture": false
+  }
+]

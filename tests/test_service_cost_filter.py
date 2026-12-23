@@ -103,3 +103,43 @@ def test_cost_filter_preserves_closed_staging_visibility():
             assert client.get("/v2/resources/state-coverage",params={"service_cost":"free","include_pending":"true"}).status_code==404
     finally:
         db.DB_PATH=orig_db;staging_review_import.STAGING_DB=orig_staging;staging_preview.DATA=orig_data
+
+
+def test_extended_cohort_parity_and_all_filters():
+    import json
+    cases=json.loads(Path(__file__).with_name("service_price_cohort_cases.json").read_text())
+    for c in cases:
+        r=c["row"]
+        assert service_cost(r.get("category",r["type"]),r.get("title",r["name"]),r["state"],r.get("source_name",r["source"]),r.get("source_url",r["sourceUrl"]),r["source_record_id"])==("free" if c["free"] else "unknown"),c["test"]
+    app=FastAPI();app.include_router(router)
+    orig=db.DB_PATH
+    try:
+        with TemporaryDirectory() as tmp:
+            db.DB_PATH=Path(tmp)/"cohort-fixture.db";db.init_db();conn=db.get_conn()
+            # Test all five exact cohorts, mixed with one identity-spoof negative each.
+            for c in cases:
+                if not c.get("api_fixture"):continue
+                r=c["row"]
+                conn.execute("INSERT INTO grants(title,category,state,source_name,source_url,source_record_id,lat,lng,status) VALUES(?,?,?,?,?,?,42,-88,'published')",
+                             (r["name"],r["type"],r["state"],r["source"],r["sourceUrl"],r["source_record_id"]))
+            conn.commit();conn.close();client=TestClient(app)
+            for endpoint,params in [
+                ("nearby",{"lat":42,"lng":-88,"radius":30,"limit":1}),
+                ("viewport",{"south":41,"north":43,"west":-89,"east":-87,"limit":1}),
+                ("viewport-counts",{"south":41,"north":43,"west":-89,"east":-87}),
+            ]:
+                for price,total in [("free",5),("paid",0),("copay",0)]:
+                    data=client.get("/v2/resources/"+endpoint,params={**params,"service_cost":price}).json()
+                    assert data["total"]==total,(endpoint,price,data)
+                    if price=="free" and endpoint!="viewport":
+                        area=data.get("area_counts",data)
+                        assert area["categories"]["benefits"]==1
+                        assert area["categories"]["jobs"]==1
+                        assert area["categories"]["wic"]==2
+                        assert area["categories"]["childcare"]==1
+            nation=client.get("/v2/resources/state-coverage",params={"service_cost":"free"}).json()
+            assert nation["area_counts"]["total"]==5 and len(nation["states"])==4
+            for state,count in [("IL",1),("TX",2),("NY",1),("CA",1)]:
+                assert client.get("/v2/resources/state-coverage",params={"state":state,"service_cost":"free"}).json()["total"]==count
+            assert client.get("/v2/resources/state-coverage",params={"service_cost":"free","categories":"childcare"}).json()["area_counts"]["matched"]==1
+    finally: db.DB_PATH=orig

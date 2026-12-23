@@ -28,11 +28,14 @@
     field(fields,"reviewDate",r.verification_date);
     const normalized={...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url};
     const service=window.HelpMapCostGuidance?.serviceProfile(normalized);
-    const status=$("publicServiceStatus");
-    status.classList.toggle("is-free",!!service?.free);
-    message(status,service?.free?"serviceFree":"serviceCostUnknownShort");
+    const serviceStatus=$("publicServiceStatus");
+    serviceStatus.classList.toggle("is-free",!!service?.free);
+    message(serviceStatus,service?.free?service.label:"serviceCostUnknownShort");
     $("resourceServiceCost").hidden=!service?.free;
-    if(service?.free)$("resourceServiceCostEvidence").href=service.href;
+    if(service?.free){
+      message($("resourceServiceCost").querySelector("p"),service.note);
+      $("resourceServiceCostEvidence").href=service.href;
+    }
     const p=window.HelpMapCostGuidance?.profile(normalized,v=>window.HelpMapHousingPrograms?.isHud(v)===true);
     if(p){message($("resourceCostLabel"),p.label);message($("resourceCostNote"),p.note);$("resourceCostPolicy").hidden=!p.href;if(p.href)$("resourceCostPolicy").href=p.href;$("resourceCost").hidden=false;}
     const maps=new URL("https://www.google.com/maps/search/");maps.searchParams.set("api","1");maps.searchParams.set("query",address);$("resourceDirections").href=maps.href;

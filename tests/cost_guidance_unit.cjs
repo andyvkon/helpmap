@@ -91,3 +91,27 @@ console.log("PASS scoped free service (IL SNAP public intake, MA HEAP applicatio
 
 // Cost filter client contract is part of the existing hosted Node gate.
 require("./service_filter_unit.cjs");
+
+
+// One shared synthetic fixture set exercises matching JS badges and Python SQL policy.
+const priceCases=require("./service_price_cohort_cases.json");
+for(const c of priceCases) {
+ const price=serviceProfile(c.row);
+ assert.equal(!!price.free,c.free,c.test);
+ if(c.free) {
+   assert.equal(price.label,c.label,c.test);
+   assert.equal(price.scope,c.scope,c.test);
+   assert.equal(price.note,c.note,c.test);
+   assert.match(ctx.costBadge(c.row),new RegExp(c.scope));
+   assert.match(ctx.serviceCostStatus(c.row),new RegExp(c.label));
+   assert.match(ctx.serviceCostGuidance(c.row),new RegExp(c.note));
+   // Explicit conflicting service cost defeats policy-based no-fee evidence.
+   for(const conflict of [{fee:"$20"},{copay:10},{cost_status:"paid"}])
+     assert.equal(serviceProfile({...c.row,...conflict}).label,"serviceCostUnknown",c.test);
+ } else assert.equal(price.label,"serviceCostUnknown",c.test);
+}
+const publicPage=fs.readFileSync(require("node:path").join(__dirname,"../web/helpmap/resource-page.js"),"utf8");
+assert.match(publicPage,/const serviceStatus=\$\("publicServiceStatus"\)/);
+assert.match(publicPage,/message\(serviceStatus,service\?\.free\?service.label:"serviceCostUnknownShort"\)/);
+assert.match(publicPage,/message\(\$\("resourceServiceCost"\).querySelector\("p"\),service.note\)/);
+console.log("PASS exact 5 additional source cohorts; shared positive/negative fixture contract, source scopes, fee conflicts and public detail status/notes.");
