@@ -338,6 +338,9 @@ def main():
                                 grip=page.locator("#drawerGrip")
                                 expect(grip).to_be_visible()
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")
+                                # CSS reduced-motion still uses a 10ms transition for all elements.
+                                # Wait for both intended half sizes, not the prior full frame.
+                                page.wait_for_function("()=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-innerHeight*.70)<2 && Math.abs(document.querySelector('.categories').getBoundingClientRect().height-Math.min(innerHeight*.35,280))<2")
                                 half_height=sidebar.bounding_box()["height"]
                                 half_grid_height=page.locator(".categories").bounding_box()["height"]
                                 def grid_geometry():
@@ -363,7 +366,7 @@ def main():
                                 capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-full-fixture")
                                 grid=page.locator(".categories")
                                 print("Full category geometry",grid_geometry(),flush=True)
-                                page.wait_for_function("h=>document.querySelector('.categories').getBoundingClientRect().height>h+40",arg=half_grid_height,timeout=5000)
+                                page.wait_for_function("h=>{const n=document.querySelector('.categories').getBoundingClientRect().height;return n>h+40 && Math.abs(n-Math.min(innerHeight*.48,420))<2}",arg=half_grid_height,timeout=5000)
                                 print("Expanded category scroll geometry",page.evaluate("() => ({positions:document.querySelector('.sidebar').dataset.drawerPosition,height:document.querySelector('.categories').getBoundingClientRect().height,max:getComputedStyle(document.querySelector('.categories')).maxHeight})"),flush=True)
                                 grid.scroll_into_view_if_needed()
                                 grid.evaluate("e=>e.scrollTop=0")
