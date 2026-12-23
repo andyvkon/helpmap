@@ -1,0 +1,7 @@
+# Additive normalized-state query index
+
+An expression index on `(status, upper(trim(state)), lat)` aligns with the exact-state marker and draft fingerprint selection. It adds no new user data, changes no visibility, rewrites no resources and retains existing indexes. Create idempotently on startup. The controlled Staging backup/restart gate is needed because index creation changes SQLite schema. Verify integrity and count before/after; no Production change.
+
+An isolated synthetic 16k/100k mixed-status SQL experiment compared baseline, state-leading and status-leading expression indexes. For the status-leading candidate, exact public-state count p50 16k 16.842→3.108 ms and 100k 197.977→44.395 ms; draft-state fingerprint row query 13.293→1.873 ms and 119.468→20.033 ms. Ordered result sets identical. The synthetic index occupied 446,464 bytes at 16k and 2,863,104 bytes at 100k; build time 43.8ms and 188.7ms. National grouping still used the historical status/latitude index; do not attribute incidental timing differences or live cloud gains to this index. Planner used the candidate for targeted predicates, including without ANALYZE on a separate isolated SQLite smoke. Hardware/cache/contention effects apply; actual production workload not benchmarked.
+
+The regression exercises idempotent addition to a legacy fixture, normalized lowercase/whitespace state inputs, draft/public query equivalence, unchanged records and SQLite integrity. No full load or actual Staging deployment claim until tests complete.

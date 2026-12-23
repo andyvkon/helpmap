@@ -87,6 +87,9 @@ def init_db():
     )''')
     cur.execute('CREATE INDEX IF NOT EXISTS idx_grants_status ON grants(status)')
     cur.execute('CREATE INDEX IF NOT EXISTS idx_grants_status_lat ON grants(status, lat)')
+    # Match the normalized state equality used by exact-state pages and
+    # bounded staging fingerprint scans; leave existing geo indexes intact.
+    cur.execute('CREATE INDEX IF NOT EXISTS idx_grants_status_state_lat ON grants(status, upper(trim(state)), lat)')
     cur.execute('CREATE INDEX IF NOT EXISTS idx_grants_source_record ON grants(source_name, source_record_id)')
     cur.execute('CREATE INDEX IF NOT EXISTS idx_grants_title_address ON grants(title, address)')
     ensure_feedback_schema(conn)
