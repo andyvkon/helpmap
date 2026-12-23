@@ -18,7 +18,7 @@ badges=between('    function drawCategoryBadges()','    function drawCoverage()'
 filters=between('    function renderFilterCount()','    multiCategoryButton.addEventListener')
 def build_fixture():
     grid=between('    <div class="categories"','    <section id="categoryContext"')
-    ctx='''<section id="categoryContext"><div id="categoryContextName"></div><div id="housingSubcategories"><p id="housingCategoryNote"></p></div><div id="medicalSubcategories"></div><p id="medicalCostCategoryNote" hidden></p><details id="categoryStatesDetails"></details><p id="lifeScenarioStatus"></p><p id="lifeScenarioNote"></p></section><p id="categoryScopeLabel"></p>'''
+    ctx='''<section id="categoryContext"><div id="categoryContextName"></div><div id="housingSubcategories"><p id="housingCategoryNote"></p></div><div id="medicalSubcategories"><details id="medicalAccessModels"><summary>Access</summary><p id="medicalAccessScope"></p><button data-medical="free-clinics"></button><button data-medical="medical-financial-assistance"></button><button data-medical="health-insurance-enrollment"></button></details></div><p id="medicalCostCategoryNote" hidden></p><details id="categoryStatesDetails"></details><p id="lifeScenarioStatus"></p><p id="lifeScenarioNote"></p></section><p id="categoryScopeLabel"></p>'''
     return grid+ctx
 def counts(page):
     errors=[]
@@ -58,8 +58,30 @@ for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"
         assert page.evaluate('selectedCategories')==[k]
     page.evaluate('setCategories(["shelter","affordable-housing","rental-assistance"])')
     assert page.evaluate('selectedCategories')==['affordable-housing','rental-assistance']
+    # Medical access models are hidden until nationwide mapped evidence;
+    # local zero still stays visible when the nationwide cohort is positive.
+    page.evaluate('localCountsActive=false;selectedCategories=[];drawCategoryBadges()')
+    expect(page.locator('#medicalAccessModels')).to_be_hidden()
+    page.evaluate('coverageSnapshot.mapped_breakdown.category.push({label:"medical",count:10},{label:"free-clinics",count:4},{label:"medical-financial-assistance",count:2});drawCategoryBadges();setCategories(activeMedicalAccess())')
+    expect(cls('medical')).to_have_text('16')
+    expect(page.locator('#medicalAccessModels')).to_be_visible()
+    page.locator('#medicalAccessModels summary').click()
+    expect(page.locator('[data-medical="free-clinics"]')).to_be_visible()
+    expect(page.locator('[data-medical="medical-financial-assistance"]')).to_be_visible()
+    expect(page.locator('[data-medical="health-insurance-enrollment"]')).to_be_hidden()
+    assert page.evaluate('selectedCategories')==['medical','free-clinics','medical-financial-assistance']
+    assert page.evaluate('activeMedicalAccess()')==['medical','free-clinics','medical-financial-assistance']
+    page.evaluate('localCountsActive=true;localCounts={total:2,categories:{"medical":2,"free-clinics":0,"medical-financial-assistance":0}};drawCategoryBadges()')
+    expect(cls('medical')).to_have_text('2')
+    expect(page.locator('[data-medical="free-clinics"] .hm-category-count')).to_have_text('0')
+    expect(page.locator('[data-medical="free-clinics"]')).to_be_visible()
+    expect(page.locator('#medicalAccessScope')).to_have_text('categoryScopeLocal')
+    page.evaluate('setCategories(["free-clinics"]);drawCategoryBadges()')
+    expect(page.locator('[data-type="medical"]')).to_have_attribute('aria-pressed','true')
+    expect(page.locator('[data-medical="free-clinics"]')).to_have_attribute('aria-pressed','true')
+    assert page.evaluate('selectedCategories')==['free-clinics']
     assert not errors, errors
-    print('PASS: 3 independent national and local counters, legacy exclusion, selected filter and context, multiselect')
+    print('PASS: independent housing counts plus distinct medical models, gated nationwide/local scope, legacy and child selection')
 def cache(browser):
     with tempfile.TemporaryDirectory() as temp:
         p=Path(temp);(p/'icons').mkdir()

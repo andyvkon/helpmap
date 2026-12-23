@@ -64,7 +64,7 @@
     ))return programs.hrsa;
     // Only an explicitly named CareLink program record tied to its official
     // program page; never infer a program from an unrelated health center.
-    if(["medical","financial"].includes(r.type)&&r.sourceUrl==="https://cookcountyhealth.org/carelink/"&&
+    if(["medical","financial","medical-financial-assistance"].includes(r.type)&&r.sourceUrl==="https://cookcountyhealth.org/carelink/"&&
        /\bcarelink\b/i.test(String(r.name||""))&&String(r.state||"").toUpperCase()==="IL")return programs.carelink;
     if(r.type==="affordable-housing"&&isHud(r)===true)return programs.hud;
     return UNKNOWN;
@@ -79,6 +79,11 @@
   const SERVICE_NY_WIC=Object.freeze({free:true,label:"serviceFree",scope:"serviceScopeWicScreening",note:"serviceNyWicNote",href:"https://www.health.ny.gov/prevention/nutrition/wic/faqs.htm"});
   const SERVICE_AUSTIN_WIC=Object.freeze({free:true,label:"serviceFreeEligible",scope:"serviceScopeWic",note:"serviceAustinWicNote",href:"https://www.austintexas.gov/health/programs/women-infants-and-children-wic"});
   const SERVICE_HEADSTART=Object.freeze({free:true,label:"serviceFreeEligible",scope:"serviceScopeHeadStart",note:"serviceHeadStartNote",href:"https://uscode.house.gov/us/usc/119-120/t42/s9840/"});
+  // Explicit operator evidence (2026-12-23), not all state registry entries.
+  const CA_FREE_CLINICS = new Map([["306014245", {"title": "Order of Malta Clinic of Northern California", "href": "https://www.orderofmaltaclinic.com/services/"}], ["306190383", {"title": "Hollywood Sunset Free Clinic", "href": "https://hsfreeclinic.org/about"}], ["306300230", {"title": "Lestonnac Free Clinic – Orange Main Clinic", "href": "https://www.lestonnacfreeclinic.org/medical"}], ["306384025", {"title": "San Francisco Free Clinic", "href": "https://sffc.org/primary-care"}], ["306384231", {"title": "Clinic by the Bay", "href": "https://www.clinicbythebay.org/services"}], ["306404079", {"title": "SLO Noor Clinic", "href": "https://www.slonoorfoundation.org/medical"}], ["306414089", {"title": "Samaritan House Free Clinic – San Mateo", "href": "https://samaritanhousesanmateo.org/service/health-dental/"}], ["306414104", {"title": "Samaritan House Free Clinic – Redwood City", "href": "https://samaritanhousesanmateo.org/service/health-dental/"}]]);
+  // Only nine independently corroborated institutional CMS assister offices.
+  const CMS_ENROLLMENT_OFFICES = new Map([["cms-flh-nav:983461", ["TX", "Health insurance enrollment help – Civic Heart Community Services (Houston)"]], ["cms-flh-nav:1067556", ["TX", "Health insurance enrollment help – Light & Salt Association (Houston)"]], ["cms-flh-nav:1904174", ["MI", "Health insurance enrollment help – Arab Community Center for Economic and Social Services (ACCESS) (Dearborn)"]], ["cms-flh-cac:990274", ["MI", "Health insurance enrollment help – District Health Department #10 (Manistee)"]], ["cms-flh-cac:990275", ["MI", "Health insurance enrollment help – District Health Department #10 (Ludington)"]], ["cms-flh-cac:990276", ["MI", "Health insurance enrollment help – District Health Department #10 (Hart)"]], ["cms-flh-cac:990278", ["MI", "Health insurance enrollment help – District Health Department #10 (Big Rapids)"]], ["cms-flh-cac:990282", ["MI", "Health insurance enrollment help – District Health Department #10 (Grayling)"]], ["cms-flh-cac:57551", ["MI", "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)"]]]);
+  const SERVICE_CMS_ENROLLMENT=Object.freeze({free:true,label:"serviceFree",scope:"serviceScopeEnrollmentHelp",note:"serviceCmsEnrollmentNote",href:"https://www.healthcare.gov/apply-and-enroll/get-help-applying/"});
   function serviceProfile(r){
     if(!r||!stableSource(r)||costConflict(r))return SERVICE_UNKNOWN;
     // Explicit, existing archive cohorts only. Mirrored in app/service_cost.py.
@@ -110,6 +115,14 @@
     if(type==="childcare"&&source==="HHS Administration for Children and Families / Office of Head Start"&&
        url==="https://www.arcgis.com/home/item.html?id=ce6b4b99b7644c54b52b70f15c8f9d11"&&
        /\b(?:Early )?Head Start\b/i.test(name)&&/^[0-9]+$/.test(id))return SERVICE_HEADSTART;
+    if(type==="free-clinics"&&state==="CA"&&source==="California HCAI Licensed Healthcare Facility Listing"&&url==="https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing"){
+      const entry=CA_FREE_CLINICS.get(id);
+      if(entry&&entry.title===name)return Object.freeze({free:true,label:"serviceFreeEligible",scope:"serviceScopeFreeClinic",note:"serviceFreeClinicNote",href:entry.href});
+    }
+    if(type==="health-insurance-enrollment"&&source==="CMS HealthCare.gov Find Local Help"&&url==="https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905"){
+      const entry=CMS_ENROLLMENT_OFFICES.get(id);
+      if(entry&&entry[0]===state&&entry[1]===name)return SERVICE_CMS_ENROLLMENT;
+    }
     return SERVICE_UNKNOWN;
   }
   // Medical price context is not a verified individual fee and does not feed
@@ -154,9 +167,9 @@
     // A historical generic HRSA homepage reference is not enough to assert participation.
     // Give the caller a conditional screening question, retaining unknown pricing.
     if(category==="medical"&&policy===programs.hrsa)return MEDICAL_LEGACY_HRSA;
-    if(["medical","financial"].includes(category)&&policy===programs.carelink)return MEDICAL_CARELINK;
-    if(["medical","dental","mental-health","substance-use"].includes(category)||
-       ["medical","dental","mental-health","substance-use"].includes(r.type))return MEDICAL_GENERIC;
+    if(["medical","financial","medical-financial-assistance"].includes(category)&&policy===programs.carelink)return MEDICAL_CARELINK;
+    if(["medical","free-clinics","dental","mental-health","substance-use"].includes(category)||
+       ["medical","free-clinics","dental","mental-health","substance-use"].includes(r.type))return MEDICAL_GENERIC;
     return null;
   }
   const api=Object.freeze({profile,serviceProfile,medicalCostProfile});

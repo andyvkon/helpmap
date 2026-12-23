@@ -143,3 +143,83 @@ def test_extended_cohort_parity_and_all_filters():
                 assert client.get("/v2/resources/state-coverage",params={"state":state,"service_cost":"free"}).json()["total"]==count
             assert client.get("/v2/resources/state-coverage",params={"service_cost":"free","categories":"childcare"}).json()["area_counts"]["matched"]==1
     finally: db.DB_PATH=orig
+
+
+def test_ca_free_clinic_exact_service_cost_filters():
+    import json
+    cases=json.loads(Path(__file__).with_name("service_price_cohort_cases.json").read_text())
+    cases=[c for c in cases if c["test"].startswith("ca-free-clinic-")]
+    app=FastAPI();app.include_router(router)
+    orig=db.DB_PATH
+    try:
+        with TemporaryDirectory() as tmp:
+            db.DB_PATH=Path(tmp)/"ca-clinic-fixture.db";db.init_db();conn=db.get_conn()
+            for c in cases:
+                r=c["row"]
+                conn.execute("INSERT INTO grants(title,category,state,source_name,source_url,source_record_id,lat,lng,status) VALUES(?,?,?,?,?,?,37,-122,'published')",
+                             (r["name"],r["type"],r["state"],r["source"],r["sourceUrl"],r["source_record_id"]))
+            conn.commit();conn.close();client=TestClient(app)
+            for endpoint,params in [
+                ("nearby",{"lat":37,"lng":-122,"radius":30,"limit":1}),
+                ("viewport",{"south":36,"north":38,"west":-123,"east":-121,"limit":1}),
+                ("viewport-counts",{"south":36,"north":38,"west":-123,"east":-121}),
+                ("state-coverage",{"state":"CA"}),
+            ]:
+                for price,expected in [("free",8),("paid",0),("copay",0),("free,paid",8)]:
+                    response=client.get("/v2/resources/"+endpoint,params={**params,"service_cost":price.split(",")})
+                    assert response.status_code==200,response.text
+                    assert response.json()["total"]==expected,(endpoint,price,response.json())
+            data=client.get("/v2/resources/state-coverage",params={"service_cost":"free"}).json()
+            assert data["area_counts"]["categories"]["free-clinics"]==8
+    finally:db.DB_PATH=orig
+
+
+def test_cms_enrollment_exact_service_cost_filters():
+    import json
+    cases=json.loads(Path(__file__).with_name("service_price_cohort_cases.json").read_text())
+    cases=[c for c in cases if c["test"].startswith("cms-enrollment-")]
+    app=FastAPI();app.include_router(router)
+    orig=db.DB_PATH
+    try:
+        with TemporaryDirectory() as tmp:
+            db.DB_PATH=Path(tmp)/"cms-enrollment-fixture.db";db.init_db();conn=db.get_conn()
+            for c in cases:
+                r=c["row"]
+                conn.execute("INSERT INTO grants(title,category,state,source_name,source_url,source_record_id,lat,lng,status) VALUES(?,?,?,?,?,?,42,-88,'published')",
+                             (r["name"],r["type"],r["state"],r["source"],r["sourceUrl"],r["source_record_id"]))
+            conn.commit();conn.close();client=TestClient(app)
+            for endpoint,params in [
+                ("nearby",{"lat":42,"lng":-88,"radius":30,"limit":1}),
+                ("viewport",{"south":41,"north":43,"west":-89,"east":-87,"limit":1}),
+                ("viewport-counts",{"south":41,"north":43,"west":-89,"east":-87}),
+                ("state-coverage",{}),
+            ]:
+                for price,expected in [("free",9),("paid",0),("copay",0),("free,paid",9)]:
+                    response=client.get("/v2/resources/"+endpoint,params={**params,"service_cost":price.split(",")})
+                    assert response.status_code==200,response.text
+                    data=response.json()
+                    if endpoint=="state-coverage":
+                        assert data["area_counts"]["total"]==expected,(endpoint,price,data)
+                    else:
+                        assert data["total"]==expected,(endpoint,price,data)
+            for state,expected in [("TX",2),("MI",7),("NV",0)]:
+                data=client.get("/v2/resources/state-coverage",params={"service_cost":"free","state":state}).json()
+                assert data["total"]==expected,(state,data)
+            data=client.get("/v2/resources/state-coverage",params={"service_cost":"free"}).json()
+            assert data["area_counts"]["categories"]["health-insurance-enrollment"]==9
+    finally:db.DB_PATH=orig
+
+
+# Hosted CI uses unittest discovery; exercise the same exact regression functions.
+import unittest
+class ServiceCostFilterTests(unittest.TestCase):
+    def test_cost_filter_consistent(self):
+        test_cost_filter_consistent()
+    def test_cost_filter_preserves_closed_staging_visibility(self):
+        test_cost_filter_preserves_closed_staging_visibility()
+    def test_extended_cohort_parity_and_all_filters(self):
+        test_extended_cohort_parity_and_all_filters()
+    def test_ca_free_clinic_exact_service_cost_filters(self):
+        test_ca_free_clinic_exact_service_cost_filters()
+    def test_cms_enrollment_exact_service_cost_filters(self):
+        test_cms_enrollment_exact_service_cost_filters()

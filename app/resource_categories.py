@@ -3,7 +3,10 @@
 LABELS = {
     "food": "Food banks & pantries",
     "shelter": "Housing & shelter (legacy umbrella)",
-    "medical": "Free & low-cost clinics",
+    "medical": "Medical clinics (including HRSA)",
+    "free-clinics": "Free & charitable clinics",
+    "medical-financial-assistance": "Medical financial assistance",
+    "health-insurance-enrollment": "Health insurance enrollment help",
     "legal": "Immigration & legal aid",
     "jobs": "Employment & workforce",
     "clothing": "Clothing assistance",

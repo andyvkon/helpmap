@@ -1412,5 +1412,1655 @@
     "scope": "serviceScopeHeadStart",
     "note": "serviceHeadStartNote",
     "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306014245",
+    "row": {
+      "type": "free-clinics",
+      "name": "Order of Malta Clinic of Northern California",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306014245"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeFreeClinic",
+    "note": "serviceFreeClinicNote"
+  },
+  {
+    "test": "ca-free-clinic-306014245-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Order of Malta Clinic of Northern California",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306014245"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306014245-wrong-name",
+    "row": {
+      "type": "free-clinics",
+      "name": "Order of Malta Clinic of Northern California West",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306014245"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306014245-wrong-state",
+    "row": {
+      "type": "free-clinics",
+      "name": "Order of Malta Clinic of Northern California",
+      "state": "NV",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306014245"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306014245-wrong-source",
+    "row": {
+      "type": "free-clinics",
+      "name": "Order of Malta Clinic of Northern California",
+      "state": "CA",
+      "source": "California Free Clinics",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306014245"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306014245-wrong-sourceUrl",
+    "row": {
+      "type": "free-clinics",
+      "name": "Order of Malta Clinic of Northern California",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "306014245"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306014245-wrong-source_record_id",
+    "row": {
+      "type": "free-clinics",
+      "name": "Order of Malta Clinic of Northern California",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306190383",
+    "row": {
+      "type": "free-clinics",
+      "name": "Hollywood Sunset Free Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306190383"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeFreeClinic",
+    "note": "serviceFreeClinicNote"
+  },
+  {
+    "test": "ca-free-clinic-306190383-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Hollywood Sunset Free Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306190383"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306190383-wrong-name",
+    "row": {
+      "type": "free-clinics",
+      "name": "Hollywood Sunset Free Clinic West",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306190383"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306190383-wrong-state",
+    "row": {
+      "type": "free-clinics",
+      "name": "Hollywood Sunset Free Clinic",
+      "state": "NV",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306190383"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306190383-wrong-source",
+    "row": {
+      "type": "free-clinics",
+      "name": "Hollywood Sunset Free Clinic",
+      "state": "CA",
+      "source": "California Free Clinics",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306190383"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306190383-wrong-sourceUrl",
+    "row": {
+      "type": "free-clinics",
+      "name": "Hollywood Sunset Free Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "306190383"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306190383-wrong-source_record_id",
+    "row": {
+      "type": "free-clinics",
+      "name": "Hollywood Sunset Free Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306300230",
+    "row": {
+      "type": "free-clinics",
+      "name": "Lestonnac Free Clinic – Orange Main Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306300230"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeFreeClinic",
+    "note": "serviceFreeClinicNote"
+  },
+  {
+    "test": "ca-free-clinic-306300230-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Lestonnac Free Clinic – Orange Main Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306300230"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306300230-wrong-name",
+    "row": {
+      "type": "free-clinics",
+      "name": "Lestonnac Free Clinic – Orange Main Clinic West",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306300230"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306300230-wrong-state",
+    "row": {
+      "type": "free-clinics",
+      "name": "Lestonnac Free Clinic – Orange Main Clinic",
+      "state": "NV",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306300230"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306300230-wrong-source",
+    "row": {
+      "type": "free-clinics",
+      "name": "Lestonnac Free Clinic – Orange Main Clinic",
+      "state": "CA",
+      "source": "California Free Clinics",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306300230"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306300230-wrong-sourceUrl",
+    "row": {
+      "type": "free-clinics",
+      "name": "Lestonnac Free Clinic – Orange Main Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "306300230"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306300230-wrong-source_record_id",
+    "row": {
+      "type": "free-clinics",
+      "name": "Lestonnac Free Clinic – Orange Main Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384025",
+    "row": {
+      "type": "free-clinics",
+      "name": "San Francisco Free Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384025"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeFreeClinic",
+    "note": "serviceFreeClinicNote"
+  },
+  {
+    "test": "ca-free-clinic-306384025-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "San Francisco Free Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384025"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384025-wrong-name",
+    "row": {
+      "type": "free-clinics",
+      "name": "San Francisco Free Clinic West",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384025"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384025-wrong-state",
+    "row": {
+      "type": "free-clinics",
+      "name": "San Francisco Free Clinic",
+      "state": "NV",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384025"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384025-wrong-source",
+    "row": {
+      "type": "free-clinics",
+      "name": "San Francisco Free Clinic",
+      "state": "CA",
+      "source": "California Free Clinics",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384025"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384025-wrong-sourceUrl",
+    "row": {
+      "type": "free-clinics",
+      "name": "San Francisco Free Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "306384025"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384025-wrong-source_record_id",
+    "row": {
+      "type": "free-clinics",
+      "name": "San Francisco Free Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384231",
+    "row": {
+      "type": "free-clinics",
+      "name": "Clinic by the Bay",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384231"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeFreeClinic",
+    "note": "serviceFreeClinicNote"
+  },
+  {
+    "test": "ca-free-clinic-306384231-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Clinic by the Bay",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384231"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384231-wrong-name",
+    "row": {
+      "type": "free-clinics",
+      "name": "Clinic by the Bay West",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384231"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384231-wrong-state",
+    "row": {
+      "type": "free-clinics",
+      "name": "Clinic by the Bay",
+      "state": "NV",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384231"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384231-wrong-source",
+    "row": {
+      "type": "free-clinics",
+      "name": "Clinic by the Bay",
+      "state": "CA",
+      "source": "California Free Clinics",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306384231"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384231-wrong-sourceUrl",
+    "row": {
+      "type": "free-clinics",
+      "name": "Clinic by the Bay",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "306384231"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306384231-wrong-source_record_id",
+    "row": {
+      "type": "free-clinics",
+      "name": "Clinic by the Bay",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306404079",
+    "row": {
+      "type": "free-clinics",
+      "name": "SLO Noor Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306404079"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeFreeClinic",
+    "note": "serviceFreeClinicNote"
+  },
+  {
+    "test": "ca-free-clinic-306404079-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "SLO Noor Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306404079"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306404079-wrong-name",
+    "row": {
+      "type": "free-clinics",
+      "name": "SLO Noor Clinic West",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306404079"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306404079-wrong-state",
+    "row": {
+      "type": "free-clinics",
+      "name": "SLO Noor Clinic",
+      "state": "NV",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306404079"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306404079-wrong-source",
+    "row": {
+      "type": "free-clinics",
+      "name": "SLO Noor Clinic",
+      "state": "CA",
+      "source": "California Free Clinics",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306404079"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306404079-wrong-sourceUrl",
+    "row": {
+      "type": "free-clinics",
+      "name": "SLO Noor Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "306404079"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306404079-wrong-source_record_id",
+    "row": {
+      "type": "free-clinics",
+      "name": "SLO Noor Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414089",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – San Mateo",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414089"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeFreeClinic",
+    "note": "serviceFreeClinicNote"
+  },
+  {
+    "test": "ca-free-clinic-306414089-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Samaritan House Free Clinic – San Mateo",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414089"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414089-wrong-name",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – San Mateo West",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414089"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414089-wrong-state",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – San Mateo",
+      "state": "NV",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414089"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414089-wrong-source",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – San Mateo",
+      "state": "CA",
+      "source": "California Free Clinics",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414089"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414089-wrong-sourceUrl",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – San Mateo",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "306414089"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414089-wrong-source_record_id",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – San Mateo",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414104",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – Redwood City",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414104"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFreeEligible",
+    "scope": "serviceScopeFreeClinic",
+    "note": "serviceFreeClinicNote"
+  },
+  {
+    "test": "ca-free-clinic-306414104-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Samaritan House Free Clinic – Redwood City",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414104"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414104-wrong-name",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – Redwood City West",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414104"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414104-wrong-state",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – Redwood City",
+      "state": "NV",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414104"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414104-wrong-source",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – Redwood City",
+      "state": "CA",
+      "source": "California Free Clinics",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306414104"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414104-wrong-sourceUrl",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – Redwood City",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "306414104"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306414104-wrong-source_record_id",
+    "row": {
+      "type": "free-clinics",
+      "name": "Samaritan House Free Clinic – Redwood City",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-306560658",
+    "row": {
+      "type": "free-clinics",
+      "name": "Free Clinic of Simi Valley",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306560658"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "ca-free-clinic-unlisted",
+    "row": {
+      "type": "free-clinics",
+      "name": "Jewish Community Free Clinic",
+      "state": "CA",
+      "source": "California HCAI Licensed Healthcare Facility Listing",
+      "sourceUrl": "https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing",
+      "source_record_id": "306494129"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:983461",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Civic Heart Community Services (Houston)",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:983461"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeEnrollmentHelp",
+    "note": "serviceCmsEnrollmentNote"
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:983461-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Health insurance enrollment help – Civic Heart Community Services (Houston)",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:983461"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:983461-wrong-name",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Civic Heart Community Services (Houston) West",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:983461"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:983461-wrong-state",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Civic Heart Community Services (Houston)",
+      "state": "NV",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:983461"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:983461-wrong-source",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Civic Heart Community Services (Houston)",
+      "state": "TX",
+      "source": "CMS Directory",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:983461"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:983461-wrong-sourceUrl",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Civic Heart Community Services (Houston)",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "cms-flh-nav:983461"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:983461-wrong-source_record_id",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Civic Heart Community Services (Houston)",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1067556",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Light & Salt Association (Houston)",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1067556"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeEnrollmentHelp",
+    "note": "serviceCmsEnrollmentNote"
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1067556-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Health insurance enrollment help – Light & Salt Association (Houston)",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1067556"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1067556-wrong-name",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Light & Salt Association (Houston) West",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1067556"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1067556-wrong-state",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Light & Salt Association (Houston)",
+      "state": "NV",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1067556"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1067556-wrong-source",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Light & Salt Association (Houston)",
+      "state": "TX",
+      "source": "CMS Directory",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1067556"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1067556-wrong-sourceUrl",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Light & Salt Association (Houston)",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "cms-flh-nav:1067556"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1067556-wrong-source_record_id",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Light & Salt Association (Houston)",
+      "state": "TX",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1904174",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Arab Community Center for Economic and Social Services (ACCESS) (Dearborn)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1904174"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeEnrollmentHelp",
+    "note": "serviceCmsEnrollmentNote"
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1904174-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Health insurance enrollment help – Arab Community Center for Economic and Social Services (ACCESS) (Dearborn)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1904174"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1904174-wrong-name",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Arab Community Center for Economic and Social Services (ACCESS) (Dearborn) West",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1904174"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1904174-wrong-state",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Arab Community Center for Economic and Social Services (ACCESS) (Dearborn)",
+      "state": "NV",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1904174"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1904174-wrong-source",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Arab Community Center for Economic and Social Services (ACCESS) (Dearborn)",
+      "state": "MI",
+      "source": "CMS Directory",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:1904174"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1904174-wrong-sourceUrl",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Arab Community Center for Economic and Social Services (ACCESS) (Dearborn)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "cms-flh-nav:1904174"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-nav:1904174-wrong-source_record_id",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Arab Community Center for Economic and Social Services (ACCESS) (Dearborn)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990274",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Manistee)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990274"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeEnrollmentHelp",
+    "note": "serviceCmsEnrollmentNote"
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990274-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Health insurance enrollment help – District Health Department #10 (Manistee)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990274"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990274-wrong-name",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Manistee) West",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990274"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990274-wrong-state",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Manistee)",
+      "state": "NV",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990274"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990274-wrong-source",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Manistee)",
+      "state": "MI",
+      "source": "CMS Directory",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990274"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990274-wrong-sourceUrl",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Manistee)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "cms-flh-cac:990274"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990274-wrong-source_record_id",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Manistee)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990275",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Ludington)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990275"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeEnrollmentHelp",
+    "note": "serviceCmsEnrollmentNote"
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990275-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Health insurance enrollment help – District Health Department #10 (Ludington)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990275"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990275-wrong-name",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Ludington) West",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990275"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990275-wrong-state",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Ludington)",
+      "state": "NV",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990275"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990275-wrong-source",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Ludington)",
+      "state": "MI",
+      "source": "CMS Directory",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990275"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990275-wrong-sourceUrl",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Ludington)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "cms-flh-cac:990275"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990275-wrong-source_record_id",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Ludington)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990276",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Hart)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990276"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeEnrollmentHelp",
+    "note": "serviceCmsEnrollmentNote"
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990276-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Health insurance enrollment help – District Health Department #10 (Hart)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990276"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990276-wrong-name",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Hart) West",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990276"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990276-wrong-state",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Hart)",
+      "state": "NV",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990276"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990276-wrong-source",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Hart)",
+      "state": "MI",
+      "source": "CMS Directory",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990276"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990276-wrong-sourceUrl",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Hart)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "cms-flh-cac:990276"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990276-wrong-source_record_id",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Hart)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990278",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Big Rapids)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990278"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeEnrollmentHelp",
+    "note": "serviceCmsEnrollmentNote"
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990278-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Health insurance enrollment help – District Health Department #10 (Big Rapids)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990278"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990278-wrong-name",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Big Rapids) West",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990278"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990278-wrong-state",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Big Rapids)",
+      "state": "NV",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990278"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990278-wrong-source",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Big Rapids)",
+      "state": "MI",
+      "source": "CMS Directory",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990278"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990278-wrong-sourceUrl",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Big Rapids)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "cms-flh-cac:990278"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990278-wrong-source_record_id",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Big Rapids)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990282",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Grayling)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990282"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeEnrollmentHelp",
+    "note": "serviceCmsEnrollmentNote"
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990282-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Health insurance enrollment help – District Health Department #10 (Grayling)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990282"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990282-wrong-name",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Grayling) West",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990282"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990282-wrong-state",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Grayling)",
+      "state": "NV",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990282"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990282-wrong-source",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Grayling)",
+      "state": "MI",
+      "source": "CMS Directory",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:990282"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990282-wrong-sourceUrl",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Grayling)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "cms-flh-cac:990282"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:990282-wrong-source_record_id",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – District Health Department #10 (Grayling)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:57551",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:57551"
+    },
+    "free": true,
+    "api_fixture": false,
+    "label": "serviceFree",
+    "scope": "serviceScopeEnrollmentHelp",
+    "note": "serviceCmsEnrollmentNote"
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:57551-wrong-type",
+    "row": {
+      "type": "medical",
+      "name": "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:57551"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:57551-wrong-name",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire) West",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:57551"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:57551-wrong-state",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)",
+      "state": "NV",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:57551"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:57551-wrong-source",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)",
+      "state": "MI",
+      "source": "CMS Directory",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:57551"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:57551-wrong-sourceUrl",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://example.invalid",
+      "source_record_id": "cms-flh-cac:57551"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-cms-flh-cac:57551-wrong-source_record_id",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-cac:000000000"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-unknown-assister",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-nav:9999999"
+    },
+    "free": false,
+    "api_fixture": false
+  },
+  {
+    "test": "cms-enrollment-unknown-broker",
+    "row": {
+      "type": "health-insurance-enrollment",
+      "name": "Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)",
+      "state": "MI",
+      "source": "CMS HealthCare.gov Find Local Help",
+      "sourceUrl": "https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905",
+      "source_record_id": "cms-flh-broker:57551"
+    },
+    "free": false,
+    "api_fixture": false
   }
 ]

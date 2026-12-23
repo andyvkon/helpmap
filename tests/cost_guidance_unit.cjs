@@ -113,6 +113,11 @@ assert.equal(medicalCostProfile({...strictHrsa,source_record_id:"unknown"}).labe
 assert.equal(medicalCostProfile({...strictHrsa,source_record_id:"BPS-H80-000001\n"}).label,"serviceCostUnknownShort");
 assert.equal(medicalCostProfile({...strictHrsa,source_url:"https://example.invalid"}).label,"serviceCostUnknownShort");
 assert.equal(medicalCostProfile(care).label,"medicalCareLinkDiscount");
+assert.equal(medicalCostProfile({...care,type:"medical-financial-assistance"}).label,"medicalCareLinkDiscount");
+assert.match(ctx.serviceCostGuidance({...care,type:"medical-financial-assistance"}),/30%, 50%, or 100% discount/);
+assert.ok(!serviceProfile({...care,type:"medical-financial-assistance"}).free);
+assert.match(ctx.serviceCostGuidance({type:"free-clinics",name:"Generic unknown clinic"}),/financial assistance or sliding fee program/);
+
 assert.equal(medicalCostProfile({...hrsa,sourceUrl:"https://example.invalid"}).label,"serviceCostUnknownShort");
 assert.equal(medicalCostProfile({...care,state:"TX"}).label,"serviceCostUnknownShort");
 assert.equal(medicalCostProfile(snap),null);

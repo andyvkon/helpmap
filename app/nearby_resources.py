@@ -300,7 +300,8 @@ def state_coverage(
 # residential refugee/substance-use or childcare records without explicit
 # public-location metadata. Only published, mappable known service categories.
 SHAREABLE_CATEGORIES = frozenset((
-    "food","medical","legal","jobs","clothing","wic","affordable-housing",
+    "food","medical","free-clinics","medical-financial-assistance","health-insurance-enrollment",
+    "legal","jobs","clothing","wic","affordable-housing",
     "rental-assistance","dental","snap","utility",
     "transportation","education","financial","tax-preparation","veterans",
     "disability","benefits"

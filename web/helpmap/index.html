@@ -677,6 +677,11 @@
       color: var(--text); background: rgba(255,255,255,.055); cursor: pointer;
       text-align: left; font: inherit;
     }
+    #medicalAccessModels[hidden],#medicalAccessModels button[hidden] { display:none; }
+    #medicalAccessModels summary { min-height:44px; padding:10px 9px; cursor:pointer;
+      border-radius:8px; color:var(--text); background:rgba(255,255,255,.055); }
+    #medicalAccessModels summary:focus-visible { outline:2px solid #87dace; outline-offset:1px; }
+    .hm-medical-access-options { display:grid;gap:5px;margin-top:5px; }
     .housing-subcategories button[aria-pressed="true"] {
       background: rgba(90,143,255,.22); border-color: #5779b4;
     }
@@ -1376,7 +1381,7 @@
 
       <button class="category-btn" data-type="medical" type="button" aria-pressed="false">
         <span class="cat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.4 3h5.2v6.4H21v5.2h-6.4V21H9.4v-6.4H3V9.4h6.4V3Z"/></svg></span>
-        <span class="category-label" data-i18n="catMedical">Medical care</span>
+        <span class="category-label" data-i18n="catMedicalAssistance">Medical Assistance</span>
       </button>
 
 
@@ -1408,8 +1413,17 @@
       <div id="housingSubcategories" class="housing-subcategories" hidden>
         <p id="housingCategoryNote"></p>
       </div>
-      <div id="medicalSubcategories" class="housing-subcategories" role="group" data-i18n-label="catMedical" aria-label="Medical services" hidden>
+      <div id="medicalSubcategories" class="housing-subcategories" role="group" data-i18n-label="catMedicalAssistance" aria-label="Medical services" hidden>
         <button type="button" data-medical="medical" aria-pressed="false"><span data-i18n="catMedical"></span></button>
+        <details id="medicalAccessModels" hidden>
+          <summary data-i18n="medicalAccessModels">Ways to access care</summary>
+          <p id="medicalAccessScope" data-i18n="categoryScopeNational">Category counts · nationwide</p>
+          <div class="hm-medical-access-options">
+            <button type="button" data-medical="free-clinics" aria-pressed="false" hidden><span data-i18n="catFreeClinics"></span></button>
+            <button type="button" data-medical="medical-financial-assistance" aria-pressed="false" hidden><span data-i18n="catMedicalFinancial"></span></button>
+            <button type="button" data-medical="health-insurance-enrollment" aria-pressed="false" hidden><span data-i18n="catInsuranceEnrollment"></span></button>
+          </div>
+        </details>
         <button type="button" data-medical="dental" aria-pressed="false"><span data-i18n="catDental"></span></button>
         <button type="button" data-medical="mental-health" aria-pressed="false"><span data-i18n="catMentalHealth"></span></button>
         <button type="button" data-medical="substance-use" aria-pressed="false"><span data-i18n="catSubstanceUse"></span></button>
@@ -1535,6 +1549,8 @@
     // Canonical slugs are shared with app/resource_categories.py.
     const CATEGORY_KEYS = Object.freeze({
       food: "catFood", shelter: "catHousingLegacy", medical: "catMedical", legal: "catLegal",
+      "free-clinics": "catFreeClinics", "medical-financial-assistance": "catMedicalFinancial",
+      "health-insurance-enrollment": "catInsuranceEnrollment",
       jobs: "catJobs", clothing: "catClothing", wic: "catWic", "emergency-shelter": "catEmergencyShelter",
       "affordable-housing": "catAffordableHousing", "rental-assistance": "catRentalAssistance",
       "mental-health": "catMentalHealth", "substance-use": "catSubstanceUse", dental: "catDental", refugee: "catRefugee",
@@ -1896,7 +1912,7 @@
     function markerGlyph(type) {
       if (ICONS[type] && type !== "other") return ICONS[type];
       if (["affordable-housing","rental-assistance","emergency-shelter"].includes(type)) return ICONS.shelter;
-      if (["mental-health","substance-use","dental"].includes(type)) return ICONS.medical;
+      if (["mental-health","substance-use","dental","free-clinics","medical-financial-assistance","health-insurance-enrollment"].includes(type)) return ICONS.medical;
       if (type === "education") return '<svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5-10-5zm4 4 6 3 6-3v5l-6 3-6-3z"/></svg>';
       return '<svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7c0 5 7 11 7 11s7-6 7-11a7 7 0 0 0-7-7zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>';
     }
@@ -2138,8 +2154,11 @@
     function validAreaCounts(value) {
       return value && Number.isSafeInteger(value.total) && value.total>=0 &&
         Number.isSafeInteger(value.matched) && value.matched>=0 && value.matched<=value.total &&
-        Object.keys(CATEGORY_KEYS).every(k=>Number.isSafeInteger(value.categories?.[k]) &&
-          value.categories[k]>=0 && value.categories[k]<=value.total);
+        Object.keys(CATEGORY_KEYS).every(k=>{
+          if(medicalAccessCategories.slice(1).includes(k)&&value.categories?.[k]==null&&
+              !selectedCategories.includes(k)&&!(medicalNationwideCount(k)>0))return true;
+          return Number.isSafeInteger(value.categories?.[k])&&value.categories[k]>=0&&value.categories[k]<=value.total;
+        });
     }
     function setLocalCounts(value, total=null) {
       localCountsActive=true;
@@ -2480,7 +2499,16 @@
       "affordable-housing", "rental-assistance", "dental", "mental-health", "substance-use",
       "wic", "snap", "benefits"
     ];
-    const medicalCategories = ["medical", "dental", "mental-health", "substance-use"];
+    const medicalAccessCategories = ["medical", "free-clinics", "medical-financial-assistance", "health-insurance-enrollment"];
+    const medicalCategories = [...medicalAccessCategories,"dental","mental-health","substance-use"];
+    function medicalNationwideCount(key) {
+      const rows=coverageSnapshot?.mapped_breakdown?.category;
+      if(!Array.isArray(rows))return null;
+      return rows.reduce((n,row)=>String(row.label).trim().toLowerCase()===key&&Number.isSafeInteger(row.count)?n+row.count:n,0);
+    }
+    function activeMedicalAccess() {
+      return medicalAccessCategories.filter(key=>key==="medical"||medicalNationwideCount(key)>0);
+    }
     const categoryGrid = document.querySelector(".categories");
     const multiCategoryButton = $("multiCategories");
     let multiCategoryMode = false;
@@ -2500,11 +2528,13 @@
     function renderFilterCount() {
       const selected = selectedCategories.length === 1 ? selectedCategories[0] : null;
       const housing = HOUSING_CATEGORIES.includes(selected);
-      const medical = medicalCategories.includes(selected);
+      const medicalOnly=selectedCategories.length>0&&selectedCategories.every(key=>medicalAccessCategories.includes(key));
+      const medical = medicalOnly||medicalCategories.includes(selected);
       $("medicalCostCategoryNote").hidden = !selectedCategories.some(value=>medicalCategories.includes(value));
       $("categoryContext").hidden = !selectedCategories.length && !selectedServiceCosts.length;
-      $("categoryContextName").hidden = !selected;
-      $("categoryContextName").textContent = selected ? t(medical ? "catMedical" : CATEGORY_KEYS[selected]) : "";
+      $("categoryContextName").hidden = !selected&&!medicalOnly;
+      $("categoryContextName").textContent = medicalOnly&&selectedCategories.length>1?t("catMedicalAssistance"):
+        selected?t(CATEGORY_KEYS[selected]):"";
       $("housingSubcategories").hidden = !housing;
       $("housingCategoryNote").textContent = housing ? t(HOUSING_NOTES[selected]) : "";
       $("medicalSubcategories").hidden = !medical;
@@ -2551,7 +2581,8 @@
       if (presetCategories && (categories.length !== presetCategories.length ||
           !presetCategories.every(category => categories.includes(category)))) clearLifeScenario();
       document.querySelectorAll(".category-btn").forEach(button => {
-        const pressed = categories.length === 0 ? button.dataset.type === "all" : categories.includes(button.dataset.type);
+        const pressed = categories.length === 0 ? button.dataset.type === "all" :
+          button.dataset.type==="medical"?categories.some(key=>medicalAccessCategories.includes(key)):categories.includes(button.dataset.type);
         button.classList.toggle("active", pressed);
         button.setAttribute("aria-pressed", String(pressed));
       });
@@ -2603,13 +2634,20 @@
     multiCategoryButton.addEventListener("click", () => {
       multiCategoryMode = !multiCategoryMode;
       multiCategoryButton.setAttribute("aria-pressed", String(multiCategoryMode));
-      if (!multiCategoryMode && selectedCategories.length > 1) setCategories([selectedCategories[0]]);
+      if (!multiCategoryMode && selectedCategories.length > 1) {
+        setCategories(selectedCategories.every(key=>medicalAccessCategories.includes(key))?activeMedicalAccess():[selectedCategories[0]]);
+      }
     });
     document.querySelectorAll(".category-btn").forEach(button => {
       button.addEventListener("click", () => {
         const key = button.dataset.type;
         clearLifeScenario();
-        setCategories(key === "all" ? [] : multiCategoryMode
+        if(key==="medical"){
+          const group=activeMedicalAccess();
+          setCategories(multiCategoryMode?
+            group.every(value=>selectedCategories.includes(value))?selectedCategories.filter(value=>!medicalAccessCategories.includes(value)):[...selectedCategories,...group]
+            :group);
+        }else setCategories(key === "all" ? [] : multiCategoryMode
           ? selectedCategories.includes(key) ? selectedCategories.filter(value => value !== key) : [...selectedCategories, key]
           : [key]);
       });
@@ -3810,6 +3848,17 @@
       const mappedCount=type=>localCountsActive
         ? (localCounts?(type==="all"?localCounts.total:localCounts.categories[type]):null)
         : nationalCount(type);
+      const medicalTotal=()=> {
+        const values=activeMedicalAccess().map(mappedCount);
+        return values.every(Number.isSafeInteger)?values.reduce((a,b)=>a+b,0):null;
+      };
+      const availableModels=medicalAccessCategories.slice(1).filter(key=>medicalNationwideCount(key)>0||selectedCategories.includes(key));
+      $("medicalAccessModels").hidden=!availableModels.length;
+      $("medicalAccessScope").textContent=t(localCountsActive?"categoryScopeLocal":"categoryScopeNational");
+      for(const button of $("medicalAccessModels").querySelectorAll("[data-medical]")){
+        button.hidden=!availableModels.includes(button.dataset.medical);
+      }
+      if(availableModels.some(key=>selectedCategories.includes(key)) && selectedCategories.length===1)$("medicalAccessModels").open=true;
       const label=$("categoryScopeLabel");
       // The main count is the current filter's result. The cards underneath show
       // every category in the same geography, so another category can be chosen.
@@ -3830,7 +3879,7 @@
       const ordered = [...previous].sort((a,b)=>{
         const x=a.dataset.type,y=b.dataset.type;
         if(x==="all" || y==="all") return x==="all" ? -1 : 1;
-        const xc=mappedCount(x)??0,yc=mappedCount(y)??0;
+        const xc=(x==="medical"?medicalTotal():mappedCount(x))??0,yc=(y==="medical"?medicalTotal():mappedCount(y))??0;
         return Number(xc===0)-Number(yc===0) || tier(x)-tier(y) || yc-xc ||
           categoryOrder.indexOf(x)-categoryOrder.indexOf(y);
       });
@@ -3843,7 +3892,7 @@
       }
       document.querySelectorAll(".category-btn, [data-housing], [data-medical]").forEach(button => {
         const type = button.dataset.type || button.dataset.housing || button.dataset.medical;
-        const count = mappedCount(type);
+        const count = button.dataset.type==="medical"?medicalTotal():mappedCount(type);
         let badge = button.querySelector(".hm-category-count");
         if (!badge) { badge = document.createElement("span"); badge.className = "hm-category-count"; button.append(badge); }
         badge.textContent = Number.isSafeInteger(count) ? i18n.number(count) : "—";

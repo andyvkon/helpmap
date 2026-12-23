@@ -1,7 +1,7 @@
 "use strict";
 (()=>{
   const $=id=>document.getElementById(id), i18n=window.HelpMapI18n, L=window.HelpMapResourceLink;
-  const categoryKeys={food:"catFood",medical:"catMedical",legal:"catLegal",jobs:"catJobs",clothing:"catClothing",wic:"catWic","affordable-housing":"catAffordableHousing","rental-assistance":"catRentalAssistance",dental:"catDental",snap:"catSnap",utility:"catUtility",transportation:"catTransportation",education:"catEducation",financial:"catFinancial","tax-preparation":"catTaxPreparation",veterans:"catVeterans",disability:"catDisability",benefits:"catBenefits"};
+  const categoryKeys={food:"catFood",medical:"catMedical","free-clinics":"catFreeClinics","medical-financial-assistance":"catMedicalFinancial","health-insurance-enrollment":"catInsuranceEnrollment",legal:"catLegal",jobs:"catJobs",clothing:"catClothing",wic:"catWic","affordable-housing":"catAffordableHousing","rental-assistance":"catRentalAssistance",dental:"catDental",snap:"catSnap",utility:"catUtility",transportation:"catTransportation",education:"catEducation",financial:"catFinancial","tax-preparation":"catTaxPreparation",veterans:"catVeterans",disability:"catDisability",benefits:"catBenefits"};
   const status=$("resourcePageStatus"),article=$("resourcePage");
   let resource=null, publicUrl=null;
   function message(node,key){node.dataset.i18n=key;node.textContent=i18n.t(key);}

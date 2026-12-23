@@ -88,6 +88,13 @@ def validate(r):
         return "unsupported or protected category"
     if r["category"] == "emergency-shelter" and r["location_kind"] != "public_shelter_intake":
         return "public intake not established"
+    medical_kinds = {
+        "free-clinics": "public_free_clinic",
+        "medical-financial-assistance": "public_medical_financial_assistance_office",
+        "health-insurance-enrollment": "public_health_insurance_enrollment_office",
+    }
+    if r["category"] in medical_kinds and r["location_kind"] != medical_kinds[r["category"]]:
+        return "public medical access location not established"
     if r["state"] not in STATES or not re.fullmatch(r"\d{5}(?:-\d{4})?", r["zip"]):
         return "invalid state or ZIP"
     if not all(r[f] for f in ("title", "address", "city", "source_name", "source_record_id")) or not valid_url(r["source_url"]):

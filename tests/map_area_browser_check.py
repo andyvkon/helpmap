@@ -128,9 +128,16 @@ def main():
                 buttons = page.locator(".category-btn:not([data-type=all])")
                 # The legacy umbrella remains in the backend taxonomy to retain
                 # compatibility, but is deliberately not a public filter.
-                public_categories = set(LABELS) - {"shelter"}
+                medical_models={"free-clinics","medical-financial-assistance","health-insurance-enrollment"}
+                public_categories = set(LABELS) - {"shelter"} - medical_models
                 expect(buttons).to_have_count(len(public_categories))
                 assert set(buttons.evaluate_all("items => items.map(button => button.dataset.type)")) == public_categories
+                # New models are canonical API filters, but stay inside the
+                # one medical submenu rather than expanding the main grid.
+                models=page.locator("#medicalAccessModels [data-medical]")
+                assert set(models.evaluate_all("items=>items.map(button=>button.dataset.medical)"))==medical_models
+                expect(models).to_have_count(3)
+                expect(page.locator("#medicalAccessModels")).to_be_hidden()
                 for category in ("mental-health","dental"):
                     choice = page.locator(f'.category-btn[data-type="{category}"]')
                     choice.click()

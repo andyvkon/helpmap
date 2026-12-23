@@ -24,6 +24,35 @@ JOBCORPS_TITLE = re.compile(r"\bJob Corps\b", re.I | re.ASCII)
 AUSTIN_WIC_TITLE = re.compile(r"\bWIC (?:Clinic|Center)\b", re.I | re.ASCII)
 HEADSTART_TITLE = re.compile(r"\b(?:Early )?Head Start\b", re.I | re.ASCII)
 
+# Exact eight independently operator-checked evidence-backed CA candidates; Simi Valley donation ambiguous.
+CA_FREE_CLINIC_URL = 'https://publish.data.ca.gov/dataset/licensed-healthcare-facility-listing'
+CA_FREE_CLINIC_SOURCE = 'California HCAI Licensed Healthcare Facility Listing'
+CA_FREE_CLINIC_NAMES = {
+    '306014245': 'Order of Malta Clinic of Northern California',
+    '306190383': 'Hollywood Sunset Free Clinic',
+    '306300230': 'Lestonnac Free Clinic – Orange Main Clinic',
+    '306384025': 'San Francisco Free Clinic',
+    '306384231': 'Clinic by the Bay',
+    '306404079': 'SLO Noor Clinic',
+    '306414089': 'Samaritan House Free Clinic – San Mateo',
+    '306414104': 'Samaritan House Free Clinic – Redwood City',
+}
+
+# Operator-confirmed CMS certified assister office identities (2026-12-23).
+CMS_ENROLLMENT_SOURCE = 'CMS HealthCare.gov Find Local Help'
+CMS_ENROLLMENT_URL = 'https://data.healthcare.gov/dataset/3ddf85bc-f71b-4417-b271-410cbf9e0905'
+CMS_ENROLLMENT_OFFICES = {
+    'cms-flh-nav:983461': ('TX', 'Health insurance enrollment help – Civic Heart Community Services (Houston)'),
+    'cms-flh-nav:1067556': ('TX', 'Health insurance enrollment help – Light & Salt Association (Houston)'),
+    'cms-flh-nav:1904174': ('MI', 'Health insurance enrollment help – Arab Community Center for Economic and Social Services (ACCESS) (Dearborn)'),
+    'cms-flh-cac:990274': ('MI', 'Health insurance enrollment help – District Health Department #10 (Manistee)'),
+    'cms-flh-cac:990275': ('MI', 'Health insurance enrollment help – District Health Department #10 (Ludington)'),
+    'cms-flh-cac:990276': ('MI', 'Health insurance enrollment help – District Health Department #10 (Hart)'),
+    'cms-flh-cac:990278': ('MI', 'Health insurance enrollment help – District Health Department #10 (Big Rapids)'),
+    'cms-flh-cac:990282': ('MI', 'Health insurance enrollment help – District Health Department #10 (Grayling)'),
+    'cms-flh-cac:57551': ('MI', 'Health insurance enrollment help – Health Department of Northwest Michigan (Bellaire)'),
+}
+
 
 def service_cost(category, title, state, source, url, source_id):
     """Match the map's exact provenance checks; no price/category inference."""
@@ -59,6 +88,10 @@ def service_cost(category, title, state, source, url, source_id):
     if cat == "wic" and state == "TX" and source == "Austin Public Health" and url == AUSTIN_WIC_URL and AUSTIN_WIC_TITLE.search(name) and re.fullmatch(r"[a-z]+(?:-[a-z]+)*", sid):
         return "free"
     if cat == "childcare" and source == "HHS Administration for Children and Families / Office of Head Start" and url == HEADSTART_URL and HEADSTART_TITLE.search(name) and re.fullmatch(r"[0-9]+", sid):
+        return "free"
+    if cat == "free-clinics" and state == "CA" and source == CA_FREE_CLINIC_SOURCE and url == CA_FREE_CLINIC_URL and CA_FREE_CLINIC_NAMES.get(sid) == name:
+        return "free"
+    if cat == "health-insurance-enrollment" and source == CMS_ENROLLMENT_SOURCE and url == CMS_ENROLLMENT_URL and CMS_ENROLLMENT_OFFICES.get(sid) == (state, name):
         return "free"
     return "unknown"
 

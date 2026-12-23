@@ -1,7 +1,7 @@
 /* A public resource locator never includes user ZIP, search center or location. */
 (function(root){
   "use strict";
-  const categories=new Set(["food","medical","legal","jobs","clothing","wic","affordable-housing","rental-assistance","dental","snap","utility","transportation","education","financial","tax-preparation","veterans","disability","benefits"]);
+  const categories=new Set(["food","medical","free-clinics","medical-financial-assistance","health-insurance-enrollment","legal","jobs","clothing","wic","affordable-housing","rental-assistance","dental","snap","utility","transportation","education","financial","tax-preparation","veterans","disability","benefits"]);
   function eligible(r){
     const kind=String(r?.category||r?.type||"").trim().toLowerCase();
     return !!r&&Number.isSafeInteger(r.id)&&r.id>0&&r.status==="published"&&categories.has(kind)&&

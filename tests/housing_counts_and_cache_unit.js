@@ -6,7 +6,10 @@ const between=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 const button=(type)=>({dataset:{type},append(e){this.badge=e},querySelector(){return this.badge},setAttribute(){},classList:{toggle(){}}});
 const btns=['all','emergency-shelter','affordable-housing','rental-assistance','medical'].map(button);
 const label={hidden:false,classList:{toggle(k,v){assert.equal(k,'visually-hidden');label.hidden=v}}};
-const context=vm.createContext({console,buttons:btns,$:()=>label,searchMode:'overview',selectedServiceCosts:[],nationalCostCounts:null,document:{querySelectorAll:()=>btns,createElement:()=>({classList:{toggle(){}}}),activeElement:null},categoryGrid:{querySelectorAll:()=>btns,contains:()=>false,append(){}},t:x=>x,i18n:{number:String},coverageSnapshot:{mapped_resources:10263,mapped_breakdown:{category:[{label:"emergency-shelter",count:28},{label:"affordable-housing",count:10202},{label:"rental-assistance",count:33},{label:"shelter",count:99}]}},localCountsActive:false});
+const medicalBtns=['free-clinics','medical-financial-assistance','health-insurance-enrollment'].map(type=>({...button(type),dataset:{medical:type},hidden:true}));
+const medicalMenu={hidden:true,open:false,querySelectorAll:selector=>{assert.equal(selector,'[data-medical]');return medicalBtns;}};
+const medicalScope={textContent:''};
+const context=vm.createContext({console,buttons:btns,$:id=>({medicalAccessModels:medicalMenu,medicalAccessScope:medicalScope,categoryScopeLabel:label}[id]),searchMode:'overview',selectedCategories:[],selectedServiceCosts:[],nationalCostCounts:null,document:{querySelectorAll:()=>[...btns,...medicalBtns],createElement:()=>({classList:{toggle(){}}}),activeElement:null},categoryGrid:{querySelectorAll:()=>btns,contains:()=>false,append(){}},t:x=>x,i18n:{number:String},coverageSnapshot:{mapped_resources:10263,mapped_breakdown:{category:[{label:"emergency-shelter",count:28},{label:"affordable-housing",count:10202},{label:"rental-assistance",count:33},{label:"shelter",count:99}]}},localCountsActive:false});
 vm.runInContext(between('    const CATEGORY_KEYS =','    const NATIONAL_HELP')+between('    const categoryOrder =','    const categoryGrid =')+between('    function drawCategoryBadges()','    function drawCoverage()')+'\ndrawCategoryBadges();',context)
 assert.deepEqual(btns.slice(1,4).map(b=>b.badge.textContent),['28','10202','33']);assert(label.hidden);
 context.selectedServiceCosts=['free'];context.nationalCostCounts={total:4,categories:{'emergency-shelter':1,'affordable-housing':2,'rental-assistance':1,medical:0}};
@@ -17,6 +20,22 @@ vm.runInContext('drawCategoryBadges()',context);assert.deepEqual(btns.slice(1,4)
 context.localCountsActive=false;vm.runInContext('drawCategoryBadges()',context);assert(!label.hidden, 'A local result with nationwide category badges must show scope.');
 assert(!/data-type="shelter"|data-housing="shelter"/.test(src));
 console.log('PASS: actual national/local count implementation isolates all three categories');
+// Exact extracted medical grouping/count functions. Distinct nationwide rows
+// contribute once; an unavailable category stays hidden, but local zero remains.
+assert(medicalMenu.hidden);assert(medicalBtns.every(b=>b.hidden));
+context.coverageSnapshot.mapped_breakdown.category.push({label:"medical",count:10},{label:"free-clinics",count:4},{label:"medical-financial-assistance",count:2});
+context.localCountsActive=false;context.selectedCategories=[];
+vm.runInContext('drawCategoryBadges()',context);
+assert.equal(btns[4].badge.textContent,'16');assert.equal(medicalMenu.hidden,false);
+assert.deepEqual(medicalBtns.map(b=>b.hidden),[false,false,true]);
+assert.deepEqual(Array.from(vm.runInContext('activeMedicalAccess()',context)),['medical','free-clinics','medical-financial-assistance']);
+context.localCountsActive=true;context.localCounts={total:2,categories:{medical:2,'free-clinics':0,'medical-financial-assistance':0}};
+vm.runInContext('drawCategoryBadges()',context);
+assert.equal(btns[4].badge.textContent,'2');assert.equal(medicalBtns[0].badge.textContent,'0');assert.equal(medicalBtns[0].hidden,false);
+assert.equal(medicalScope.textContent,'categoryScopeLocal');
+context.selectedCategories=['free-clinics'];vm.runInContext('drawCategoryBadges()',context);
+assert.equal(medicalMenu.open,true);
+console.log('PASS: exact medical union/count, nationally zero hidden, locally zero visible, current selection expands the access model menu');
 const handlers={},deleted=[],stored=['helpmap-public-offline-v1','helpmap-public-offline-v2','unrelated-cache'],fetches=[];
 let originResponse=()=>new Response('ok',{status:200,statusText:'OK',headers:{'Cache-Control':'public,max-age=86400','Content-Type':'text/javascript','Content-Security-Policy':"default-src 'self'",'X-Content-Type-Options':'nosniff','X-Other-Fixture':'retain'}});
 const sw=vm.createContext({URL,Request,Response,Headers,self:{location:{href:'https://fixture.invalid/web/helpmap/service-worker.js'},registration:{scope:'https://fixture.invalid/web/helpmap/'},addEventListener:(k,v)=>handlers[k]=v,skipWaiting:async()=>{},clients:{claim:async()=>{}}},caches:{keys:async()=>stored,delete:async k=>deleted.push(k),open:async()=>({match:async()=>undefined,addAll:async()=>{}})},fetch:async(req,options)=>{fetches.push([req.url,options]);return originResponse()}});
