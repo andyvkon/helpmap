@@ -57,11 +57,20 @@ def cache(browser):
     with tempfile.TemporaryDirectory() as temp:
         p=Path(temp);(p/'icons').mkdir()
         for name in ['offline.html','manifest.webmanifest','icons/helpmap-192.png','icons/helpmap-512.png']:(p/name).write_text('fixture')
-        (p/'index.html').write_text("<meta charset=utf-8><script src='./pwa-register.js'></script><script src='./fresh.js?v=20261223-r01b'></script><p id='status'>Fixture</p>")
+        (p/'index.html').write_text("<meta charset=utf-8><script src='./pwa-register.js'></script><script src='./fresh.js?v=20261223-r01b'></script><p id='status'>Fixture</p><input id='draft' aria-label='Draft form'>")
         (p/'pwa-register.js').write_bytes((WEB/'pwa-register.js').read_bytes())
         (p/'service-worker.js').write_bytes((WEB/'service-worker.js').read_bytes())
         (p/'fresh.js').write_text('window.assetVersion=1')
+        versions=[c*40 for c in ('a','b','c')]
+        def marker(v):
+            (p/'release-version.json').write_text('{"version":"'+v+'"}')
+        marker(versions[0])
+        marker_gate=[None]
         class Handler(SimpleHTTPRequestHandler):
+            def do_GET(self):
+                if self.path=='/release-version.json' and marker_gate[0]:
+                    marker_gate[0].wait(timeout=10)
+                super().do_GET()
             def end_headers(self):
                 if self.path.startswith('/fresh.js'):self.send_header('Cache-Control','public, max-age=86400')
                 super().end_headers()
@@ -71,22 +80,52 @@ def cache(browser):
         ctxt=browser.new_context();page=ctxt.new_page()
         base=f'http://127.0.0.1:{server.server_port}/index.html'
         try:
-            page.goto(base);page.wait_for_function('Boolean(navigator.serviceWorker.controller)')
-            assert page.evaluate('assetVersion')==1
-            page.evaluate("""async ()=>{localStorage.setItem('favorites-test','keep'); await caches.open('unrelated-cache'); await caches.open('helpmap-public-offline-v1');}""")
-            (p/'fresh.js').write_text('window.assetVersion=2')
-            page.reload();page.wait_for_function('assetVersion===2')
-            assert page.evaluate("localStorage.getItem('favorites-test')")=='keep'
-            assert page.evaluate("(async()=>{const keys=await caches.keys();return keys.includes('unrelated-cache')})()")
-            # A worker-version change purges only earlier HelpMap offline caches.
-            (p/'service-worker.js').write_text((WEB/'service-worker.js').read_text().replace('CACHE_PREFIX + "v2"','CACHE_PREFIX + "v3"'))
-            page.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update())")
-            page.wait_for_function("(async()=>{const keys=await caches.keys();return keys.includes('helpmap-public-offline-v3')&&!keys.includes('helpmap-public-offline-v2')&&!keys.includes('helpmap-public-offline-v1')})()")
-            assert page.evaluate("localStorage.getItem('favorites-test')")=='keep'
-            assert page.evaluate("caches.keys().then(keys=>keys.includes('unrelated-cache'))")
-            assert page.evaluate("""async()=>{const c=await caches.open('helpmap-public-offline-v3');return (await c.keys()).every(r=>!r.url.includes('fresh.js'))}""")
-            print('PASS: future UI JS bypasses stale HTTP cache; new worker purges only old HelpMap caches, localStorage and unrelated cache preserved; no runtime JS in Cache Storage')
+            navigations=[]
+            page.on("framenavigated",lambda frame:navigations.append(frame.url) if frame==page.main_frame else None)
+            guard="helpmap:pwa:reloaded-release"
+            def ready(version, asset):
+                page.wait_for_function("""([version,asset])=>navigator.serviceWorker.controller?.scriptURL.endsWith("?v="+version) && window.assetVersion===asset""",arg=[version,asset])
+            page.goto(base);ready(versions[0],1)
+            page.wait_for_timeout(300)
+            assert len(navigations)==1 and page.evaluate("k=>sessionStorage.getItem(k)",guard) is None
+            preferences={"helpmap.language":"es","helpmap.favorites.jobcorps.v1":"[{\"name\":\"Fixture\",\"id\":1}]",
+                         "helpmap-analytics-consent-v3":"no","unrelated-key":"keep"}
+            page.evaluate("""async values=>{for(const [k,v] of Object.entries(values))localStorage.setItem(k,v);
+                sessionStorage.setItem('unrelated-session','retain');await caches.open('unrelated-cache');
+                await caches.open('helpmap-public-offline-v1');}""",preferences)
+            # A second release gets fresh bytes despite a deliberately stale
+            # HTTP cache and adopts its worker once on first ordinary refresh.
+            (p/'fresh.js').write_text('window.assetVersion=2');marker(versions[1])
+            page.reload(wait_until="commit")
+            page.wait_for_function("v=>sessionStorage.getItem('helpmap:pwa:reloaded-release')===v",arg=versions[1])
+            ready(versions[1],2);page.wait_for_timeout(500)
+            assert len(navigations)==3,navigations
+            page.reload(wait_until="commit");ready(versions[1],2);page.wait_for_timeout(400)
+            assert len(navigations)==4,navigations # no loop on ordinary same-release refresh
+            # A third startup release activates after real user input. It must
+            # not reload a working form, even though the controller changed.
+            marker_gate[0]=threading.Event();marker(versions[2]);(p/'fresh.js').write_text('window.assetVersion=3')
+            page.reload(wait_until="commit")
+            page.locator("#draft").click();page.keyboard.type("Keep this unfinished form")
+            marker_gate[0].set()
+            ready(versions[2],3);page.wait_for_timeout(400)
+            expect(page.locator("#draft")).to_have_value("Keep this unfinished form")
+            assert len(navigations)==5,navigations
+            assert page.evaluate("k=>sessionStorage.getItem(k)",guard)==versions[1]
+            marker_gate[0]=None
+            # Losing a marker (e.g. rollback or offline response) never
+            # downgrades an already activated versioned worker.
+            (p/'release-version.json').unlink()
+            page.reload(wait_until="commit");ready(versions[2],3);page.wait_for_timeout(400)
+            assert len(navigations)==6,navigations
+            assert page.evaluate("keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]))",list(preferences))==preferences
+            assert page.evaluate("sessionStorage.getItem('unrelated-session')")=="retain"
+            expected_cache='helpmap-public-offline-'+versions[2]
+            assert page.evaluate("async name=>{const keys=await caches.keys();return keys.includes('unrelated-cache') && keys.filter(k=>k.startsWith('helpmap-public-offline-')).join(',')===name}",expected_cache)
+            assert page.evaluate("async name=>{const c=await caches.open(name);return (await c.keys()).every(r=>!r.url.includes('fresh.js'))}",expected_cache)
+            print('PASS: two successive release versions adopted; startup controller reload exactly once; later active form untouched; old HelpMap caches only; local/session settings and unrelated cache retained.')
         finally:
+            if marker_gate[0]:marker_gate[0].set()
             ctxt.close();server.shutdown();server.server_close();thread.join()
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--executable');args=ap.parse_args()

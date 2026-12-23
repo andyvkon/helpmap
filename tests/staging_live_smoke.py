@@ -35,6 +35,23 @@ def main():
                         assert 'no-store' in cache
                         stage=f'{profile}: map coverage data available'
                         page.wait_for_function('typeof coverageSnapshot!=="undefined" && coverageSnapshot!==null',timeout=30000)
+                        stage=f'{profile}: all 24 public category counters match source aggregate'
+                        assert page.evaluate("""() => {
+                          const slugs=['food','medical','legal','jobs','clothing','wic','emergency-shelter','affordable-housing','rental-assistance','mental-health','substance-use','dental','refugee','childcare','snap','utility','transportation','education','financial','tax-preparation','veterans','disability','domestic-violence','benefits'];
+                          const canonical=new Set(['shelter',...slugs]);
+                          const housing=new Set(['emergency-shelter','affordable-housing','rental-assistance']);
+                          const legacy={food:['food'],medical:['medical','clinic','health'],legal:['legal'],jobs:['job','employment','workforce'],clothing:['cloth'],wic:['wic']};
+                          const values=coverageSnapshot.mapped_breakdown.category;
+                          const desired=(slug)=>slug==='all'?coverageSnapshot.mapped_resources:values.reduce((total,row)=>{
+                            const raw=String(row.label).trim().toLowerCase();
+                            return total+(raw===slug||(!housing.has(slug)&&!canonical.has(raw)&&(legacy[slug]||[]).some(a=>raw.includes(a)))?row.count:0);
+                          },0);
+                          const badges=[...document.querySelectorAll('.category-btn[data-type]')];
+                          const expected=new Set(['all',...slugs]);
+                          return badges.length===25 && new Set(badges.map(b=>b.dataset.type)).size===25 &&
+                            badges.every(b=>expected.has(b.dataset.type)&&Number(b.querySelector('.hm-category-count')?.textContent.replaceAll(',',''))===desired(b.dataset.type));
+                        }""")
+                        print(f'{profile}: all 24 category badges and total verified against live aggregate.',flush=True)
                         stage=f'{profile}: independent housing counters'
                         assert page.locator('[data-type="shelter"]').count()==0
                         assert page.evaluate("""() => {

@@ -101,8 +101,11 @@ jobs:
           python tests/map_capacity_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/map_category_recovery_unit.js
           node tests/map_count_recovery_unit.js
-          python tests/map_overload_recovery_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/map_overload_recovery_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/public_shell_csp_browser_check.py
+          node tests/reviews_localization_unit.cjs
+          python tests/reviews_localization_browser_check.py
+          python tests/public_pages_accessibility_check.py --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js"
           node tests/staging_update_drawer_geometry_unit.cjs
           node tests/map_viewport_recovery_unit.cjs
           python tests/map_viewport_recovery_browser_check.py
@@ -129,12 +132,64 @@ jobs:
             ${{ runner.temp }}/helpmap-mobile-fixtures/roadmap-*-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/cost-guidance-synthetic-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/public-resource-synthetic-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/overload-*-fixture.png
+          if-no-files-found: error
+          retention-days: 30
+
+  webkit:
+    name: Offline WebKit responsive QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ADMIN_TOKEN: isolated-ci-test-key
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install browser dependencies
+        run: |
+          python -m pip install -r requirements.txt playwright==1.62.0
+          python -m playwright install --with-deps webkit
+      - name: Download and validate pinned browser fixtures
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/helpmap-assets"
+          mkdir -p "$dir"
+          cd "$dir"
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o leaflet.css https://unpkg.com/leaflet@1.9.4/dist/leaflet.css
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o leaflet.js https://unpkg.com/leaflet@1.9.4/dist/leaflet.js
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o MarkerCluster.css https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o leaflet.markercluster.js https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 -o axe-core.min.js https://unpkg.com/axe-core@4.10.3/axe.min.js
+          sha256sum --check <<'HASHES'
+          a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6  leaflet.css
+          db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a  leaflet.js
+          614dea0a98ff3f4ead74f04918f6b1d1b9ba435c25b5fc23b21a394d1e3e4d87  MarkerCluster.css
+          1e4e1d22972a3926f48598e0caf14e3fe7049835d428a344fed4f9e3665b3508  leaflet.markercluster.js
+          880970c081707360e64f34cea25ff91892f5bc95675b0776925b9709dd8a68bb  axe-core.min.js
+          HASHES
+      - name: WebKit viewport, search and accessible responsive regression
+        run: |
+          python tests/mobile_layout_check.py --engine webkit --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js" --screenshots "${RUNNER_TEMP}/helpmap-webkit-fixtures"
+          python tests/map_area_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
+      - name: Save WebKit synthetic responsive screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: webkit-responsive-qa-fixtures
+          path: |
+            ${{ runner.temp }}/helpmap-webkit-fixtures/*-after.png
+            ${{ runner.temp }}/helpmap-webkit-fixtures/*-landscape-collapsed-menu.png
+            ${{ runner.temp }}/helpmap-webkit-areas/*-area-results-fixture.png
           if-no-files-found: error
           retention-days: 30
 
   staging-deploy:
     name: Staging code deployment
-    needs: [python, browser]
+    needs: [python, browser, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/dot-review'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -185,7 +240,7 @@ jobs:
           fi
           git diff --quiet "$old" "$sha" -- requirements.txt requirements-source-tools.txt app/db.py app/init_db.py app/migrations || { echo "Dependency/schema change requires separate migration review"; exit 1; }
           [[ "$(git cat-file -t "$sha:data")" == tree ]]
-          [[ -z "$(git ls-tree --name-only "$sha" -- .venv .env .env.staging data/data.db data/preview.db web/helpmap/staging-release.json)" ]]
+          [[ -z "$(git ls-tree --name-only "$sha" -- .venv .env .env.staging data/data.db data/preview.db web/helpmap/staging-release.json web/helpmap/release-version.json)" ]]
           check_links() {
             for name in data.db preview.db; do
               [[ -L "data/$name" && "$(readlink -f "data/$name")" == "$data/$name" && -f "$data/$name" ]]
@@ -324,6 +379,18 @@ jobs:
           os.chmod(name, 0o640)
           os.replace(name, target)
           print("Staging release summary published")
+          # Opaque, same-origin release marker for the public PWA. Publish only
+          # after verified code/API/DB checks, and atomically replace the prior
+          # successful version. It contains no server configuration or user data.
+          assert len(sha) == 40 and all(c in "0123456789abcdef" for c in sha)
+          version_target = target.with_name("release-version.json")
+          with tempfile.NamedTemporaryFile(mode="w", dir=version_target.parent, delete=False, encoding="utf-8") as f:
+              json.dump({"version": sha}, f, separators=(",", ":"))
+              f.write("\n")
+              version_name = f.name
+          os.chmod(version_name, 0o640)
+          os.replace(version_name, version_target)
+          print("Staging public release marker published")
           PY
           trap - EXIT INT TERM HUP
           echo "STAGING DEPLOYED $sha"

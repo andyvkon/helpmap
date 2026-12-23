@@ -15,7 +15,7 @@ context.localCountsActive=false;vm.runInContext('drawCategoryBadges()',context);
 assert(!/data-type="shelter"|data-housing="shelter"/.test(src));
 console.log('PASS: actual national/local count implementation isolates all three categories');
 const handlers={},deleted=[],stored=['helpmap-public-offline-v1','helpmap-public-offline-v2','unrelated-cache'],fetches=[];
-const sw=vm.createContext({URL,Request,Response,self:{registration:{scope:'https://fixture.invalid/web/helpmap/'},addEventListener:(k,v)=>handlers[k]=v,skipWaiting:async()=>{},clients:{claim:async()=>{}}},caches:{keys:async()=>stored,delete:async k=>deleted.push(k),open:async()=>({match:async()=>undefined,addAll:async()=>{}})},fetch:async(req,options)=>{fetches.push([req.url,options]);return 'ok'}});
+const sw=vm.createContext({URL,Request,Response,self:{location:{href:'https://fixture.invalid/web/helpmap/service-worker.js'},registration:{scope:'https://fixture.invalid/web/helpmap/'},addEventListener:(k,v)=>handlers[k]=v,skipWaiting:async()=>{},clients:{claim:async()=>{}}},caches:{keys:async()=>stored,delete:async k=>deleted.push(k),open:async()=>({match:async()=>undefined,addAll:async()=>{}})},fetch:async(req,options)=>{fetches.push([req.url,options]);return 'ok'}});
 vm.runInContext(fs.readFileSync(path.join(root,'service-worker.js'),'utf8'),sw);
 (async()=>{
  let promise;handlers.activate({waitUntil:p=>promise=p});await promise;assert.deepEqual(deleted,['helpmap-public-offline-v1']);
@@ -24,9 +24,36 @@ vm.runInContext(fs.readFileSync(path.join(root,'service-worker.js'),'utf8'),sw);
  assert.equal(await fire('https://fixture.invalid/web/helpmap/index.html','navigate'),'ok');assert.equal(fetches[1][1].cache,'no-store');
  for(const url of ['https://fixture.invalid/api/v2/resources/nearby','https://fixture.invalid/web/helpmap/future-release.js?zip=60074','https://other.invalid/web/helpmap/future-release.js','https://fixture.invalid/web/admin.js'])assert.equal(fire(url),undefined);
  console.log('PASS: actual worker revalidates public UI, deletes only obsolete HelpMap offline cache, leaves API/query/external/admin requests alone');
- const h={}, state={controller:{}};let reloads=0,updates=0,registration;
- const env={window:{isSecureContext:true,location:{reload:()=>reloads++}},navigator:{serviceWorker:{...state,addEventListener:(k,v)=>h[k]=v,register:async(url,opt)=>{registration=opt;return {update:async()=>updates++}}}}};
- vm.runInNewContext(fs.readFileSync(path.join(root,'pwa-register.js'),'utf8'),env);await Promise.resolve();await Promise.resolve();
- assert.equal(registration.updateViaCache,'none');assert.equal(updates,1);h.controllerchange();h.controllerchange();assert.equal(reloads,1);
- console.log('PASS: existing controller updated without HTTP cache and reloads once');
+ const code=fs.readFileSync(path.join(root,'pwa-register.js'),'utf8'), guard='helpmap:pwa:reloaded-release',storage=new Map();
+ const versions=['a','b','c'].map(c=>c.repeat(40));
+ const worker=v=>v?{scriptURL:'https://fixture.invalid/web/helpmap/service-worker.js?v='+v}:null;
+ async function fixture(original,marker,blocked=false){
+   const h={},d={},state={controller:worker(original)},history=[];let reloads=0,updates=0,registration=null;
+   const swContainer={get controller(){return state.controller},addEventListener:(k,v)=>h[k]=v,
+      register:async(url,opt)=>{registration={url,opt};return {update:async()=>updates++}},
+      getRegistration:async()=>({active:state.controller})};
+   const env={URL,window:{isSecureContext:true},navigator:{serviceWorker:swContainer},
+      location:{href:'https://fixture.invalid/web/helpmap/index.html',reload:()=>reloads++},
+      performance:{now:()=>0},document:{visibilityState:'visible',addEventListener:(k,v)=>d[k]=v},
+      sessionStorage:{getItem:k=>{if(blocked)throw Error('blocked');return storage.get(k)||null},setItem:(k,v)=>{if(blocked)throw Error('blocked');storage.set(k,v)}},
+      fetch:async(url,opt)=>{history.push([url,opt]);return {ok:!!marker,json:async()=>({version:marker})}}};
+   vm.runInNewContext(code,env);await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(registration.opt.updateViaCache,'none');assert.equal(updates,1);
+   assert.equal(registration.url,'./service-worker.js?v='+(marker||original));
+   assert.equal(history[0][0],'./release-version.json');assert.equal(history[0][1].cache,'no-store');
+   return {activate(v){state.controller=worker(v);h.controllerchange()},interact(){d.input({isTrusted:true})},
+     hide(){env.document.visibilityState='hidden';d.visibilitychange()},reloads:()=>reloads};
+ }
+ const init=await fixture(null,versions[0]);init.activate(versions[0]);assert.equal(init.reloads(),0);
+ const update=await fixture(versions[0],versions[1]);update.activate(versions[1]);update.activate(versions[1]);
+ assert.equal(update.reloads(),1);assert.equal(storage.get(guard),versions[1]);
+ const same=await fixture(versions[1],versions[1]);same.activate(versions[1]);assert.equal(same.reloads(),0);
+ const guarded=await fixture(versions[0],versions[1]);guarded.activate(versions[1]);assert.equal(guarded.reloads(),0);
+ const working=await fixture(versions[1],versions[2]);working.interact();working.activate(versions[2]);assert.equal(working.reloads(),0);
+ const hidden=await fixture(versions[1],versions[2]);hidden.hide();hidden.activate(versions[2]);assert.equal(hidden.reloads(),0);
+ const background=await fixture(versions[1],versions[1]);background.activate(versions[2]);assert.equal(background.reloads(),0);
+ const noStorage=await fixture(versions[1],versions[2],true);noStorage.activate(versions[2]);assert.equal(noStorage.reloads(),0);
+ const missing=await fixture(versions[2],null);missing.activate(versions[2]);assert.equal(missing.reloads(),0);
+ console.log('PASS: deterministic release version, first install, exactly one startup reload, session guard, same release, form interaction, hidden tab, background change, blocked storage and marker fallback');
+
 })().catch(e=>{console.error(e);process.exitCode=1});

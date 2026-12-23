@@ -1,5 +1,6 @@
 """Isolated Chromium: explicit state summary, viewport and count retry."""
 import argparse
+import os
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,10 @@ from mobile_layout_check import start_local_app
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--leaflet-cache",type=Path,required=True);a=p.parse_args()
+    capture=os.getenv("HELPMAP_QA_SCREENSHOTS")
+    if capture:Path(capture).mkdir(parents=True,exist_ok=True)
+    def screenshot(page,name):
+        if capture:page.screenshot(path=str(Path(capture)/("overload-"+name+"-fixture.png")))
     with TemporaryDirectory() as temp,sync_playwright() as pw:
         server,thread,base=start_local_app(Path(temp)/"isolated.db")
         try:
@@ -42,6 +47,7 @@ def main():
                 expect(page.locator("#categoryStatesMeta")).to_contain_text("The map is busy")
                 expect(page.locator("#retryCategoryCoverage")).to_be_visible()
                 expect(page.locator("#categoryStateList li")).to_have_count(0)
+                screenshot(page,"category-busy")
                 before=traffic.count("state");page.wait_for_timeout(350);assert traffic.count("state")==before
                 blocked["state"]=False
                 page.locator("#retryCategoryCoverage").focus();page.keyboard.press("Enter")
@@ -62,6 +68,7 @@ def main():
                 expect(page.locator("#retryBrowse")).to_be_visible()
                 expect(page.locator("#viewportCountRetryBox")).to_be_visible()
                 expect(page.locator("#count")).to_have_text("—")
+                screenshot(page,"viewport-busy")
                 before=traffic.count("points");page.wait_for_timeout(350);assert traffic.count("points")==before
                 blocked["points"]=False
                 page.locator("#retryBrowse").click()
@@ -77,6 +84,7 @@ def main():
                 expect(page.locator("#count")).to_have_text(str(data["matched"]))
                 assert data["matched"]>0
                 expect(page.locator("#viewportCountRetryBox")).to_be_hidden()
+                screenshot(page,"count-recovered")
                 assert traffic.count("points")==before
                 assert not errors,errors
                 print("PASS actual Chromium: explicit 429 recovery for category, viewport, exact count; count stays unknown until success; no extra point fetch on count retry")

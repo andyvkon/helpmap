@@ -1,23 +1,188 @@
 "use strict";
-const $=id=>document.getElementById(id);
-const dimensions={architecture:"Software architecture",data_quality:"Data quality",performance:"Performance",scalability:"Scalability",security:"Security",privacy:"Privacy",accessibility:"Accessibility",user_experience:"User experience",practical_value:"Practical value",public_benefit:"Public benefit"};
-for(const [key,label] of Object.entries(dimensions)){const box=document.createElement("div"),l=document.createElement("label"),s=document.createElement("select");l.textContent=label;l.htmlFor="d_"+key;s.id=l.htmlFor;for(const v of ["",1,2,3,4,5]){const o=document.createElement("option");o.value=v;o.textContent=v||"Not assessed";s.append(o)}box.append(l,s);$("ratings").append(box)}
-function sync(){const expert=$("kind").value==="expert";$("expertFields").hidden=!expert;$("communityFields").hidden=expert;for(const id of ["reviewDate","projectVersion","method"])$(id).required=expert;$("identityConsent").disabled=!$("publicConsent").checked;if($("identityConsent").disabled)$("identityConsent").checked=false;$("identityFields").hidden=!$("identityConsent").checked;$("name").required=$("identityConsent").checked;$("professionalIdentity").hidden=!expert}
+const $ = id => document.getElementById(id);
+const i18n = window.HelpMapI18n;
+const t = (key, params) => i18n.t(key, params);
+
+const dimensions = {
+  architecture:"reviewsDimArchitecture", data_quality:"reviewsDimDataQuality",
+  performance:"reviewsDimPerformance", scalability:"reviewsDimScalability",
+  security:"reviewsDimSecurity", privacy:"reviewsDimPrivacy",
+  accessibility:"reviewsDimAccessibility", user_experience:"reviewsDimUX",
+  practical_value:"reviewsDimValue", public_benefit:"reviewsDimBenefit"
+};
+const categories = {
+  jobs:"reviewsCatJobs", education:"reviewsCatEducation", legal:"reviewsCatLegal",
+  housing:"reviewsCatHousing", food:"reviewsCatFood", clothing:"reviewsCatClothing",
+  refugee:"reviewsCatRefugee", "rental-assistance":"reviewsCatRental",
+  "emergency-shelter":"reviewsCatShelter", snap:"reviewsCatSNAP", wic:"reviewsCatWIC",
+  "tax-preparation":"reviewsCatTax", utility:"reviewsCatUtility",
+  financial:"reviewsCatFinancial", transportation:"reviewsCatTransport",
+  disability:"reviewsCatDisability", medical:"reviewsCatMedical", other:"reviewsCatOther"
+};
+const expertFields = {
+  role:"reviewsRoleCard", organization:"reviewsOrganization",
+  qualifications:"reviewsQualificationCard", review_date:"reviewsDate",
+  project_version:"reviewsVersion", method:"reviewsMethod", independence:"reviewsIndependence",
+  conflicts:"reviewsConflictCard", shortcomings:"reviewsShortcomingCard",
+  recommendations:"reviewsRecommendationCard"
+};
+const verificationLabels = {
+  identity:"reviewsIdentityVerified", credentials:"reviewsCredentialsVerified",
+  independence:"reviewsIndependenceVerified", interaction:"reviewsInteractionConfirmed",
+  outcome:"reviewsOutcomeConfirmed"
+};
+const independenceValues = {"independent":"reviewsIndependent","not_independent":"reviewsNotIndependent","unspecified":"reviewsPreferNot"};
+const translatedEnum = (labels,value) => Object.hasOwn(labels,value) ? t(labels[value]) : value;
+
+// Only fixed interface labels use data-i18n; form values and authored content are never translated.
+for (const [key,label] of Object.entries(dimensions)) {
+  const box=document.createElement("div"),l=document.createElement("label"),s=document.createElement("select");
+  l.dataset.i18n=label;l.textContent=t(label);l.htmlFor="d_"+key;s.id=l.htmlFor;
+  for (const v of ["",1,2,3,4,5]) {
+    const o=document.createElement("option");o.value=v;
+    if (v==="") o.dataset.i18n="reviewsNotAssessed";
+    o.textContent=v||t("reviewsNotAssessed");s.append(o);
+  }
+  box.append(l,s);$("ratings").append(box);
+}
+
+function sync() {
+  const expert=$("kind").value==="expert";
+  $("expertFields").hidden=!expert;$("communityFields").hidden=expert;
+  for (const id of ["reviewDate","projectVersion","method"]) $(id).required=expert;
+  $("identityConsent").disabled=!$("publicConsent").checked;
+  if ($("identityConsent").disabled) $("identityConsent").checked=false;
+  $("identityFields").hidden=!$("identityConsent").checked;
+  $("name").required=$("identityConsent").checked;
+  $("professionalIdentity").hidden=!expert;
+}
 const requestedKind=new URLSearchParams(location.search).get("kind");
-function applyRequestedKind(){
-  if(requestedKind!=="expert"&&requestedKind!=="community")return;
-  $("kind").value=requestedKind;$("filter").value=requestedKind;
-  $("reviewHeading").textContent=requestedKind==="expert"?"Independent Professional Reviews":"Community Reviews";
-  document.title="HelpMap | "+$("reviewHeading").textContent;
-  $("kind").hidden=true;$("kindLabel").hidden=true;
+function renderHeading() {
+  const key=requestedKind==="expert"?"reviewsExpertHeading":requestedKind==="community"?"reviewsCommunityHeading":"reviewsHeading";
+  $("reviewHeading").dataset.i18n=key;$("reviewHeading").textContent=t(key);
+  document.title="HelpMap | "+t(key);
+}
+function applyRequestedKind() {
+  if (requestedKind==="expert"||requestedKind==="community") {
+    $("kind").value=requestedKind;$("filter").value=requestedKind;
+    $("kind").hidden=true;$("kindLabel").hidden=true;
+  }
+  renderHeading();
 }
 applyRequestedKind();
-for(const id of ["kind","publicConsent","identityConsent"])$(id).addEventListener("change",sync);sync();
-const requested=new URLSearchParams(location.search).get("resource_id");const resourceId=/^[0-9]+$/.test(requested||"")&&Number.isSafeInteger(Number(requested))&&Number(requested)>0?Number(requested):null;if(resourceId){$("resourceContext").hidden=false;$("resourceContext").textContent="Reviewing resource #"+resourceId+". This is separate from reporting incorrect map details."}
-let lastSubmission=null;const val=id=>$(id).value.trim(),boolean=id=>val(id)===""?null:val(id)==="true";
-$("reviewForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.target.querySelector("button[type=submit]"),expert=val("kind")==="expert",identity=$("identityConsent").checked;btn.disabled=true;$("submitStatus").textContent="Submitting…";const p={kind:val("kind"),text:val("text"),public_consent:$("publicConsent").checked,identity_consent:identity};if(expert){Object.assign(p,{evidence_use_consent:$("evidenceUseConsent").checked,review_date:val("reviewDate"),project_version:val("projectVersion"),method:val("method"),independence:val("independence"),conflicts:val("conflicts"),shortcomings:val("shortcomings"),recommendations:val("recommendations"),dimensions:{}});for(const k of Object.keys(dimensions))if(val("d_"+k))p.dimensions[k]=Number(val("d_"+k))}else Object.assign(p,{resource_id:resourceId,rating:val("rating")?Number(val("rating")):null,category:val("category")||null,found:boolean("found"),received_help:boolean("received")});if(identity){p.name=val("name");if(expert)Object.assign(p,{role:val("role"),organization:val("org"),profile:val("profile"),qualifications:val("qualifications")})}const key=JSON.stringify(p);if(!lastSubmission||lastSubmission.key!==key)lastSubmission={key,id:crypto.randomUUID()};p.submission_id=lastSubmission.id;try{const r=await fetch("/api/v2/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});if(!r.ok)throw new Error(r.status===409?"A similar review was already received.":r.status===429?"Too many reviews; try again later.":"Could not submit. Check required fields and omit personal details.");$("submitStatus").textContent="Thank you. Your review was received for moderation. It is not published yet.";e.target.reset();lastSubmission=null;applyRequestedKind();sync()}catch(err){$("submitStatus").textContent=err.message||"Submission unavailable; try again later."}finally{btn.disabled=false}});
-let cursor=null;function line(article,label,value){if(value===null||value===undefined||value==="")return;const p=document.createElement("p");p.textContent=label+": "+value;article.append(p)}
-function review(x){const a=document.createElement("article"),h=document.createElement("h3");h.textContent=(x.kind==="expert"?"Professional evaluation":"Community review")+" — "+(x.name||"Anonymous");a.append(h);line(a,"Resource",x.resource_id?"#"+x.resource_id:null);line(a,"Rating",x.rating?x.rating+"/5":null);line(a,"Review",x.text);line(a,"Category",x.category);line(a,"Resource found (self-reported)",x.found===null?null:x.found?"Yes":"No");line(a,"Assistance received (self-reported)",x.received_help===null?null:x.received_help?"Yes":"No");if(x.kind==="expert"){for(const k of ["role","organization","qualifications","review_date","project_version","method","independence","conflicts","shortcomings","recommendations"])line(a,k.replaceAll("_"," "),x[k]);for(const [k,v] of Object.entries(x.dimensions||{}))line(a,dimensions[k]||k,v+"/5");if(x.profile&&/^https:\/\/(?:www\.)?(?:linkedin\.com\/in|github\.com)\/[a-zA-Z0-9_.-]+\/?$/.test(x.profile)){const l=document.createElement("a");l.href=x.profile;l.rel="noopener noreferrer";l.textContent="Public professional profile";a.append(l)}}const labels={identity:"Identity verified",credentials:"Credentials verified",independence:"Independence verified",interaction:"Interaction confirmed",outcome:"Outcome confirmed"};const checks=Object.keys(labels).filter(k=>x.verification?.[k]===true).map(k=>labels[k]);line(a,"Independent verification",checks.length?checks.join("; "):"Not verified");return a}
-let generation=0;
-async function load(reset){const request=++generation;if(reset){cursor=null;$("results").textContent="Loading…"}$("more").disabled=true;try{const q=new URLSearchParams({limit:"30"});if(val("filter"))q.set("kind",val("filter"));if(cursor)q.set("before",cursor);const r=await fetch("/api/v2/reviews?"+q);if(!r.ok)throw Error();const data=await r.json();if(request!==generation)return;if(reset)$("results").replaceChildren();for(const x of data.items)$("results").append(review(x));if(reset&&!data.items.length)$("results").textContent="No reviews have been published yet.";cursor=data.items.at(-1)?.id||cursor;$("more").hidden=data.items.length<30}catch{if(request===generation)$("results").textContent="Reviews temporarily unavailable."}finally{if(request===generation)$("more").disabled=false}}
-$("filter").addEventListener("change",()=>load(true));$("more").addEventListener("click",()=>load(false));load(true);
+for (const id of ["kind","publicConsent","identityConsent"]) $(id).addEventListener("change",sync);
+sync();
+
+const requested=new URLSearchParams(location.search).get("resource_id");
+const resourceId=/^[0-9]+$/.test(requested||"")&&Number.isSafeInteger(Number(requested))&&Number(requested)>0?Number(requested):null;
+function renderResourceContext() {
+  $("resourceContext").hidden=!resourceId;
+  $("resourceContext").textContent=resourceId?t("reviewsResourceContext",{id:resourceId}):"";
+}
+renderResourceContext();
+
+let lastSubmission=null,submitStatusKey=null;
+const val=id=>$(id).value.trim(),boolean=id=>val(id)===""?null:val(id)==="true";
+function renderSubmitStatus() { $("submitStatus").textContent=submitStatusKey?t(submitStatusKey):""; }
+function setSubmitStatus(key) { submitStatusKey=key;renderSubmitStatus(); }
+
+$("reviewForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.target,btn=form.querySelector("button[type=submit]"),expert=val("kind")==="expert",identity=$("identityConsent").checked;
+  btn.disabled=true;setSubmitStatus("reviewsSubmitting");
+  const p={kind:val("kind"),text:val("text"),public_consent:$("publicConsent").checked,identity_consent:identity};
+  if (expert) {
+    Object.assign(p,{evidence_use_consent:$("evidenceUseConsent").checked,review_date:val("reviewDate"),project_version:val("projectVersion"),
+      method:val("method"),independence:val("independence"),conflicts:val("conflicts"),shortcomings:val("shortcomings"),
+      recommendations:val("recommendations"),dimensions:{}});
+    for (const k of Object.keys(dimensions)) if (val("d_"+k)) p.dimensions[k]=Number(val("d_"+k));
+  } else {
+    Object.assign(p,{resource_id:resourceId,rating:val("rating")?Number(val("rating")):null,category:val("category")||null,
+      found:boolean("found"),received_help:boolean("received")});
+  }
+  if (identity) {
+    p.name=val("name");
+    if (expert) Object.assign(p,{role:val("role"),organization:val("org"),profile:val("profile"),qualifications:val("qualifications")});
+  }
+  const key=JSON.stringify(p);
+  if (!lastSubmission||lastSubmission.key!==key) lastSubmission={key,id:crypto.randomUUID()};
+  p.submission_id=lastSubmission.id;
+  try {
+    const r=await fetch("/api/v2/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});
+    if (!r.ok) {
+      setSubmitStatus(r.status===409?"reviewsDuplicate":r.status===429?"reviewsRateLimit":"reviewsInvalid");return;
+    }
+    setSubmitStatus("reviewsThankYou");form.reset();lastSubmission=null;applyRequestedKind();sync();
+  } catch {
+    setSubmitStatus("reviewsSubmissionUnavailable");
+  } finally {
+    btn.disabled=false;
+  }
+});
+
+let cursor=null,generation=0,renderedReviews=[],resultsState="loading";
+function line(article,label,value) {
+  if (value===null||value===undefined||value==="") return;
+  const p=document.createElement("p");p.textContent=label+": "+value;article.append(p);
+}
+const answer = value => value===true?t("reviewsYes"):value===false?t("reviewsNo"):null;
+function review(x) {
+  const a=document.createElement("article"),h=document.createElement("h3");
+  h.textContent=t(x.kind==="expert"?"reviewsCardExpert":"reviewsCardCommunity")+" — "+(x.name||t("reviewsAnonymous"));
+  a.append(h);
+  line(a,t("reviewsResource"),x.resource_id?"#"+x.resource_id:null);
+  line(a,t("reviewsRating"),x.rating?x.rating+"/5":null);
+  line(a,t("reviewsReview"),x.text);
+  line(a,t("reviewsCategory"),translatedEnum(categories,x.category));
+  line(a,t("reviewsFound"),answer(x.found));
+  line(a,t("reviewsReceived"),answer(x.received_help));
+  if (x.kind==="expert") {
+    for (const [k,label] of Object.entries(expertFields)) {
+      line(a,t(label),k==="independence"?translatedEnum(independenceValues,x[k]):x[k]);
+    }
+    for (const [k,v] of Object.entries(x.dimensions||{})) line(a,translatedEnum(dimensions,k),v+"/5");
+    if (x.profile&&/^https:\/\/(?:www\.)?(?:linkedin\.com\/in|github\.com)\/[a-zA-Z0-9_.-]+\/?$/.test(x.profile)) {
+      const l=document.createElement("a");l.href=x.profile;l.rel="noopener noreferrer";l.textContent=t("reviewsProfessionalProfile");a.append(l);
+    }
+  }
+  const checks=Object.keys(verificationLabels).filter(k=>x.verification?.[k]===true).map(k=>t(verificationLabels[k]));
+  line(a,t("reviewsVerification"),checks.length?checks.join("; "):t("reviewsNotVerified"));
+  return a;
+}
+function renderResults() {
+  const box=$("results");
+  if (resultsState==="loading") {box.textContent=t("reviewsLoading");return;}
+  if (resultsState==="empty") {box.textContent=t("reviewsEmpty");return;}
+  if (resultsState==="error") {box.textContent=t("reviewsUnavailable");return;}
+  box.replaceChildren(...renderedReviews.map(review));
+}
+async function load(reset) {
+  const request=++generation;
+  if (reset) {cursor=null;renderedReviews=[];resultsState="loading";renderResults();}
+  $("more").disabled=true;
+  try {
+    const q=new URLSearchParams({limit:"30"});
+    if (val("filter")) q.set("kind",val("filter"));
+    if (cursor) q.set("before",cursor);
+    const r=await fetch("/api/v2/reviews?"+q);
+    if (!r.ok) throw Error();
+    const data=await r.json();
+    if (request!==generation) return;
+    renderedReviews.push(...data.items);
+    resultsState=renderedReviews.length?"data":"empty";renderResults();
+    cursor=data.items.at(-1)?.id||cursor;$("more").hidden=data.items.length<30;
+  } catch {
+    if (request===generation) {resultsState="error";renderResults();}
+  } finally {
+    if (request===generation) $("more").disabled=false;
+  }
+}
+
+// Changing language rerenders only fixed text from cached responses; no new API request,
+// payload, filter change, reset, or consent toggle is triggered.
+document.addEventListener("helpmap:languagechange",()=>{
+  renderHeading();renderResourceContext();renderSubmitStatus();renderResults();
+});
+$("filter").addEventListener("change",()=>load(true));
+$("more").addEventListener("click",()=>load(false));
+load(true);

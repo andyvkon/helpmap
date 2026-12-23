@@ -3,7 +3,8 @@
 // A deliberately tiny offline shell. No map, API results, query-bearing requests,
 // user data, geolocation, external assets, or admin routes enter this cache.
 const CACHE_PREFIX = "helpmap-public-offline-";
-const CACHE_NAME = CACHE_PREFIX + "v2";
+const released = new URL(self.location.href).searchParams.get("v");
+const CACHE_NAME = CACHE_PREFIX + (/^[a-f0-9]{40}$/i.test(released || "") ? released.toLowerCase() : "v2");
 const local = path => new URL(path, self.registration.scope).href;
 const OFFLINE_PAGE = local("./offline.html");
 const MAP_PAGE = local("./index.html");
