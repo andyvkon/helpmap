@@ -136,7 +136,7 @@ def main():
                 near_count=sum("/resources/nearby?" in url for url in traffic)
                 center=page.evaluate("[map.getCenter().lat,map.getCenter().lng,map.getZoom()]")
                 scenario.locator("[data-scenario='rent']").click()
-                expect(page.locator("#lifeScenarioStatus")).to_contain_text("Press Search this area")
+                expect(page.locator("#lifeScenarioStatus")).to_contain_text("Press Search map center")
                 page.wait_for_timeout(300)
                 assert sum("/resources/nearby?" in url for url in traffic)==near_count
                 assert page.evaluate("[map.getCenter().lat,map.getCenter().lng,map.getZoom()]")==center

@@ -149,7 +149,7 @@ def main():
                 assert page.evaluate("searchMode==='overview' && selectedCategories.length===0 && searchRadiusMiles===10")
                 # Import polling must not replay explicit map-area or device coordinate search.
                 page.evaluate("map.setView([42.1,-88.03],12,{animate:false})")
-                page.get_by_role("button",name="Search this area").click()
+                page.get_by_role("button",name="Search map center").click()
                 page.wait_for_function("searchMode==='area' && searchState==='ready'")
                 count = count_nearby()
                 add("New area "+profile,"food")

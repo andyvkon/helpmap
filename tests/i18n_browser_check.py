@@ -183,10 +183,15 @@ def main():
             page.route("https://unpkg.com/**", cached_leaflet)
             page.route("https://tiles.stadiamaps.com/**", lambda route: route.abort())
             page.goto(base + "/web/helpmap/index.html")
+            assert_copy(page, "en")
+            # English initializes even on a Spanish-locale phone; explicit choice persists.
+            page.locator("#languagePicker summary").click()
+            page.locator('[data-language-option="es"]').click()
+            page.reload()
             assert_copy(page, "es")
             context.close()
             browser.close()
-            print(f"{opts.engine}: 4 languages, accessible labels, error/result retranslation, unchanged provider name, no API refetch, persistence, initial browser locale passed")
+            print(f"{opts.engine}: 4 languages, accessible labels, error/result retranslation, unchanged provider name, no API refetch, persistence, English default across browser locales passed")
         finally:
             server.should_exit=True
             server_thread.join(timeout=10)

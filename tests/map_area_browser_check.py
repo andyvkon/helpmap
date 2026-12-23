@@ -119,13 +119,17 @@ def main():
                                     animations="disabled", scale="css")
                 assert not requests, requests
                 assert page.locator(".category-btn").count() == 25
-                page.get_by_role("button", name="Search this area").click()
+                page.get_by_role("button", name="Search map center").click()
                 expect(page.locator(".resource-name")).to_have_count(2)
                 expect(page.locator("#resourceList")).to_contain_text("Mental area QA")
                 expect(page.locator("#resourceList")).to_contain_text("Dental area QA")
                 assert requests == [{"lat":["40.23"],"lng":["-75.68"],"radius":["10"],"limit":["400"],
                                      "categories":["mental-health","dental"]}], requests
                 expect(page.locator("#areaLabel")).to_contain_text("searched map center")
+                expect(page.locator("#searchModeNote")).to_contain_text("map center")
+                assert page.evaluate("searchFootprint.getLayers().length") == 2
+                assert page.evaluate("Math.abs(searchFootprint.getLayers()[0].getRadius()-10*1609.344)<1")
+
                 assert page.evaluate("Math.abs(map.getCenter().lat - 40.23424) < .001")
                 assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
                 if args.screenshots:
@@ -141,7 +145,7 @@ def main():
                 expect(page.locator("[data-type=food]")).to_have_attribute("aria-pressed","true")
                 expect(page.locator("[data-type=dental]")).to_have_attribute("aria-pressed","false")
                 assert len(requests) == 1, requests
-                page.get_by_role("button", name="Search this area").click()
+                page.get_by_role("button", name="Search map center").click()
                 expect(page.locator("#searchHint")).to_contain_text("No listed matches")
                 assert requests[-1]["radius"] == ["25"] and requests[-1]["category"] == ["food"], requests
                 if page.locator("#search").is_hidden():

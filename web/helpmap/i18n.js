@@ -32,7 +32,7 @@
     lifeProfessionNote: ["Employment and education listings are related resources; training, funding and enrollment are not guaranteed.","Los recursos de empleo y educación son opciones relacionadas; no se garantiza la formación, financiación ni inscripción.","Ресурси з працевлаштування та освіти є суміжними; навчання, фінансування та зарахування не гарантовані.","Ресурсы по трудоустройству и образованию связаны с этой целью; обучение, финансирование и зачисление не гарантированы."],
     lifeBusinessNote: ["There is no dedicated small-business filter yet. Employment and general grants/benefits are related listings; confirm business support with the provider.","Todavía no hay un filtro específico de pequeños negocios. Empleo y subvenciones/prestaciones generales son recursos relacionados; confirma el apoyo empresarial con el proveedor.","Окремого фільтра малого бізнесу поки немає. Працевлаштування та загальні гранти/виплати є суміжними ресурсами; уточніть підтримку бізнесу в надавача.","Отдельного фильтра малого бизнеса пока нет. Трудоустройство и общие гранты/пособия — смежные ресурсы; уточните поддержку бизнеса у организации."],
     lifeStatusChooseArea: ["Related filters selected. Choose a state/city or ZIP and press Find Resources.","Filtros relacionados seleccionados. Elige un estado/ciudad o código postal y pulsa Buscar recursos.","Вибрано відповідні фільтри. Оберіть штат/місто або ZIP-код і натисніть «Знайти допомогу».","Подходящие фильтры включены. Выберите штат/город или ZIP-код и нажмите «Найти ресурсы»."],
-    lifeStatusSearchArea: ["Related filters selected. Press Search this area to apply them to the current map view.","Filtros relacionados seleccionados. Pulsa Buscar en esta zona para aplicarlos a la vista actual del mapa.","Вибрано відповідні фільтри. Натисніть «Пошук у цій області», щоб застосувати їх до поточного виду карти.","Подходящие фильтры включены. Нажмите «Искать в этой области», чтобы применить их к текущему виду карты."],
+    lifeStatusSearchArea: ["Related filters selected. Press Search map center to apply them to the current map view.","Filtros relacionados seleccionados. Pulsa Buscar centro del mapa para aplicarlos a la vista actual del mapa.","Вибрано відповідні фільтри. Натисніть «Пошук від центру карти», щоб застосувати їх до поточного виду карти.","Подходящие фильтры включены. Нажмите «Поиск от центра карты», чтобы применить их к текущему виду карты."],
     lifeStatusLoading: ["Updating related listings in your selected area…","Actualizando recursos relacionados en tu zona seleccionada…","Оновлюємо відповідні ресурси у вибраному районі…","Обновляем подходящие ресурсы в выбранном районе…"],
     lifeStatusError: ["Related listings could not be loaded. Try your search again.","No se pudieron cargar los recursos relacionados. Intenta buscar de nuevo.","Не вдалося завантажити відповідні ресурси. Спробуйте пошук ще раз.","Не удалось загрузить подходящие ресурсы. Повторите поиск."],
     lifeStatusEmpty: ["No matching listings in your current area. Review the referral links below or deliberately widen your search; this does not establish that no help exists.","No hay recursos coincidentes en tu zona actual. Consulta los enlaces de referencia de abajo o amplía tu búsqueda deliberadamente; esto no significa que no exista ayuda.","У поточному районі немає відповідних записів. Перегляньте посилання нижче або свідомо розширте пошук; це не означає, що допомоги немає.","В текущем районе нет подходящих записей. Проверьте справочные ссылки ниже или осознанно расширьте поиск; это не означает, что помощи нет."],
@@ -122,9 +122,12 @@
     cityNotFound: ["Place not found in the Census index. Check spelling or try a ZIP code or map search.", "No se encontró la localidad en el índice del Censo. Revisa el nombre o prueba con un código postal o el mapa.", "Населений пункт не знайдено в покажчику Бюро перепису. Перевірте назву або спробуйте поштовий індекс чи пошук на карті.", "Населённый пункт не найден в указателе Бюро переписи. Проверьте название или попробуйте почтовый индекс либо поиск по карте."],
     cityAmbiguous: ["Several places in this state match that name. Try a ZIP code or the map.", "Varias localidades del estado coinciden. Prueba con un código postal o el mapa.", "У цьому штаті є кілька збігів. Спробуйте поштовий індекс або пошук на карті.", "В этом штате несколько совпадений. Попробуйте почтовый индекс или поиск по карте."],
     cityArea: ["Within {distance} mi of {city}, {state} (approx.)", "A {distance} mi o menos de {city}, {state} (aprox.)", "До {distance} миль від {city}, {state} (прибл.)", "До {distance} миль от {city}, {state} (прибл.)"],
-    searchThisArea: ["Search this area", "Buscar en esta zona", "Шукати в цій місцевості", "Искать в этой области"],
+    searchThisArea: ["Search map center", "Buscar centro del mapa", "Пошук від центру карти", "Поиск от центра карты"],
+    modeSearchChoice: ["Find Resources uses the selected location. Map center ignores city or ZIP.", "Buscar recursos usa el lugar elegido. Centro del mapa ignora ciudad o ZIP.", "Пошук ресурсів використовує вибране місце. Центр карти ігнорує місто або ZIP.", "Поиск ресурсов использует выбранное место. Центр карты игнорирует город или ZIP."],
+    modeMapCenter: ["Active search: map center. Selected city or ZIP is not used.", "Búsqueda activa: centro del mapa. No se usa ciudad ni ZIP.", "Активний пошук: центр карти. Місто або ZIP не використовується.", "Активный поиск: центр карты. Город или ZIP не используется."],
+    modeSelectedLocation: ["Active search: selected state, city or ZIP.", "Búsqueda activa: estado, ciudad o ZIP elegidos.", "Активний пошук: вибраний штат, місто або ZIP.", "Активный поиск: выбранный штат, город или ZIP."],
     mapArea: ["Within {distance} mi of searched map center", "A {distance} mi o menos del centro del mapa buscado", "До {distance} миль від центру пошуку на карті", "До {distance} миль от центра поиска на карте"],
-    mapSearchReady: ["Press Search this area to apply your choices to the current map center.", "Pulsa Buscar en esta zona para aplicar tu selección al centro del mapa.", "Натисніть «Шукати в цій місцевості», щоб застосувати вибір до центру карти.", "Нажмите «Искать в этой области», чтобы применить выбор к центру карты."],
+    mapSearchReady: ["Press Search map center to apply your choices to the current map center.", "Pulsa Buscar centro del mapa para aplicar tu selección al centro del mapa.", "Натисніть «Пошук від центру карти», щоб застосувати вибір до центру карти.", "Нажмите «Поиск от центра карты», чтобы применить выбор к центру карты."],
     find: ["Find Resources", "Buscar recursos", "Знайти допомогу", "Найти помощь"],
     searchStart: ["Enter a ZIP code and choose a category to get started. Category is optional.", "Ingresa un código postal para empezar. Elegir una categoría es opcional.", "Введіть поштовий індекс, щоб почати. Категорію можна не вибирати.", "Введите почтовый индекс, чтобы начать. Категорию можно не выбирать."],
     enterZip: ["Enter a ZIP code and press Find Resources to explore nearby assistance.", "Ingresa un código postal y pulsa Buscar recursos para ver la ayuda cercana.", "Введіть індекс і натисніть «Знайти допомогу», щоб переглянути послуги поблизу.", "Введите индекс и нажмите «Найти помощь», чтобы увидеть услуги поблизости."],
@@ -317,8 +320,7 @@
   };
   let saved;
   try { saved = window.localStorage.getItem(storageKey); } catch { /* Storage can be disabled. */ }
-  let current = supportedLanguage(saved) ??
-    Array.from(navigator.languages ?? [navigator.language], supportedLanguage).find(Boolean) ?? "en";
+  let current = supportedLanguage(saved) ?? "en";
 
   const t = (key, params = {}) => {
     const message = Object.prototype.hasOwnProperty.call(strings, key)
@@ -359,7 +361,7 @@
 
   function setLanguage(lang) {
     const next = supportedLanguage(lang) ?? "en";
-    if (next === current) return;
+    if (next === current) { try { window.localStorage.setItem(storageKey,next); } catch {} return; }
     current = next;
     try { window.localStorage.setItem(storageKey, current); } catch { /* Still change in this tab. */ }
     apply();

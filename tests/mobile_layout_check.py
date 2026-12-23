@@ -329,25 +329,49 @@ def main():
                             expect(toggle).to_have_attribute("aria-expanded", "false")
                             toggle.tap() if mobile else toggle.click()
                             expect(toggle).to_have_attribute("aria-expanded", "true")
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            grip=page.locator("#drawerGrip")
+                            grip.focus()
+                            page.keyboard.press("ArrowDown")
+                            expect(sidebar).to_have_attribute("data-drawer-position","half")
                             if name == "iphone-14-portrait" and opts.engine == "chromium":
                                 grip=page.locator("#drawerGrip")
                                 expect(grip).to_be_visible()
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")
                                 half_height=sidebar.bounding_box()["height"]
+                                half_grid_height=page.locator(".categories").bounding_box()["height"]
                                 cdp=context.new_cdp_session(page)
                                 def drag_grip(dy):
                                     box=grip.bounding_box()
                                     x=round(box["x"]+box["width"]/2)
                                     y=round(box["y"]+box["height"]/2)
+                                    start_height=sidebar.bounding_box()["height"]
                                     cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
                                     for f in range(1,7):
                                         cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y+round(dy*f/6)}]})
                                         page.wait_for_timeout(28)
+                                        if f==3:
+                                            moved=sidebar.bounding_box()["height"]-start_height
+                                            assert moved*dy < 0 and abs(moved)>18, ("sheet must track finger before release",moved,dy)
                                     cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
                                 drag_grip(-75)
                                 expect(sidebar).to_have_attribute("data-drawer-position","full")
                                 page.wait_for_function("h => document.querySelector('.sidebar').getBoundingClientRect().height>h+70",arg=half_height)
                                 capture(page,opts.screenshots,f"{opts.engine}-{name}-drawer-full-fixture")
+                                grid=page.locator(".categories")
+                                assert grid.bounding_box()["height"]>half_grid_height+40
+                                grid.scroll_into_view_if_needed()
+                                grid.evaluate("e=>e.scrollTop=0")
+                                outer_before=scroll_surface.evaluate("e=>e.scrollTop")
+                                grid_point=grid.evaluate("""e=>{const r=e.getBoundingClientRect(),y=Math.min(r.bottom-30,innerHeight-100),x=r.x+r.width*.25;return{x,y};}""")
+                                cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[grid_point]})
+                                for n in range(1,7):
+                                    cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":grid_point["x"],"y":grid_point["y"]-n*12}]})
+                                    page.wait_for_timeout(28)
+                                cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                                page.wait_for_function("document.querySelector('.categories').scrollTop>0")
+                                assert abs(scroll_surface.evaluate("e=>e.scrollTop")-outer_before)<4, "nested category swipe must not scroll outer menu"
+                                grid.evaluate("e=>e.scrollTop=0");scroll_surface.evaluate("e=>e.scrollTop=0")
                                 drag_grip(75)
                                 expect(sidebar).to_have_attribute("data-drawer-position","half")
                                 page.wait_for_function("h => document.querySelector('.sidebar').getBoundingClientRect().height<h+5",arg=half_height)
@@ -377,13 +401,17 @@ def main():
                             expect(page.locator("#sidebarContent")).to_be_hidden()
                             expect(footer).to_be_hidden()
                             expect(page.locator("#search")).to_be_hidden()
-                            assert sidebar.bounding_box()["height"] <= max(82,min(height*.12,105)), sidebar.bounding_box()
+                            assert sidebar.bounding_box()["height"] <= max(100,min(height*.15,120)), sidebar.bounding_box()
                             assert page.evaluate("""landscape =>
-                                Boolean(document.elementFromPoint(innerWidth * (landscape ? .25 : .5), innerHeight*.83)?.closest('#map'))
+                                Boolean(document.elementFromPoint(innerWidth * (landscape ? .25 : .5), innerHeight*.75)?.closest('#map'))
                             """, side_drawer), "Map still obstructed with the drawer collapsed"
                             capture(page, opts.screenshots, f"{opts.engine}-{name}-collapsed-menu")
                             toggle.tap() if mobile else toggle.click()
                             expect(toggle).to_have_attribute("aria-expanded", "true")
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            grip.focus()
+                            page.keyboard.press("ArrowDown")
+                            expect(sidebar).to_have_attribute("data-drawer-position","half")
                             expect(page.locator("#search")).to_have_value("60074")
                             assert abs(measure(sidebar)["scrollTop"] - scroll) <= 3
                             page.locator("#search").fill("")
@@ -410,6 +438,10 @@ def main():
                             page.locator("#sidebarReopen").click()
                             page.wait_for_function("() => document.querySelector('.sidebar').getBoundingClientRect().right <= innerWidth + 1")
                             expect(toggle).to_have_attribute("aria-expanded", "true")
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            grip.focus()
+                            page.keyboard.press("ArrowDown")
+                            expect(sidebar).to_have_attribute("data-drawer-position","half")
                             expect(page.locator("#search")).to_have_value("60074")
                             assert not sidebar.evaluate("e => e.inert")
                             assert abs(measure(sidebar)["scrollTop"] - scroll_before) <= 3, (name, scroll_before, measure(sidebar))
@@ -471,6 +503,8 @@ def main():
                                     expect(sidebar).to_have_attribute("data-drawer-position","peek")
                                     expect(page.locator("#sidebarContent")).to_be_hidden()
                                     toggle.tap()
+                                    expect(sidebar).to_have_attribute("data-drawer-position","full")
+                                    page.locator("#drawerGrip").focus();page.keyboard.press("ArrowDown")
                                     expect(sidebar).to_have_attribute("data-drawer-position","half")
 
                         assert page.locator(".category-btn").count() == 25

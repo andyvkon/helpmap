@@ -12,6 +12,7 @@ KEY = "helpmap.favorites.jobcorps.v1"
 SOURCE = "U.S. Department of Labor / Job Corps"
 SOURCE_URL = "https://www.jobcorps.gov/api/location-search?query_type=get_all"
 ITEM = "Sample Job Corps Center · QA fixture"
+GENERIC = "Public Food Pantry · QA fixture"
 URL = "https://sample-fixture.jobcorps.gov/"
 
 def main():
@@ -27,9 +28,11 @@ def main():
                 cx.executemany(
                     "INSERT INTO grants (title, summary, status, lat, lng, category, address, city, state, zip, phone, source_name, source_url, url) VALUES (?, 'QA fixture only', ?, 42.11, -88.02, ?, '1 Synthetic Address', 'Palatine', 'IL', '60074', '555-555-0100', ?, ?, ?)",
                     [(ITEM,"published","jobs",SOURCE,SOURCE_URL,URL+"?private_query=discard"),
+                     (GENERIC,"published","food","Public food directory","https://example.org","https://example.org"),
                      ("Draft Job Corps Center · QA fixture","draft","jobs",SOURCE,SOURCE_URL,"https://draft-fixture.jobcorps.gov/"),
                      ("Protected shelter · QA fixture","published","shelter",SOURCE,SOURCE_URL,"https://protected-fixture.jobcorps.gov/")],
                 )
+                cx.execute("UPDATE grants SET lat=?, lng=? WHERE title=?",(42.18,-88.08,GENERIC))
             opts_browser = {"executable_path": opts.executable} if opts.executable else {}
             browser = pw.chromium.launch(**opts_browser)
             config={k:v for k,v in pw.devices["iPhone 14"].items() if k!="default_browser_type"}
@@ -53,6 +56,7 @@ def main():
             page.locator("#findResources").click()
             expect(page.locator("#resourceList")).to_contain_text(ITEM)
             expect(page.locator("#resourceList")).not_to_contain_text("Draft Job Corps Center")
+            expect(page.locator("#resourceList")).to_contain_text(GENERIC)
             local=lambda:page.evaluate("key => JSON.parse(localStorage.getItem(key))",KEY)
             assert local() is None, "Browsing/searching must not store favorites"
             page.locator("#resourceList").get_by_role("button",name="Protected shelter · QA fixture").click()
@@ -60,17 +64,18 @@ def main():
             expect(page.get_by_role("button",name="Save to favorites")).to_have_count(0)
             page.keyboard.press("Escape")
             page.locator("#resourceList").get_by_role("button",name=ITEM).click()
-            save=page.get_by_role("button",name="Save to favorites")
+            save=page.locator("#favoriteAction button")
             expect(save).to_have_attribute("aria-pressed","false")
             assert local() is None, "Opening details does not save"
             save.click()
             expect(save).to_have_attribute("aria-pressed","true")
-            assert local()==[{"name":ITEM,"url":URL}], "Save only public name and official root URL"
+            saved=local(); assert len(saved)==1 and saved[0]["name"]==ITEM and set(saved[0])=={"id","name"}, "Save only public stable ID and name"
+            expect(page.locator("#resourceList button.hm-is-favorite")).to_contain_text(ITEM)
             favorites=context.new_page()
             favorites.goto(base+"/web/helpmap/favorites.html")
-            expect(favorites.get_by_role("link",name=ITEM)).to_have_attribute("href",URL)
+            expect(favorites.locator("#favoritesList")).to_contain_text(ITEM)
             favorites.reload()
-            expect(favorites.get_by_role("link",name=ITEM)).to_be_visible()
+            expect(favorites.locator("#favoritesList").get_by_text(ITEM,exact=True)).to_be_visible()
             if opts.screenshot:
                 opts.screenshot.parent.mkdir(parents=True,exist_ok=True)
                 favorites.screenshot(path=opts.screenshot,animations="disabled",scale="css")
@@ -79,17 +84,29 @@ def main():
             expect(save).to_have_attribute("aria-pressed","false")
             assert local() is None
             save.click()
-            expect(favorites.get_by_role("link",name=ITEM)).to_be_visible()
+            expect(favorites.locator("#favoritesList").get_by_text(ITEM,exact=True)).to_be_visible()
             favorites.get_by_role("button",name="Clear all favorites").click()
             expect(favorites.locator("#favoritesEmpty")).to_be_visible()
             expect(save).to_have_attribute("aria-pressed","false")
             assert local() is None
+            page.keyboard.press("Escape")
+            page.locator("#resourceList").get_by_role("button",name=GENERIC).click()
+            page.locator("#favoriteAction button").click()
+            expect(page.locator("#resourceList button.hm-is-favorite")).to_contain_text(GENERIC)
+            expect(page.locator("#helpmapFavoritesShortcut")).to_contain_text("(1)")
+            expect(page.locator(".leaflet-marker-icon.hm-is-favorite")).to_have_count(1)
+            expect(favorites.locator("#favoritesList")).to_contain_text(GENERIC)
+            assert local()[0]["name"]==GENERIC
+            assert set(local()[0])=={"id","name"}
+            favorites.get_by_role("button",name="Clear all favorites").click()
+            expect(page.locator("#resourceList button.hm-is-favorite")).to_have_count(0)
+            expect(page.locator("#helpmapFavoritesShortcut")).to_contain_text("(0)")
             page.close()
             favorites.reload()
             expect(favorites.locator("#favoritesEmpty")).to_be_visible()
             context.close()
             browser.close()
-            print("Chromium: no browse write, draft and shelter exclusions, name/official URL only, reload persistence, remove, clear all and cross-tab update passed.")
+            print("Chromium: no browse write, draft and shelter exclusions, ID/name only and non-Job Corps save, list highlighting, reload persistence, remove, clear all and cross-tab update passed.")
         finally:
             server.should_exit=True
             thread.join(timeout=10)

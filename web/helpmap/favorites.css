@@ -43,3 +43,9 @@
   background: #19283b;
   overflow-wrap: anywhere;
 }
+
+/* Saved items have both a gold outline and a non-color star cue. */
+.resource-item.hm-is-favorite { outline: 2px solid #e5b94f; outline-offset: -2px; }
+.resource-item.hm-is-favorite .resource-name::before { content: "★ "; color: #e5b94f; }
+.leaflet-marker-icon.hm-is-favorite .apple-marker { outline: 3px solid #e5b94f; outline-offset: 2px; }
+.leaflet-marker-icon.hm-is-favorite .apple-marker::after { content: "★"; position: absolute; right: -7px; top: -8px; border-radius: 50%; background: #0d1624; color: #ffe39a; font: 16px/20px system-ui,sans-serif; width: 20px; height: 20px; text-align:center; }

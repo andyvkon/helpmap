@@ -306,6 +306,7 @@
       color: var(--text);
       font-size: 13px;
     }
+    .hm-favorite-shortcut { display:inline-flex;align-items:center;min-height:44px;padding:0 9px;color:#ffe39a;border:1px solid #7c6b47;border-radius:10px;text-decoration:none;margin-left:auto; }
     .hm-language select {
       color-scheme: dark;
       font: inherit;
@@ -517,6 +518,7 @@
     .stats[data-empty="true"] strong { color: #ffccad; }
     .hm-category-scope { font-size: 12px; color: #b9c7da; font-weight: 600; margin: 0 14px 8px; }
     #searchHint[data-empty="true"] { color: #ffccad; }
+    .hm-search-mode-note { font-size:12px;color:#c5d4e4;margin:6px 0 8px;line-height:1.3; }
 
     .categories {
       padding: 0 20px 12px 12px;
@@ -524,6 +526,7 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 7px;
       max-height: min(40dvh, 350px); overflow-y: auto; overflow-x: hidden; align-content: start;
+      overscroll-behavior-y: contain; touch-action:pan-y; -webkit-overflow-scrolling:touch;
       scrollbar-width: thin; scrollbar-color: #6682a8 #192333;
       scrollbar-gutter: stable;
     }
@@ -549,7 +552,11 @@
     .category-controls button[aria-pressed="true"] { background:#345c95; }
     .category-context { margin: 8px 14px 10px; }
     .category-context[hidden] { display:none; }
-    @media(max-width:699px) { .categories { max-height: min(30dvh, 228px); } }
+    @media(max-width:820px) and (orientation:portrait) {
+      .categories { max-height:min(35dvh,280px); }
+      .sidebar.is-expanded .categories { max-height:min(48dvh,420px); }
+      .sidebar.is-dragging .categories { max-height:var(--drawer-category-height,min(35dvh,280px)); }
+    }
 
     .category-btn {
       width: 100%; min-width: 0;
@@ -925,15 +932,22 @@
       .title-row h1 { font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
       .title-row .status-dot { display: none; }
       .sidebar-toggle { display: inline-flex; touch-action: manipulation; }
-      .drawer-grip { display:inline-flex; align-items:center; justify-content:center;
-        flex:0 0 44px; width:44px; height:44px; border:1px solid var(--border);
-        border-radius:12px; background:#121b2a; color:#d7ffea; cursor:ns-resize; touch-action:none; }
-      .drawer-grip::before { content:""; width:24px; height:4px; border-radius:4px; background:currentColor; }
-      .drawer-grip:focus-visible { outline:2px solid #70d9ab; outline-offset:2px; }
-      .sidebar:not(.is-collapsed) { transition:max-height .22s ease; }
-      .sidebar.is-expanded { max-height:90%; max-height:min(90dvh,calc(100dvh - max(22px,env(safe-area-inset-bottom)) - 16px)); }
-      @media (orientation:portrait) { .sidebar.is-collapsed .title-row { min-height:clamp(56px,10dvh,100px); } }
-      @media (prefers-reduced-motion:reduce) { .sidebar:not(.is-collapsed) { transition:none; } }
+      .drawer-grip { display:flex; align-items:center; justify-content:center;
+        flex:0 0 32px; width:100%; height:32px; border:0; background:transparent;
+        color:#b2c1cb; cursor:ns-resize; touch-action:none; user-select:none; -webkit-user-select:none; }
+      .drawer-grip::before { content:""; width:46px; height:5px; border-radius:9px; background:currentColor; opacity:.9; }
+      .drawer-grip:focus-visible { outline:2px solid #70d9ab; outline-offset:-3px; }
+      .sidebar { transition:height .22s ease,max-height .22s ease; }
+      .sidebar.is-expanded { max-height:94%; max-height:min(94dvh,calc(100dvh - max(22px,env(safe-area-inset-bottom)) - 16px)); }
+      @media (orientation:portrait) {
+        .sidebar { --sheet-peek:clamp(96px,12dvh,112px); --sheet-search:70dvh;
+          --sheet-full:min(94dvh,calc(100dvh - max(22px,env(safe-area-inset-bottom)) - 16px));
+          height:var(--sheet-search); max-height:var(--sheet-search); }
+        .sidebar.is-collapsed { height:var(--sheet-peek); max-height:var(--sheet-peek); }
+        .sidebar.is-expanded { height:var(--sheet-full); max-height:var(--sheet-full); }
+      }
+      .sidebar.is-dragging { transition:none !important; }
+      @media (prefers-reduced-motion:reduce) { .sidebar { transition:none; } }
       .sidebar.is-collapsed { overflow: hidden; }
       .sidebar.is-collapsed .title-row { border-bottom: 0; }
       .sidebar-header { padding: 4px 14px 10px; }
@@ -948,7 +962,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/helpmap-192.png">
   <script src="./pwa-register.js?v=20261223-r02" defer></script>
-  <link rel="stylesheet" href="./favorites.css?v=20261223-r02">
+  <link rel="stylesheet" href="./favorites.css?v=20261223-drawer-favorites">
   <link rel="stylesheet" href="./feedback.css?v=20261223-r02">
   <link rel="stylesheet" href="./aggregate-analytics.css?v=20261223-r02">
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
@@ -957,10 +971,11 @@
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
   <main class="map-page" data-i18n-label="main" aria-label="Community resource finder">
   <section id="resourceSidebar" class="sidebar" data-i18n-label="panel" tabindex="0" aria-label="Find community resources">
+    <button id="drawerGrip" class="drawer-grip" type="button" aria-controls="sidebarContent" aria-label="Swipe or cycle menu height" data-i18n-label="drawerGrip" title="Swipe or cycle menu height"></button>
     <div class="title-row">
       <h1 data-i18n="title">Community Aid Map</h1>
       <span class="status-dot" aria-hidden="true"></span>
-      <button id="drawerGrip" class="drawer-grip" type="button" aria-controls="sidebarContent" aria-label="Swipe or cycle menu height" data-i18n-label="drawerGrip" title="Swipe or cycle menu height"></button>
+
       <button class="sidebar-toggle" id="sidebarToggle" type="button"
         aria-controls="sidebarContent" aria-expanded="true" aria-label="Collapse menu"
         data-i18n-label="collapseMenu" data-i18n-title="collapseMenu">
@@ -991,6 +1006,7 @@
             <button type="button" data-language-option="ru" lang="ru" aria-pressed="false">Русский</button>
           </div>
         </details>
+        <a id="helpmapFavoritesShortcut" class="hm-favorite-shortcut" href="./favorites.html">★ Favorites (0)</a>
       </div>
       <div class="subtitle" data-i18n="subtitle">U.S. resource search · coverage varies by area</div>
 
@@ -1096,8 +1112,9 @@
     <div class="hm-search-action">
       <div class="search-button-row">
         <button id="findResources" data-i18n="find" type="submit">Find Resources</button>
-        <button id="searchThisArea" data-i18n="searchThisArea" type="button" aria-describedby="searchHint">Search this area</button>
+        <button id="searchThisArea" data-i18n="searchThisArea" type="button" aria-describedby="searchModeNote searchHint">Search map center</button>
       </div>
+      <p id="searchModeNote" class="hm-search-mode-note" aria-live="polite">Find Resources uses the selected location. Map center ignores city or ZIP.</p>
       <button id="resetFilters" type="button" data-i18n="resetFilters">Reset filters</button>
       <div id="searchHint" role="status">Choose a state. The city is optional.</div>
     </div>
@@ -1259,12 +1276,12 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-r02"></script>
-  <script src="./favorites.js?v=20261223-r02"></script>
+  <script src="./i18n.js?v=20261223-drawer-favorites"></script>
+  <script src="./favorites.js?v=20261223-drawer-favorites"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-r02" defer></script>
   <script src="./housing-programs.js?v=20261223-r02"></script>
-  <script src="./drawer-snap.js?v=20261223-r02"></script>
+  <script src="./drawer-snap.js?v=20261223-drawer-favorites"></script>
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
@@ -1403,6 +1420,7 @@
     // Local totals are exact, independent of the active category and page limit.
     let localCountsActive = false, localCounts = null, matchedTotal = null;
     let densityLayer = null;
+    let searchFootprint = null;
     const displayedMarkers = new Map();
     let detailReturnFocus = null;
     let detailOpenTimer = null;
@@ -1628,10 +1646,24 @@
         keyboard: true,
         title: resource.name + (resource.status === "draft" ? " · " + t("pendingReview") : "")
       });
+      marker.on("add", () => window.HelpMapFavorites?.decorate(marker.getElement(), resource));
       marker.on("click", () => showDetail(resource, marker.getElement()));
       return marker;
     }
 
+    function clearSearchFootprint(){
+      if(searchFootprint){map.removeLayer(searchFootprint);searchFootprint=null;}
+    }
+    function drawSearchFootprint(center,miles){
+      clearSearchFootprint();
+      searchFootprint=L.layerGroup();
+      L.circle([center.lat,center.lng],{radius:miles*1609.344,color:"#b4d8ff",
+        weight:2,opacity:.85,dashArray:"7 7",fillOpacity:.025,interactive:false,
+        className:"hm-search-radius-outline"}).addTo(searchFootprint);
+      L.circleMarker([center.lat,center.lng],{radius:6,color:"#e3f0ff",weight:2,
+        fillColor:"#3b82f6",fillOpacity:1,interactive:false,className:"hm-search-center-point"}).addTo(searchFootprint);
+      searchFootprint.addTo(map);
+    }
     function drawDensityZone(points) {
       if (densityLayer) {
         map.removeLayer(densityLayer);
@@ -1718,6 +1750,7 @@
           <div class="resource-meta">${escapeHtml(meta)}</div>
         `;
         i18n.updateText(btn);
+        window.HelpMapFavorites?.decorate(btn, resource);
         btn.addEventListener("click", () => {
           clearTimeout(detailOpenTimer);
           map.flyTo([resource.lat, resource.lng], Math.max(map.getZoom(), 14),
@@ -1735,6 +1768,8 @@
     }
 
     function updateAreaLabel() {
+      $("searchModeNote").textContent=t(searchMode==="area"?"modeMapCenter":
+        ["city","zip","state"].includes(searchMode)?"modeSelectedLocation":"modeSearchChoice");
       if (searchMode === "state") { areaLabelEl.textContent = stateDisplayName(selectedState); }
       else if (searchMode === "overview") { areaLabelEl.textContent = t("coverageMapped"); }
       else if (searchMode === "browse") { areaLabelEl.textContent = t("browseArea"); }
@@ -2175,6 +2210,7 @@
     }
 
     function resetSearch() {
+      clearSearchFootprint();
       stopBrowse();
       cancelSearch();
       searchActivated = false;
@@ -2251,6 +2287,7 @@
         results = match.resources;
         setLocalCounts(match.areaCounts,match.total);
         searchState = results.length ? "ready" : "empty";
+        drawSearchFootprint(center,searchRadiusMiles);
         if (match.truncated) {
           setHint("truncated", {count: results.length, total: match.total});
         } else {
@@ -2432,12 +2469,12 @@
       "(max-width: 820px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape)"
     );
     const drawerReopen = $("sidebarReopen");
-    let drawerScroll = 0, drawerCollapsed = false, drawerSnap = "half";
+    let drawerScroll = 0, drawerCollapsed = false, drawerSnap = "half", restoreScrollPending=false;
     const drawerGrip = $("drawerGrip"), snapLogic = window.HelpMapDrawerSnap;
     function setDrawerCollapsed(collapsed, moveFocus = false, position = "half") {
       const compact = mobileDrawerQuery.matches, wasCollapsed = drawerCollapsed;
       const surface = drawerContent;
-      if (collapsed && !drawerCollapsed) drawerScroll = surface.scrollTop;
+      if (collapsed && !drawerCollapsed) {drawerScroll = surface.scrollTop;restoreScrollPending=true;}
       drawerCollapsed = Boolean(collapsed);
       drawerSnap = drawerCollapsed ? "peek" : position === "full" && compact ? "full" : "half";
       resourceDrawer.dataset.drawerPosition = drawerSnap;
@@ -2469,31 +2506,77 @@
       drawerToggle.setAttribute("aria-label", t(key));
       drawerToggle.title = t(key);
       if (collapsed) return;
-      if (surface.scrollTop !== drawerScroll && wasCollapsed) surface.scrollTop = drawerScroll;
+      if (surface.scrollTop !== drawerScroll && (wasCollapsed || restoreScrollPending && drawerSnap==="half")) surface.scrollTop = drawerScroll;
+      if (drawerSnap==="half"||surface.scrollTop===drawerScroll)restoreScrollPending=false;
     }
-    drawerToggle.addEventListener("click", () => setDrawerCollapsed(!drawerCollapsed, true));
+    for(const event of ["pointerdown","wheel","keydown"])drawerContent.addEventListener(event,()=>{restoreScrollPending=false;},{passive:true});
+    drawerToggle.addEventListener("click", () => {
+      if (mobileDrawerQuery.matches && snapLogic) {
+        const next=snapLogic.toggle(drawerSnap);
+        setDrawerCollapsed(next==="peek",true,next);
+      } else setDrawerCollapsed(!drawerCollapsed,true);
+    });
     drawerReopen.addEventListener("click", () => setDrawerCollapsed(false, true));
     function setDrawerSnap(position) {
       if (!mobileDrawerQuery.matches || !snapLogic || !snapLogic.positions.includes(position)) return;
       setDrawerCollapsed(position === "peek", false, position);
     }
-    let gripStart = null, suppressGripClick = false;
+    let gripStart = null, suppressGripClick = false, dragFrame=0;
+    const portraitSheet=()=>mobileDrawerQuery.matches && matchMedia("(orientation:portrait)").matches;
+    function sheetBounds(){
+      const v=window.visualViewport?.height || window.innerHeight;
+      const bottom=parseFloat(getComputedStyle(resourceDrawer).bottom)||22;
+      return snapLogic.bounds(v,bottom);
+    }
+    function clearDragStyle(){
+      if(dragFrame){cancelAnimationFrame(dragFrame);dragFrame=0;}
+      resourceDrawer.classList.remove("is-dragging");
+      resourceDrawer.style.removeProperty("height");
+      resourceDrawer.style.removeProperty("max-height");
+      resourceDrawer.style.removeProperty("--drawer-category-height");
+    }
     drawerGrip.addEventListener("pointerdown", event => {
-      if (!mobileDrawerQuery.matches || !event.isPrimary || event.button !== 0) return;
+      if (!mobileDrawerQuery.matches || !snapLogic || !event.isPrimary || event.button !== 0) return;
       suppressGripClick = false;
-      gripStart = {id:event.pointerId,x:event.clientX,y:event.clientY};
+      gripStart = {id:event.pointerId,x:event.clientX,y:event.clientY,
+        height:resourceDrawer.getBoundingClientRect().height,start:drawerSnap,
+        bounds:sheetBounds(),continuous:portraitSheet(),dragging:false,dx:0,dy:0};
       drawerGrip.setPointerCapture?.(event.pointerId);
     });
-    drawerGrip.addEventListener("pointerup", event => {
-      if (!gripStart || gripStart.id !== event.pointerId) return;
-      const next = snapLogic.step(drawerSnap,event.clientX-gripStart.x,event.clientY-gripStart.y);
-      suppressGripClick = Math.abs(event.clientY-gripStart.y)>=40 || Math.abs(event.clientX-gripStart.x)>=40;
-      gripStart = null;
-      if (drawerGrip.hasPointerCapture?.(event.pointerId)) drawerGrip.releasePointerCapture(event.pointerId);
-      if (suppressGripClick) event.preventDefault();
-      if (next !== drawerSnap) setDrawerSnap(next);
+    drawerGrip.addEventListener("pointermove", event=>{
+      const g=gripStart;if(!g||g.id!==event.pointerId)return;
+      g.dx=event.clientX-g.x;g.dy=event.clientY-g.y;
+      if(!g.continuous)return;
+      if(!g.dragging){
+        if(Math.abs(g.dy)<6||Math.abs(g.dy)<=Math.abs(g.dx))return;
+        g.dragging=true;resourceDrawer.classList.add("is-dragging");
+        if(drawerCollapsed)drawerContent.hidden=false;
+      }
+      event.preventDefault();
+      if(!dragFrame)dragFrame=requestAnimationFrame(()=>{
+        dragFrame=0;
+        if(!gripStart?.dragging)return;
+        const pixels=snapLogic.dragHeight(gripStart.height,gripStart.dy,gripStart.bounds);
+        const height=pixels+"px";
+        resourceDrawer.style.height=height;resourceDrawer.style.maxHeight=height;
+        resourceDrawer.style.setProperty("--drawer-category-height",Math.max(180,Math.min(420,pixels*.48))+"px");
+      });
     });
-    drawerGrip.addEventListener("pointercancel", () => {gripStart=null;suppressGripClick=true;});
+    function finishGrip(event,cancelled=false){
+      const g=gripStart;if(!g||g.id!==event.pointerId)return;
+      const dx=event.clientX-g.x,dy=event.clientY-g.y;
+      const next=cancelled?g.start:g.continuous
+        ?snapLogic.destination(g.start,g.height,dx,dy,g.bounds)
+        :snapLogic.step(g.start,dx,dy);
+      suppressGripClick=cancelled||g.dragging||Math.abs(dx)>=40||Math.abs(dy)>=40;
+      gripStart=null;
+      if(drawerGrip.hasPointerCapture?.(event.pointerId))drawerGrip.releasePointerCapture(event.pointerId);
+      if(suppressGripClick)event.preventDefault();
+      clearDragStyle();
+      if(next!==drawerSnap||g.dragging) setDrawerSnap(next);
+    }
+    drawerGrip.addEventListener("pointerup",event=>finishGrip(event));
+    drawerGrip.addEventListener("pointercancel",event=>finishGrip(event,true));
     drawerGrip.addEventListener("click", () => {
       if (suppressGripClick) {suppressGripClick=false;return;}
       if (snapLogic) setDrawerSnap(snapLogic.cycle(drawerSnap));
@@ -2511,7 +2594,7 @@
       const target = marker.getBoundingClientRect();
       if (target.bottom > resourceDrawer.getBoundingClientRect().top) setDrawerCollapsed(true);
     });
-    mobileDrawerQuery.addEventListener("change", () => setDrawerCollapsed(false));
+    mobileDrawerQuery.addEventListener("change", () => {gripStart=null;clearDragStyle();setDrawerCollapsed(false);});
     resourceDrawer.addEventListener("keydown", (event) => {
       if (event.target !== resourceDrawer || event.altKey || event.ctrlKey || event.metaKey) return;
       const scrollSurface = drawerContent;
