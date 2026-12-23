@@ -97,8 +97,8 @@ def main():
                 page.keyboard.press("Enter")
                 expect(multi).to_have_attribute("aria-pressed","true")
                 buttons = page.locator(".category-btn:not([data-type=all])")
-                expect(buttons).to_have_count(len(LABELS))
-                assert set(buttons.evaluate_all("items => items.map(button => button.dataset.type)")) == set(LABELS)
+                expect(buttons).to_have_count(len(LABELS) - 1)
+                assert set(buttons.evaluate_all("items => items.map(button => button.dataset.type)")) == set(LABELS) - {"shelter"}
                 for category in ("mental-health","dental"):
                     choice = page.locator(f'.category-btn[data-type="{category}"]')
                     choice.click()
@@ -110,7 +110,7 @@ def main():
                     page.screenshot(path=args.screenshots / f"{args.engine}-{profile}-category-union-fixture.png",
                                     animations="disabled", scale="css")
                 assert not requests, requests
-                assert page.locator(".category-btn").count() == 26
+                assert page.locator(".category-btn").count() == 25
                 page.get_by_role("button", name="Search this area").click()
                 expect(page.locator(".resource-name")).to_have_count(2)
                 expect(page.locator("#resourceList")).to_contain_text("Mental area QA")
@@ -227,7 +227,7 @@ def main():
                 # report both West and East Coast state totals, not an empty list.
                 if page.locator("#multiCategories").get_attribute("aria-pressed") == "true":
                     page.locator("#multiCategories").click()
-                page.locator('[data-type="shelter"]').click()
+                page.locator('[data-type="affordable-housing"]').click()
                 page.locator('[data-housing="rental-assistance"]').click()
                 page.wait_for_function("categoryStateCounts?.size === 2")
                 page.locator("#categoryNationalOverview").click()
