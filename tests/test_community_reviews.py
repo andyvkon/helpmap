@@ -75,7 +75,7 @@ class ReviewsTests(unittest.TestCase):
             self.assertEqual(self.post(self.payload(text="A second independent review for the fixture.")).status_code,429)
     def test_resource_review_draft_or_removed_not_public(self):
         with db.get_conn() as conn:
-            rid=conn.execute("INSERT INTO grants(title,category,status,lat,lng) VALUES ('Local fixture','jobs','published',42,-88)").lastrowid
+            rid=conn.execute("INSERT INTO grants(title,address,category,status,lat,lng) VALUES ('Local fixture','Synthetic public address','jobs','published',42,-88)").lastrowid
         self.assertEqual(self.post(self.payload(resource_id=rid)).status_code,201)
         rid_review=self.queue()[0]["id"]
         self.assertEqual(self.approve(rid_review).status_code,200)
@@ -84,6 +84,46 @@ class ReviewsTests(unittest.TestCase):
             conn.execute("UPDATE grants SET status='draft' WHERE id=?",(rid,))
         self.assertEqual(self.public(),[])
         self.assertEqual(self.post(self.payload(resource_id=rid,text="A new resource review for a draft record.")).status_code,404)
+    def test_unscoped_public_feed_never_links_guarded_resources_or_identity(self):
+        public,guarded=[],[]
+        with db.get_conn() as conn:
+            for category in ("domestic-violence","emergency-shelter","shelter","refugee","jobs","food","education","legal","medical","wic"):
+                rid=conn.execute("INSERT INTO grants(title,address,category,status,lat,lng) VALUES(?,?,?,'published',42,-88)",
+                    ("Synthetic fixture","Synthetic location",category)).lastrowid
+                (public if category in {"jobs","food"} else guarded).append(rid)
+        for rid in guarded+public:
+            self.assertEqual(self.post(self.payload(resource_id=rid,text=f"Synthetic fixture linked textual review {rid}.",
+                identity_consent=True,name=f"Synthetic Reviewer {rid}")).status_code,201)
+            self.assertEqual(self.approve(self.queue()[0]["id"]).status_code,200)
+        self.assertEqual(self.post(self.payload(text="Synthetic platform review.",public_consent=True)).status_code,201)
+        self.assertEqual(self.approve(self.queue()[0]["id"]).status_code,200)
+        # These ordinary-category fixture records become ineligible because
+        # their publication state/geography/public title or address changes.
+        with db.get_conn() as conn:
+            conn.execute("UPDATE grants SET status='draft' WHERE category='education'")
+            conn.execute("UPDATE grants SET lat=0,lng=0 WHERE category='legal'")
+            conn.execute("UPDATE grants SET address='' WHERE category='medical'")
+            conn.execute("UPDATE grants SET title='' WHERE category='wic'")
+        for params in ({},{"kind":"community"},{"limit":1},{"before":999999}):
+            response=self.c.get("/api/v2/reviews",params=params)
+            self.assertEqual(response.status_code,200)
+            for row in response.json()["items"]:
+                self.assertNotIn(row["resource_id"],guarded)
+            for rid in guarded:
+                self.assertNotIn(f"Synthetic Reviewer {rid}",response.text)
+                self.assertNotIn(f"Synthetic fixture linked textual review {rid}.",response.text)
+        self.assertEqual({r["resource_id"] for r in self.public()},{None,*public})
+        for rid in guarded:
+            self.assertEqual(self.c.get(f"/api/v2/resources/public-detail/{rid}").status_code,404)
+            self.assertEqual(self.c.get("/api/v2/reviews",params={"resource_id":rid}).json(),{"items":[]})
+        for rid in public:
+            self.assertEqual(self.c.get(f"/api/v2/resources/public-detail/{rid}").status_code,200)
+            self.assertEqual(self.c.get("/api/v2/reviews",params={"resource_id":rid}).json()["items"][0]["name"],f"Synthetic Reviewer {rid}")
+        self.assertEqual(len(self.queue("approved")),len(guarded)+len(public)+1)
+        # A record recategorized to a guarded service disappears from all public lists.
+        with db.get_conn() as conn:conn.execute("UPDATE grants SET category='domestic-violence' WHERE id=?",(public[0],))
+        self.assertNotIn(public[0],{r["resource_id"] for r in self.public()})
+        self.assertEqual(len(self.queue("approved")),len(guarded)+len(public)+1)
     def test_resource_specific_public_scope_is_private_and_exact(self):
         with db.get_conn() as conn:
             ids=[]

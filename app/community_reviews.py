@@ -226,10 +226,20 @@ def public_item(row):
 def public_reviews(request: Request,kind: Literal["community","expert"] | None = None,
                    limit:int=Query(30,ge=1,le=50),before:int|None=Query(None,gt=0),
                    resource_id: str|None=Query(None)):
-    # Never expose reviews with no consent or reviews of resources that are draft/removed.
+    # A consented review must not make a guarded resource association public.
+    # Preserve platform/expert reviews and ordinary published resource reviews,
+    # but suppress the entire linked review (including text/identity), rather
+    # than exposing protected resource IDs via the unscoped feed.
+    categories=tuple(sorted(SHAREABLE_CATEGORIES))
+    placeholders=",".join("?" for _ in categories)
     conditions=["r.state='approved'","json_extract(r.payload,'$.public_consent')=1",
-                "(r.resource_id IS NULL OR EXISTS(SELECT 1 FROM grants WHERE id=r.resource_id AND status='published'))"]
-    args=[]
+                """(r.resource_id IS NULL OR EXISTS(SELECT 1 FROM grants g WHERE g.id=r.resource_id
+                    AND g.status='published' AND g.lat BETWEEN -90 AND 90
+                    AND g.lng BETWEEN -180 AND 180 AND (g.lat<>0 OR g.lng<>0)
+                    AND trim(coalesce(g.title,''))<>''
+                    AND trim(coalesce(g.address,''))<>''
+                    AND lower(trim(g.category)) IN ("""+placeholders+")))"]
+    args=list(categories)
     requested_ids=request.query_params.getlist("resource_id")
     if requested_ids:
         # Malformed, repeated, contradictory, private and unknown IDs all
@@ -237,19 +247,8 @@ def public_reviews(request: Request,kind: Literal["community","expert"] | None =
         if (len(requested_ids)!=1 or kind=="expert" or
             not re.fullmatch(r"[1-9][0-9]{0,15}", resource_id or "") or int(resource_id)>2**53-1):
             return {"items":[]}
-        categories=tuple(sorted(SHAREABLE_CATEGORIES))
-        placeholders=",".join("?" for _ in categories)
         conditions.append("r.kind='community' AND r.resource_id=?")
         args.append(int(resource_id))
-        # Resource-specific public lookup must use the same narrow projection
-        # eligibility as public detail (no guarded shelters, legacy or drafts).
-        conditions.append("""EXISTS(SELECT 1 FROM grants g WHERE g.id=r.resource_id
-            AND g.status='published' AND g.lat BETWEEN -90 AND 90
-            AND g.lng BETWEEN -180 AND 180 AND (g.lat<>0 OR g.lng<>0)
-            AND trim(coalesce(g.title,''))<>''
-            AND trim(coalesce(g.address,''))<>''
-            AND lower(trim(g.category)) IN ("""+placeholders+"))")
-        args.extend(categories)
     if kind:
         conditions.append("r.kind=?");args.append(kind)
     if before:
