@@ -40,7 +40,27 @@ def main():
                             if name=="roadmap":expect(page.locator("#roadmapCount")).to_contain_text("Showing")
                             if name=="impact":expect(page.locator("#outcome-summary")).to_contain_text("No approved anonymous outcome reports")
                             if name=="services":expect(page.locator("#directory-status")).to_contain_text("public directory links")
-                            if name=="statistics":expect(page.locator("#status")).to_contain_text("Public view: published records only")
+                            if name=="statistics":
+                                expect(page.locator("#status")).to_contain_text("Public view: published records only")
+                                # State coverage tiles are a named group of native buttons,
+                                # not a nameless generic div or a keyboard-managed ARIA grid.
+                                state_tiles = page.get_by_role("group", name="US states and DC coverage tiles")
+                                expect(state_tiles).to_be_visible()
+                                expect(state_tiles.get_by_role("button")).to_have_count(51)
+                                illinois = state_tiles.get_by_role("button", name="Illinois:", exact=False)
+                                expect(illinois).to_have_attribute("aria-pressed", "false")
+                                illinois.focus()
+                                page.keyboard.press("Enter")
+                                expect(illinois).to_be_focused()
+                                expect(illinois).to_have_attribute("aria-pressed", "true")
+                                expect(page.locator("#selected-state")).to_contain_text("Illinois:")
+                                table = page.get_by_role("table", name="Nationwide counts by category")
+                                expect(table).to_be_visible()
+                                page.get_by_label("Show breakdown").select_option("state")
+                                expect(page.get_by_role("table", name="Nationwide counts by state or territory")
+                                       .get_by_role("rowheader", name="Illinois", exact=True)).to_be_visible()
+                                page.get_by_label("Show breakdown").select_option("category")
+                                expect(table).to_be_visible()
                             if name=="reviews" or name=="professional":expect(page.locator("#results")).to_contain_text("No reviews have been published yet")
                             if name=="favorites":expect(page.locator("#favoritesEmpty")).to_contain_text("No favorites saved yet")
                             if name in ("roadmap", "impact"):
@@ -63,6 +83,10 @@ def main():
                             page.add_script_tag(url=base+"/__qa-pinned-axe.js")
                             result=page.evaluate("""async()=>axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}})""")
                             violations=[{"id":v["id"],"impact":v["impact"],"nodes":[{"target":n["target"],"failure":n.get("failureSummary")} for n in v["nodes"]]} for v in result["violations"]]
+                            if name == "statistics":
+                                prohibited = [node["target"] for rule in result["violations"] + result["incomplete"]
+                                              if rule["id"] == "aria-prohibited-attr" for node in rule["nodes"]]
+                                assert not [t for t in prohibited if "#state-tiles" in str(t)], prohibited
                             row={"profile":profile,"page":name,"passed_rules":len(result["passes"]),"manual_review_rules":[v["id"] for v in result["incomplete"]],"violations":violations,"horizontal_overflow":page.evaluate("document.documentElement.scrollWidth>innerWidth+1")}
                             results.append(row);print(json.dumps(row,ensure_ascii=False))
                         finally:page.close()
