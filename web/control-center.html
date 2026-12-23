@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HelpMap Control Center — Operational Monitoring</title>
   <link rel="stylesheet" href="/web/control-center.css">
-  <script src="/web/control-center.js" defer></script>
+  <script src="/web/control-center.js?v=20261223-map-read-metrics" defer></script>
 </head>
 <body>
 <main>
@@ -34,6 +34,9 @@
     <h3>Response indicators</h3>
     <p>Response codes are signals for operational review, not identified attacks.</p>
     <dl id="response-indicators" class="cards"></dl>
+    <h3>Map read performance by operation</h3>
+    <p>Fixed operation groups, one worker since startup. Successful-response p95 includes queue wait; 429 and exceptions are counted separately. No actual visitor, search location or request identifiers are retained.</p>
+    <dl id="map-read-metrics" class="cards"></dl>
     <div id="analytics-metrics" hidden>
       <h3>Opt-in anonymous events</h3>
       <p>Event counts, not people or verified outcomes.</p>

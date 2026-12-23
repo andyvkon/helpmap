@@ -43,6 +43,13 @@ function render(data) {
   cards("response-indicators", Object.entries(data.response_indicators).map(([key, value]) => [
     labels[key] || key, number(value)
   ]));
+  const mapLabels={nearby:"ZIP / city / map-center search",viewport:"Viewport points",viewport_counts:"Viewport counts",state_coverage:"State coverage",national_statistics:"National statistics",legacy_list:"Legacy list"};
+  const mapRows=Object.entries(mapLabels).filter(([key])=>Object.hasOwn(data.map_read_group_metrics||{},key)).map(([key,label])=>{
+    const item=data.map_read_group_metrics[key];
+    const p95=item.success_latency_p95_upper_ms==null?(item.success_latency_overflow_count>0?"Above 60 s":"Not available"):number(item.success_latency_p95_upper_ms)+" ms";
+    return [label,number(item.successful_responses)+" successful / "+number(item.responses)+" responses · "+number(item.responses_429)+" HTTP 429 · "+number(item.exceptions)+" exceptions · p95 "+p95];
+  });
+  cards("map-read-metrics",mapRows.length?mapRows:[["Map operation metrics","Not available"]]);
   cards("security-signals",Object.entries(data.passive_security_signals||{}).map(([k,v])=>[k.replaceAll("_"," "),number(v)]));
   const host=data.host_snapshot;
   document.getElementById("host-status").textContent="Status: "+(host?.status||"not available");
@@ -89,7 +96,7 @@ function render(data) {
 
 function clearMetrics() {
   result.hidden = true;
-  for (const id of ["summary-metrics", "status-classes", "response-indicators", "limitations", "event-counts", "category-counts", "language-counts", "viewport-counts", "arrival-counts", "selected-state-counts", "daily-counts", "comparison-counts", "host-metrics", "security-signals"]) {
+  for (const id of ["summary-metrics", "status-classes", "response-indicators", "map-read-metrics", "limitations", "event-counts", "category-counts", "language-counts", "viewport-counts", "arrival-counts", "selected-state-counts", "daily-counts", "comparison-counts", "host-metrics", "security-signals"]) {
     document.getElementById(id).replaceChildren();
   }
   document.getElementById("window-note").textContent = "";

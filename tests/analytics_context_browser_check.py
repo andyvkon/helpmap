@@ -42,9 +42,13 @@ def main():
                 posted=page.request.post(root+"/api/v2/analytics/batch",data={"counts":rows},
                                           headers={"Origin":root,"Content-Type":"application/json"})
                 assert posted.status==200,posted.text()
+                assert page.request.get(root+"/api/v2/statistics").status==200
                 page.goto(root+"/control-center")
                 page.locator("#monitor-token").fill(token);page.locator("#monitor-load").click()
                 expect(page.locator("#analytics-metrics")).to_be_visible()
+                expect(page.locator("#map-read-metrics")).to_contain_text("National statistics")
+                expect(page.locator("#map-read-metrics").locator("div").filter(has_text="National statistics")).to_contain_text("1 successful / 1 responses")
+                expect(page.locator("#map-read-metrics")).to_contain_text("0 HTTP 429")
                 expect(page.locator("#viewport-counts")).to_contain_text("compact")
                 expect(page.locator("#arrival-counts")).to_contain_text("search")
                 expect(page.locator("#selected-state-counts")).to_contain_text("IL")

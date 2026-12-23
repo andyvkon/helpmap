@@ -11,7 +11,8 @@ from app import db
 # No production token: module import creates an application and initializes a local DB.
 with TemporaryDirectory() as bootstrap, patch.object(db, "DB_PATH", Path(bootstrap) / "bootstrap.db"), patch.dict(os.environ, {"ADMIN_TOKEN": os.environ.get("ADMIN_TOKEN", "synthetic-monitor-test")}):
     from main import create_app
-from app.control_center import ApiMetrics
+from app.control_center import ApiMetrics, MAP_READ_GROUPS
+from app.map_read_capacity import HEAVY_READS
 
 TOKEN = "synthetic-monitor-test"
 SUMMARY = "/api/v2/control-center/summary"
@@ -98,6 +99,34 @@ class ControlCenterTest(unittest.TestCase):
         other = self.enterContext(TestClient(create_app()))
         self.assertEqual(self.summary()["api_responses_observed"], 1)
         self.assertEqual(other.get(SUMMARY, headers=self.auth).json()["api_responses_observed"], 0)
+
+    def test_map_read_group_metrics_are_fixed_and_not_search_or_visitor_tracking(self):
+        self.assertEqual(set(MAP_READ_GROUPS),set(HEAVY_READS))
+        self.assertEqual(self.client.get("/api/v2/statistics?query=NeverRecordThisMapSearch").status_code,200)
+        self.client.get("/api/v2/statistics?scope=review")
+        self.client.get("/api/v2/not-a-map-thing?query=NeverRecordThisMapSearch")
+        groups=self.summary()["map_read_group_metrics"]
+        self.assertEqual(set(groups),set(MAP_READ_GROUPS.values()))
+        self.assertEqual(groups["national_statistics"]["responses"],2)
+        self.assertEqual(groups["national_statistics"]["successful_responses"],1)
+        self.assertEqual(groups["nearby"]["responses"],0)
+        self.assertIsNone(groups["nearby"]["success_latency_p95_upper_ms"])
+        self.assertNotIn("NeverRecordThisMapSearch",str(groups))
+        self.assertNotIn("not-a-map-thing",str(groups))
+
+    def test_busy_and_failed_responses_never_improve_success_latency(self):
+        counters=ApiMetrics()
+        for status,ms,failed in [(200,900,False),(429,1,False),(422,2,False),(200,10,True),(None,10,True)]:
+            counters.record(status,ms,failed,"nearby")
+        counters.record(200,1,False,"arbitrary-untrusted-label")
+        groups=counters.snapshot()["map_read_group_metrics"]
+        self.assertEqual(groups["nearby"],{"responses":4,"successful_responses":1,"responses_429":1,"exceptions":2,
+            "success_latency_p95_upper_ms":1000,"success_latency_overflow_count":0})
+        self.assertNotIn("arbitrary-untrusted-label",groups)
+        counters.record(200,70000,False,"nearby")
+        group=counters.snapshot()["map_read_group_metrics"]["nearby"]
+        self.assertIsNone(group["success_latency_p95_upper_ms"])
+        self.assertEqual(group["success_latency_overflow_count"],1)
 
     def test_histogram_overflow_and_unhandled_error_are_not_fake_successes(self):
         counters = ApiMetrics()
