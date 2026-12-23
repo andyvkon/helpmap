@@ -162,6 +162,13 @@ def main():
                 # 15mi radius. Import polling never repeats that scope.
                 expect(page.locator("#searchThisArea")).to_have_count(0)
                 assert page.evaluate("window.__qaGeoCalls")==0
+                if profile=="iphone14":
+                    # Map controls sit behind the full search drawer. Use the
+                    # normal green control to reveal the map before tapping.
+                    if page.locator("#resourceSidebar").get_attribute("data-drawer-position") != "peek":
+                        page.locator("#sidebarToggle").click()
+                    expect(page.locator("#resourceSidebar")).to_have_attribute("data-drawer-position","peek")
+                assert page.locator("#locateBtn").evaluate("e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}")
                 page.locator("#locateBtn").click()
                 page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
                 expect(page.locator("#areaLabel")).to_have_text("Within 15 mi of your approximate location")
@@ -184,6 +191,10 @@ def main():
                 assert count_nearby()==count
                 # A deliberate category choice reuses coarse memory, but not a
                 # new geolocation call or background fetch.
+                if profile=="iphone14":
+                    expect(page.locator("#resourceSidebar")).to_have_attribute("data-drawer-position","peek")
+                    page.locator("#sidebarToggle").click()
+                    expect(page.locator("#resourceSidebar")).to_have_attribute("data-drawer-position","full")
                 page.locator('[data-type="food"]').click()
                 expect(page.locator("#resourceList")).to_contain_text("New area "+profile)
                 assert count_nearby()==count+1 and page.evaluate("window.__qaGeoCalls")==1
