@@ -2593,13 +2593,15 @@
       if (drawerSnap==="half"||surface.scrollTop===drawerScroll)restoreScrollPending=false;
     }
     for(const event of ["pointerdown","wheel","keydown"])drawerContent.addEventListener(event,()=>{restoreScrollPending=false;},{passive:true});
-    drawerToggle.addEventListener("click", (event) => {
-      if (suppressGripClick && event.detail!==0) {suppressGripClick=false;return;}
-      suppressGripClick=false;
+    function activateDrawerToggle() {
       if (mobileDrawerQuery.matches && snapLogic) {
         const next=snapLogic.toggle(drawerSnap);
         setDrawerCollapsed(next==="peek",true,next);
       } else setDrawerCollapsed(!drawerCollapsed,true);
+    }
+    drawerToggle.addEventListener("click", (event) => {
+      if (consumeGripClick(event)) return;
+      activateDrawerToggle();
     });
     drawerReopen.addEventListener("click", () => setDrawerCollapsed(false, true));
     function setDrawerSnap(position) {
@@ -2607,6 +2609,13 @@
       setDrawerCollapsed(position === "peek", false, position);
     }
     let gripStart = null, suppressGripClick = false, dragFrame=0;
+    function consumeGripClick(event) {
+      // A pointer's synthetic click may follow an explicitly handled touch tap
+      // or drag. Keyboard and assistive-technology clicks remain native.
+      const suppress = suppressGripClick && (event.detail!==0 || !!event.pointerType);
+      suppressGripClick=false;
+      return suppress;
+    }
     const portraitSheet=()=>mobileDrawerQuery.matches && matchMedia("(orientation:portrait)").matches;
     function sheetBounds(){
       const v=window.visualViewport?.height || window.innerHeight;
@@ -2621,17 +2630,19 @@
     }
     const drawerTitle = resourceDrawer.querySelector(".title-row");
     function startGrip(event) {
+      // Reset the previous gesture's click guard on a new actual press.
+      if (event.isPrimary) suppressGripClick=false;
       if (!mobileDrawerQuery.matches || !snapLogic || !event.isPrimary || event.button !== 0) return;
       if (gripStart) return;
       // Other interactive header controls must keep their native gestures.
       const control=event.target.closest("button,a,input,select,textarea,[contenteditable=true]");
       if (control && control!==drawerGrip && control!==drawerToggle) return;
       const capture=control || event.currentTarget;
-      suppressGripClick = false;
-      gripStart = {capture,id:event.pointerId,x:event.clientX,y:event.clientY,
+      gripStart = {capture,control,id:event.pointerId,x:event.clientX,y:event.clientY,
         height:resourceDrawer.getBoundingClientRect().height,start:drawerSnap,
         bounds:sheetBounds(),continuous:portraitSheet(),dragging:false,dx:0,dy:0};
-      capture.setPointerCapture?.(event.pointerId);
+      // Do not retarget an ordinary tap that began on a button's SVG.
+      // Explicit capture is needed only after crossing the drag threshold.
     }
     function moveGrip(event) {
       const g=gripStart;if(!g||g.id!==event.pointerId)return;
@@ -2640,6 +2651,7 @@
       if(!g.dragging){
         if(Math.abs(g.dy)<6||Math.abs(g.dy)<=Math.abs(g.dx))return;
         g.dragging=true;resourceDrawer.classList.add("is-dragging");
+        g.capture.setPointerCapture?.(event.pointerId);
         if(drawerCollapsed)drawerContent.hidden=false;
       }
       event.preventDefault();
@@ -2657,22 +2669,33 @@
       const next=cancelled?g.start:g.continuous
         ?snapLogic.destination(g.start,g.height,dx,dy,g.bounds)
         :snapLogic.step(g.start,dx,dy);
-      suppressGripClick=cancelled||g.dragging||Math.abs(dx)>=40||Math.abs(dy)>=40;
+      const moved=cancelled||g.dragging||Math.abs(dx)>=40||Math.abs(dy)>=40;
+      // Touch browsers may omit the synthesized click after a preceding drag.
+      // Handle a clean touch release on either real button directly and consume
+      // its optional synthetic click. Mouse/keyboard retain standard clicks.
+      const touchTap=!moved && event.pointerType==="touch" &&
+        (g.control===drawerToggle || g.control===drawerGrip) &&
+        Math.abs(dx)<6 && Math.abs(dy)<6;
+      suppressGripClick=moved||touchTap;
       gripStart=null;
-      if(g.capture.hasPointerCapture?.(event.pointerId))g.capture.releasePointerCapture(event.pointerId);
+      if(g.dragging && g.capture.hasPointerCapture?.(event.pointerId))g.capture.releasePointerCapture(event.pointerId);
       if(suppressGripClick)event.preventDefault();
       clearDragStyle();
       if(next!==drawerSnap||g.dragging) setDrawerSnap(next);
+      if(touchTap) {
+        if(g.control===drawerToggle) activateDrawerToggle();
+        else setDrawerSnap(snapLogic.cycle(drawerSnap));
+      }
     }
     for (const target of [drawerGrip,drawerTitle]) {
       target.addEventListener("pointerdown",startGrip);
-      target.addEventListener("pointermove",moveGrip);
-      target.addEventListener("pointerup",event=>finishGrip(event));
-      target.addEventListener("pointercancel",event=>finishGrip(event,true));
     }
+    // Follow an active gesture even if the first move leaves the title.
+    window.addEventListener("pointermove",moveGrip);
+    window.addEventListener("pointerup",event=>finishGrip(event));
+    window.addEventListener("pointercancel",event=>finishGrip(event,true));
     drawerGrip.addEventListener("click", (event) => {
-      if (suppressGripClick && event.detail!==0) {suppressGripClick=false;return;}
-      suppressGripClick=false;
+      if (consumeGripClick(event)) return;
       if (snapLogic) setDrawerSnap(snapLogic.cycle(drawerSnap));
     });
     drawerGrip.addEventListener("keydown", event => {
