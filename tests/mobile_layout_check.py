@@ -54,10 +54,15 @@ def touch_scroll(context, page, panel):
     bounds = panel.bounding_box()
     point = panel.evaluate("""e => {
         const b=e.getBoundingClientRect();
+        // Desktop/tablet width retains an independently scrolling category
+        // grid; an outer-scroll gesture must not start inside that surface.
         for (const f of [.78,.66,.54,.42,.30,.18]) {
-            const x=b.left+b.width*.1,y=b.top+b.height*f;
-            const hit=document.elementFromPoint(x,y);
-            if (hit && e.contains(hit) && !hit.closest('select,input,button')) return [x,y];
+            for (const xf of [.04,.96,.10,.90,.25,.50,.75]) {
+                const x=b.left+b.width*xf,y=b.top+b.height*f;
+                const hit=document.elementFromPoint(x,y);
+                if (hit && e.contains(hit) && !hit.closest('select,input,button,.geo-options') &&
+                    ![...document.querySelectorAll('.categories')].some(g=>g.contains(hit) && g.scrollHeight>g.clientHeight+1 && ['auto','scroll'].includes(getComputedStyle(g).overflowY))) return [x,y];
+            }
         }
         return null;
     }""")
@@ -65,8 +70,7 @@ def touch_scroll(context, page, panel):
     if point:
         x,y = map(round,point)
     else:
-        x = round(bounds["x"] + bounds["width"] * .65)
-        y = round(bounds["y"] + bounds["height"] * .78)
+        raise AssertionError("No unobstructed outer-scroll gesture start: "+str(bounds))
     distance = max(30,min(144,round(y-bounds["y"]-5)))
     cdp.send("Input.dispatchTouchEvent", {
         "type": "touchStart", "touchPoints": [{"x": x, "y": y}]
