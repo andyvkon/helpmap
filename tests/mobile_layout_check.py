@@ -15,7 +15,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 import uvicorn
 from playwright.sync_api import expect, sync_playwright
@@ -258,6 +258,16 @@ def main():
                                     history.evaluate("e => e.hidden = true")
                             footer = page.locator("#helpmapFooter")
                             expect(footer).to_be_visible()
+                            action_row=page.locator("#drawerSearchActions")
+                            expect(action_row).to_be_in_viewport(ratio=1)
+                            assert page.evaluate("""()=>{
+                                const row=document.querySelector('#drawerSearchActions'),footer=document.querySelector('#helpmapFooter');
+                                const scroll=document.querySelector('#sidebarContent');
+                                const r=row.getBoundingClientRect(),f=footer.getBoundingClientRect(),s=scroll.getBoundingClientRect();
+                                return s.bottom<=r.top+1 && r.bottom<=f.top+1 && s.height>0 &&
+                                    ['#findResources','#resetFilters'].every(id=>{const e=document.querySelector(id),q=e.getBoundingClientRect();
+                                        return q.height>=44 && e.contains(document.elementFromPoint(q.x+q.width/2,q.y+q.height/2));});
+                            }"""), "Action row must reserve space and remain reachable, including desktop and compact landscape"
                             expect(page.locator("#footerStatistics")).to_be_visible()
                             expect(page.locator(".hm-coverage")).to_be_hidden()
                             footer_y = footer.bounding_box()["y"]
@@ -346,7 +356,7 @@ def main():
                                 grid=page.locator(".categories")
                                 def assert_single_scroll():
                                     assert grid.evaluate("""e=>{const c=getComputedStyle(e);return c.overflowY==='visible' && c.maxHeight==='none' && !e.style.height && !e.style.maxHeight && e.scrollHeight<=e.clientHeight+1 && e.scrollTop===0;}"""), "Compact category grid must flow without its own scrolling"
-                                    assert page.evaluate("""()=>['#drawerGrip','#sidebarToggle','#helpmapFooter summary'].every(sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(sel);})"""), "Grip, green toggle and footer must remain usable"
+                                    assert page.evaluate("""()=>['#drawerGrip','#sidebarToggle','#findResources','#resetFilters','#helpmapFooter summary'].every(sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(sel);})"""), "Grip, green toggle, persistent actions and footer must remain usable"
                                 cdp=context.new_cdp_session(page)
                                 def category_swipe(index,dy):
                                     # Setup aligns the chosen card; the scrolling assertion uses real touch input only.
@@ -758,6 +768,66 @@ def main():
                             page.locator('.category-btn[data-type="wic"]').scroll_into_view_if_needed()
                             expect(page.locator('.category-btn[data-type="wic"]')).to_be_in_viewport(ratio=1)
                             capture(page, opts.screenshots, f"{opts.engine}-desktop-reflow-960x540-large-text")
+
+                        if name in ("iphone-se","iphone-14-portrait"):
+                            # Persistent actions: use real taps after reaching the
+                            # bottom of the full category list, never force clicks.
+                            action_row=page.locator("#drawerSearchActions")
+                            find=page.locator("#findResources")
+                            clear=page.locator("#resetFilters")
+                            def assert_actions_visible():
+                                expect(action_row).to_be_in_viewport(ratio=1)
+                                assert page.evaluate("""()=>{
+                                    const row=document.querySelector('#drawerSearchActions'),f=document.querySelector('#findResources'),c=document.querySelector('#resetFilters'),footer=document.querySelector('#helpmapFooter');
+                                    const r=row.getBoundingClientRect(),a=f.getBoundingClientRect(),b=c.getBoundingClientRect(),z=footer.getBoundingClientRect();
+                                    return f.form?.id==='resourceSearch' && document.querySelectorAll('#findResources').length===1 &&
+                                      document.querySelectorAll('#resetFilters').length===1 && a.height>=44 && b.height>=44 &&
+                                      Math.abs(a.top-b.top)<1 && a.width>b.width && r.bottom<=z.top+1 &&
+                                      [f,c].every(e=>{const q=e.getBoundingClientRect();return e.contains(document.elementFromPoint(q.x+q.width/2,q.y+q.height/2));});
+                                }"""), "Persistent action row must be visible, accessible and above footer"
+                            clear.tap()
+                            page.locator("#zipSearchToggle").tap()
+                            expect(page.locator("#searchHint")).to_have_text("")
+                            expect(page.locator("#searchModeNote")).to_have_text("")
+                            assert_actions_visible()
+                            before_requests=len(nearby_calls)
+                            grid.locator(".category-btn").nth(grid.locator(".category-btn").count()//2).scroll_into_view_if_needed()
+                            assert scroll_surface.evaluate("e=>e.scrollTop>0")
+                            assert_actions_visible()
+                            grid.locator(".category-btn").last.scroll_into_view_if_needed()
+                            assert_actions_visible()
+                            find.tap()
+                            expect(page.locator("#searchHint")).to_have_text("Please enter a valid 5-digit U.S. ZIP code.")
+                            expect(page.locator("#searchHint")).to_be_in_viewport(ratio=1)
+                            assert len(nearby_calls)==before_requests
+                            page.locator("#search").fill("60074")
+                            expect(page.locator("#searchHint")).to_have_text("")
+                            page.locator("#multiCategories").tap()
+                            page.locator('.category-btn[data-type="food"]').tap()
+                            page.locator('.category-btn[data-type="wic"]').tap()
+                            expect(page.locator('.category-btn[data-type="food"]')).to_have_attribute("aria-pressed","true")
+                            expect(page.locator('.category-btn[data-type="wic"]')).to_have_attribute("aria-pressed","true")
+                            grid.locator(".category-btn").last.scroll_into_view_if_needed()
+                            assert_actions_visible()
+                            assert len(nearby_calls)==before_requests
+                            capture(page,opts.screenshots,f"{opts.engine}-{name}-sticky-actions-fixture")
+                            find.tap()
+                            expect(sidebar).to_have_attribute("data-drawer-position","peek")
+                            expect(action_row).to_be_hidden()
+                            assert len(nearby_calls)==before_requests+1, nearby_calls
+                            assert sorted(parse_qs(urlparse(nearby_calls[-1]).query)["categories"])==["food","wic"]
+                            toggle.tap()
+                            expect(sidebar).to_have_attribute("data-drawer-position","full")
+                            expect(page.locator("#count")).to_have_text("2")
+                            grid.locator(".category-btn").last.scroll_into_view_if_needed()
+                            assert_actions_visible()
+                            clear.tap()
+                            expect(page.locator("#search")).to_have_value("")
+                            expect(page.locator('[data-type="all"]')).to_have_attribute("aria-pressed","true")
+                            expect(page.locator("#multiCategories")).to_have_attribute("aria-pressed","false")
+                            assert len(nearby_calls)==before_requests+1
+                            assert_actions_visible()
+                            print("Sticky actions regression PASS",name,flush=True)
 
                         print(json.dumps({"viewport":name,"stage":"after","dimensions":initial,
                                           "testedCategories":list(CATEGORIES), "scrollInput":scroll_mode,

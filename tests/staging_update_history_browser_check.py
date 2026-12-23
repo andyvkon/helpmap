@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 source = (ROOT / "web/helpmap/index.html").read_text(encoding="utf-8")
 styles = re.search(r"<style>(.*?)</style>", source, re.S).group(1)
 assert 'id="stagingUpdates"' not in source
-widget = source[source.index('  <button type="button" class="staging-history-toggle"'):source.index("</body>")]
+widget = source[source.index('  <div class="staging-history-badge"'):source.index("</body>")]
 fixture = "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><style>" + styles + "</style></head><body>" + widget + "</body></html>"
-drawer_markup = """<main class="map-page"><section class="sidebar is-collapsed" id="resourceSidebar" data-drawer-position="peek"><div class="title-row"><h1>HelpMap</h1><button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Expand menu">▲</button></div></section></main>"""
+drawer_markup = """<main class="map-page"><button id="mapControl" style="position:absolute;top:10px;right:10px;z-index:900">Near Me</button><section class="sidebar is-collapsed" id="resourceSidebar" data-drawer-position="peek"><div class="title-row"><h1>HelpMap</h1><button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Expand menu">▲</button></div></section></main>"""
 drawer_fixture = fixture.replace("<body>","<body>"+drawer_markup,1)
 releases = [
     {"deployed_at": f"2026-12-{19-i:02d}T20:00:00Z", "commit": str(i),
@@ -59,8 +59,8 @@ def main():
         history.evaluate("(el) => el.scrollTop = el.scrollHeight")
         assert history.evaluate("(el) => el.scrollTop > 0")
         expect(page.locator("#stagingToastClose")).to_be_in_viewport()
-        page.locator("#stagingToastClose").click()
-        expect(toast).to_be_hidden()
+        # Escape collapses without dismissing; refresh remains collapsed.
+        page.keyboard.press("Escape")
         expect(toggle).to_be_visible()
         expect(toggle).to_be_focused()
         state["feed"] = [{"deployed_at": "2026-12-20T20:00:00Z", "commit": "next",
@@ -70,59 +70,94 @@ def main():
         expect(toggle).to_contain_text("13")
         expect(toast).to_be_hidden()
         toggle.click()
-        expect(toast).to_be_visible()
         expect(history.locator("article")).to_have_count(13)
         expect(history.locator("article").first).to_contain_text("+1 mapped since previous update")
-        page.keyboard.press("Escape")
-        expect(toggle).to_be_visible()
+        page.locator("#stagingToastClose").click()
+        expect(toast).to_be_hidden()
+        expect(toggle).to_be_hidden()
+        page.evaluate("window.__releasePoll()")
+        expect(toggle).to_be_hidden()
         page.reload()
         expect(toggle).to_be_visible()
         expect(toast).to_be_hidden()
-        toggle.click()
-        expect(toast).to_be_visible()
+        page.locator("#stagingHistoryDismiss").click()
+        expect(toggle).to_be_hidden()
+        page.reload()
+        expect(toggle).to_be_visible()
         context.close()
-        # Mobile starts compact; both close button and independent scrolling are accessible.
         state["drawer"]=True
         mobile = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         mobile.route("**/*", intercept)
+        mobile.add_init_script("window.setInterval = (fn) => { window.__releasePoll = fn; return 1; };")
         page = mobile.new_page()
         page.goto("https://staging.myhelpmap.com/web/helpmap/")
-        expect(page.locator("#stagingHistoryToggle")).to_be_visible()
-        expect(page.locator("#stagingToast")).to_be_hidden()
-        page.locator("#stagingHistoryToggle").tap()
+        toggle=page.locator("#stagingHistoryToggle")
+        badge=page.locator("#stagingHistoryBadge")
+        dismiss=page.locator("#stagingHistoryDismiss")
+        toast=page.locator("#stagingToast")
+        expect(toggle).to_be_visible()
+        expect(toast).to_be_hidden()
+        screenshot(page,"peek")
+        initial=toggle.bounding_box()
+        def drag_to(top):
+            page.evaluate("""(top)=>{const d=document.querySelector('#resourceSidebar');d.className='sidebar is-dragging';const h=d.getBoundingClientRect().bottom-top;d.style.height=h+'px';d.style.maxHeight=h+'px';}""",top)
+        def hit(x,y):
+            return page.evaluate("""([x,y])=>{const el=document.elementFromPoint(x,y);return el.closest('#stagingHistoryToggle')?'badge':el.closest('#resourceSidebar')?'drawer':el.id;}""",[x,y])
+        x=initial["x"]+initial["width"]/2
+        y=initial["y"]
+        h=initial["height"]
+        toggle.focus()
+        # Sweeping actual sheet geometry through the badge: lower pixels
+        # are hit-tested on the drawer while still-uncovered pixels remain
+        # identifiable on the same badge, with no visibility jump.
+        for fraction in [1.25,.95,.75,.5,.25,.05,-.25]:
+            top=y+h*fraction
+            drag_to(top)
+            expect(badge).to_be_visible()
+            assert toggle.bounding_box()==initial
+            for relative in [.1,.5,.9]:
+                if abs(relative-fraction)<.01: continue
+                expected="drawer" if relative>fraction else "badge"
+                assert hit(x,y+h*relative)==expected,(relative,fraction,expected,hit(x,y+h*relative))
+            if fraction<1: expect(page.locator("#sidebarToggle")).to_be_focused()
+        assert toggle.get_attribute("tabindex")=="-1"
+        assert dismiss.get_attribute("tabindex")=="-1"
+        screenshot(page,"full")
+        drag_to(y+h*.5)
+        screenshot(page,"drag-half")
+        drag_to(700)
+        expect(toggle).to_have_attribute("tabindex","0")
+        expect(dismiss).to_have_attribute("tabindex","0")
+        toggle.tap()
+        expect(toast).to_be_visible()
         expect(page.locator("#stagingToastClose")).to_be_in_viewport()
         assert page.locator("#stagingToastHistory").evaluate("(el) => el.scrollHeight > el.clientHeight")
-        page.locator("#stagingToastClose").tap()
-        expect(page.locator("#stagingHistoryToggle")).to_be_visible()
-        screenshot(page,"peek")
-        # Actual sheet CSS and geometry: covered controls are hidden without
-        # changing the update preference, the original green toggle remains.
-        page.locator("#stagingHistoryToggle").focus()
-        page.evaluate("document.querySelector('#resourceSidebar').className='sidebar is-expanded'")
-        expect(page.locator("#stagingHistoryToggle")).to_be_hidden()
-        expect(page.locator("#sidebarToggle")).to_be_visible()
+        # Partial overlap with expanded panel closes it without dismissal.
+        panel=toast.bounding_box()
+        drag_to(panel["y"]+panel["height"]-12)
+        expect(toast).to_be_hidden()
+        expect(toggle).to_be_visible()
         expect(page.locator("#sidebarToggle")).to_be_focused()
-        assert page.locator("#stagingHistoryToggle").get_attribute("hidden") is None
-        screenshot(page,"full")
-        page.evaluate("document.querySelector('#resourceSidebar').className='sidebar'")
-        expect(page.locator("#stagingHistoryToggle")).to_be_visible()
-        # Simulate intermediate actual drag height before settling.
-        page.evaluate("""() => {const d=document.querySelector('#resourceSidebar');d.className='sidebar is-dragging';d.style.height='780px';d.style.maxHeight='780px';}""")
-        expect(page.locator("#stagingHistoryToggle")).to_be_hidden()
-        screenshot(page,"drag")
-        page.evaluate("""() => {const d=document.querySelector('#resourceSidebar');d.className='sidebar is-collapsed';d.style.removeProperty('height');d.style.removeProperty('max-height');}""")
-        expect(page.locator("#stagingHistoryToggle")).to_be_visible()
-        page.locator("#stagingHistoryToggle").tap()
-        expect(page.locator("#stagingToast")).to_be_visible()
-        page.evaluate("document.querySelector('#resourceSidebar').className='sidebar is-expanded'")
-        expect(page.locator("#stagingToast")).to_be_hidden()
-        expect(page.locator("#sidebarToggle")).to_be_visible()
-        assert page.locator("#stagingHistoryToggle").get_attribute("aria-expanded")=="true"
-        page.evaluate("document.querySelector('#resourceSidebar').className='sidebar is-collapsed'")
-        expect(page.locator("#stagingToast")).to_be_visible()
-        expect(page.locator("#stagingToastHistory article")).to_have_count(13)
+        drag_to(700)
+        toggle.tap()
+        expect(toast).to_be_visible()
         page.locator("#stagingToastClose").tap()
-        expect(page.locator("#stagingHistoryToggle")).to_be_visible()
+        expect(toggle).to_be_hidden()
+        expect(toast).to_be_hidden()
+        expect(page.locator("#sidebarToggle")).to_be_focused()
+        drag_to(y+h*.5)
+        drag_to(700)
+        page.evaluate("window.__releasePoll()")
+        expect(badge).to_be_hidden()
+        page.locator("#mapControl").evaluate("(el) => el.onclick=()=>window.__mapWorked=true")
+        page.locator("#mapControl").tap()
+        assert page.evaluate("window.__mapWorked")
+        page.reload()
+        expect(toggle).to_be_visible()
+        dismiss.focus()
+        page.keyboard.press("Enter")
+        expect(toggle).to_be_hidden()
+        expect(dismiss).to_be_hidden()
         mobile.close()
         public = browser.new_context()
         public.route("**/*", intercept)
@@ -134,7 +169,7 @@ def main():
         assert len(requests) == before
         public.close()
         browser.close()
-    print("Staging history: scroll, all 12+ entries, collapse/reopen, refresh, mobile drawer overlap/drag restoration, green toggle and public isolation passed")
+    print("Staging history: scroll, all 12+ entries, natural drawer sweep/hit-test, dismissal until reload, keyboard and map interaction, public isolation passed")
 
 if __name__ == "__main__":
     main()
