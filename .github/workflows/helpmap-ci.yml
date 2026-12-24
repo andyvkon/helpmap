@@ -104,7 +104,7 @@ jobs:
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/map_overload_recovery_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/public_shell_csp_browser_check.py
           node tests/reviews_localization_unit.cjs
-          python tests/reviews_localization_browser_check.py
+          HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/reviews_localization_browser_check.py
           node tests/partnership_availability_unit.cjs
           python tests/partnership_browser_check.py
           python tests/public_pages_accessibility_check.py --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js"

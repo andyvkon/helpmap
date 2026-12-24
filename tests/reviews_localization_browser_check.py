@@ -27,6 +27,64 @@ SUBMISSION_STATUS={
  "ru":"Слишком много отзывов; попробуйте позже.",
 }
 
+# These public-safe map categories were absent from the review form before R67.
+# Test real browser option translations independently of the Node stub, with
+# an empty mocked review list and no submission.
+CATEGORY_LABELS = {
+ "affordable-housing": ("Affordable housing / subsidies", "Vivienda asequible / subsidios", "Доступне житло / субсидії", "Льготное жильё / субсидии"),
+ "free-clinics": ("Free & charitable clinics", "Clínicas gratuitas y benéficas", "Безоплатні та благодійні клініки", "Бесплатные и благотворительные клиники"),
+ "medical-financial-assistance": ("Medical financial assistance", "Ayuda financiera médica", "Фінансова допомога на лікування", "Финансовая помощь на лечение"),
+ "health-insurance-enrollment": ("Health insurance enrollment help", "Ayuda para inscribirse en seguro médico", "Допомога з оформленням медичного страхування", "Помощь с оформлением медицинской страховки"),
+ "dental": ("Dental assistance", "Atención dental", "Стоматологічна допомога", "Стоматологическая помощь"),
+ "veterans": ("Veterans assistance", "Ayuda para veteranos", "Допомога ветеранам", "Помощь ветеранам"),
+ "benefits": ("Government grants & benefits", "Prestaciones y ayudas del gobierno", "Державні виплати й гранти", "Государственные пособия и гранты"),
+}
+
+def check_category_options(browser, base, profile, viewport):
+    context=browser.new_context(viewport=viewport,locale="ru-RU",service_workers="block",has_touch=profile=="mobile")
+    try:
+        page=context.new_page(); requests=[]; external=[]; errors=[]
+        page.on("pageerror",lambda exc:errors.append(str(exc)))
+        def empty_review_feed(route):
+            u=urlparse(route.request.url)
+            if u.netloc!=urlparse(base).netloc:
+                external.append(u.netloc);route.abort();return
+            if u.path=="/api/v2/reviews":
+                requests.append(route.request.method)
+                if route.request.method!="GET":
+                    route.fulfill(status=405,json={"detail":"Fixture is read-only"});return
+                route.fulfill(json={"items":[]});return
+            route.continue_()
+        page.route("**/*",empty_review_feed)
+        page.goto(base+"/community-reviews")
+        expect(page.locator("#reviewHeading")).to_have_text(HEADINGS["en"][0])
+        expect(page.locator("#more")).not_to_be_disabled()
+        category=page.locator("#category")
+        for lang_index,lang in enumerate(("en","es","uk","ru")):
+            page.locator("#helpmapLanguage").select_option(lang)
+            for key,labels in CATEGORY_LABELS.items():
+                option=category.locator(f'option[value="{key}"]')
+                expect(option).to_have_count(1)
+                expect(option).to_have_text(labels[lang_index])
+                category.select_option(key)
+                expect(category).to_have_value(key)
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        for excluded in ("childcare","shelter","domestic-violence","mental-health","substance-use"):
+            expect(category.locator(f'option[value="{excluded}"]')).to_have_count(0)
+        page.locator("#helpmapLanguage").select_option("en")
+        category.select_option("dental")
+        expect(category).to_have_value("dental")
+        expect(page.locator("#results article")).to_have_count(0)
+        assert requests==["GET"] and not external and not errors,(requests,external,errors)
+        screenshots=os.environ.get("HELPMAP_QA_SCREENSHOTS")
+        if screenshots:
+            folder=Path(screenshots);folder.mkdir(parents=True,exist_ok=True)
+            category.evaluate("(el)=>el.scrollIntoView({block:'center'})")
+            page.screenshot(path=folder/f"reviews-expanded-categories-{profile}-empty-fixture.png")
+        print(f"PASS {profile}: seven category options, four translations, no protected options, one read and no submissions.")
+    finally:
+        context.close()
+
 def main():
     os.environ.setdefault("ADMIN_TOKEN","synthetic-review-localization-only")
     with TemporaryDirectory() as tmp, sync_playwright() as pw:
@@ -35,6 +93,7 @@ def main():
             browser=pw.chromium.launch()
             try:
                 for profile,viewport in (("desktop",{"width":1440,"height":900}),("mobile",{"width":390,"height":844})):
+                    check_category_options(browser,base,profile,viewport)
                     # New isolated context has no saved selection, even with Russian browser locale.
                     context=browser.new_context(viewport=viewport,locale="ru-RU",service_workers="block",has_touch=profile=="mobile")
                     page=context.new_page();errors=[];requests=[];posts=[];external=[]
