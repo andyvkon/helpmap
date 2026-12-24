@@ -104,6 +104,7 @@ jobs:
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/map_overload_recovery_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/public_shell_csp_browser_check.py
           node tests/reviews_localization_unit.cjs
+          node tests/staging_live_badge_contract_unit.cjs
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/reviews_localization_browser_check.py
           node tests/partnership_availability_unit.cjs
           python tests/partnership_browser_check.py
@@ -420,6 +421,13 @@ jobs:
             echo "Staging 50-mile ZCTA national sample coverage: $radius_summary"
           else
             echo "Staging 50-mile ZCTA national sample coverage unavailable (no measurements)"
+          fi
+          # Read only allowlisted Python distribution metadata. This does not
+          # inspect the service environment or assert the worker uses this venv.
+          if package_summary=$(timeout 15s python3 tests/staging_dependency_inventory.py --staging-check-only 2>/dev/null); then
+            echo "Staging app venv dependency metadata: $package_summary"
+          else
+            echo "Staging app venv dependency metadata unavailable"
           fi
           echo "STAGING DEPLOYED $sha"
           DEPLOY

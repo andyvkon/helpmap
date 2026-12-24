@@ -2,15 +2,63 @@
 Credentials remain in runner environment; no screenshot, trace, page dump, private
 resource names, credential output, production access, or mutation requests.
 """
-import os, sys
-from playwright.sync_api import sync_playwright, expect
+import base64, http.client, os, sys
 
 BASE='https://staging.myhelpmap.com'
+LIVE_BADGES_JS = """() => {
+                          const slugs=['food','medical','legal','jobs','clothing','wic','emergency-shelter','affordable-housing','rental-assistance','mental-health','substance-use','dental','refugee','childcare','snap','utility','transportation','education','financial','tax-preparation','veterans','disability','domestic-violence','benefits'];
+                          const subtypes=['free-clinics','medical-financial-assistance','health-insurance-enrollment'];
+                          const canonical=new Set(['shelter',...slugs,...subtypes]);
+                          const housing=new Set(['emergency-shelter','affordable-housing','rental-assistance']);
+                          const legacy={food:['food'],medical:['medical','clinic','health'],legal:['legal'],jobs:['job','employment','workforce'],clothing:['cloth'],wic:['wic']};
+                          const values=coverageSnapshot?.mapped_breakdown?.category;
+                          if(!Array.isArray(values))return false;
+                          const category=(slug)=>values.reduce((total,row)=>{
+                            const raw=String(row.label).trim().toLowerCase();
+                            return total+(raw===slug||(!housing.has(slug)&&!canonical.has(raw)&&(legacy[slug]||[]).some(a=>raw.includes(a)))?row.count:0);
+                          },0);
+                          const desired=(slug)=>slug==='all'?coverageSnapshot.mapped_resources:
+                            slug==='medical'?category('medical')+subtypes.reduce((n,k)=>n+category(k),0):category(slug);
+                          const badges=[...document.querySelectorAll('.category-btn[data-type]')];
+                          const expected=new Set(['all',...slugs]);
+                          const count=(b)=>Number(b.querySelector('.hm-category-count')?.textContent.replaceAll(',',''));
+                          const models=subtypes.map(k=>document.querySelector('#medicalAccessModels [data-medical="'+k+'"]'));
+                          return badges.length===25 && new Set(badges.map(b=>b.dataset.type)).size===25 &&
+                            badges.every(b=>expected.has(b.dataset.type)&&count(b)===desired(b.dataset.type)) &&
+                            models.every((b,i)=>b&&count(b)===category(subtypes[i])&&b.hidden===(category(subtypes[i])===0));
+                        }"""
+
+def basic_auth_preflight(user,password,connection_factory=None):
+    # One fixed-origin HTTPS GET, no redirect follow, no page body, no header
+    # content or exception strings printed. Distinguishes incorrect secrets
+    # from browser HTTP-auth negotiation while retaining the browser gate.
+    connection_factory=connection_factory or http.client.HTTPSConnection
+    if not user or not password or ':' in user:
+        return {"status":None,"state":"invalid_credentials_configuration"}
+    conn=None
+    try:
+        authorization="Basic "+base64.b64encode((user+":"+password).encode("utf-8")).decode("ascii")
+        conn=connection_factory("staging.myhelpmap.com",443,timeout=10)
+        conn.request("GET","/web/helpmap/index.html",headers={"Authorization":authorization,
+                     "Cache-Control":"no-cache","Connection":"close"})
+        response=conn.getresponse()
+        status=response.status
+        return {"status":status,"state":"response"}
+    except Exception as exc:
+        return {"status":None,"state":"transport_error","exception_type":type(exc).__name__}
+    finally:
+        if conn is not None:
+            try:conn.close()
+            except OSError:pass
+
 def main():
+    from playwright.sync_api import sync_playwright, expect
     user=os.environ.get('STAGING_QA_USERNAME')
     password=os.environ.get('STAGING_QA_PASSWORD')
     if not user or not password:
         print('Staging QA credentials are not configured for this job.');return 2
+    probe=basic_auth_preflight(user,password)
+    print(f"Fixed-origin Basic-auth probe: HTTP {probe['status']}; state={probe['state']}; no redirect follow",flush=True)
     stage='browser startup'
     try:
         with sync_playwright() as p:
@@ -35,23 +83,9 @@ def main():
                         assert 'no-store' in cache
                         stage=f'{profile}: map coverage data available'
                         page.wait_for_function('typeof coverageSnapshot!=="undefined" && coverageSnapshot!==null',timeout=30000)
-                        stage=f'{profile}: all 24 public category counters match source aggregate'
-                        assert page.evaluate("""() => {
-                          const slugs=['food','medical','legal','jobs','clothing','wic','emergency-shelter','affordable-housing','rental-assistance','mental-health','substance-use','dental','refugee','childcare','snap','utility','transportation','education','financial','tax-preparation','veterans','disability','domestic-violence','benefits'];
-                          const canonical=new Set(['shelter',...slugs]);
-                          const housing=new Set(['emergency-shelter','affordable-housing','rental-assistance']);
-                          const legacy={food:['food'],medical:['medical','clinic','health'],legal:['legal'],jobs:['job','employment','workforce'],clothing:['cloth'],wic:['wic']};
-                          const values=coverageSnapshot.mapped_breakdown.category;
-                          const desired=(slug)=>slug==='all'?coverageSnapshot.mapped_resources:values.reduce((total,row)=>{
-                            const raw=String(row.label).trim().toLowerCase();
-                            return total+(raw===slug||(!housing.has(slug)&&!canonical.has(raw)&&(legacy[slug]||[]).some(a=>raw.includes(a)))?row.count:0);
-                          },0);
-                          const badges=[...document.querySelectorAll('.category-btn[data-type]')];
-                          const expected=new Set(['all',...slugs]);
-                          return badges.length===25 && new Set(badges.map(b=>b.dataset.type)).size===25 &&
-                            badges.every(b=>expected.has(b.dataset.type)&&Number(b.querySelector('.hm-category-count')?.textContent.replaceAll(',',''))===desired(b.dataset.type));
-                        }""")
-                        print(f'{profile}: all 24 category badges and total verified against live aggregate.',flush=True)
+                        stage=f'{profile}: 24 main category counters, medical subtypes and total match source aggregate'
+                        page.wait_for_function(LIVE_BADGES_JS,timeout=30000)
+                        print(f'{profile}: all 24 main category badges, 3 medical subtypes and total verified against live aggregate.',flush=True)
                         stage=f'{profile}: independent housing counters'
                         assert page.locator('[data-type="shelter"]').count()==0
                         assert page.evaluate("""() => {
