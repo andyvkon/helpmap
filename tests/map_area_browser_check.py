@@ -613,7 +613,12 @@ def main():
                     expect(page.locator("#detailAddress .hm-address-label")).to_have_text("Address")
                     expect(page.locator("#detailAddress .hm-address-text")).to_have_text("3 Fixture Rd, Palatine, IL 60074")
                     expect(page.locator("#detailAddress .hm-map-actions a")).to_have_count(2)
-                    assert page.locator("#detailAddress .hm-map-actions a").evaluate_all("(links)=>links.every(a=>new URL(a.href).searchParams.get('query')==='3 Fixture Rd, Palatine, IL 60074'&&a.rel==='noopener noreferrer'&&a.getBoundingClientRect().height>=44)")
+                    # Desktop detail transitions scale(.985) to scale(1); measure
+                    # the real touch target after the animation, never transient geometry.
+                    actions=page.locator("#detailAddress .hm-map-actions a")
+                    links_info=actions.evaluate_all("(links)=>links.map(a=>[new URL(a.href).searchParams.get('query'),a.rel,getComputedStyle(a).minHeight])")
+                    assert links_info==[["3 Fixture Rd, Palatine, IL 60074","noopener noreferrer","44px"]]*2,links_info
+                    page.wait_for_function("()=>[...document.querySelectorAll('#detailAddress .hm-map-actions a')].length===2 && [...document.querySelectorAll('#detailAddress .hm-map-actions a')].every(a=>a.getBoundingClientRect().height>=44)",timeout=3000)
                     expect(page.locator("#detailCard a[href*='google.com/maps']")).to_have_count(2)
                     expect(page.locator("#detailCard [data-i18n=photos]")).to_have_count(0)
                     expect(page.locator("#detailCard .detail-links-row > .detail-row")).to_have_count(2)

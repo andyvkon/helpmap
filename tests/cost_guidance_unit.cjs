@@ -196,3 +196,16 @@ assert.match(ctx.serviceCostGuidance(cms.row),/eligibilityEligibleNoncitizens/);
 assert.match(publicPage,/eligibilityProfile\?\.\(normalized\)/);
 assert.match(publicPage,/querySelector\("\[data-program-eligibility\]"\)\?\.remove\(\)/);
 console.log("PASS 168 exact additional source service cohorts with 6 field spoofs and fee conflicts; eligibility guard and display are separate from free pricing.");
+
+// Exact 132 prior signed imports, scoped SNAP application/WIC service only.
+const importedRows=require("./service_cost_imported_cohorts.json");
+assert.equal(importedRows.length,132);
+for(const [type,name,state,source,sourceUrl,source_record_id,kind] of importedRows){
+ const r={type,name,state,source,sourceUrl,source_record_id};
+ const v=serviceProfile(r);assert.equal(v.free,true,source_record_id);
+ assert.equal(v.scope,kind==="snap_intake"?"serviceCostScope":"serviceScopeWic");
+ for(const key of ["type","name","state","source","sourceUrl","source_record_id"])assert.ok(!serviceProfile({...r,[key]:r[key]+"__spoof__"}).free,kind+":"+key);
+ assert.ok(!serviceProfile({...r,fee:"$5"}).free);
+}
+assert.ok(!serviceProfile(nv).free); // Nevada SNAP policy withheld until more direct evidence.
+console.log("PASS exact signed prior SNAP application and WIC service policies (132); no retailer or NV SNAP inference.");

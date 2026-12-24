@@ -37,6 +37,9 @@ def main():
                 expect(page.locator("#resourcePageTitle img")).to_have_count(0)
                 expect(page.locator("#resourcePage")).not_to_contain_text("PRIVATE_NOT_PROJECTED")
                 expect(page.locator("#resourceFields a[href^='javascript:']")).to_have_count(0)
+                expect(page.locator("#resourceLinks a[href^='javascript:']")).to_have_count(0)
+                expect(page.locator("#resourceAddress .hm-map-actions a")).to_have_count(0)
+                expect(page.locator("#resourceLinks a[href='https://example.invalid/source']")).to_have_count(1)
                 expect(page.locator("#resourceFields a[href='tel:+18475550100']")).to_have_count(1)
                 expect(page.locator("#resourcePublicLink")).to_have_value(base+f"/web/helpmap/resource.html?id={public}")
                 assert [u for u in calls if "/api/" in u]==[base+f"/api/v2/resources/public-detail/{public}"]

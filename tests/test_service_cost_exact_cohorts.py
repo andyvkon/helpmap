@@ -18,3 +18,14 @@ class ExistingCostPolicyTests(unittest.TestCase):
         self.assertEqual(service_cost("affordable-housing","Private HUD apartment","IL","U.S. HUD","https://hud.gov/","unknown"),"unknown")
         self.assertEqual(service_cost("legal","Closeout","TN","Legal Services Corporation","https://www.lsc.gov/themes/lsc/scripts/find-legal-aid-leaflet/Programs.json","lsc:TN-4"),"unknown")
         self.assertEqual(service_cost("emergency-shelter","Generic Shelter","IL","Unknown nonprofit","https://example.invalid","unknown"),"unknown")
+
+    def test_exact_prior_imported_132_policy_and_spoof_guard(self):
+        rows=json.loads(Path(__file__).with_name("service_cost_imported_cohorts.json").read_text())
+        self.assertEqual(Counter((r[0],r[2]) for r in rows),{("snap","PA"):46,("snap","CA"):38,("wic","IL"):18,("wic","CO"):12,("wic","NV"):11,("wic","TX"):4,("wic","DC"):3})
+        self.assertEqual(len(set(tuple(r[:6]) for r in rows)),132)
+        for r in rows:
+            values=r[:6]
+            self.assertEqual(service_cost(*values),"free",values)
+            for i in range(6):
+                spoof=values.copy();spoof[i]+="__spoof__"
+                self.assertEqual(service_cost(*spoof),"unknown",spoof)

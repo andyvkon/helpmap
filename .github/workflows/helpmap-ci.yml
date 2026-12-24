@@ -346,6 +346,13 @@ jobs:
           assert selected["total"] == selected["area_counts"]["matched"] == statewide["area_counts"]["categories"]["snap"]
           print("Staging Illinois scoped counts verified:", json.dumps(statewide["area_counts"], sort_keys=True))
           print("Staging map verified:", json.dumps({k: preview[k] for k in ("mapped_resources", "published_resources", "pending_resources", "states_and_dc_covered")}))
+          price = read_api("resources/state-coverage?include_pending=true&include_cost_counts=true")
+          partition = price["cost_counts"]
+          assert set(partition) == {"all", "free", "paid", "copay", "unknown"}
+          assert all(type(n) is int and n >= 0 for n in partition.values())
+          assert partition["all"] == sum(partition[k] for k in ("free", "paid", "copay", "unknown"))
+          assert partition["all"] == sum(row["count"] for row in price["states"])
+          print("Staging service-cost scope verified:", json.dumps(partition, sort_keys=True))
           print("Staging mapped categories:", json.dumps(preview["mapped_breakdown"]["category"], sort_keys=True))
           source_allowlist = {"NYC Planning Facilities Database", "NYC DYCD Program Sites",
               "Seattle HSD Emergency Food and Meals", "U.S. DOJ EOIR Recognized Organizations Roster",
