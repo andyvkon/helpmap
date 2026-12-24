@@ -213,6 +213,17 @@
     .hm-service-cost { margin:5px 0 9px; color:#c7d4e6; font-size:12px; line-height:1.45; }
     .hm-service-cost small { display:block; font-size:12px; }
     .hm-service-cost a { color:#b8d1ff; text-decoration:underline; }
+    .hm-address-block{min-width:0}.hm-address-label{color:#aab7ce;font-size:12px;font-weight:600}
+    .hm-address-text{display:block;overflow-wrap:anywhere;font-size:14px;color:var(--text);margin-top:4px}
+    .detail-card a.hm-address-text{min-height:44px;text-decoration:underline;display:flex;align-items:center}
+    .hm-map-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:5px}
+    .detail-card a.hm-map-action{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 10px;border:1px solid #71809f;border-radius:10px;background:#26364b;color:#dbe6f7;text-decoration:none;flex:1 1 120px}
+    .detail-card a.hm-map-apple{background:#23473d;border-color:#7cb9a4;color:#d4f0df}
+    .hm-map-action svg{width:18px;height:18px;flex:none}
+    .detail-links-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+    .detail-links-row>.detail-row{margin-top:0;min-width:0}.detail-links-row>.detail-row:only-child{grid-column:1/-1}
+    .detail-links-row a{min-height:44px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
+
     .hm-program-eligibility { margin:6px 0 9px;padding:8px 10px;border:1px solid #375373;border-radius:8px;color:#c7d4e6;font-size:12px;line-height:1.4; }
     .hm-program-eligibility p { margin:3px 0; } .hm-program-eligibility a { color:#b8d1ff;text-decoration:underline; }
     .hm-cost-badge.is-program { color:#dbeaff; font-weight:600; }
@@ -2365,15 +2376,15 @@
         content:drawerContent.scrollTop, outer:resourceDrawer.scrollTop,
         snap:resourceDrawer.dataset.drawerPosition, width:innerWidth, height:innerHeight
       };
-      const safeUrl = safeWebsiteUrl(r.website);
-      const website = safeUrl ? `<div class="detail-row"><div class="detail-label" data-i18n="website">Website</div><div class="detail-value"><a href="${escapeAttr(safeUrl)}" target="_blank" rel="noopener" data-i18n="${window.HelpMapHousingPrograms?.isHud(r) ? "programHudWebsite" : "openWebsite"}">Open website</a></div></div>` : "";
+      const safeUrl = window.HelpMapResourceLink?.safeUrl?.(r.website)||"";
+      const website = safeUrl ? `<div class="detail-row"><div class="detail-label" data-i18n="website">Website</div><div class="detail-value"><a href="${escapeAttr(safeUrl)}" target="_blank" rel="noopener noreferrer" data-i18n="${window.HelpMapHousingPrograms?.isHud(r) ? "programHudWebsite" : "openWebsite"}">Open website</a></div></div>` : "";
       const phone = r.phone ? `<div class="detail-row"><div class="detail-label" data-i18n="phone">Phone</div><div class="detail-value"><a href="tel:${escapeAttr(r.phone)}">${escapeHtml(r.phone)}</a></div></div>` : "";
       const eligibility = r.eligibility ? `<div class="detail-row"><div class="detail-label" data-i18n="eligibility">Eligibility</div><div class="detail-value">${escapeHtml(r.eligibility)}</div></div>` : "";
       const notes = r.notes ? `<div class="detail-row"><div class="detail-label" data-i18n="notes">Notes</div><div class="detail-value">${escapeHtml(r.notes)}</div></div>` : "";
-      const sourceUrl = safeWebsiteUrl(r.sourceUrl);
+      const sourceUrl = window.HelpMapResourceLink?.safeUrl?.(r.sourceUrl)||"";
       const sourceLabel = r.source ? escapeHtml(r.source) : '<span data-i18n="openSource">Open source</span>';
       const sourceValue = sourceUrl
-        ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener">${sourceLabel}</a>`
+        ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener noreferrer">${sourceLabel}</a>`
         : sourceLabel;
       const source = r.source || sourceUrl
         ? `<div class="detail-row"><div class="detail-label" data-i18n="source">Source</div><div class="detail-value">${sourceValue}</div></div>`
@@ -2381,7 +2392,7 @@
       const verified = r.status !== "draft" && r.verified ? `<div class="detail-row"><div class="detail-label" data-i18n="reviewDate">Review date on record</div><div class="detail-value">${escapeHtml(r.verified)}</div></div>` : "";
       const statusKey = r.status === "draft" ? "pendingReview" : hasVerifiedStatus(r) ? "verified" : "publishedStatus";
       const explanationKey = r.status === "draft" ? "pendingExplanation" : hasVerifiedStatus(r) ? "verifiedExplanation" : "publishedExplanation";
-      const reviewInfo = `<details class="hm-review-info"><summary><span class="hm-review-label${hasVerifiedStatus(r) ? " is-verified" : ""}">${hasVerifiedStatus(r) ? "✓ " : ""}<span data-i18n="${statusKey}"></span></span><span class="hm-question" aria-hidden="true">?</span></summary><div class="hm-review-explanation"><span data-i18n="${explanationKey}"></span> ${sourceUrl ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener">${sourceLabel}</a>` : '<span data-i18n="sourceUnavailable"></span>'}</div></details>`;
+      const reviewInfo = `<details class="hm-review-info"><summary><span class="hm-review-label${hasVerifiedStatus(r) ? " is-verified" : ""}">${hasVerifiedStatus(r) ? "✓ " : ""}<span data-i18n="${statusKey}"></span></span><span class="hm-question" aria-hidden="true">?</span></summary><div class="hm-review-explanation"><span data-i18n="${explanationKey}"></span> ${sourceUrl ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener noreferrer">${sourceLabel}</a>` : '<span data-i18n="sourceUnavailable"></span>'}</div></details>`;
 
       const publicPath=window.HelpMapResourceLink?.eligible?.(r)?window.HelpMapResourceLink.path?.(r.id):null;
       const shareUrl=window.HelpMapResourceLink?.publicUrl?.(r,location.origin);
@@ -2409,21 +2420,17 @@
         <div class="hm-detail-status-line">${serviceCostStatus(r)}${reviewInfo}</div>
         ${serviceCostGuidance(r)}
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
-        <p>${escapeHtml([r.address, r.city, r.state, r.zip].filter(Boolean).join(", "))}</p>
+        <section id="detailAddress" class="hm-address-block detail-row"><div class="hm-address-label" data-i18n="shareAddress">Address</div><span class="hm-address-text">${escapeHtml([r.address,r.city,r.state,r.zip].filter(Boolean).join(", "))}</span></section>
         ${phone}
         <div id="detailOpeningHours"></div>
-        ${website}
-        ${source}
+        ${safeUrl && safeUrl===sourceUrl ? '<div class="detail-links-row"><div class="detail-row"><div class="detail-label" data-i18n="websiteSource"></div><div class="detail-value">'+sourceValue+'</div></div></div>' : (website||source?'<div class="detail-links-row">'+website+source+'</div>':'')}
         ${verified}
         ${eligibility}
         ${notes}
         ${shareLink}
         <div id="feedbackAction"></div>
-        <div class="detail-row">
-          <div class="detail-label" data-i18n="photos">Photos & Reviews</div>
-          <div class="detail-value"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.title + " " + (r.address || "") + " " + (r.city || "") + " " + (r.state || ""))}" target="_blank" rel="noopener" data-i18n="googleMaps">Open in Google Maps</a></div>
-        </div>
       `;
+      window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n);
       window.HelpMapOpeningHours?.mount($("detailOpeningHours"), r);
       i18n.updateText(detailCardEl);
       const housingProgram = $("housingProgramCard");
@@ -2432,6 +2439,7 @@
         window.HelpMapHousingPrograms.lookup(r).then(entry => {
           if (entry && detailProgramRequest === programRequest && housingProgram.isConnected) {
             drawHousingProgram(r, entry, housingProgram);
+            window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,entry);
           }
         });
       }

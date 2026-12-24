@@ -63,7 +63,11 @@ def main():
             expect(page.locator("#resourceList")).to_contain_text(ITEM)
             expect(page.locator("#resourceList")).not_to_contain_text("Draft Job Corps Center")
             expect(page.locator("#resourceList")).to_contain_text(GENERIC)
-            expect(page.locator("#resourceList").get_by_role("button",name=ITEM)).to_contain_text("Job Corps: no-cost program if eligible")
+            # Non-numeric fixture ID is program-level reference only, not exact
+            # fee evidence. The list must stay Unknown; program guidance in the
+            # detail below is still independently tested.
+            expect(page.locator("#resourceList").get_by_role("button",name=ITEM)).to_contain_text("Cost not confirmed")
+            expect(page.locator("#resourceList").get_by_role("button",name=ITEM).locator(".hm-cost-badge")).not_to_have_class("hm-cost-badge is-free")
             expect(page.locator("#resourceList").get_by_role("button",name=GENERIC)).to_contain_text("Cost not confirmed")
             local=lambda:page.evaluate("key => JSON.parse(localStorage.getItem(key))",KEY)
             assert local() is None, "Browsing/searching must not store favorites"

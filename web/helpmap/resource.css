@@ -18,3 +18,5 @@
 .medical-call-guide p{margin:.5rem 0}
 .medical-call-script{margin:.4rem 0;padding:.65rem;border-left:3px solid #71828a;background:#eef7f7;color:#122b35;white-space:normal;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 .medical-call-guide a{display:block;margin:.35rem 0}
+
+.hm-address-block{margin:1rem 0;min-width:0}.hm-address-label{font-weight:650}.hm-address-text{display:block;overflow-wrap:anywhere;margin:.3rem 0}.hm-address-block a.hm-address-text{min-height:44px;display:flex;align-items:center}.hm-map-actions{display:flex;flex-wrap:wrap;gap:.5rem}.hm-map-action{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem .75rem;min-height:44px;flex:1 1 8rem;border:1px solid #496775;border-radius:.6rem;background:#eef6fb;text-decoration:none;color:#085080}.hm-map-apple{background:#edf8f3;color:#156348}.hm-map-action svg{width:18px;height:18px;flex:none}.resource-link-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.resource-link-row>div:only-child{grid-column:1/-1}.resource-link-row>div{min-width:0}.resource-link-row a{min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere}

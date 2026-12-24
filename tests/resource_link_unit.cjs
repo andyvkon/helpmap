@@ -31,3 +31,12 @@ console.log("PASS public link eligibility and protected categories, safe ID/URL 
   }
   console.log("PASS explicit Share URL-only payload, same-origin staging scope, cancellation no-copy, unavailable share and denied clipboard fallbacks, unsafe resource denial.");
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+const navR={...r,address:'10 Fixture Rd',city:'Palatine',state:'IL',zip:'60074',title:'Synthetic resource title not shared',origin:'private',lat:42,lng:-88};
+const n=a.navigation(navR);assert.equal(n.address,'10 Fixture Rd, Palatine, IL 60074');
+for(const link of [n.google,n.apple]){const u=new URL(link);assert.equal(u.searchParams.get('query'),n.address);assert(!link.includes('Synthetic+resource')&&!link.includes('private'));assert(!u.searchParams.has('origin'));}
+for(const x of [{...navR,status:'draft'},{...navR,category:'domestic-violence'},{...navR,category:'refugee'},{...navR,category:'emergency-shelter'},{...navR,protected_address:true},{...navR,title:'Confidential office'},{...navR,title:'Public shelter'},{...navR,state:'ZZ'},{...navR,zip:'000'},{...navR,city:''},{...navR,address:'PO Box 12'},{...navR,address:'1 Bad\nRoad'},{...navR,address:'1 https://outside.test'}])assert.equal(a.navigation(x),null);
+const hud={...navR,status:'draft',category:'affordable-housing',title:'Fixture HUD property',source_name:'HUD Multifamily Properties - Assisted',source_url:'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',source_record_id:'800001167'};
+const entry=['IL','60074','10FIXTURERD',1,'family',1,10,null], oldLocation=globalThis.location;
+try {globalThis.location={hostname:'staging.myhelpmap.com'};assert(a.navigation(hud,entry));assert.equal(a.publicUrl(hud,'https://staging.myhelpmap.com'),null);for(const e of [null,[],['IL','60074','OTHER',1,'family',1,10,null],['IL','60074','10FIXTURERD',1,'family',0,10,null]])assert.equal(a.navigation(hud,e),null);assert.equal(a.navigation({...hud,source_record_id:'bad'},entry),null);assert.equal(a.navigation({...hud,protected_address:true},entry),null);globalThis.location={hostname:'myhelpmap.com'};assert.equal(a.navigation(hud,entry),null);assert(a.navigation(navR));}finally{if(oldLocation===undefined)delete globalThis.location;else globalThis.location=oldLocation;}
+console.log("PASS address-only navigation, protected/draft refusal, exact active HUD Staging exception and no public share.");

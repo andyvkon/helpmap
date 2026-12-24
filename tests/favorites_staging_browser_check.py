@@ -9,7 +9,7 @@ MAP="""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <a id="helpmapFavoritesShortcut" href="./favorites.html">Favorites</a>
 <p id="favoriteListStatus" role="status"></p><ul id="resourceList"><li id="row" class="hm-resource-row"><button class="resource-item" id="label">Synthetic employment</button></li><li id="unsafe">Protected</li></ul>
 <div id="detail"></div><div id="marker"></div><div id="snap-detail"></div><div id="snap-unsafe"></div>
-<script src="./i18n.js"></script><script src="./favorites.js"></script></body></html>"""
+<div id="nav-match"></div><div id="nav-mismatch"></div><div id="nav-protected"></div><div id="nav-ordinary"></div><script src="./i18n.js"></script><script src="./favorites.js"></script><script src="./resource-link.js"></script></body></html>"""
 KEY="helpmap.favorites.jobcorps.v1"
 
 def main():
@@ -24,7 +24,7 @@ def main():
                 route.abort();return
             filename=url.path.rsplit("/",1)[-1]
             if filename=="index.html":route.fulfill(body=MAP,content_type="text/html")
-            elif filename in ("favorites.html","favorites.js","favorites.css","i18n.js","public-nav.css"):
+            elif filename in ("favorites.html","favorites.js","favorites.css","i18n.js","public-nav.css","resource-link.js"):
                 route.fulfill(path=ROOT/filename,content_type={"html":"text/html","js":"application/javascript","css":"text/css"}[filename.rsplit(".",1)[-1]])
             else:route.abort()
         ctx.route("**/*",intercept)
@@ -42,9 +42,16 @@ def main():
                 source:'Illinois Department of Human Services',sourceUrl:'https://www.dhs.state.il.us/page.aspx?item=42'};
               window.HelpMapFavorites.mountAction(document.getElementById('snap-detail'),snap,true);
               window.HelpMapFavorites.mountAction(document.getElementById('snap-unsafe'),{...snap,protected_address:true},true);
+              const h={id:987,status:'draft',type:'affordable-housing',title:'Synthetic HUD property',state:'IL',city:'Palatine',zip:'60074',address:'10 Fixture Rd',source:'HUD Multifamily Properties - Assisted',sourceUrl:'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',source_record_id:'800001167'};
+              const entry=['IL','60074','10FIXTURERD',1,'family',1,10,null], navMount=(id,r,e)=>HelpMapResourceLink.mountNavigation(document.getElementById(id),r,HelpMapI18n,e);
+              navMount('nav-match',h,entry);navMount('nav-mismatch',h,[...entry.slice(0,2),'OTHERADDRESS',...entry.slice(3)]);navMount('nav-protected',{...h,protected_address:true},entry);navMount('nav-ordinary',{...h,category:'jobs',type:'jobs'},entry);
             }""")
         stage="https://staging.myhelpmap.com"
         mount(stage)
+        expect(page.locator("#nav-match .hm-map-actions a")).to_have_count(2)
+        expect(page.locator("#nav-match .hm-address-text")).to_have_text("10 Fixture Rd, Palatine, IL 60074")
+        assert page.locator("#nav-match .hm-map-actions a").evaluate_all("(links)=>links.every(a=>new URL(a.href).searchParams.get('query')==='10 Fixture Rd, Palatine, IL 60074')")
+        for denied in ("nav-mismatch","nav-protected","nav-ordinary"):expect(page.locator(f"#{denied} a")).to_have_count(0)
         star=page.locator("#row .hm-favorite-star")
         expect(star).to_have_text("☆")
         expect(page.locator("#unsafe button")).to_have_count(0)
@@ -105,6 +112,8 @@ def main():
         expect(note).to_have_text("",timeout=3500)
         page.evaluate("HelpMapI18n.setLanguage('en')")
         mount("https://myhelpmap.com")
+        expect(page.locator("#nav-match a")).to_have_count(0)
+        assert not any("/maps/search/" in path or path=="/search" for path in traffic),traffic
         expect(page.locator("#snap-detail button")).to_have_count(0)
         expect(page.locator("#row .hm-favorite-star")).to_have_count(0)
         expect(page.locator("#detail button")).to_have_count(0)

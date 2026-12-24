@@ -18,13 +18,23 @@
     $("resourcePageTitle").textContent=r.title;
     message($("resourceCategory"),categoryKeys[r.category]||"details");
     const address=[r.address,r.city,r.state,r.zip].filter(Boolean).join(", ");
-    field(fields,"shareAddress",address);
+    if(L.mountNavigation&&$("resourceAddress"))L.mountNavigation($("resourceAddress"),r,i18n);else field(fields,"shareAddress",address);
+    if($("resourceDirections"))$("resourceDirections").hidden=true;
     const digits=String(r.phone||"").replace(/\D/g,"");
     const dial=/^(?:1)?[2-9]\d{9}$/.test(digits)?("+1"+digits.slice(-10)):null;
     field(fields,"phone",r.phone,dial?"tel:"+dial:null);
     window.HelpMapOpeningHours?.mount($("resourceOpeningHours"), r);
-    const website=L.safeUrl(r.url);if(website)field(fields,"website",i18n.t("openWebsite"),website);
-    const src=L.safeUrl(r.source_url);field(fields,"source",r.source_name||(src?i18n.t("openSource"):null),src);
+    const website=L.safeUrl(r.url),src=L.safeUrl(r.source_url),links=$("resourceLinks");
+    if(links){
+      links.replaceChildren();
+      const linkField=(key,value,href)=>{if(!value)return;const group=document.createElement("div");field(group,key,value,href);links.append(group);};
+      if(website&&website===src)linkField("websiteSource",r.source_name||i18n.t("openSource"),src);
+      else {if(website)linkField("website",i18n.t("openWebsite"),website);linkField("source",r.source_name||(src?i18n.t("openSource"):null),src);}
+      links.hidden=!links.children.length;
+    }else{
+      if(website)field(fields,"website",i18n.t("openWebsite"),website);
+      field(fields,"source",r.source_name||(src?i18n.t("openSource"):null),src);
+    }
     field(fields,"reviewDate",r.verification_date);
     const normalized={...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url};
     const service=window.HelpMapCostGuidance?.serviceProfile(normalized);
@@ -81,7 +91,6 @@
     }
     const p=window.HelpMapCostGuidance?.profile(normalized,v=>window.HelpMapHousingPrograms?.isHud(v)===true);
     if(p){message($("resourceCostLabel"),p.label);message($("resourceCostNote"),p.note);$("resourceCostPolicy").hidden=!p.href;if(p.href)$("resourceCostPolicy").href=p.href;$("resourceCost").hidden=false;}
-    const maps=new URL("https://www.google.com/maps/search/");maps.searchParams.set("api","1");maps.searchParams.set("query",address);$("resourceDirections").href=maps.href;
     $("resourcePublicLink").value=publicUrl;article.hidden=false;status.hidden=true;
   }
   document.addEventListener("helpmap:languagechange",()=>{render()});
