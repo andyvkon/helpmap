@@ -221,3 +221,23 @@ for(const [type,name,state,source,sourceUrl,source_record_id,kind] of fee79){
  assert.ok(!serviceProfile({...r,fee:"$5"}).free);
 }
 console.log("PASS 79 exact historical inserted fee identities, source spoofer and fee conflict guards.");
+
+// Free pantry and program-funding guidance are distinct.
+const food10=require("./service_cost_food_10.json");
+assert.equal(food10.length,10);
+for(const [type,name,state,source,sourceUrl,source_record_id] of food10){
+ const r={type,name,state,source,sourceUrl,source_record_id};
+ assert.equal(serviceProfile(r).free,true,source_record_id);
+ assert.equal(serviceProfile(r).scope,"serviceScopeFood");
+ for(const key of ["type","name","state","source","sourceUrl","source_record_id"])assert.ok(!serviceProfile({...r,[key]:r[key]+"__spoof__"}).free,key);
+ assert.ok(!serviceProfile({...r,fee:"$5"}).free);
+}
+const wioa52=require("./wioa_guidance_52.json");
+assert.equal(wioa52.length,52);
+for(const [type,name,state,source,sourceUrl,source_record_id] of wioa52){
+ const r={type,name,state,source,sourceUrl,source_record_id};
+ assert.equal(profile(r).label,"costWioaFunding");assert.ok(!profile(r).free);
+ assert.ok(!serviceProfile(r).free);
+ for(const key of ["type","name","state","source","sourceUrl","source_record_id"])assert.equal(profile({...r,[key]:r[key]+"__spoof__"}).kind,"unknown",key);
+}
+console.log("PASS 10 exact food services and 52 exact WIOA funding guidance identities; WIOA remains Unknown for price filtering.");

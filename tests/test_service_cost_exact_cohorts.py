@@ -40,3 +40,15 @@ class ExistingCostPolicyTests(unittest.TestCase):
             for i in range(6):
                 spoof=values.copy();spoof[i]+="__spoof__"
                 self.assertEqual(service_cost(*spoof),"unknown",spoof)
+
+    def test_exact_10_food_services_and_52_wioa_price_unknown(self):
+        food=json.loads(Path(__file__).with_name("service_cost_food_10.json").read_text())
+        wioa=json.loads(Path(__file__).with_name("wioa_guidance_52.json").read_text())
+        self.assertEqual(len(food),10)
+        self.assertEqual(len(wioa),52)
+        for r in food:
+            self.assertEqual(service_cost(*r[:6]),"free",r)
+            for i in range(6):
+                spoof=r[:6].copy();spoof[i]+="__spoof__"
+                self.assertEqual(service_cost(*spoof),"unknown",spoof)
+        for r in wioa:self.assertEqual(service_cost(*r),"unknown",r)

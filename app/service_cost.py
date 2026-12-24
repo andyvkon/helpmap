@@ -435,6 +435,16 @@ ADDITIONAL_FREE_SERVICES = frozenset((
     ('jobs', 'CareerForce - Wadena', 'MN', 'Minnesota DEED CareerForce (CC BY 4.0; normalized and Census-geocoded factual fields)', 'https://careerforce.mn.gov/careerforce-location/careerforce-wadena', 'mn-deed-careerforce-wadena'),
     ('jobs', 'CareerForce - Winona', 'MN', 'Minnesota DEED CareerForce (CC BY 4.0; normalized and Census-geocoded factual fields)', 'https://careerforce.mn.gov/careerforce-location/careerforce-winona', 'mn-deed-careerforce-winona'),
     ('jobs', 'CareerForce - Worthington', 'MN', 'Minnesota DEED CareerForce (CC BY 4.0; normalized and Census-geocoded factual fields)', 'https://careerforce.mn.gov/careerforce-location/careerforce-worthington', 'mn-deed-careerforce-worthington'),
+    ('food', 'Care for Friends — Hot meals and food pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://careforfriends.org/', 'irs-eobmf:461086837'),
+    ('food', 'Care for Real — Edgewater food pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://careforreal.org/get-help/', 'irs-eobmf:271962360'),
+    ('food', 'Chatham-Avalon Ministries — Food pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://www.chicagosfoodbank.org/locations/chatham-avalon-ministries-inc/', 'irs-eobmf:161736856'),
+    ('food', 'Irving Park Community Food Pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://www.irvingparkfoodpantry.org/services', 'irs-eobmf:363676275'),
+    ('food', 'Legler Regional Library — Food pantry', 'IL', 'IMLS Public Libraries Survey FY2024 (unrestricted factual data; CPL service confirmation)', 'https://www.chipublib.org/about-legler-regional-library/food-pantry/', 'imls-pls24:IL0098045'),
+    ('food', 'Maple Morgan Park Community Food Pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://www.chicagosfoodbank.org/locations/maple-morgan-park-community-food-pantry/', 'irs-eobmf:721586752'),
+    ('food', 'Southeast Side of Chicago Food Pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://www.aldermanchico.org/local-pantries', 'irs-eobmf:833906501'),
+    ('food', 'St Cyprian Ecumenical Food Pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://www.chicagosfoodbank.org/locations/st-cyprian-ecumenical-food-pantry/', 'irs-eobmf:364424199'),
+    ('food', 'St. Martin De Porres — Food pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://www.stmartindeporres217.org/about-us', 'irs-eobmf:300422310'),
+    ('food', 'The Friendship Center — Food pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://www.friendshipcenterchicago.org/get-food', 'irs-eobmf:364219965'),
 ))
 
 def service_cost(category, title, state, source, url, source_id):
