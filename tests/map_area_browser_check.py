@@ -610,6 +610,9 @@ def main():
                     page.locator(".resource-item").filter(has_text="Synthetic HRSA clinic").click()
                     expect(page.locator(".hm-detail-status-line .hm-service-status")).to_contain_text("Income-based fees")
                     expect(page.locator(".hm-service-cost")).to_contain_text("A small charge may still apply")
+                    expect(page.locator("[data-program-eligibility]")).to_have_count(1)
+                    expect(page.locator("[data-program-eligibility]")).to_contain_text("not citizenship")
+                    expect(page.locator("[data-program-eligibility] a")).to_have_attribute("href","https://bphc.hrsa.gov/compliance/compliance-manual/chapter9")
                     expect(page.locator("#detailOpeningHours .hm-hours-status")).to_have_text("Hours not confirmed")
                     expect(page.locator("#detailOpeningHours .hm-hours-text")).to_contain_text("Holiday notice: Closed: December 25")
                     expect(page.locator("#detailOpeningHours .hm-hours-note")).to_contain_text("Holiday hours may differ")
@@ -658,6 +661,8 @@ def main():
                     expect(public_page.locator("#publicMedicalCostNote")).to_be_visible()
                     expect(public_page.locator("#publicMedicalCostNote")).to_contain_text("A small charge may still apply")
                     expect(public_page.locator("#resourceServiceCost")).to_be_hidden()
+                    expect(public_page.locator("[data-program-eligibility]")).to_have_count(1)
+                    expect(public_page.locator("[data-program-eligibility]")).to_contain_text("not citizenship")
                     public_page.locator("#publicServiceStatus summary").focus()
                     public_page.keyboard.press("Enter")
                     expect(public_page.locator("#publicServiceStatus details")).to_have_js_property("open",True)
@@ -674,6 +679,8 @@ def main():
                     public_page.evaluate("HelpMapI18n.setLanguage('es')")
                     expect(guide.locator(".medical-call-script")).to_contain_text("Sliding Fee Discount Program")
                     expect(guide.locator("summary")).to_have_text("Cómo recibir atención de bajo costo")
+                    expect(public_page.locator("[data-program-eligibility]")).to_have_count(1)
+                    expect(public_page.locator("[data-program-eligibility]")).to_contain_text("no ciudadanía")
                 finally:
                     public_page.close()
                     with db.get_conn() as conn:

@@ -213,6 +213,8 @@
     .hm-service-cost { margin:5px 0 9px; color:#c7d4e6; font-size:12px; line-height:1.45; }
     .hm-service-cost small { display:block; font-size:12px; }
     .hm-service-cost a { color:#b8d1ff; text-decoration:underline; }
+    .hm-program-eligibility { margin:6px 0 9px;padding:8px 10px;border:1px solid #375373;border-radius:8px;color:#c7d4e6;font-size:12px;line-height:1.4; }
+    .hm-program-eligibility p { margin:3px 0; } .hm-program-eligibility a { color:#b8d1ff;text-decoration:underline; }
     .hm-cost-badge.is-program { color:#dbeaff; font-weight:600; }
     .hm-cost-badge.is-free, .hm-cost-guidance > summary .is-free { color:#a8e3c2; font-weight:600; }
     .hm-cost-inline { display:block; font-size:13px; line-height:1.4; color:#c7d4e6; overflow-wrap:anywhere; }
@@ -2049,9 +2051,7 @@
     function costBadge(r) {
       const service=window.HelpMapCostGuidance?.serviceProfile(r);
       if(service?.free)return '<span class="hm-cost-badge is-free"><span aria-hidden="true">✓ </span><span data-i18n="'+service.label+'"></span> · <span data-i18n="'+(service.scope||"serviceCostScope")+'"></span></span>';
-      const p=costProfile(r);
-      const icon=p.free?'<span aria-hidden="true">✓ </span>':p.kind==="unknown"?'<span aria-hidden="true">? </span>':"";
-      return '<span class="hm-cost-badge'+(p.kind==="program"?" is-program":"")+(p.free?" is-free":"")+'">'+icon+'<span data-i18n="'+p.label+'"></span></span>';
+      return '<span class="hm-cost-badge"><span aria-hidden="true">? </span><span data-i18n="costUnknown"></span></span>';
     }
     function serviceCostStatus(r) {
       const p=window.HelpMapCostGuidance?.serviceProfile(r);
@@ -2069,15 +2069,22 @@
         (guide.authority?'<p data-i18n="'+guide.authority+'"></p>':'')+
         guide.links.map(link=>'<a href="'+escapeAttr(link.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="'+link.label+'"></a>').join("")+'</details>';
     }
+    function eligibilityGuidance(r) {
+      const e=window.HelpMapCostGuidance?.eligibilityProfile?.(r);
+      if(!e)return "";
+      return '<section class="hm-program-eligibility" data-program-eligibility><strong data-i18n="eligibilityHeading"></strong>'+
+        e.labels.map(k=>'<p><span aria-hidden="true">• </span><span data-i18n="'+k+'"></span></p>').join("")+
+        '<a href="'+escapeAttr(e.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="serviceEligibilityPolicy"></a></section>';
+    }
     function serviceCostGuidance(r) {
       const p=window.HelpMapCostGuidance?.serviceProfile(r);
       if(!p?.free){
         const medical=window.HelpMapCostGuidance?.medicalCostProfile?.(r);
-        return medical?'<p class="hm-service-cost" data-i18n="'+medical.note+'"></p>'+medicalCallGuide(medical.guide):"";
+        return (medical?'<p class="hm-service-cost" data-i18n="'+medical.note+'"></p>'+medicalCallGuide(medical.guide):"")+eligibilityGuidance(r);
       }
       // An explicit scope next to the badge prevents mistaking the underlying
       // benefit, other services or review status for an individual free service.
-      return '<section class="hm-service-cost"><small data-i18n="'+p.note+'"></small><a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="serviceCostEvidence"></a></section>';
+      return '<section class="hm-service-cost"><small data-i18n="'+p.note+'"></small><a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="serviceCostEvidence"></a></section>'+eligibilityGuidance(r);
     }
     function costGuidance(r, program = null) {
       const p=costProfile(r);

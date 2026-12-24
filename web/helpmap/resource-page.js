@@ -70,6 +70,15 @@
       message($("resourceServiceCost").querySelector("p"),service.note);
       $("resourceServiceCostEvidence").href=service.href;
     }
+    article.querySelector("[data-program-eligibility]")?.remove();
+    const eligibility=window.HelpMapCostGuidance?.eligibilityProfile?.(normalized);
+    if(eligibility){
+      const box=document.createElement("section"), heading=document.createElement("strong");
+      box.className="cost";box.dataset.programEligibility="true";message(heading,"eligibilityHeading");box.append(heading);
+      for(const key of eligibility.labels){const row=document.createElement("p");message(row,key);box.append(row);}
+      const link=document.createElement("a");link.href=eligibility.href;link.target="_blank";link.rel="noopener noreferrer";message(link,"serviceEligibilityPolicy");box.append(link);
+      $("resourceServiceCost").after(box);
+    }
     const p=window.HelpMapCostGuidance?.profile(normalized,v=>window.HelpMapHousingPrograms?.isHud(v)===true);
     if(p){message($("resourceCostLabel"),p.label);message($("resourceCostNote"),p.note);$("resourceCostPolicy").hidden=!p.href;if(p.href)$("resourceCostPolicy").href=p.href;$("resourceCost").hidden=false;}
     const maps=new URL("https://www.google.com/maps/search/");maps.searchParams.set("api","1");maps.searchParams.set("query",address);$("resourceDirections").href=maps.href;

@@ -1,0 +1,20 @@
+"""Exact existing-source fee policies; no live DB or network."""
+import json
+import unittest
+from pathlib import Path
+from collections import Counter
+from app.service_cost import service_cost
+class ExistingCostPolicyTests(unittest.TestCase):
+    def test_exact_168_positive_and_spoof_guard(self):
+        rows=json.loads(Path(__file__).with_name("service_cost_exact_cohorts.json").read_text())
+        self.assertEqual(Counter(r[-1] for r in rows), {"lsc":128,"il_liheap":11,"ccc":10,"nd_education":10,"nd_workforce":9})
+        self.assertEqual(len(set(tuple(r[:6]) for r in rows)),168)
+        for r in rows:
+            values=r[:6]
+            self.assertEqual(service_cost(*values),"free",values)
+            for i in range(6):
+                spoof=values.copy();spoof[i]+="__spoof__"
+                self.assertEqual(service_cost(*spoof),"unknown",spoof)
+        self.assertEqual(service_cost("affordable-housing","Private HUD apartment","IL","U.S. HUD","https://hud.gov/","unknown"),"unknown")
+        self.assertEqual(service_cost("legal","Closeout","TN","Legal Services Corporation","https://www.lsc.gov/themes/lsc/scripts/find-legal-aid-leaflet/Programs.json","lsc:TN-4"),"unknown")
+        self.assertEqual(service_cost("emergency-shelter","Generic Shelter","IL","Unknown nonprofit","https://example.invalid","unknown"),"unknown")

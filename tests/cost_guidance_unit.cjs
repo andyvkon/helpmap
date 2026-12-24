@@ -78,7 +78,7 @@ for(const r of [ca,pa,nv,wic,hrsa,bulk,care,hud,job,null,
  assert.ok(!serviceProfile(r).free);
 }
 const {medicalCostProfile}=require("../web/helpmap/cost-guidance.js");
-ctx.window={HelpMapCostGuidance:{serviceProfile,medicalCostProfile}};
+ctx.window={HelpMapCostGuidance:require("../web/helpmap/cost-guidance.js")};
 const serviceBadge=ctx.serviceCostGuidance(snap);
 assert.match(ctx.serviceCostStatus(snap),/is-free.*✓.*serviceFree/);
 const strictHrsa={...bulk,source_record_id:"BPS-H80-000001"};
@@ -158,3 +158,41 @@ assert.match(publicPage,/message\(\$\("resourceServiceCost"\).querySelector\("p"
 console.log("PASS exact 5 additional source cohorts; shared positive/negative fixture contract, source scopes, fee conflicts and public detail status/notes.");
 
 require("./opening_hours_unit.cjs");
+
+// Exact reviewed existing policy cohorts, not locations or published counts.
+const exactRows=require("./service_cost_exact_cohorts.json");
+assert.equal(exactRows.length,168);
+for(const [type,name,state,source,sourceUrl,source_record_id,kind] of exactRows){
+ const r={type,name,state,source,sourceUrl,source_record_id};
+ const v=serviceProfile(r);
+ assert.equal(v.free,true,source_record_id);
+ assert.match(ctx.costBadge(r),/is-free/);
+ assert.match(ctx.serviceCostGuidance(r),new RegExp(v.note));
+ for(const k of ["type","name","state","source","sourceUrl","source_record_id"]){
+   assert.equal(!!serviceProfile({...r,[k]:r[k]+"__spoof__"}).free,false,kind+":"+k);
+ }
+ for(const conflict of [{fee:"$20"},{cost_status:"paid"},{copay:10}])
+   assert.ok(!serviceProfile({...r,...conflict}).free);
+}
+for(const r of [ca,pa,nv,wic])if(!serviceProfile(r).free){
+ assert.doesNotMatch(ctx.costBadge(r),/is-free/);
+ assert.match(ctx.costBadge(r),/costUnknown/);
+}
+const {eligibilityProfile}=require("../web/helpmap/cost-guidance.js");
+assert.deepEqual(eligibilityProfile(strictHrsa).labels,["eligibilityHrsaDiscount"]);
+assert.equal(eligibilityProfile(hrsa),null);
+assert.equal(eligibilityProfile({...strictHrsa,source_record_id:"unknown"}),null);
+assert.deepEqual(eligibilityProfile(care).labels,["eligibilityCitizenshipNotRequired","eligibilityCookConditions"]);
+assert.equal(eligibilityProfile({...care,state:"TX"}),null);
+assert.equal(eligibilityProfile({...care,sourceUrl:"https://example.invalid"}),null);
+const cms=priceCases.find(c=>c.free&&c.row.type==="health-insurance-enrollment");
+assert.ok(cms);
+assert.deepEqual(eligibilityProfile(cms.row).labels,["eligibilityUsCitizens","eligibilityEligibleNoncitizens","eligibilitySavings2027"]);
+assert.equal(eligibilityProfile({...cms.row,name:"Unknown listing"}),null);
+assert.equal(eligibilityProfile({...cms.row,copay:20}),null);
+assert.match(ctx.serviceCostGuidance(strictHrsa),/data-program-eligibility/);
+assert.doesNotMatch(ctx.serviceCostGuidance(hrsa),/data-program-eligibility/);
+assert.match(ctx.serviceCostGuidance(cms.row),/eligibilityEligibleNoncitizens/);
+assert.match(publicPage,/eligibilityProfile\?\.\(normalized\)/);
+assert.match(publicPage,/querySelector\("\[data-program-eligibility\]"\)\?\.remove\(\)/);
+console.log("PASS 168 exact additional source service cohorts with 6 field spoofs and fee conflicts; eligibility guard and display are separate from free pricing.");
