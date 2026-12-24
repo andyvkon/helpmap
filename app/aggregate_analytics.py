@@ -223,6 +223,8 @@ def summary(window_hours=DEFAULT_WINDOW_HOURS):
     context_counts = {event:{} for event in CONTEXT_BUCKETS}
     daily = {}
     preceding = {event:0 for event in sorted(EVENTS)}
+    observed_hour = None
+    observed_count = 0
     for utc_hour,event,category,count in rows:
         # Defensive allowlist on read too (the file could be corrupted externally).
         if type(utc_hour) is not int or event not in EVENTS or type(count) is not int or count<=0:
@@ -234,6 +236,13 @@ def summary(window_hours=DEFAULT_WINDOW_HOURS):
         elif event in CONTEXT_BUCKETS:
             if category not in CONTEXT_BUCKETS[event]: continue
         elif category != "all": continue
+        # The ingestion cap applies to the entire hour. Corrupt or externally
+        # modified totals beyond it must not appear as measured activity.
+        if utc_hour != observed_hour:
+            observed_hour, observed_count = utc_hour, 0
+        observed_count += count
+        if observed_count > MAX_HOURLY_EVENTS:
+            return {**base, "status":"unavailable"}
         if utc_hour < start:
             preceding[event] += count
             continue

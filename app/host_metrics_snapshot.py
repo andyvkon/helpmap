@@ -34,7 +34,7 @@ def validated_snapshot(obj, now):
         raise ValueError("Invalid host metrics")
     for key,(minimum,maximum) in GAUGES.items():
         v=m[key]
-        if v is not None and (type(v) not in (int,float) or not math.isfinite(v) or not minimum<=v<=maximum):
+        if v is not None and (type(v) not in (int,float) or not minimum<=v<=maximum or not math.isfinite(v)):
             raise ValueError("Invalid metric")
     if not isinstance(breaches,list) or len(breaches)>len(BREACHES) or any(type(b) is not str or b not in BREACHES for b in breaches):
         raise ValueError("Invalid host indicators")
