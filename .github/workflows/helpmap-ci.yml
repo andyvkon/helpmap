@@ -412,13 +412,13 @@ jobs:
           print("Staging public release marker published")
           PY
           trap - EXIT INT TERM HUP
-          # Optional aggregate only: 14 fixed Census ZCTA anchors in four
-          # priority states. No resource details are emitted or persisted.
+          # Optional aggregate only: 61 fixed Census ZCTA anchors across all 50
+          # states and DC, including the priority states. No resource details are emitted or persisted.
           # A failed diagnostic is not a failed release; missing is not zero.
-          if radius_summary=$(timeout 100s python3 tests/radius_coverage.py --staging-loopback-only --pilot 2>/dev/null); then
-            echo "Staging 50-mile ZCTA pilot coverage: $radius_summary"
+          if radius_summary=$(timeout 100s python3 tests/radius_coverage.py --staging-loopback-only 2>/dev/null); then
+            echo "Staging 50-mile ZCTA national sample coverage: $radius_summary"
           else
-            echo "Staging 50-mile ZCTA pilot coverage unavailable (no measurements)"
+            echo "Staging 50-mile ZCTA national sample coverage unavailable (no measurements)"
           fi
           echo "STAGING DEPLOYED $sha"
           DEPLOY
