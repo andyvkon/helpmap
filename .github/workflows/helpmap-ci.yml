@@ -137,6 +137,7 @@ jobs:
             ${{ runner.temp }}/helpmap-mobile-fixtures/food-free-synthetic-public-detail.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/wioa-funding-synthetic-public-detail.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/overload-*-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/reviews-expanded-categories-*-empty-fixture.png
           if-no-files-found: error
           retention-days: 30
 

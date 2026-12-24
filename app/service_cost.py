@@ -452,6 +452,16 @@ COST_POLICY_CATEGORIES = frozenset(("snap", "utility", "benefits", "jobs", "wic"
                                    "free-clinics", "health-insurance-enrollment")) | frozenset(
     row[0] for row in ADDITIONAL_FREE_SERVICES)
 
+# Every positive rule below requires an exact (category, URL) combination.
+# Derive exact reviewed tuples automatically; explicitly list broad source
+# rules so unknown URLs cannot consume title and source-identifier parsing.
+COST_POLICY_CATEGORY_URLS = frozenset((
+    ("snap", IL_SNAP_URL), ("utility", MA_HEAP_URL), ("benefits", SSA_URL),
+    ("jobs", JOBCORPS_URL), ("wic", NY_WIC_URL), ("wic", AUSTIN_WIC_URL),
+    ("childcare", HEADSTART_URL), ("free-clinics", CA_FREE_CLINIC_URL),
+    ("health-insurance-enrollment", CMS_ENROLLMENT_URL),
+)) | frozenset((row[0], row[4]) for row in ADDITIONAL_FREE_SERVICES)
+
 def service_cost(category, title, state, source, url, source_id):
     """Match the map's exact provenance checks; no price/category inference."""
     # Evidence normalization is deliberately limited to ASCII edge whitespace.
@@ -461,9 +471,11 @@ def service_cost(category, title, state, source, url, source_id):
     # Unreviewed category has no possible positive rule; skip provenance work.
     if cat not in COST_POLICY_CATEGORIES:
         return "unknown"
+    url = clean(url)
+    if (cat, url) not in COST_POLICY_CATEGORY_URLS:
+        return "unknown"
     name = clean(title)
     source = clean(source)
-    url = clean(url)
     state = str(state or "").upper()
     if type(source_id) not in (str, int, float):
         return "unknown"
