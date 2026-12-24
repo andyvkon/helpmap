@@ -52,3 +52,10 @@ class ExistingCostPolicyTests(unittest.TestCase):
                 spoof=r[:6].copy();spoof[i]+="__spoof__"
                 self.assertEqual(service_cost(*spoof),"unknown",spoof)
         for r in wioa:self.assertEqual(service_cost(*r),"unknown",r)
+
+    def test_cost_policy_category_fastpath_has_all_supported_cohorts(self):
+        from app.service_cost import COST_POLICY_CATEGORIES, ADDITIONAL_FREE_SERVICES
+        self.assertTrue({r[0] for r in ADDITIONAL_FREE_SERVICES} <= COST_POLICY_CATEGORIES)
+        self.assertTrue({"snap","utility","benefits","jobs","wic","childcare","free-clinics","health-insurance-enrollment"} <= COST_POLICY_CATEGORIES)
+        for category in ("affordable-housing","medical","emergency-shelter","dental","domestic-violence","financial","unknown",None):
+            self.assertEqual(service_cost(category,"Synthetic resource","IL","Illinois Department of Human Services","https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5","X"),"unknown")

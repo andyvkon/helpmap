@@ -446,6 +446,11 @@ ADDITIONAL_FREE_SERVICES = frozenset((
     ('food', 'St. Martin De Porres — Food pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://www.stmartindeporres217.org/about-us', 'irs-eobmf:300422310'),
     ('food', 'The Friendship Center — Food pantry', 'IL', 'IRS EO BMF (public factual identity/address; operator-confirmed service)', 'https://www.friendshipcenterchicago.org/get-food', 'irs-eobmf:364219965'),
 ))
+# All currently supported fee-policy categories; derive exact-cohort categories
+# as a union so new reviewed tuples cannot silently become unreachable.
+COST_POLICY_CATEGORIES = frozenset(("snap", "utility", "benefits", "jobs", "wic", "childcare",
+                                   "free-clinics", "health-insurance-enrollment")) | frozenset(
+    row[0] for row in ADDITIONAL_FREE_SERVICES)
 
 def service_cost(category, title, state, source, url, source_id):
     """Match the map's exact provenance checks; no price/category inference."""
@@ -453,6 +458,9 @@ def service_cost(category, title, state, source, url, source_id):
     # Both clients and SQL read raw provenance fields before display formatting.
     clean = lambda value: str(value if value is not None else "").strip(" \t\r\n\f\v")
     cat = clean(category).lower()
+    # Unreviewed category has no possible positive rule; skip provenance work.
+    if cat not in COST_POLICY_CATEGORIES:
+        return "unknown"
     name = clean(title)
     source = clean(source)
     url = clean(url)

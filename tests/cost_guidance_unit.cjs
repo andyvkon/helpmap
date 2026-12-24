@@ -237,6 +237,7 @@ assert.equal(wioa52.length,52);
 for(const [type,name,state,source,sourceUrl,source_record_id] of wioa52){
  const r={type,name,state,source,sourceUrl,source_record_id};
  assert.equal(profile(r).label,"costWioaFunding");assert.ok(!profile(r).free);
+ assert.equal(profile(r).applicationHref,"https://www.twc.texas.gov/find-locations");assert.equal(profile(r).applicationLabel,"costFindWorkforce");
  assert.ok(!serviceProfile(r).free);
  for(const key of ["type","name","state","source","sourceUrl","source_record_id"])assert.equal(profile({...r,[key]:r[key]+"__spoof__"}).kind,"unknown",key);
 }

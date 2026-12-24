@@ -1,5 +1,6 @@
 """Hosted Chromium: public deep link, privacy, print and unavailable records."""
 import tempfile
+import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect,sync_playwright
@@ -17,6 +18,18 @@ def main():
                                     VALUES('PRIVATE_SYNTHETIC_DRAFT','draft','jobs',42.1,-88,'Private synthetic address','Fixture','IL','60074')""").lastrowid
                 shelter=c.execute("""INSERT INTO grants(title,status,category,lat,lng,address,city,state,zip)
                                     VALUES('PRIVATE_SYNTHETIC_SHELTER','published','emergency-shelter',42.1,-88,'Private synthetic shelter','Fixture','IL','60074')""").lastrowid
+                fixtures_dir=Path(__file__).resolve().parent
+                food_row=json.loads((fixtures_dir/"service_cost_food_10.json").read_text())[0][:6]
+                wioa_row=json.loads((fixtures_dir/"wioa_guidance_52.json").read_text())[0]
+                def seed_exact(row):
+                    category,name,state,source,source_url,source_id=row
+                    # Synthetic public status/address only within temporary QA DB.
+                    return c.execute("""INSERT INTO grants(title,status,category,lat,lng,address,city,state,zip,source_name,source_url,source_record_id)
+                                       VALUES(?,'published',?,42.1,-88,'100 Fixture Rd','Fixture',?,'00001',?,?,?)""",
+                                     (name,category,state,source,source_url,source_id)).lastrowid
+                food=seed_exact(food_row)
+                wioa=seed_exact(wioa_row)
+
             browser=pw.chromium.launch()
             try:
                 context=browser.new_context(viewport={"width":390,"height":844},service_workers="block")
@@ -60,6 +73,42 @@ def main():
                     page.locator("#helpmapLanguage").select_option(lang)
                     expect(page.locator("#resourceCopy")).to_have_text(label)
                     expect(page.locator("#resourcePageTitle")).to_have_text(title)
+                # Exercise actual public detail rendering, not just program-profile functions.
+                for rid,row,is_food in ((food,food_row,True),(wioa,wioa_row,False)):
+                    page.goto(base+f"/web/helpmap/resource.html?id={rid}")
+                    expect(page.locator("#resourcePage")).to_be_visible()
+                    expect(page.locator("#resourcePageTitle")).to_have_text(row[1])
+                    page.locator("#helpmapLanguage").select_option("en")
+                    if is_food:
+                        expect(page.locator("#publicServiceStatus")).to_contain_text("Free")
+                        expect(page.locator("#resourceServiceCost")).to_be_visible()
+                        expect(page.locator("#resourceServiceCost")).to_contain_text("Food from this program is free.")
+                        expect(page.locator("#resourceCost")).to_be_hidden()
+                        expect(page.locator("#resourceServiceCostEvidence")).to_have_attribute("href", "https://www.chicagosfoodbank.org/find-food-2/" if row[5]!="irs-eobmf:300422310" else "https://www.stmartindeporres217.org/service")
+                        note=page.locator("#resourceServiceCost p")
+                        key="serviceFoodNote"
+                    else:
+                        expect(page.locator("#publicServiceStatus")).to_contain_text("Cost unknown")
+                        expect(page.locator("#resourceCostLabel")).to_have_text("Training funding may be available")
+                        expect(page.locator("#resourceCostNote")).to_contain_text("before enrolling or paying")
+                        expect(page.locator("#resourceServiceCost")).to_be_hidden()
+                        expect(page.locator("#resourceCostPolicy")).to_have_attribute("href","https://www.twc.texas.gov/sites/default/files/wf/policy-letter/wd/14-19-ch3-twc.pdf#page=2")
+                        expect(page.locator("[data-program-application-link] a")).to_have_text("Find a Workforce Solutions office")
+                        expect(page.locator("[data-program-application-link] a")).to_have_attribute("href","https://www.twc.texas.gov/find-locations")
+                        expect(page.locator("[data-program-application-link] a")).to_have_attribute("rel","noopener noreferrer")
+                        note=page.locator("#resourceCostNote")
+                        key="costWioaFundingNote"
+                    for lang in ("es","uk","ru","en"):
+                        page.locator("#helpmapLanguage").select_option(lang)
+                        expect(note).to_have_attribute("data-i18n",key)
+                        assert note.inner_text()!=key
+                        expect(page.locator("[data-program-application-link]")).to_have_count(0 if is_food else 1)
+                        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    if os.getenv("HELPMAP_QA_SCREENSHOTS"):
+                        dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"])
+                        page.screenshot(path=str(dest/("food-free-synthetic-public-detail.png" if is_food else "wioa-funding-synthetic-public-detail.png")),full_page=True)
+                    page.locator("#helpmapLanguage").select_option("es")
+                assert all(u.startswith(base+"/") for u in calls),calls
                 for rid in (draft,shelter,999999999):
                     page.goto(base+f"/web/helpmap/resource.html?id={rid}")
                     expect(page.locator("#resourcePage")).to_be_hidden()

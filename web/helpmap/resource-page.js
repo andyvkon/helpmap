@@ -90,7 +90,12 @@
       $("resourceServiceCost").after(box);
     }
     const p=window.HelpMapCostGuidance?.profile(normalized,v=>window.HelpMapHousingPrograms?.isHud(v)===true);
-    if(p){message($("resourceCostLabel"),p.label);message($("resourceCostNote"),p.note);$("resourceCostPolicy").hidden=!p.href;if(p.href)$("resourceCostPolicy").href=p.href;$("resourceCost").hidden=false;}
+    $("resourceCost").querySelector("[data-program-application-link]")?.remove();
+    const showProgramCost=!!p&&(!service?.free||p.kind==="program");
+    $("resourceCost").hidden=!showProgramCost;
+    if(showProgramCost){message($("resourceCostLabel"),p.label);message($("resourceCostNote"),p.note);$("resourceCostPolicy").hidden=!p.href;if(p.href)$("resourceCostPolicy").href=p.href;
+      if(p.applicationHref){const paragraph=document.createElement("p"),link=document.createElement("a");paragraph.dataset.programApplicationLink="true";link.href=p.applicationHref;link.target="_blank";link.rel="noopener noreferrer";message(link,p.applicationLabel);paragraph.append(link);$("resourceCostPolicy").after(paragraph);}
+    }
     $("resourcePublicLink").value=publicUrl;article.hidden=false;status.hidden=true;
   }
   document.addEventListener("helpmap:languagechange",()=>{render()});

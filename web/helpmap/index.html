@@ -2104,6 +2104,8 @@
         // pricing use a single non-interactive status, not an empty disclosure.
         const cost=program?.cost;
         const specific=cost && cost!=="programCostUnknown";
+        const service=window.HelpMapCostGuidance?.serviceProfile(r);
+        if(service?.free&&!specific)return '<div class="hm-cost-inline" id="costGuidance"><span class="is-free" data-i18n="'+service.label+'"></span></div>';
         return '<div class="hm-cost-inline" id="costGuidance">'+(!specific?'<span aria-hidden="true">? </span>':'')+'<span data-i18n="'+
           (cost||p.label)+'"></span>'+
           (specific?'<small data-i18n="costNotVerification"></small>':
@@ -2116,6 +2118,7 @@
         (program?.cost && program.cost!=="programCostUnknown" && program.cost!==summary?'<p data-i18n="'+program.cost+'"></p>':'')+
         '<p data-i18n="'+p.note+'"></p>'+
         (p.href?'<a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="costOfficialPolicy"></a>':'')+
+        (p.applicationHref?'<p><a href="'+escapeAttr(p.applicationHref)+'" target="_blank" rel="noopener noreferrer" data-i18n="'+p.applicationLabel+'"></a></p>':'')+
         '<p data-i18n="costNotVerification"></p></details>';
     }
 
