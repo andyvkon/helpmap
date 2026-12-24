@@ -134,6 +134,8 @@ jobs:
             ${{ runner.temp }}/helpmap-mobile-fixtures/roadmap-*-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/cost-guidance-synthetic-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/public-resource-synthetic-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/food-free-synthetic-public-detail.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/wioa-funding-synthetic-public-detail.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/overload-*-fixture.png
           if-no-files-found: error
           retention-days: 30
@@ -328,7 +330,7 @@ jobs:
           target = pathlib.Path("web/helpmap/staging-release.json")
           with urllib.request.urlopen("http://127.0.0.1:8001/api/v2/statistics", timeout=10) as response:
               stats = json.load(response)
-          with urllib.request.urlopen("http://127.0.0.1:8001/api/v2/statistics?scope=staging", timeout=10) as response:
+          with urllib.request.urlopen("http://127.0.0.1:8001/api/v2/statistics?scope=staging&include_state_category=true", timeout=10) as response:
               preview = json.load(response)
           assert preview["scope"] == "staging"
           # Confirm the deployed API, not a browser approximation, supplies exact
@@ -354,6 +356,14 @@ jobs:
           assert partition["all"] == sum(row["count"] for row in price["states"])
           print("Staging service-cost scope verified:", json.dumps(partition, sort_keys=True))
           print("Staging mapped categories:", json.dumps(preview["mapped_breakdown"]["category"], sort_keys=True))
+          matrix = preview["mapped_state_category"]
+          cells = matrix["cells"]
+          assert all(type(row["count"]) is int and row["count"] > 0 for row in cells)
+          assert len({(row["state"], row["category"]) for row in cells}) == len(cells)
+          assert matrix["mapped_in_matrix"] == sum(row["count"] for row in cells)
+          assert type(matrix["mapped_without_known_state_or_category"]) is int and matrix["mapped_without_known_state_or_category"] >= 0
+          assert matrix["mapped_in_matrix"] + matrix["mapped_without_known_state_or_category"] == preview["mapped_resources"]
+          print("Staging mapped state-category matrix:", json.dumps(matrix, separators=(",", ":"), sort_keys=True))
           source_allowlist = {"NYC Planning Facilities Database", "NYC DYCD Program Sites",
               "Seattle HSD Emergency Food and Meals", "U.S. DOJ EOIR Recognized Organizations Roster",
               "Pennsylvania DLI CareerLink Locations", "HUD Multifamily Properties - Assisted",

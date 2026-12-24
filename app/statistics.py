@@ -1,7 +1,7 @@
 """Aggregate existing HelpMap records without revealing addresses or internal IDs."""
 import sqlite3
 
-from fastapi import APIRouter, Header, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 
 from app.db import get_conn
 from app.security import require_admin
@@ -17,7 +17,11 @@ FIELDS = ("title", "summary", "category", "address", "city", "state", "zip", "ph
 def resource_statistics(
     scope: str = Query(default="public", pattern="^(public|review|staging)$"),
     x_admin_token: str = Header(default=""),
+    include_state_category: bool = Query(default=False, description="Only authorized Staging: exact mapped state/category aggregate, without record details."),
 ):
+    matrix_requested = include_state_category is True
+    if matrix_requested and scope != "staging":
+        raise HTTPException(422, "State/category diagnostic is available in authorized Staging only.")
     if scope == "review":
         require_admin(x_admin_token)
     statuses = ("published",) if scope == "public" else ("published", "draft")
@@ -48,6 +52,14 @@ def resource_statistics(
             "category": f"lower({present('category')})",
             "source": present("source_name"),
         }
+        # Opt-in only: the same statement-local visibility snapshot also
+        # supplies the private diagnostic matrix. No extra API requests,
+        # identity scan, row-level response, schema change or persistent cache.
+        if matrix_requested:
+            state_expr = f"upper({present('state')})"
+            groups["state_category"] = (
+                f"CASE WHEN length({state_expr}) = 2 THEN {state_expr} || ':' || lower({present('category')}) END"
+            )
         # The old four SELECTs each repeated the full visibility predicate and
         # correlated provenance lookup. Reuse its result within this single SQL
         # statement. No schema changes or persistent cache are needed.
@@ -79,6 +91,24 @@ def resource_statistics(
             mapped_breakdown[group].append({"label": entry["label"], "count": entry["mapped"]})
     finally:
         conn.close()
+    diagnostic = {}
+    if matrix_requested:
+        # Keep the original response breakdown contract unchanged. The
+        # matrix covers recognized US states/DC, non-empty raw categories,
+        # excluding zero/invalid coordinates using the exact mapped predicate.
+        cells = []
+        for entry in mapped_breakdown.pop("state_category"):
+            state, _, category = entry["label"].partition(":")
+            if state in STATES_DC and category and entry["count"] > 0:
+                cells.append({"state": state, "category": category, "count": entry["count"]})
+        breakdown.pop("state_category")
+        cells.sort(key=lambda cell: (cell["state"], cell["category"]))
+        covered = sum(cell["count"] for cell in cells)
+        diagnostic = {"mapped_state_category": {
+            "cells": cells,
+            "mapped_in_matrix": covered,
+            "mapped_without_known_state_or_category": row["mapped"] - covered,
+        }}
     total = row["total"]
     fields = {field: row[f"has_{field}"] for field in FIELDS}
     return {
@@ -103,6 +133,7 @@ def resource_statistics(
         "coverage_fields": fields,
         "breakdown": breakdown,
         "mapped_breakdown": mapped_breakdown,
+        **diagnostic,
         "definitions": {
             "unique_organizations": "Not tracked as stable organization IDs; distinct titles are a separate proxy.",
             "counties_covered": "Count of known Census county GEOIDs assigned by conservative spatial join; unknown if no records are enriched.",
