@@ -16,6 +16,7 @@ from app.resource_categories import LABELS, LEGACY_ALIASES, HOUSING_CATEGORIES
 router = APIRouter()
 EARTH_MILES = 3958.76
 CATEGORY_PATTERN = "^(all|" + "|".join(map(re.escape, LABELS)) + ")$"
+_SQLITE_ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 
 
 def distance_miles(lat, lng, other_lat, other_lng):
@@ -47,7 +48,13 @@ def category_matches(raw, selected):
     """Match the same canonical/legacy semantics as filter_categories."""
     if not selected:
         return True
-    value = (raw or "").strip().lower()
+    # Match SQLite's built-in lower(trim(category)): ASCII case folding and
+    # space-only trimming. Python strip()/Unicode lower() can otherwise make
+    # legacy inputs select different records in radius versus state/viewport.
+    if not isinstance(raw, str):
+        return False
+    value = raw.strip(" ")
+    value = value.lower() if value.isascii() else value.translate(_SQLITE_ASCII_LOWER)
     expanded = set(selected)
     if "shelter" in expanded:
         expanded.update(HOUSING_CATEGORIES)
@@ -55,7 +62,10 @@ def category_matches(raw, selected):
         return True
     if value in LABELS:
         return False
-    return any(alias in value for item in expanded for alias in LEGACY_ALIASES.get(item, ()))
+    # SQLite LIKE stops at the first NUL in legacy text; equality above does
+    # not. Legacy aliases contain only literal ASCII letters.
+    legacy = value.split("\0", 1)[0]
+    return any(alias in legacy for item in expanded for alias in LEGACY_ALIASES.get(item, ()))
 
 
 def summarize_categories(grouped, selected=()):
@@ -369,21 +379,26 @@ def state_coverage(
                     **({"service_cost": sorted(set(service_cost))} if isinstance(service_cost,list) and service_cost else {})}
         where = add_service_filter(conn, where, service_cost)
         if state is None:
-            filtered, params = filter_categories(where, [], selected)
+            # All nationwide state-list and badge paths use the same 50 states
+            # plus DC universe. Legacy territory/unknown state rows must not
+            # inflate the filtered badges relative to the returned state list.
+            codes = sorted(STATES_DC)
+            area_where = where + " AND upper(trim(state)) IN (" + ",".join("?" for _ in codes) + ")"
+            filtered, params = filter_categories(area_where, list(codes), selected)
             rows = conn.execute("SELECT upper(trim(state)), COUNT(*)" + filtered + " GROUP BY 1", params)
             result = {"states": [{"state": code, "count": count} for code, count in rows if code in STATES_DC]}
             # With a price filter active, nationwide category badges need exact
             # counts before selected categories, not the unfiltered statistics.
             # Keep baseline response unchanged when price filter is omitted.
             if isinstance(service_cost,list) and service_cost:
-                result["area_counts"] = grouped_area(conn, where, [], selected)
+                result["area_counts"] = grouped_area(conn, area_where, codes, selected)
                 result["service_cost"] = sorted(set(service_cost))
             return result
         where += " AND upper(trim(state))=?"
         if selected and not include_pending:
             # Reuse the exact SQLite category predicate for the page total.
-            # Python's category_matches (used for area_counts) can differ
-            # from SQLite's trim/lower/LIKE semantics on legacy text/NULL.
+            # Keep the exact SQL predicate authoritative for the page total;
+            # category_matches mirrors its built-in text semantics.
             # Bind CASE parameters first (they precede the WHERE parameters).
             condition, category_params = filter_categories("", [], selected)
             assert condition.startswith(" AND ")
