@@ -1,7 +1,10 @@
 from typing import Optional, List
-from fastapi import APIRouter, Query, HTTPException, Depends, Header
+from math import isfinite
+from urllib.parse import urlsplit
+from fastapi import APIRouter, Query, HTTPException, Depends, Header, Path
 from app.db import get_conn
 from app.security import require_admin
+from app.resource_categories import LABELS, canonicalize
 
 router = APIRouter()
 
@@ -50,15 +53,51 @@ def create_grant(data: dict, _ = Depends(require_admin)): # Добавил за�
     required = ['title', 'summary', 'category', 'lat', 'lng']
     if not all(k in data for k in required):
         raise HTTPException(status_code=400, detail=f"Missing fields: {required}")
-        
+
+    # Reject malformed manual entries before starting a write. Keep existing
+    # authenticated explicit status behavior, but default newly entered rows to
+    # draft. The separate reviewed bulk importer remains unchanged.
+    if (not isinstance(data['title'], str) or not data['title'].strip()
+            or not isinstance(data['summary'], str)
+            or not isinstance(data['category'], str)
+            or any(data.get(k) is not None and not isinstance(data[k], str)
+                   for k in ('working_hours', 'url', 'address'))):
+        raise HTTPException(422, "Invalid resource text")
+    category = canonicalize(data['category'])
+    status = data.get('status', 'draft')
+    if category not in LABELS or not isinstance(status, str) or status not in ('draft', 'published'):
+        raise HTTPException(422, "Invalid resource category or status")
+    if any(isinstance(data[k], bool) or not isinstance(data[k], (int, float, str)) for k in ('lat', 'lng')):
+        raise HTTPException(422, "Invalid coordinates")
+    try:
+        lat, lng = float(data['lat']), float(data['lng'])
+    except (ValueError, OverflowError, TypeError):
+        raise HTTPException(422, "Invalid coordinates")
+    if not (isfinite(lat) and isfinite(lng) and -90 <= lat <= 90 and -180 <= lng <= 180 and (lat != 0 or lng != 0)):
+        raise HTTPException(422, "Invalid coordinates")
+    url = data.get('url')
+    if url is not None:
+        url = url.strip()
+    if url:
+        try:
+            parsed = urlsplit(url)
+            # Accessing port validates malformed/out-of-range explicit ports.
+            _port = parsed.port
+            valid = (parsed.scheme.lower() in ('http', 'https') and parsed.hostname
+                     and parsed.username is None and parsed.password is None
+                     and not any(ch.isspace() or ord(ch) < 32 for ch in url))
+        except ValueError:
+            valid = False
+        if not valid:
+            raise HTTPException(422, "Invalid website URL")
+
+    
     conn = get_conn(); cur = conn.cursor()
-    # СОВЕТ: Для теста можешь поменять 'draft' на 'published', 
-    # чтобы точка сразу летела на карту без модерации
     cur.execute(
         '''INSERT INTO grants (title, summary, status, lat, lng, category, working_hours, url, address) 
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-        (data['title'], data['summary'], data.get('status', 'draft'), data['lat'], data['lng'],
-         data['category'], data.get('working_hours'), data.get('url'), data.get('address'))
+        (data['title'].strip(), data['summary'], status, lat, lng,
+         category, data.get('working_hours'), url, data.get('address'))
     )
     new_id = cur.lastrowid
     conn.commit(); conn.close()
@@ -66,14 +105,14 @@ def create_grant(data: dict, _ = Depends(require_admin)): # Добавил за�
 
 # --- 3. УПРАВЛЕНИЕ СТАТУСОМ (ДЛЯ МОДЕРАЦИИ) ---
 @router.patch('/v2/grants/{id}/publish')
-def publish_grant(id: int, _ = Depends(require_admin)):
+def publish_grant(id: int = Path(gt=0, le=2**63-1), _ = Depends(require_admin)):
     conn = get_conn(); cur = conn.cursor()
     cur.execute('UPDATE grants SET status = "published" WHERE id = ?', (id,))
     conn.commit(); conn.close()
     return {'ok': True}
 
 @router.patch('/v2/grants/{id}/unpublish')
-def unpublish_grant(id: int, _ = Depends(require_admin)):
+def unpublish_grant(id: int = Path(gt=0, le=2**63-1), _ = Depends(require_admin)):
     conn = get_conn(); cur = conn.cursor()
     cur.execute('UPDATE grants SET status = "draft" WHERE id = ?', (id,))
     conn.commit(); conn.close()

@@ -5,7 +5,7 @@ import sqlite3
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 
@@ -116,7 +116,7 @@ def public_summary():
 
 @router.get("/v2/admin/outcomes",dependencies=[Depends(require_review_moderator)])
 def queue(state:Literal["pending","approved","rejected","withdrawn"]="pending",
-          limit:int=Query(30,ge=1,le=50),before:int|None=Query(None,gt=0)):
+          limit:int=Query(30,ge=1,le=50),before:int|None=Query(None,gt=0,le=2**63-1)):
     where="state=?";args=[state]
     if before:
         where+=" AND id<?";args.append(before)
@@ -147,5 +147,5 @@ def decide(report_id,decision):
 
 
 @router.patch("/v2/admin/outcomes/{report_id}",dependencies=[Depends(require_review_moderator)])
-async def moderate(report_id:int,request:Request):
+async def moderate(request:Request,report_id:int=Path(gt=0,le=2**63-1)):
     return await run_in_threadpool(decide,report_id,await body_model(request,OutcomeDecision))

@@ -323,7 +323,7 @@ def state_coverage(
     include_cost_counts: bool = Query(default=False, description="Exact all/free/paid/copay/unknown partition for selected categories and authorized geography, before price selection and row limit."),
     state: str | None = Query(default=None, pattern=r"^[A-Z]{2}$"),
     limit: int = Query(default=400, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=2**63-1),
 ):
     """Category-aware state counts or a page of exact-state results, not a radius."""
     from app.statistics import STATES_DC
