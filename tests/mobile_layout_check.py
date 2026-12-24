@@ -856,7 +856,12 @@ def main():
                                 detail.focus();page.keyboard.press("End")
                             page.wait_for_function("document.querySelector('#detailCard').scrollTop>0")
                             # Sticky header and actual hit-testing stay accessible deep in the scrollport.
-                            detail.locator('a[href^="https://www.google.com/maps/search/"]').scroll_into_view_if_needed()
+                            # This fixture intentionally has city/state/ZIP but no street
+                            # address; never offer external navigation for it. Scroll the
+                            # bottom feedback control instead of the removed buried link.
+                            expect(detail.locator("#detailAddress .hm-map-actions a")).to_have_count(0)
+                            detail.locator("#feedbackAction").scroll_into_view_if_needed()
+                            assert detail.evaluate("e=>e.scrollTop>0")
                             assert detail.evaluate("""e=>{
                                 const r=e.getBoundingClientRect();
                                 return [...e.querySelectorAll('.detail-toolbar button')].every(button=>{
