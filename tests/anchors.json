@@ -1,0 +1,434 @@
+{
+  "source": "U.S. Census Bureau 2026 Gazetteer, ZIP Code Tabulation Areas representative points, not USPS delivery or exact browser geocoder centers",
+  "url": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip",
+  "archive_sha256": "f1e9046b91f6e60686a99343cb2752834c02b0764939403b331c78c017e2c54c",
+  "anchors": [
+    {
+      "state": "AL",
+      "label": "Birmingham",
+      "zcta": "35203",
+      "lat": 33.518381,
+      "lng": -86.810067
+    },
+    {
+      "state": "AK",
+      "label": "Anchorage",
+      "zcta": "99501",
+      "lat": 61.219998,
+      "lng": -149.85784
+    },
+    {
+      "state": "AZ",
+      "label": "Phoenix",
+      "zcta": "85004",
+      "lat": 33.451609,
+      "lng": -112.06988
+    },
+    {
+      "state": "AR",
+      "label": "Little Rock",
+      "zcta": "72201",
+      "lat": 34.747026,
+      "lng": -92.280938
+    },
+    {
+      "state": "CA",
+      "label": "Los Angeles",
+      "zcta": "90012",
+      "lat": 34.065975,
+      "lng": -118.238642
+    },
+    {
+      "state": "CO",
+      "label": "Denver",
+      "zcta": "80202",
+      "lat": 39.751526,
+      "lng": -104.997673
+    },
+    {
+      "state": "CT",
+      "label": "Hartford",
+      "zcta": "06103",
+      "lat": 41.765103,
+      "lng": -72.670756
+    },
+    {
+      "state": "DE",
+      "label": "Wilmington",
+      "zcta": "19801",
+      "lat": 39.723588,
+      "lng": -75.541208
+    },
+    {
+      "state": "DC",
+      "label": "Washington",
+      "zcta": "20001",
+      "lat": 38.910353,
+      "lng": -77.017739
+    },
+    {
+      "state": "FL",
+      "label": "Miami",
+      "zcta": "33130",
+      "lat": 25.768524,
+      "lng": -80.203359
+    },
+    {
+      "state": "GA",
+      "label": "Atlanta",
+      "zcta": "30303",
+      "lat": 33.752845,
+      "lng": -84.390226
+    },
+    {
+      "state": "HI",
+      "label": "Honolulu",
+      "zcta": "96813",
+      "lat": 21.316548,
+      "lng": -157.845053
+    },
+    {
+      "state": "ID",
+      "label": "Boise",
+      "zcta": "83702",
+      "lat": 43.665484,
+      "lng": -116.14435
+    },
+    {
+      "state": "IL",
+      "label": "Chicago",
+      "zcta": "60602",
+      "lat": 41.883041,
+      "lng": -87.629079
+    },
+    {
+      "state": "IN",
+      "label": "Indianapolis",
+      "zcta": "46204",
+      "lat": 39.770593,
+      "lng": -86.157054
+    },
+    {
+      "state": "IA",
+      "label": "Des Moines",
+      "zcta": "50309",
+      "lat": 41.584192,
+      "lng": -93.621998
+    },
+    {
+      "state": "KS",
+      "label": "Wichita",
+      "zcta": "67202",
+      "lat": 37.686984,
+      "lng": -97.33492
+    },
+    {
+      "state": "KY",
+      "label": "Louisville",
+      "zcta": "40202",
+      "lat": 38.252811,
+      "lng": -85.751946
+    },
+    {
+      "state": "LA",
+      "label": "New Orleans",
+      "zcta": "70112",
+      "lat": 29.95609,
+      "lng": -90.07735
+    },
+    {
+      "state": "ME",
+      "label": "Portland",
+      "zcta": "04101",
+      "lat": 43.662607,
+      "lng": -70.257949
+    },
+    {
+      "state": "MD",
+      "label": "Baltimore",
+      "zcta": "21201",
+      "lat": 39.294961,
+      "lng": -76.622341
+    },
+    {
+      "state": "MA",
+      "label": "Boston",
+      "zcta": "02108",
+      "lat": 42.355097,
+      "lng": -71.065737
+    },
+    {
+      "state": "MI",
+      "label": "Detroit",
+      "zcta": "48226",
+      "lat": 42.331815,
+      "lng": -83.050354
+    },
+    {
+      "state": "MN",
+      "label": "Minneapolis",
+      "zcta": "55401",
+      "lat": 44.985367,
+      "lng": -93.270208
+    },
+    {
+      "state": "MS",
+      "label": "Jackson",
+      "zcta": "39201",
+      "lat": 32.289606,
+      "lng": -90.184324
+    },
+    {
+      "state": "MO",
+      "label": "St Louis",
+      "zcta": "63101",
+      "lat": 38.631397,
+      "lng": -90.192753
+    },
+    {
+      "state": "MT",
+      "label": "Billings",
+      "zcta": "59101",
+      "lat": 45.56411,
+      "lng": -108.33363
+    },
+    {
+      "state": "NE",
+      "label": "Omaha",
+      "zcta": "68102",
+      "lat": 41.261541,
+      "lng": -95.93253
+    },
+    {
+      "state": "NV",
+      "label": "Las Vegas",
+      "zcta": "89101",
+      "lat": 36.172788,
+      "lng": -115.122324
+    },
+    {
+      "state": "NH",
+      "label": "Manchester",
+      "zcta": "03101",
+      "lat": 42.989027,
+      "lng": -71.466111
+    },
+    {
+      "state": "NJ",
+      "label": "Newark",
+      "zcta": "07102",
+      "lat": 40.735371,
+      "lng": -74.173178
+    },
+    {
+      "state": "NM",
+      "label": "Albuquerque",
+      "zcta": "87102",
+      "lat": 35.082377,
+      "lng": -106.646684
+    },
+    {
+      "state": "NY",
+      "label": "New York City",
+      "zcta": "10001",
+      "lat": 40.750649,
+      "lng": -73.997298
+    },
+    {
+      "state": "NC",
+      "label": "Charlotte",
+      "zcta": "28202",
+      "lat": 35.227271,
+      "lng": -80.844194
+    },
+    {
+      "state": "ND",
+      "label": "Fargo",
+      "zcta": "58102",
+      "lat": 46.927206,
+      "lng": -96.834779
+    },
+    {
+      "state": "OH",
+      "label": "Columbus",
+      "zcta": "43215",
+      "lat": 39.966891,
+      "lng": -83.013283
+    },
+    {
+      "state": "OK",
+      "label": "Oklahoma City",
+      "zcta": "73102",
+      "lat": 35.470652,
+      "lng": -97.51909
+    },
+    {
+      "state": "OR",
+      "label": "Portland",
+      "zcta": "97201",
+      "lat": 45.508551,
+      "lng": -122.688283
+    },
+    {
+      "state": "PA",
+      "label": "Philadelphia",
+      "zcta": "19107",
+      "lat": 39.951764,
+      "lng": -75.158667
+    },
+    {
+      "state": "RI",
+      "label": "Providence",
+      "zcta": "02903",
+      "lat": 41.81929,
+      "lng": -71.410281
+    },
+    {
+      "state": "SC",
+      "label": "Charleston",
+      "zcta": "29401",
+      "lat": 32.77718,
+      "lng": -79.932
+    },
+    {
+      "state": "SD",
+      "label": "Sioux Falls",
+      "zcta": "57104",
+      "lat": 43.603016,
+      "lng": -96.704273
+    },
+    {
+      "state": "TN",
+      "label": "Nashville",
+      "zcta": "37219",
+      "lat": 36.166282,
+      "lng": -86.782951
+    },
+    {
+      "state": "TX",
+      "label": "Houston",
+      "zcta": "77002",
+      "lat": 29.756845,
+      "lng": -95.365652
+    },
+    {
+      "state": "UT",
+      "label": "Salt Lake City",
+      "zcta": "84101",
+      "lat": 40.756311,
+      "lng": -111.899962
+    },
+    {
+      "state": "VT",
+      "label": "Burlington",
+      "zcta": "05401",
+      "lat": 44.475181,
+      "lng": -73.217857
+    },
+    {
+      "state": "VA",
+      "label": "Richmond",
+      "zcta": "23219",
+      "lat": 37.540604,
+      "lng": -77.434733
+    },
+    {
+      "state": "WA",
+      "label": "Seattle",
+      "zcta": "98101",
+      "lat": 47.610902,
+      "lng": -122.336422
+    },
+    {
+      "state": "WV",
+      "label": "Charleston",
+      "zcta": "25301",
+      "lat": 38.351433,
+      "lng": -81.627922
+    },
+    {
+      "state": "WI",
+      "label": "Milwaukee",
+      "zcta": "53202",
+      "lat": 43.045374,
+      "lng": -87.891181
+    },
+    {
+      "state": "WY",
+      "label": "Cheyenne",
+      "zcta": "82001",
+      "lat": 41.100082,
+      "lng": -104.924884
+    },
+    {
+      "state": "IL",
+      "label": "Palatine",
+      "zcta": "60074",
+      "lat": 42.131462,
+      "lng": -88.026329
+    },
+    {
+      "state": "IL",
+      "label": "Springfield",
+      "zcta": "62701",
+      "lat": 39.800544,
+      "lng": -89.648894
+    },
+    {
+      "state": "IL",
+      "label": "Rockford",
+      "zcta": "61101",
+      "lat": 42.346079,
+      "lng": -89.146087
+    },
+    {
+      "state": "TX",
+      "label": "Dallas",
+      "zcta": "75201",
+      "lat": 32.788309,
+      "lng": -96.799572
+    },
+    {
+      "state": "TX",
+      "label": "Austin",
+      "zcta": "78701",
+      "lat": 30.270569,
+      "lng": -97.742589
+    },
+    {
+      "state": "TX",
+      "label": "San Antonio",
+      "zcta": "78205",
+      "lat": 29.423945,
+      "lng": -98.48642
+    },
+    {
+      "state": "CA",
+      "label": "San Francisco",
+      "zcta": "94103",
+      "lat": 37.772983,
+      "lng": -122.411343
+    },
+    {
+      "state": "CA",
+      "label": "San Diego",
+      "zcta": "92101",
+      "lat": 32.71315,
+      "lng": -117.173077
+    },
+    {
+      "state": "CA",
+      "label": "Sacramento",
+      "zcta": "95814",
+      "lat": 38.580568,
+      "lng": -121.49559
+    },
+    {
+      "state": "NV",
+      "label": "Reno",
+      "zcta": "89501",
+      "lat": 39.526024,
+      "lng": -119.812624
+    }
+  ]
+}
