@@ -209,3 +209,15 @@ for(const [type,name,state,source,sourceUrl,source_record_id,kind] of importedRo
 }
 assert.ok(!serviceProfile(nv).free); // Nevada SNAP policy withheld until more direct evidence.
 console.log("PASS exact signed prior SNAP application and WIC service policies (132); no retailer or NV SNAP inference.");
+
+// 79 previously signed inserted identities: free job-search assistance / eligible adult instruction, not training tuition or GED exam.
+const fee79=require("./service_cost_existing_imported_79.json");
+assert.equal(fee79.length,79);
+for(const [type,name,state,source,sourceUrl,source_record_id,kind] of fee79){
+ const r={type,name,state,source,sourceUrl,source_record_id};
+ const v=serviceProfile(r);assert.equal(v.free,true,source_record_id);
+ assert.equal(v.scope,kind==="mn_careerforce"?"serviceScopeJobSearch":"serviceScopeAdultEducation");
+ for(const key of ["type","name","state","source","sourceUrl","source_record_id"])assert.ok(!serviceProfile({...r,[key]:r[key]+"__spoof__"}).free,kind+":"+key);
+ assert.ok(!serviceProfile({...r,fee:"$5"}).free);
+}
+console.log("PASS 79 exact historical inserted fee identities, source spoofer and fee conflict guards.");

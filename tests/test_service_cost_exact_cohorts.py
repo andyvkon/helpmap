@@ -29,3 +29,14 @@ class ExistingCostPolicyTests(unittest.TestCase):
             for i in range(6):
                 spoof=values.copy();spoof[i]+="__spoof__"
                 self.assertEqual(service_cost(*spoof),"unknown",spoof)
+
+    def test_exact_existing_imported_79_and_spoof_guard(self):
+        rows=json.loads(Path(__file__).with_name("service_cost_existing_imported_79.json").read_text())
+        self.assertEqual(Counter(r[-1] for r in rows),{"mn_careerforce":40,"mn_abe":26,"nd_education":7,"ccc":4,"morton":1,"llcc":1})
+        self.assertEqual(len(set(tuple(r[:6]) for r in rows)),79)
+        for r in rows:
+            values=r[:6]
+            self.assertEqual(service_cost(*values),"free",values)
+            for i in range(6):
+                spoof=values.copy();spoof[i]+="__spoof__"
+                self.assertEqual(service_cost(*spoof),"unknown",spoof)
