@@ -96,13 +96,28 @@ def service_cost(category, title, state, source, url, source_id):
     return "unknown"
 
 
+SERVICE_COST_SQL = "hm_service_cost(category,title,state,source_name,source_url,source_record_id)"
+COST_BUCKETS = ("free", "paid", "copay", "unknown")
+
+
+def register_service_cost(conn):
+    conn.create_function("hm_service_cost", 6, service_cost, deterministic=True)
+
+
+def selected_service_costs(selected):
+    if not isinstance(selected, (list, tuple)):
+        return ()
+    return tuple(x for x in COST_BUCKETS[:3] if x in selected)
+
+
 def add_service_filter(conn, where, selected):
-    """No filter is a true no-op. Otherwise use one shared predicate before all counts/limits."""
+    """Filter the classified service price, not financial benefit or subsidy amount."""
     if not isinstance(selected, (list, tuple)) or not selected:
         return where
-    # Do not claim any current record's paid/co-pay status without structured evidence.
-    # This short-circuit also avoids scanning the catalog for currently empty cohorts.
-    if "free" not in selected:
+    accepted = selected_service_costs(selected)
+    if not accepted:
         return where + " AND 0"
-    conn.create_function("hm_service_cost", 6, service_cost, deterministic=True)
-    return where + " AND hm_service_cost(category,title,state,source_name,source_url,source_record_id)='free'"
+    # Only static whitelisted SQL literals. Future evidence-backed paid/co-pay
+    # classifier cohorts automatically use the same predicate and count contract.
+    register_service_cost(conn)
+    return where + " AND " + SERVICE_COST_SQL + " IN (" + ",".join("'" + x + "'" for x in accepted) + ")"

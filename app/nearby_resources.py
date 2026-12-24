@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field, StrictInt, field_validator
 
 from app.db import get_conn
 from app.staging_preview import scope as staging_scope
-from app.service_cost import ServiceCost, add_service_filter
+from app.service_cost import (ServiceCost, add_service_filter, register_service_cost,
+                              SERVICE_COST_SQL, COST_BUCKETS, selected_service_costs)
 from app.resource_categories import LABELS, LEGACY_ALIASES, HOUSING_CATEGORIES
 
 router = APIRouter()
@@ -73,6 +74,56 @@ def grouped_area(conn, where, params, selected=()):
     return summarize_categories(rows, selected)
 
 
+def cost_partition():
+    """Mutually exclusive counts for the service itself; unknown is never free."""
+    return {"all": 0, **{bucket: 0 for bucket in COST_BUCKETS}}
+
+
+def add_price_count(counts, price, count=1):
+    bucket = price if price in COST_BUCKETS else "unknown"
+    counts[bucket] += count
+    counts["all"] += count
+
+
+def matches_price(price, selected):
+    return not isinstance(selected, (list, tuple)) or not selected or price in selected_service_costs(selected)
+
+
+def scoped_cost_groups(conn, where, params, selected=(), *, state_column=False):
+    """One aggregate on already-authorized geographical scope, pre-price/limit.
+
+    SQL category predicate counts exact selected matches independently of
+    category badges. No resource-level provenance is returned here.
+    """
+    register_service_cost(conn)
+    matched_sql = "COUNT(*)"
+    matched_params = []
+    if selected:
+        condition, matched_params = filter_categories("", [], selected)
+        matched_sql = "COUNT(CASE WHEN " + condition[5:] + " THEN 1 END)"
+    fields = ("upper(trim(state)), " if state_column else "") + "lower(trim(category)), " + SERVICE_COST_SQL
+    group_by = "1,2,3" if state_column else "1,2"
+    return conn.execute("SELECT " + fields + ", COUNT(*), " + matched_sql + where +
+                        " GROUP BY " + group_by, [*matched_params, *params]).fetchall()
+
+
+def cost_group_results(groups, selected_costs=(), *, state_column=False):
+    counts, grouped, state_counts = cost_partition(), Counter(), Counter()
+    matched_total = 0
+    for item in groups:
+        if state_column:
+            state, category, price, count, matched = item
+        else:
+            category, price, count, matched = item
+        add_price_count(counts, price, matched)
+        if matches_price(price, selected_costs):
+            grouped[category] += count
+            matched_total += matched
+            if state_column and matched:
+                state_counts[state] += matched
+    return counts, grouped, matched_total, state_counts
+
+
 @router.get("/v2/resources/nearby")
 def nearby_resources(
     lat: float = Query(ge=-90, le=90),
@@ -83,6 +134,7 @@ def nearby_resources(
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
     include_pending: bool = Query(default=False),
     service_cost: list[ServiceCost] | None = Query(default=None, max_length=3),
+    include_cost_counts: bool = Query(default=False, description="Exact all/free/paid/copay/unknown partition for selected categories and authorized geography, before price selection and row limit."),
 ):
     if categories and (category != "all" or any(item not in LABELS for item in categories)):
         raise HTTPException(422, "Use either category or repeated canonical categories, without 'all' in categories.")
@@ -110,13 +162,18 @@ def nearby_resources(
     # Scan the bounded geography once. Count each matching record independently
     # of the current category selection and the response's marker/list limit.
     grouped = Counter()
+    counts = cost_partition() if include_cost_counts is True else None
     conn = get_conn()
     try:
         # Pin the narrow scan and details lookup to the same database snapshot.
         conn.execute("BEGIN")
         if include_pending:
             sql = sql.replace("status = 'published'", staging_scope(conn,bounds=tuple(params)), 1)
-        sql = add_service_filter(conn, sql, service_cost)
+        if counts is not None:
+            register_service_cost(conn)
+            sql = sql.replace("SELECT id, lat, lng, category", "SELECT id, lat, lng, category, " + SERVICE_COST_SQL + " AS price", 1)
+        else:
+            sql = add_service_filter(conn, sql, service_cost)
         # Keep the nearest limit points only. Negative keys make heap[0] the
         # furthest candidate (ties: largest ID), preserving (miles,id) order.
         nearest = []
@@ -126,8 +183,14 @@ def nearby_resources(
                 continue
             miles = distance_miles(lat, lng, row["lat"], row["lng"])
             if miles <= radius:
+                category_match = category_matches(row["category"], selected)
+                if counts is not None:
+                    if category_match:
+                        add_price_count(counts, row["price"])
+                    if not matches_price(row["price"], service_cost):
+                        continue
                 grouped[row["category"]] += 1
-                if category_matches(row["category"], selected):
+                if category_match:
                     matched_total += 1
                     pair = (-miles, -row["id"])
                     if len(nearest) < limit:
@@ -153,6 +216,7 @@ def nearby_resources(
         "truncated": matched_total > limit,
         "area_counts": summarize_categories(grouped.items(), selected),
         "resources": resources,
+        **({"cost_counts": counts} if counts is not None else {}),
         **({"service_cost": sorted(set(service_cost))} if isinstance(service_cost,list) and service_cost else {}),
     }
 
@@ -168,6 +232,7 @@ def viewport_resources(
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
     include_pending: bool = Query(default=False),
     service_cost: list[ServiceCost] | None = Query(default=None, max_length=3),
+    include_cost_counts: bool = Query(default=False, description="Exact all/free/paid/copay/unknown partition for selected categories and authorized geography, before price selection and row limit."),
 ):
     """Return bounded public markers only; never send the complete national dataset."""
     width = (east - west) % 360
@@ -187,10 +252,16 @@ def viewport_resources(
         conn.execute("BEGIN")
         if include_pending:
             where = where.replace("status='published'", staging_scope(conn,bounds=(south,north,west,east)), 1)
+        if include_cost_counts is True:
+            counts, _, total, _ = cost_group_results(scoped_cost_groups(conn, where, params), service_cost)
+        else:
+            counts = None
         where = add_service_filter(conn, where, service_cost)
-        total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
+        if counts is None:
+            total = conn.execute("SELECT COUNT(*)" + where, params).fetchone()[0]
         rows = conn.execute("SELECT " + fields + where + " ORDER BY id LIMIT ?", [*params, limit]).fetchall()
         return {"total": total, "truncated": total > limit, "resources": [dict(row) for row in rows],
+                **({"cost_counts": counts} if counts is not None else {}),
                 **({"service_cost": sorted(set(service_cost))} if isinstance(service_cost,list) and service_cost else {})}
     finally:
         conn.close()
@@ -206,6 +277,7 @@ def viewport_counts(
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
     include_pending: bool = Query(default=False),
     service_cost: list[ServiceCost] | None = Query(default=None, max_length=3),
+    include_cost_counts: bool = Query(default=False, description="Exact all/free/paid/copay/unknown partition for selected categories and authorized geography, before price selection and row limit."),
 ):
     """Exact visible-region counts without downloading markers or double-counting tiles."""
     width = (east - west) % 360
@@ -221,8 +293,22 @@ def viewport_counts(
         conn.execute("BEGIN")
         if include_pending:
             where = where.replace("status='published'", staging_scope(conn,bounds=(south,north,west,east)), 1)
-        where = add_service_filter(conn, where, service_cost)
-        result = grouped_area(conn, where, [south, north, west, east], tuple(dict.fromkeys(categories or ())))
+        selected = tuple(dict.fromkeys(categories or ()))
+        if include_cost_counts is True:
+            groups = scoped_cost_groups(conn, where, [south, north, west, east])
+            # Match existing grouped_area semantics for category badge/matched totals.
+            counts = cost_partition()
+            grouped = Counter()
+            for category, price, count, _ in groups:
+                if category_matches(category, selected):
+                    add_price_count(counts, price, count)
+                if matches_price(price, service_cost):
+                    grouped[category] += count
+            result = summarize_categories(grouped.items(), selected)
+            result["cost_counts"] = counts
+        else:
+            where = add_service_filter(conn, where, service_cost)
+            result = grouped_area(conn, where, [south, north, west, east], selected)
         if isinstance(service_cost,list) and service_cost: result["service_cost"] = sorted(set(service_cost))
         return result
     finally:
@@ -234,6 +320,7 @@ def state_coverage(
     categories: list[str] | None = Query(default=None, max_length=len(LABELS)),
     include_pending: bool = Query(default=False),
     service_cost: list[ServiceCost] | None = Query(default=None, max_length=3),
+    include_cost_counts: bool = Query(default=False, description="Exact all/free/paid/copay/unknown partition for selected categories and authorized geography, before price selection and row limit."),
     state: str | None = Query(default=None, pattern=r"^[A-Z]{2}$"),
     limit: int = Query(default=400, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
@@ -252,6 +339,34 @@ def state_coverage(
         conn.execute("BEGIN")
         if include_pending:
             where = where.replace("status='published'", staging_scope(conn,state=state), 1)
+        if include_cost_counts is True:
+            if state is None:
+                # State summary has always exposed only recognized US states/DC;
+                # make the new partition reconcile to exactly these rows.
+                codes = sorted(STATES_DC)
+                area_where = where + " AND upper(trim(state)) IN (" + ",".join("?" for _ in codes) + ")"
+                counts, grouped, total, state_counts = cost_group_results(
+                    scoped_cost_groups(conn, area_where, codes, selected, state_column=True),
+                    service_cost, state_column=True)
+                result = {"states": [{"state":code,"count":count} for code,count in sorted(state_counts.items())],
+                          "cost_counts":counts}
+                if isinstance(service_cost,list) and service_cost:
+                    result["area_counts"] = summarize_categories(grouped.items(), selected)
+                    result["area_counts"]["matched"] = total
+                    result["service_cost"] = sorted(set(service_cost))
+                return result
+            area_where = where + " AND upper(trim(state))=?"
+            counts, grouped, total, _ = cost_group_results(
+                scoped_cost_groups(conn, area_where, [state], selected), service_cost)
+            area_counts = summarize_categories(grouped.items(), selected)
+            area_counts["matched"] = total
+            filtered, params = filter_categories(add_service_filter(conn, area_where, service_cost), [state], selected)
+            fields = """id, title, summary, lat, lng, category, working_hours, weekly_service_hours,
+                url, address, source_name, source_url, source_record_id, phone, city, state, zip, verification_date, status"""
+            rows = conn.execute("SELECT " + fields + filtered + " ORDER BY id LIMIT ? OFFSET ?", [*params, limit, offset])
+            return {"state":state,"total":total,"offset":offset,"area_counts":area_counts,
+                    "cost_counts":counts,"resources":[dict(row) for row in rows],
+                    **({"service_cost": sorted(set(service_cost))} if isinstance(service_cost,list) and service_cost else {})}
         where = add_service_filter(conn, where, service_cost)
         if state is None:
             filtered, params = filter_categories(where, [], selected)

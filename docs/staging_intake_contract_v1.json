@@ -1,0 +1,20 @@
+{
+  "contract_version": 1,
+  "scope": "staging-only",
+  "pending_status": "REVIEW_ONLY_RELEASE_PENDING",
+  "queue_fields": ["source_record_id","category","title","state","city","address","zip","lat","lng","phone","source_name","source_url","location_kind","preview_review","last_checked"],
+  "queue_categories": ["food","legal","jobs","clothing","wic","emergency-shelter","rental-assistance","mental-health","substance-use","dental","refugee","childcare","snap","utility","transportation","education","financial","tax-preparation","veterans","disability","benefits","free-clinics","medical-financial-assistance","health-insurance-enrollment"],
+  "api_queue_exclusions": ["affordable-housing","medical"],
+  "api_protected_categories": ["domestic-violence","shelter"],
+  "medical_public_kinds": {
+    "free-clinics": "public_free_clinic",
+    "medical-financial-assistance": "public_medical_financial_assistance_office",
+    "health-insurance-enrollment": "public_health_insurance_enrollment_office"
+  },
+  "queue_other_public_kinds": {
+    "snap": "public_snap_application_office",
+    "emergency-shelter": "public_shelter_intake"
+  },
+  "optional_hours_fields": ["working_hours","working_hours_source_url","working_hours_review"],
+  "queue_optional_hours_enabled": false
+}

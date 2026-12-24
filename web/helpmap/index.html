@@ -182,13 +182,14 @@
     .hm-review-label.is-verified { color:#a8e3c2; }
     .hm-cost-badge { display:inline-block; max-width:100%; margin:3px 0 0; font-size:11.5px; line-height:1.35;
       color:#c7d4e6; overflow-wrap:anywhere; }
-    .hm-service-filter { margin:8px 0 10px; }
-    .hm-service-filter-heading { color:#dbe6f6; font-size:13px; font-weight:600; margin:0 0 5px; }
-    .hm-service-filter-chips { display:flex; flex-wrap:wrap; gap:5px; }
-    .hm-service-filter-chips button { border:1px solid #71809f; border-radius:999px; color:#dbe6f7; background:#202a3d; padding:4px 10px; min-height:44px; font:inherit; font-size:12px; cursor:pointer; }
+    .hm-service-filter { margin:8px 0 10px; padding:0 14px; min-width:0; box-sizing:border-box; }
+    .hm-service-filter-heading { color:#dbe6f6; font-size:13px; font-weight:600; margin:0 0 6px; }
+    .hm-service-filter-chips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .hm-service-filter-chips button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; min-height:44px; border:1px solid #71809f; border-radius:10px; color:#dbe6f7; background:#202a3d; padding:7px 4px; font:inherit; font-size:13px; line-height:1.2; text-align:center; overflow-wrap:anywhere; cursor:pointer; }
+    .hm-service-filter-chips button [aria-hidden="true"] { font-size:15px; line-height:1; flex-shrink:0; }
     .hm-service-filter-chips button[aria-pressed="true"] { background:#23473d; color:#bcebd3; border-color:#a8e3c2; font-weight:700; }
-    .hm-service-filter-chips button[aria-pressed="true"]::after { content:" ✓"; }
-    .hm-service-filter-note { margin:4px 0 0; color:#bac5d8; font-size:11px; line-height:1.35; }
+    .hm-service-filter-chips button:focus-visible { outline:2px solid #87dace; outline-offset:2px; }
+    .hm-service-filter-note { margin:5px 0 0; color:#bac5d8; font-size:11px; line-height:1.35; }
     .hm-detail-status-line { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:5px 12px; }
     .hm-detail-status-line .hm-review-info { margin:0 0 0 auto; min-width:0; max-width:100%; }
     .hm-detail-status-line .hm-service-status { text-align:left; padding:8px 0; color:#c7d4e6; font-size:12px; line-height:1.4; }
@@ -1360,12 +1361,12 @@
 
     <section class="hm-service-filter" aria-labelledby="serviceFilterHeading">
       <p class="hm-service-filter-heading" id="serviceFilterHeading" data-i18n="serviceFilterHeading">Service cost</p>
-      <div class="hm-service-filter-chips" role="group" aria-labelledby="serviceFilterHeading" aria-describedby="serviceFilterNote">
-        <button type="button" data-service-cost="free" aria-pressed="false" data-i18n-label="serviceFree"><span aria-hidden="true">✓ </span><span data-i18n="serviceFilterFree">Free</span></button>
-        <button type="button" data-service-cost="paid" aria-pressed="false" data-i18n-label="serviceFilterPaidLabel"><span aria-hidden="true">$ </span><span data-i18n="serviceFilterPaid">Paid</span></button>
-        <button type="button" data-service-cost="copay" aria-pressed="false" data-i18n-label="serviceFilterCopayLabel"><span aria-hidden="true">◐ </span><span data-i18n="serviceFilterCopay">Co-pay</span></button>
+      <div class="hm-service-filter-chips" role="group" aria-labelledby="serviceFilterHeading" aria-describedby="serviceFilterNote serviceUnknownCount">
+        <button type="button" data-service-cost="all" aria-pressed="true"><span aria-hidden="true">≡</span><span data-i18n="serviceFilterAll">All resources</span></button>
+        <button type="button" data-service-cost="free" aria-pressed="false"><span aria-hidden="true">✓</span><span data-i18n="serviceFilterFree">Free services</span></button>
       </div>
       <p class="hm-service-filter-note" id="serviceFilterNote" data-i18n="serviceFilterNote"></p>
+      <p class="hm-service-filter-note" id="serviceUnknownCount" aria-live="polite" hidden></p>
     </section>
     <div class="category-controls">
       <span data-i18n="categories">Resource categories</span>
@@ -1701,6 +1702,11 @@
         throw new Error("Service cost filtering unavailable");
       }
     }
+    function validCostPartition(value,expected) {
+      return !!value && ["all","free","paid","copay","unknown"].every(k=>Number.isSafeInteger(value[k])&&value[k]>=0) &&
+        value.all===value.free+value.paid+value.copay+value.unknown && value.all===expected;
+    }
+
     // Presets are exact existing category IDs; no new API query or resource type.
     const LIFE_SCENARIOS = Object.freeze({
       "job-loss": {categories: ["jobs", "benefits"], note: "lifeJobLossNote"},
@@ -1901,6 +1907,7 @@
       });
       if (STAGING_PREVIEW) params.set("include_pending", "true");
       const requestedCosts=[...selectedServiceCosts];addServiceCostParams(params);
+      if(!requestedCosts.length)params.set("include_cost_counts","true");
       if (categories.length <= 1) {
         params.set("category", categories[0] || "all");
       } else {
@@ -1934,7 +1941,7 @@
         resources: data.resources.map(normalizeResource).filter(isValidResource),
         total: data.total,
         truncated: data.truncated,
-        areaCounts: data.area_counts
+        areaCounts: data.area_counts ? {...data.area_counts,cost_counts:data.cost_counts} : data.area_counts
       };
     }
 
@@ -2625,7 +2632,7 @@
         closeDetail(false);
         $("categoryStatesDetails").open = false;
         searchOptionsChanged();
-        if(deferCoverage){drawCategoryStates();drawStateTotals();}else loadCategoryCoverage();
+        if(deferCoverage){drawCategoryStates();drawStateTotals();}else loadCategoryCoverage(typeof searchMode!=="undefined"&&searchMode==="overview");
       }
       renderLifeScenario();
     }
@@ -2647,22 +2654,24 @@
     });
 
     function setServiceCosts(values,{refresh=true}={}) {
-      selectedServiceCosts=[...new Set(values)].filter(value=>["free","paid","copay"].includes(value));
+      const previous=selectedServiceCosts[0]||"all";
+      const chosen=values.includes("free")?"free":null;
+      selectedServiceCosts=chosen?[chosen]:[];
       document.querySelectorAll("[data-service-cost]").forEach(button=>
-        button.setAttribute("aria-pressed",String(selectedServiceCosts.includes(button.dataset.serviceCost))));
+        button.setAttribute("aria-pressed",String(button.dataset.serviceCost===(chosen||"all"))));
       renderFilterCount();
-      if(!refresh)return;
+      if(!refresh||previous===(chosen||"all"))return;
       closeDetail(false);
       if(localCountsActive)setLocalCounts(null);
       nationalCostCounts=null;categoryStateCounts=null;
       searchOptionsChanged();
-      loadCategoryCoverage();
+      loadCategoryCoverage(typeof searchMode!=="undefined"&&searchMode==="overview");
       drawCategoryBadges();
       showResultCount();
     }
     document.querySelectorAll("[data-service-cost]").forEach(button=>button.addEventListener("click",()=>{
       const value=button.dataset.serviceCost;
-      setServiceCosts(selectedServiceCosts.includes(value)?selectedServiceCosts.filter(x=>x!==value):[...selectedServiceCosts,value]);
+      setServiceCosts(value==="all"?[]:[value]);
     }));
 
     multiCategoryButton.addEventListener("click", () => {
@@ -2737,7 +2746,7 @@
             data = await fetchPage();
           }
           match = {resources:data.resources.map(normalizeResource).filter(isValidResource),
-            total:data.total, areaCounts:data.area_counts};
+            total:data.total, areaCounts:data.area_counts?{...data.area_counts,cost_counts:data.cost_counts}:data.area_counts};
         } else {
           // Reuse the resolved public place centroid, not map/device coordinates.
           match = await loadNearby(center, radius, categories, controller.signal);
@@ -3385,9 +3394,10 @@
       const params = new URLSearchParams();
       if (STAGING_PREVIEW) params.set("include_pending", "true");
       selectedCategories.forEach(c => params.append("categories", c));
+      if(!selectedServiceCosts.length)params.set("include_cost_counts","true");
       return addServiceCostParams(params);
     }
-    async function loadCategoryCoverage() {
+    async function loadCategoryCoverage(forcePrice=false) {
       const seq = ++categoryCoverageSeq;
       categoryCoverageController?.abort();
       categoryStateCounts = null; nationalCostCounts=null; categoryCoverageFailed = false; categoryCoverageBusy = false;
@@ -3400,7 +3410,7 @@
         return;
       }
       drawCategoryStates(); drawStateTotals();
-      if (!selectedCategories.length && !requestedCosts.length) return;
+      if (!selectedCategories.length && !requestedCosts.length && !forcePrice) return;
       categoryRequestPending=true;updateLoadingIndicator();
       categoryCoverageController = new AbortController();
       try {
@@ -3412,7 +3422,8 @@
         if (!Array.isArray(data.states) || (requestedCosts.length&&!validAreaCounts(data.area_counts))) throw new Error("Invalid state coverage");
         if (seq !== categoryCoverageSeq) return;
         categoryStateCounts = new Map(data.states.filter(r => Object.hasOwn(STATE_ANCHORS,r.state) && Number.isSafeInteger(r.count) && r.count>0).map(r => [r.state,r.count]));
-        nationalCostCounts=requestedCosts.length?data.area_counts:null;
+        nationalCostCounts=requestedCosts.length?data.area_counts:
+          {cost_counts:validCostPartition(data.cost_counts,[...categoryStateCounts.values()].reduce((sum,n)=>sum+n,0))?data.cost_counts:null};
         stateSummaryCache.delete(key);
         stateSummaryCache.set(key,{counts:categoryStateCounts,areaCounts:nationalCostCounts,version:coverageVersion,time:Date.now()});
         if (stateSummaryCache.size > STATE_SUMMARY_LIMIT) stateSummaryCache.delete(stateSummaryCache.keys().next().value);
@@ -3476,7 +3487,7 @@
         if (seq !== zipRequestId) return;
         results = data.resources.map(normalizeResource).filter(isValidResource);
         stateTotal = data.total;
-        setLocalCounts(data.area_counts,data.total);
+        setLocalCounts(data.area_counts?{...data.area_counts,cost_counts:data.cost_counts}:data.area_counts,data.total);
         searchState = results.length ? "ready" : "empty";
         setHint("stateResults",{count:stateTotal,state:stateDisplayName(code)});
         render();
@@ -3602,6 +3613,7 @@
         if(STAGING_PREVIEW)params.set("include_pending","true");
         selectedCategories.forEach(c=>params.append("categories",c));
         const requestedCosts=[...selectedServiceCosts];addServiceCostParams(params);
+        if(!requestedCosts.length)params.set("include_cost_counts","true");
         try{
           const response=await fetch("/api/v2/resources/viewport-counts?"+params,{cache:"no-store",signal:controller.signal});
           if(!response.ok)throw new Error("Counts unavailable");
@@ -3817,6 +3829,7 @@
       map.stop();
       map.setView([39, -94], nationalZoom(), {animate: false});
       drawStateTotals();
+      if(!selectedServiceCosts.length&&!selectedCategories.length)loadCategoryCoverage(true);
     });
     $("categoryNationalOverview").addEventListener("click",()=>{
       $("nationalOverview").click();
@@ -3865,6 +3878,17 @@
     $("swaggerLink").hidden=location.hostname!=="staging.myhelpmap.com";
 
     function drawCategoryBadges() {
+      const costNote=$("serviceUnknownCount");
+      if(costNote){
+        const local=localCountsActive?localCounts:null;
+        const national=!localCountsActive&&searchMode==="overview"&&categoryStateCounts
+          ? [...categoryStateCounts.values()].reduce((sum,n)=>sum+n,0):null;
+        const expected=localCountsActive?local?.matched:national;
+        const partition=localCountsActive?local?.cost_counts:national!==null?nationalCostCounts?.cost_counts:null;
+        const show=!selectedServiceCosts.length&&validCostPartition(partition,expected);
+        costNote.hidden=!show;
+        costNote.textContent=show?t("serviceUnknownCount",{count:i18n.number(partition.unknown)}):"";
+      }
       const nationwide=coverageSnapshot && Array.isArray(coverageSnapshot.mapped_breakdown?.category);
       const counts=new Map(nationwide?coverageSnapshot.mapped_breakdown.category.map(item=>[item.label,item.count]):[]);
       const aliases={food:["food"],shelter:["shelter","housing"],medical:["medical","clinic","health"],
@@ -3993,6 +4017,7 @@
         coverageSnapshot = result;
         coverageUnavailable = false;
         if ((selectedCategories.length||selectedServiceCosts.length) && (changed || first || categoryCoverageFailed)) loadCategoryCoverage();
+        else if(changed&&searchMode==="overview"&&!selectedCategories.length&&!selectedServiceCosts.length)loadCategoryCoverage(true);
       } catch (_) { coverageUnavailable = true; }
       finally { coverageLoading = false;firstCoveragePending=false;updateLoadingIndicator(); }
       drawCoverage();
