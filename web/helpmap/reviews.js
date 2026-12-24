@@ -17,7 +17,10 @@ const categories = {
   "emergency-shelter":"reviewsCatShelter", snap:"reviewsCatSNAP", wic:"reviewsCatWIC",
   "tax-preparation":"reviewsCatTax", utility:"reviewsCatUtility",
   financial:"reviewsCatFinancial", transportation:"reviewsCatTransport",
-  disability:"reviewsCatDisability", medical:"reviewsCatMedical", other:"reviewsCatOther"
+  disability:"reviewsCatDisability", medical:"reviewsCatMedical",
+  "affordable-housing":"catAffordableHousing", "free-clinics":"catFreeClinics",
+  "medical-financial-assistance":"catMedicalFinancial", "health-insurance-enrollment":"catInsuranceEnrollment",
+  dental:"catDental", veterans:"catVeterans", benefits:"catBenefits", other:"reviewsCatOther"
 };
 const expertFields = {
   role:"reviewsRoleCard", organization:"reviewsOrganization",

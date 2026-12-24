@@ -110,6 +110,30 @@ function payload(h){return JSON.parse(h.requests.filter(r=>r.opts.method==="POST
   community.setNetwork(false);community.setResponse(400);await community.submit();assert.equal(community.ids.submitStatus.textContent,community.i18n.t("reviewsInvalid"));
   community.setResponse(201);await community.submit();assert.equal(community.ids.submitStatus.textContent,community.i18n.t("reviewsThankYou"));
 
+  // All seven newly supported public-map categories are selectable, localized,
+  // submitted unchanged, and rendered with a human-readable category label.
+  const added={"affordable-housing":"catAffordableHousing","free-clinics":"catFreeClinics",
+    "medical-financial-assistance":"catMedicalFinancial","health-insurance-enrollment":"catInsuranceEnrollment",
+    dental:"catDental", veterans:"catVeterans", benefits:"catBenefits"};
+  const categoryHtml=html.match(/<select id="category">([\s\S]*?)<\/select>/)[1];
+  for(const [category,key] of Object.entries(added)){
+    assert(categoryHtml.includes('value="'+category+'" data-i18n="'+key+'"'));
+    const item=harness("?kind=community");await flush();
+    item.setFeed([{id:12,kind:"community",text:"Synthetic category review",category}]);
+    await item.event("filter");await flush();
+    item.ids.category.value=category;item.ids.text.value="Synthetic category review";
+    item.ids.publicConsent.checked=true;await item.event("publicConsent");
+    for(const lang of ["en","es","uk","ru"]){
+      await item.lang(lang);
+      assert.notEqual(item.i18n.t(key),key);
+      assert(item.ids.results.textContent.includes(item.i18n.t(key)));
+      assert.equal(item.ids.category.value,category);
+    }
+    item.setResponse(429);await item.submit();assert.equal(payload(item).category,category);
+  }
+  for(const guarded of ["domestic-violence","mental-health","substance-use","childcare","shelter"])
+    assert(!categoryHtml.includes('value="'+guarded+'"'));
+
   const expert=harness("?kind=expert","uk");await flush();
   assert(expert.ids.results.textContent.includes(originalOrg));
   assert.equal(expert.i18n.language,"uk");assert.equal(expert.ids.reviewHeading.textContent,expectedExpert.uk);

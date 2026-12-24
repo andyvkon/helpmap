@@ -49,6 +49,28 @@ class ReviewsTests(unittest.TestCase):
         self.assertEqual(self.approve(rid).status_code,200)
         self.assertEqual(self.public()[0]["id"],rid)
 
+    def test_review_categories_include_current_shareable_map_categories(self):
+        from app.nearby_resources import SHAREABLE_CATEGORIES
+        expected = {"affordable-housing", "free-clinics", "medical-financial-assistance",
+                    "health-insurance-enrollment", "dental", "veterans", "benefits"}
+        self.assertTrue(expected <= reviews.CATEGORIES)
+        self.assertEqual(reviews.CATEGORIES, SHAREABLE_CATEGORIES | {"housing","emergency-shelter","refugee","other"})
+        import re
+        html=self.c.get("/web/helpmap/reviews.html").text
+        options=re.search(r'<select id="category">(.*?)</select>',html,re.S).group(1)
+        available=re.findall(r'<option value="([^"]*)"',options)
+        self.assertEqual(len(available),len(set(available)))
+        self.assertEqual(set(available)-{""},reviews.CATEGORIES)
+        for i, category in enumerate(sorted(expected)):
+            with self.subTest(category=category):
+                response=self.post(self.payload(category=category,text=f"Synthetic platform experience for category {category} number {i}."))
+                self.assertEqual(response.status_code,201)
+                self.assertEqual(self.approve(self.queue()[0]["id"]).status_code,200)
+        self.assertEqual({item["category"] for item in self.public()},expected)
+        self.assertTrue(all(item["verification"]=={} for item in self.public()))
+        for category in ("domestic-violence","mental-health","substance-use","childcare","shelter"):
+            self.assertEqual(self.post(self.payload(category=category)).status_code,422)
+
     def test_consent_and_moderation_and_negative(self):
         self.assertEqual(self.post(self.payload(text="The page was confusing and I could not find help.",rating=1,found=False)).status_code,201)
         self.assertEqual(self.public(),[])

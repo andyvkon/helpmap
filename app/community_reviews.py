@@ -27,9 +27,10 @@ KIND_LIMIT = 35
 REPEAT_WINDOW = 30 * 86400
 DIMENSIONS = {"architecture", "data_quality", "performance", "scalability", "security", "privacy",
               "accessibility", "user_experience", "practical_value", "public_benefit"}
-CATEGORIES = {"jobs", "education", "legal", "food", "clothing", "housing", "rental-assistance",
-              "emergency-shelter", "snap", "wic", "tax-preparation", "utility", "refugee",
-              "financial", "transportation", "disability", "medical", "other"}
+# Keep public-link-safe map categories in sync, retaining legacy broad categories
+# for anonymous platform experience. Do not automatically expose protected
+# resource types (e.g. domestic violence, mental health or childcare).
+CATEGORIES = SHAREABLE_CATEGORIES | frozenset({"housing", "emergency-shelter", "refugee", "other"})
 FLAGS = {"identity", "credentials", "independence", "interaction", "outcome"}
 
 
