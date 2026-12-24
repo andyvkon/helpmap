@@ -103,7 +103,30 @@ def main():
                         expect(note).to_have_attribute("data-i18n",key)
                         assert note.inner_text()!=key
                         expect(page.locator("[data-program-application-link]")).to_have_count(0 if is_food else 1)
-                        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                        # Full-width resource title independent of fee/eligibility badge;
+                        # native disclosure remains accessible in narrow viewports.
+                        for width in (320,390,768):
+                            page.set_viewport_size({"width":width,"height":844})
+                            assert page.evaluate("""() => {
+                              const title=document.querySelector('#resourcePageTitle').getBoundingClientRect(),
+                                    meta=document.querySelector('.resource-meta-status').getBoundingClientRect(),
+                                    badge=document.querySelector('#publicServiceStatus').getBoundingClientRect();
+                              return document.documentElement.scrollWidth<=innerWidth &&
+                                Math.abs(title.width-meta.width)<2 && title.top>=meta.bottom-1 &&
+                                badge.right<=meta.right+1 && badge.left>=meta.left-1;
+                            }"""), (lang,width,is_food)
+                    page.set_viewport_size({"width":390,"height":844})
+                    if not is_food:
+                        disclosure=page.locator("#publicServiceStatus details")
+                        summary=disclosure.locator("summary")
+                        expect(summary).to_be_visible()
+                        summary.focus();summary.press("Enter")
+                        expect(disclosure).to_have_attribute("open","")
+                        page.locator("#helpmapLanguage").select_option("es")
+                        expect(page.locator("#publicServiceStatus details")).to_have_attribute("open","")
+                        page.locator("#helpmapLanguage").select_option("en")
+                        page.locator("#publicServiceStatus details summary").click()
+                        expect(page.locator("#publicServiceStatus details")).not_to_have_attribute("open","")
                     if os.getenv("HELPMAP_QA_SCREENSHOTS"):
                         dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"])
                         page.screenshot(path=str(dest/("food-free-synthetic-public-detail.png" if is_food else "wioa-funding-synthetic-public-detail.png")),full_page=True)

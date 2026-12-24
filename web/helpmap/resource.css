@@ -2,7 +2,7 @@
 
 .service-cost{margin:1rem 0;color:#156348;font-size:.9rem;line-height:1.4}.service-cost p{color:#425c66;margin:.2rem 0}
 
-.resource-title-status{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap}.resource-title-status h1{min-width:0;flex:1 1 12rem}.service-cost-status{margin-left:auto;color:#425c66;font-size:.9rem;text-align:right}.service-cost-status.is-free{color:#156348}.service-cost-status.is-free::before{content:"✓ ";}
+.resource-meta-status{display:flex;align-items:flex-start;justify-content:space-between;gap:.4rem .75rem;flex-wrap:wrap}.resource-meta-status #resourceCategory{flex:1 1 auto;min-width:0;margin:.55rem 0 0;overflow-wrap:anywhere}.resource-meta-status .service-cost-status{flex:0 1 auto;min-width:0;max-width:100%;margin-left:auto;color:#425c66;font-size:.9rem;text-align:right}.resource-meta-status .service-cost-status.is-free{padding-top:.55rem}#resourcePageTitle{margin:.55rem 0 .8rem;min-width:0;overflow-wrap:anywhere}.service-cost-status.is-free{color:#156348}.service-cost-status.is-free::before{content:"✓ ";}
 
 .service-price-disclosure{max-width:100%;text-align:left}
 .service-price-disclosure>summary{display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.3rem .5rem;border:1px solid #71828a;border-radius:.55rem;list-style:none;cursor:pointer;color:#425c66}
