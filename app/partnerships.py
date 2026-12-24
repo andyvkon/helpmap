@@ -7,7 +7,7 @@ import time
 from contextlib import closing
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from starlette.concurrency import run_in_threadpool
 
@@ -106,7 +106,7 @@ def store(payload):
 
 
 @router.get("/v2/admin/partnerships",dependencies=[Depends(require_evidence_export_owner)])
-def inbox(limit: int=Query(30,ge=1,le=50),before: int|None=Query(None,gt=0)):
+def inbox(limit: int=Query(30,ge=1,le=50),before: int|None=Query(None,gt=0,le=2**63-1)):
     try:
         with closing(connect()) as conn,conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -119,7 +119,7 @@ def inbox(limit: int=Query(30,ge=1,le=50),before: int|None=Query(None,gt=0)):
 
 
 @router.patch("/v2/admin/partnerships/{entry_id}/reviewed",dependencies=[Depends(require_evidence_export_owner)])
-def mark_reviewed(entry_id:int):
+def mark_reviewed(entry_id:int=Path(gt=0,le=2**63-1)):
     try:
         with closing(connect()) as conn,conn:
             conn.execute("BEGIN IMMEDIATE")

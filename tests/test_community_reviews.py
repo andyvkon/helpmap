@@ -28,6 +28,27 @@ class ReviewsTests(unittest.TestCase):
     def approve(self,i,**kw):
         return self.c.patch(f"/api/v2/admin/reviews/{i}",json={"state":"approved",**kw},headers=ADMIN)
     def public(self):return self.c.get("/api/v2/reviews").json()["items"]
+    def test_sqlite_pagination_and_moderation_id_bounds(self):
+        maximum = 2**63-1
+        for route in ("/api/v2/reviews", "/api/v2/admin/reviews", "/api/v2/admin/reviews/evidence-export"):
+            for valid in (1, maximum):
+                self.assertEqual(self.c.get(route, params={"before": valid}, headers=ADMIN).status_code, 200)
+            for invalid in (0, -1, maximum+1, 10**30):
+                with self.subTest(route=route, invalid=invalid):
+                    self.assertEqual(self.c.get(route, params={"before": invalid}, headers=ADMIN).status_code, 422)
+                    if "/admin/" in route:
+                        self.assertEqual(self.c.get(route, params={"before": invalid}).status_code, 401)
+        self.assertEqual(self.post(self.payload()).status_code, 201)
+        rid=self.queue()[0]["id"]
+        for invalid in (0, -1, maximum+1, 10**30):
+            route=f"/api/v2/admin/reviews/{invalid}"
+            self.assertEqual(self.c.patch(route,json={"state":"rejected"},headers=ADMIN).status_code,422)
+            self.assertEqual(self.c.patch(route,json={"state":"rejected"},headers=ORIGIN).status_code,401)
+        self.assertEqual(self.c.patch(f"/api/v2/admin/reviews/{maximum}",json={"state":"rejected"},headers=ADMIN).status_code,404)
+        self.assertEqual([x["id"] for x in self.queue()],[rid])
+        self.assertEqual(self.approve(rid).status_code,200)
+        self.assertEqual(self.public()[0]["id"],rid)
+
     def test_consent_and_moderation_and_negative(self):
         self.assertEqual(self.post(self.payload(text="The page was confusing and I could not find help.",rating=1,found=False)).status_code,201)
         self.assertEqual(self.public(),[])

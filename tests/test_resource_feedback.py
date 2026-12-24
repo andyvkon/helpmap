@@ -46,6 +46,23 @@ class AccuracyFeedbackTest(unittest.TestCase):
     def post(self, payload=None, headers=None):
         return self.client.post(self.endpoint,json=payload or self.payload(),headers=self.headers if headers is None else headers)
 
+    def test_sqlite_feedback_cursor_and_reviewed_id_bounds(self):
+        maximum=2**63-1
+        for valid in (1, maximum):
+            self.assertEqual(self.client.get(self.queue,params={"before":valid},headers=self.admin).status_code,200)
+        self.assertEqual(self.post().status_code,201)
+        rid=self.client.get(self.queue,headers=self.admin).json()["items"][0]["id"]
+        for invalid in (0,-1,maximum+1,10**30):
+            self.assertEqual(self.client.get(self.queue,params={"before":invalid},headers=self.admin).status_code,422)
+            self.assertEqual(self.client.get(self.queue,params={"before":invalid}).status_code,401)
+            route=f"{self.queue}/{invalid}/reviewed"
+            self.assertEqual(self.client.patch(route,headers=self.admin).status_code,422)
+            self.assertEqual(self.client.patch(route).status_code,401)
+        self.assertEqual(self.client.patch(f"{self.queue}/{maximum}/reviewed",headers=self.admin).status_code,404)
+        self.assertEqual(self.client.get(self.queue,headers=self.admin).json()["remaining"],1)
+        self.assertEqual(self.client.patch(f"{self.queue}/{rid}/reviewed",headers=self.admin).status_code,200)
+        self.assertEqual(self.client.get(self.queue,headers=self.admin).json()["remaining"],0)
+
     def test_yes_retry_and_admin_only(self):
         p=self.payload()
         self.assertEqual(self.post(p).status_code,201)

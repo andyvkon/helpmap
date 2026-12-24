@@ -9,7 +9,7 @@ from datetime import date
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationError, model_validator
 from starlette.concurrency import run_in_threadpool
@@ -224,7 +224,7 @@ def public_item(row):
 
 @router.get("/v2/reviews")
 def public_reviews(request: Request,kind: Literal["community","expert"] | None = None,
-                   limit:int=Query(30,ge=1,le=50),before:int|None=Query(None,gt=0),
+                   limit:int=Query(30,ge=1,le=50),before:int|None=Query(None,gt=0,le=2**63-1),
                    resource_id: str|None=Query(None)):
     # A consented review must not make a guarded resource association public.
     # Preserve platform/expert reviews and ordinary published resource reviews,
@@ -261,7 +261,7 @@ def public_reviews(request: Request,kind: Literal["community","expert"] | None =
 
 @router.get("/v2/admin/reviews",dependencies=[Depends(require_review_moderator)])
 def moderation_queue(state:Literal["pending","approved","rejected","withdrawn"]="pending",
-                     limit:int=Query(30,ge=1,le=50),before:int|None=Query(None,gt=0)):
+                     limit:int=Query(30,ge=1,le=50),before:int|None=Query(None,gt=0,le=2**63-1)):
     with closing(db.get_conn()) as conn:
         where="state=?";args=[state]
         if before:
@@ -275,7 +275,7 @@ def moderation_queue(state:Literal["pending","approved","rejected","withdrawn"]=
 # This fail-closed pilot intentionally excludes private-only reviews: their
 # independent evidence moderation needs a distinct workflow before release.
 @router.get("/v2/admin/reviews/evidence-export", dependencies=[Depends(require_evidence_export_owner)], include_in_schema=False)
-def expert_evidence_export(limit:int=Query(25,ge=1,le=50), before:int|None=Query(None,gt=0)):
+def expert_evidence_export(limit:int=Query(25,ge=1,le=50), before:int|None=Query(None,gt=0,le=2**63-1)):
     conditions=["kind='expert'", "state='approved'",
                 "json_type(payload,'$.public_consent')='true'",
                 "json_type(payload,'$.identity_consent')='true'",
@@ -318,7 +318,7 @@ def expert_evidence_export(limit:int=Query(25,ge=1,le=50), before:int|None=Query
 
 
 @router.patch("/v2/admin/reviews/{review_id}",dependencies=[Depends(require_review_moderator)])
-async def moderate(review_id:int,request:Request):
+async def moderate(request:Request,review_id:int=Path(gt=0,le=2**63-1)):
     decision=await body_model(request,Moderation)
     return await run_in_threadpool(apply_decision,review_id,decision)
 

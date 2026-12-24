@@ -29,6 +29,22 @@ class PartnershipTests(unittest.TestCase):
     def payload(self,**kw):return {"submission_id":str(uuid4()),"name":"Synthetic Liaison","organization":"Fixture Nonprofit","email":"fixture@example.org","proposal":"We would like to coordinate employment referrals.","consent":True,**kw}
     def post(self,p,headers=ORIGIN):return self.c.post("/api/v2/partnerships",json=p,headers=headers)
     def inbox(self,headers=OWNER,**params):return self.c.get("/api/v2/admin/partnerships",headers=headers,params=params)
+    def test_sqlite_inbox_and_reviewed_id_bounds(self):
+        maximum=2**63-1
+        for valid in (1,maximum):
+            self.assertEqual(self.inbox(before=valid).status_code,200)
+        self.assertEqual(self.post(self.payload()).status_code,201)
+        rid=self.inbox().json()["items"][0]["id"]
+        for invalid in (0,-1,maximum+1,10**30):
+            self.assertEqual(self.inbox(before=invalid).status_code,422)
+            self.assertEqual(self.inbox({},before=invalid).status_code,401)
+            route=f"/api/v2/admin/partnerships/{invalid}/reviewed"
+            self.assertEqual(self.c.patch(route,headers=OWNER).status_code,422)
+            self.assertEqual(self.c.patch(route).status_code,401)
+        self.assertEqual(self.c.patch(f"/api/v2/admin/partnerships/{maximum}/reviewed",headers=OWNER).status_code,404)
+        self.assertIsNone(self.inbox().json()["items"][0]["reviewed_at"])
+        self.assertEqual(self.c.patch(f"/api/v2/admin/partnerships/{rid}/reviewed",headers=OWNER).status_code,200)
+
     def test_private_consent_idempotence(self):
         p=self.payload()
         self.assertEqual(self.c.get("/api/v2/partnerships/status").json(),{"available":True})

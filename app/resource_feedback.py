@@ -7,7 +7,7 @@ from contextlib import closing
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -110,7 +110,7 @@ def store_feedback(payload):
 
 
 @router.get("/v2/admin/feedback", dependencies=[Depends(require_admin)])
-def list_feedback(limit: int = Query(50, ge=1, le=100), before: int | None = Query(None, gt=0), reviewed: bool = False):
+def list_feedback(limit: int = Query(50, ge=1, le=100), before: int | None = Query(None, gt=0, le=2**63-1), reviewed: bool = False):
     where = "f.reviewed_at IS NOT NULL" if reviewed else "f.reviewed_at IS NULL"
     params = []
     if before is not None:
@@ -126,7 +126,7 @@ def list_feedback(limit: int = Query(50, ge=1, le=100), before: int | None = Que
 
 
 @router.patch("/v2/admin/feedback/{feedback_id}/reviewed", dependencies=[Depends(require_admin)])
-def mark_reviewed(feedback_id: int):
+def mark_reviewed(feedback_id: int = Path(gt=0, le=2**63-1)):
     with closing(db.get_conn()) as conn:
         changed = conn.execute("UPDATE resource_feedback SET reviewed_at=COALESCE(reviewed_at,?) WHERE id=?",
                                (int(time.time()),feedback_id)).rowcount
