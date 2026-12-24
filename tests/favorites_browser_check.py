@@ -153,6 +153,13 @@ def main():
             share.click();expect(page.locator("#detailShareManual")).to_be_hidden()
             expect(page.locator("#detailShareStatus")).to_have_text("Public link copied.")
             assert page.evaluate("qaCopy")==[expected_url,expected_url]
+            page.locator("#detailCard").evaluate("e=>{e.scrollTop=0}")
+            assert page.evaluate("""() => {
+              const s=document.querySelector('#detailShareStatus').getBoundingClientRect(),
+                    t=document.querySelector('#resourceDetailTitle').getBoundingClientRect(),
+                    toolbar=document.querySelector('.detail-toolbar').getBoundingClientRect();
+              return s.height>0 && s.bottom<=t.top+1 && s.bottom<=toolbar.bottom+1;
+            }"""), "Share feedback must not overlay resource title"
             if os.getenv("HELPMAP_QA_SCREENSHOTS"):
                 dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"]);dest.mkdir(parents=True,exist_ok=True)
                 page.screenshot(path=str(dest/"chromium-iphone14-drawer-detail-share-fixture.png"),scale="css")
@@ -177,6 +184,15 @@ def main():
             assert local() is None, "Opening details does not save"
             save.click()
             expect(save).to_have_attribute("aria-pressed","true")
+            favorite_status=page.locator("#detailActionMessages .hm-detail-favorite-toast")
+            expect(favorite_status).to_have_text("Saved to favorites.")
+            page.locator("#detailCard").evaluate("e=>{e.scrollTop=0}")
+            assert page.evaluate("""() => {
+              const s=document.querySelector('#detailActionMessages .hm-detail-favorite-toast').getBoundingClientRect(),
+                    t=document.querySelector('#resourceDetailTitle').getBoundingClientRect(),
+                    toolbar=document.querySelector('.detail-toolbar').getBoundingClientRect();
+              return s.height>0 && s.bottom<=t.top+1 && s.bottom<=toolbar.bottom+1;
+            }"""), "Favorite feedback must not overlay resource title"
             expect(star).to_have_text("★")
             expect(star).to_have_attribute("aria-pressed","true")
             saved=local(); assert len(saved)==1 and saved[0]["name"]==ITEM and set(saved[0])=={"id","name"}, "Save only public stable ID and name"

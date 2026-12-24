@@ -199,7 +199,11 @@
         status.className += " hm-detail-favorite-toast";
         status.setAttribute("aria-live", "polite");
       }
-      container.append(button,hint,status);
+      container.append(button,hint);
+      // Use the live detail toolbar's non-overlapping status row. Standalone
+      // embedded/fixture controls retain their local status region.
+      const statusHost=header?container.closest?.(".detail-toolbar")?.querySelector(".detail-action-messages"):null;
+      (statusHost||container).append(status);
     } else container.append(button);
     let message, toastTimer;
     const update = () => {

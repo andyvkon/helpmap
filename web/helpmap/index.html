@@ -801,9 +801,15 @@
       margin-bottom: 8px;
     }
 
-    .detail-toolbar { display:flex; justify-content:space-between; align-items:flex-start; gap:8px;
+    .detail-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:0 8px;
       padding-bottom:8px; }
-    .detail-toolbar .detail-back { margin-bottom:0; min-width:0; }
+    .detail-toolbar .detail-back { margin-bottom:0; min-width:0; justify-self:start; }
+    .detail-action-messages { grid-column:1/-1; display:flex; justify-content:flex-end; flex-wrap:wrap;
+      align-items:center; gap:4px; min-width:0; position:relative; }
+    /* Keep both live regions present for assistive technologies; an empty
+       status takes no layout space, and a message never overlays the title. */
+    .detail-action-messages > p:empty { position:absolute; width:1px; height:1px; overflow:hidden;
+      clip-path:inset(50%); padding:0; margin:0; white-space:nowrap; }
     .detail-toolbar #favoriteAction { margin:0; flex:0 0 auto; position:relative;
       display:flex; align-items:flex-start; }
     .detail-toolbar-actions { display:flex; align-items:flex-start; gap:8px; flex:0 0 auto; }
@@ -813,9 +819,9 @@
       border:1px solid #8b9cbb; border-radius:12px; background:#243750; color:#edf4ff;
       cursor:pointer; touch-action:manipulation; }
     .detail-share-btn svg { width:23px; height:23px; }
-    .detail-share-status { position:absolute; top:100%; right:0; width:max-content; max-width:min(240px,65vw);
-      pointer-events:none; margin:0; z-index:4; color:#f5f7fb; font-size:13px; }
-    .detail-share-status:not(:empty) { padding:8px 10px; border:1px solid #8b9cbb; border-radius:8px; background:#243750; }
+    .detail-share-status { width:max-content; max-width:100%; overflow-wrap:anywhere;
+      pointer-events:none; margin:0; color:#f5f7fb; font-size:13px; }
+    .detail-share-status:not(:empty) { margin-top:4px; padding:5px 9px; border:1px solid #8b9cbb; border-radius:8px; background:#243750; }
     .detail-share-manual { margin:8px 0 12px; }
     .detail-share-manual[hidden] { display:none; }
     .detail-share-manual input { display:block; width:100%; min-height:44px; padding:8px; margin-top:6px;
@@ -1179,7 +1185,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/helpmap-192.png">
   <script src="./pwa-register.js?v=20261223-r02" defer></script>
-  <link rel="stylesheet" href="./favorites.css?v=20261223-toast-color">
+  <link rel="stylesheet" href="./favorites.css?v=20261223-r64-inline-status">
   <link rel="stylesheet" href="./map-viewport-recovery.css?v=20261223-vv-recovery">
   <link rel="stylesheet" href="./map-keyboard-dock.css?v=20261223-keyboard-dock">
   <link rel="stylesheet" href="./feedback.css?v=20261223-r02">
@@ -1580,7 +1586,7 @@
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./opening-hours.js?v=20261223-hours"></script>
   <script src="./resource-link.js?v=20261223-detail-share"></script>
-  <script src="./favorites.js?v=20261223-toast-color"></script>
+  <script src="./favorites.js?v=20261223-r64-inline-status"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
   <script src="./housing-programs.js?v=20261223-r02"></script>
@@ -2405,7 +2411,6 @@
         <button id="detailShare" class="detail-share-btn" type="button" data-i18n-label="${shareLabel}" data-i18n-title="${shareLabel}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3m-4 4 4-4 4 4M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9"/></svg>
         </button>
-        <p class="detail-share-status" id="detailShareStatus" role="status" aria-live="polite"></p>
       </div>`:"";
       const shareManual=shareUrl?`<div class="detail-share-manual" id="detailShareManual" hidden>
         <label for="detailShareInput" data-i18n="${stagingShare?"shareStagingLink":"sharePublicLink"}"></label>
@@ -2417,6 +2422,7 @@
         <div class="detail-toolbar">
           <button class="detail-back hm-nav-link hm-nav-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
           <div class="detail-toolbar-actions">${detailShare}<div id="favoriteAction"></div></div>
+          <div class="detail-action-messages" id="detailActionMessages">${shareUrl?'<p class="detail-share-status" id="detailShareStatus" role="status" aria-live="polite"></p>':""}</div>
         </div>
         ${shareManual}
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
