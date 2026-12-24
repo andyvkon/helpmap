@@ -81,7 +81,7 @@ jobs:
           python tests/legacy_viewer_security_browser_check.py
           python tests/mobile_layout_check.py --engine chromium --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/keyboard_focus_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
-          python tests/i18n_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/i18n_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/map_area_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-fixture-screenshots"
           python tests/scoped_refresh_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"

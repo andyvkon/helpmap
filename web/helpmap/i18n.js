@@ -405,7 +405,7 @@
     allAreas: ["All areas", "Todas las zonas", "Усі райони", "Все районы"],
     area: ["Within {distance} mi of {zip}", "A {distance} mi o menos de {zip}", "До {distance} миль від {zip}", "До {distance} миль от {zip}"],
     results: ["Search results", "Resultados", "Результати пошуку", "Результаты поиска"],
-    catAll: ["All resources", "Todos los recursos", "Усі ресурси", "Все ресурсы"],
+    catAll: ["All categories", "Todas las categorías", "Усі категорії", "Все категории"],
     catFood: ["Food assistance", "Ayuda alimentaria", "Продуктова допомога", "Продовольственная помощь"],
     drawerGrip: ["Swipe or cycle menu height", "Desliza o cambia la altura del menú", "Проведіть або змініть висоту меню", "Смахните или измените высоту меню"],
     drawerPositionPeek: ["collapsed", "contraído", "згорнуто", "свёрнуто"],

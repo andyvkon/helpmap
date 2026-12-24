@@ -57,6 +57,16 @@ def assert_copy(page, language):
     expect(page.locator("html")).to_have_attribute("lang", language)
     expect(page.locator("#findResources")).to_have_text(find)
     expect(page.locator("[data-type=food] .category-label")).to_have_text(food)
+    labels = {
+        "en": ("All categories", "All resources", "Free services"),
+        "es": ("Todas las categorías", "Todos los recursos", "Servicios gratuitos"),
+        "uk": ("Усі категорії", "Усі ресурси", "Безоплатні послуги"),
+        "ru": ("Все категории", "Все ресурсы", "Бесплатные услуги"),
+    }
+    category_all, cost_all, cost_free = labels[language]
+    expect(page.locator('[data-type="all"] .category-label')).to_have_text(category_all)
+    expect(page.locator('[data-service-cost="all"] [data-i18n="serviceFilterAll"]')).to_have_text(cost_all)
+    expect(page.locator('[data-service-cost="free"] [data-i18n="serviceFilterFree"]')).to_have_text(cost_free)
     expect(page.locator("[data-type=food] .hm-category-count")).to_have_text("1")
     expect(page.locator("#search")).to_have_attribute("aria-label", label)
     expect(page.locator("#helpmapLanguage")).to_have_value(language)
@@ -193,6 +203,22 @@ def main():
             page.reload()
             assert_copy(page, "ru")
             expect(page.locator("#resourceList")).to_contain_text("Выберите штат")
+            assert not javascript_errors, javascript_errors
+            # The category control still means every category when Free is selected.
+            # Keep this at the end of the initial context so exact prior network
+            # request counts and localization assertions stay intact.
+            choose_lang("en")
+            free_tab=page.locator('[data-service-cost="free"]')
+            free_tab.scroll_into_view_if_needed()
+            free_tab.click()
+            expect(free_tab).to_have_attribute("aria-pressed","true")
+            expect(page.locator('[data-service-cost="all"]')).to_have_attribute("aria-pressed","false")
+            expect(page.locator('[data-type="all"] .category-label')).to_have_text("All categories")
+            expect(page.locator('[data-service-cost="free"] [data-i18n="serviceFilterFree"]')).to_have_text("Free services")
+            if opts.screenshots:
+                page.locator("#serviceFilterHeading").evaluate("(e)=>e.scrollIntoView({block:'start'})")
+                page.screenshot(path=opts.screenshots / f"{opts.engine}-iphone14-distinct-filter-labels-after.png",
+                                animations="disabled",scale="css")
             assert not javascript_errors, javascript_errors
             context.close()
             context = browser.new_context(locale="es-MX")
