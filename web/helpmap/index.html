@@ -1628,7 +1628,12 @@
       medical: ["referralMedical", "https://findahealthcenter.hrsa.gov/"],
       legal: ["referralLegal", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"],
       jobs: ["referralJobs", "https://cloudfront.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx"],
-      wic: ["referralWic", "https://www.fns.usda.gov/wic/program-contacts"]
+      wic: ["referralWic", "https://www.fns.usda.gov/wic/program-contacts"],
+      snap: ["referralSnapOffice", "https://www.usa.gov/food-stamps"],
+      education: ["referralEnglish", "https://www.usa.gov/learn-english"],
+      "rental-assistance": ["referralEmergencyRent", "https://www.usa.gov/emergency-pay-rent"],
+      financial: ["referralFinancialHelp", "https://www.usa.gov/benefit-finder"],
+      disability: ["referralDisabilityHelp", "https://acl.gov/HousingandServices/FindHelp"]
     };
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2150,6 +2155,9 @@
             row.appendChild(link);
             links.appendChild(row);
           }
+          const note = document.createElement("p");
+          note.textContent = t("medicalReferralNote");
+          empty.appendChild(note);
           empty.appendChild(links);
         } else {
           empty.textContent = searchState === "loading"

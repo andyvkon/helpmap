@@ -708,6 +708,35 @@ def main():
                     public_page.close()
                     with db.get_conn() as conn:
                         conn.execute("DELETE FROM grants WHERE id IN (?,?,?)",(job_id,unknown_id,hrsa_id))
+                # Exercise the actual empty/error view in both hosted engines.
+                # This is an isolated rendering fixture, not a live directory lookup.
+                expected_referrals = {
+                    "snap": "https://www.usa.gov/food-stamps",
+                    "education": "https://www.usa.gov/learn-english",
+                    "rental-assistance": "https://www.usa.gov/emergency-pay-rent",
+                    "financial": "https://www.usa.gov/benefit-finder",
+                    "disability": "https://acl.gov/HousingandServices/FindHelp",
+                }
+                referral_fixture = """([category,state])=>{
+                    const prevCategories=selectedCategories,prevState=searchState;
+                    try{
+                        selectedCategories=[category];searchState=state;
+                        updateResourceList([]);
+                        const item=document.querySelector('#resourceList .empty-results');
+                        return {note:item.querySelector('p')?.textContent||'',
+                            links:[...item.querySelectorAll('a')].map(a=>[a.href,a.target,a.rel]),
+                            expectedNote:t('medicalReferralNote')};
+                    }finally{selectedCategories=prevCategories;searchState=prevState;}
+                }"""
+                for category, url in expected_referrals.items():
+                    for state in ("empty","error"):
+                        result=page.evaluate(referral_fixture,[category,state])
+                        assert result["links"]==[[url,"_blank","noopener noreferrer"],
+                            ["https://211.org/","_blank","noopener noreferrer"]],result
+                        assert result["note"] and result["note"]==result["expectedNote"],result
+                for state in ("idle","loading"):
+                    result=page.evaluate(referral_fixture,["education",state])
+                    assert not result["links"] and not result["note"],result
                 assert not errors, errors
                 print(f"{args.engine}/{profile}: exact category union, coarse on-demand coordinates, "
                       "no location storage or automatic area requests, ZIP flow, focus restoration passed")
