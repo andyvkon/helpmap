@@ -40,9 +40,15 @@
           <option value="draft">Черновики</option>
           <option value="published">Опубликованные</option>
         </select>
+        <label for="resourceSearch">Поиск по названию или описанию</label>
+        <input id="resourceSearch" type="search" maxlength="200">
         <button id="loadResources" type="button">Загрузить</button>
-        <p id="status" role="status" aria-live="polite"></p>
-        <ul id="list"></ul>
+        <p id="status" role="status" aria-live="polite" tabindex="-1"></p>
+        <ul id="list" aria-label="Ресурсы"></ul>
+        <nav id="resourcePages" aria-label="Страницы ресурсов">
+          <button id="prevResources" type="button" disabled>Предыдущая</button>
+          <button id="nextResources" type="button" disabled>Следующая</button>
+        </nav>
       </section>
     </main>
   </body>

@@ -5,7 +5,7 @@ const list = document.getElementById("list");
 const filter = document.getElementById("filter");
 let loadGeneration = 0;
 
-async function adminRequest(path, method = "GET", body) {
+async function adminRequest(path, method = "GET", body, signal) {
   if (!token.value) {
     token.focus();
     throw new Error("Введите X-Admin-Token.");
@@ -13,6 +13,7 @@ async function adminRequest(path, method = "GET", body) {
   const response = await fetch(path, {
     method,
     cache: "no-store",
+    signal,
     headers: { "X-Admin-Token": token.value, "Accept": "application/json", ...(body ? {"Content-Type":"application/json"} : {}) },
     ...(body ? {body:JSON.stringify(body)} : {}),
   });
@@ -23,16 +24,44 @@ async function adminRequest(path, method = "GET", body) {
   return response.json();
 }
 
-async function loadResources() {
-  const generation = ++loadGeneration;
+const search = document.getElementById("resourceSearch");
+const prevResources = document.getElementById("prevResources");
+const nextResources = document.getElementById("nextResources");
+let listAbort = null, before = null, nextBefore = null, previous = [];
+const PAGE_SIZE = 50;
+function resetResources() {
+  ++loadGeneration;
+  listAbort?.abort();
+  before = nextBefore = null;
+  previous = [];
   list.replaceChildren();
   status.textContent = "";
+  prevResources.disabled = nextResources.disabled = true;
+}
+async function loadResources(restart = true, focus = false) {
+  if (restart) resetResources();
+  const generation = ++loadGeneration;
+  listAbort?.abort();
+  const controller = new AbortController();
+  listAbort = controller;
+  const state = filter.value === "published" ? "published" : "draft";
+  const q = search.value;
+  const cursor = before;
+  list.replaceChildren();
+  prevResources.disabled = nextResources.disabled = true;
+  status.textContent = "Загрузка…";
   try {
-    const state = filter.value === "published" ? "published" : "draft";
-    const items = await adminRequest(`/api/v2/grants/?include_status=${state}`);
+    const params = new URLSearchParams({status: state, limit: String(PAGE_SIZE)});
+    if (q) params.set("q", q);
+    if (cursor !== null) params.set("before", cursor);
+    const result = await adminRequest("/api/v2/admin/resources?" + params, "GET", undefined, controller.signal);
     if (generation !== loadGeneration) return;
-    for (const item of items) {
-      if (!Number.isSafeInteger(item.id)) continue;
+    if (!result.items.length && previous.length) {
+      before = previous.pop();
+      return loadResources(false, focus);
+    }
+    nextBefore = result.next_before;
+    for (const item of result.items) {
       const row = document.createElement("li");
       const label = document.createElement("span");
       label.textContent = `${item.title || "Без названия"} (id=${item.id})`;
@@ -45,31 +74,51 @@ async function loadResources() {
         publish.disabled = true;
         try {
           await adminRequest(`/api/v2/grants/${item.id}/${action}`, "PATCH");
-          await loadResources();
+          if (generation === loadGeneration) await loadResources(false, true);
         } catch (error) {
-          status.textContent = error.message;
-          publish.disabled = false;
+          if (generation === loadGeneration) {
+            status.textContent = error.message;
+            publish.disabled = false;
+          }
         }
       });
       row.append(label, publish);
       list.append(row);
     }
-    status.textContent = list.childElementCount ? `Записей: ${list.childElementCount}` : "Записей нет.";
+    status.textContent = `Показано: ${result.items.length}. Всего записей: ${result.total}. Страница: ${previous.length + 1}.`;
+    prevResources.disabled = previous.length === 0;
+    nextResources.disabled = nextBefore === null;
+    if (focus) status.focus();
   } catch (error) {
-    if (generation === loadGeneration) status.textContent = error.message;
+    if (generation === loadGeneration) {
+      status.textContent = error.message;
+      // Previous remains a recovery path after a failed page request.
+      prevResources.disabled = previous.length === 0;
+      if (focus) status.focus();
+    }
   }
 }
-
-document.getElementById("loadResources").addEventListener("click", loadResources);
-filter.addEventListener("change", loadResources);
+document.getElementById("loadResources").addEventListener("click", () => loadResources());
+filter.addEventListener("change", () => loadResources());
+nextResources.addEventListener("click", () => {
+  if (nextBefore === null) return;
+  previous.push(before);
+  before = nextBefore;
+  loadResources(false, true);
+});
+prevResources.addEventListener("click", () => {
+  if (!previous.length) return;
+  before = previous.pop();
+  loadResources(false, true);
+});
+search.addEventListener("input", resetResources);
+search.addEventListener("keydown", event => {
+  if (event.key === "Enter") loadResources();
+});
 token.addEventListener("keydown", event => {
   if (event.key === "Enter") loadResources();
 });
-token.addEventListener("input", () => {
-  ++loadGeneration;
-  list.replaceChildren();
-  status.textContent = "";
-});
+token.addEventListener("input", resetResources);
 
 
 // Never store the token or the private CSV in browser storage.

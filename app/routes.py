@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Optional, List, Literal
 from math import isfinite
 from urllib.parse import urlsplit
 from fastapi import APIRouter, Query, HTTPException, Depends, Header, Path
@@ -46,6 +46,44 @@ def list_grants(
     rows = [dict(r) for r in cursor.fetchall()]
     conn.close()
     return rows
+
+# Bounded private moderation list; legacy public and write contracts remain unchanged.
+@router.get('/v2/admin/resources')
+def list_admin_resources(
+    status: Literal['draft', 'published'] = 'draft',
+    limit: int = Query(50, ge=1, le=200),
+    before: Optional[str] = Query(None, pattern=r'^[1-9][0-9]{0,18}$'),
+    q: Optional[str] = Query(None, max_length=200),
+    _ = Depends(require_admin),
+):
+    if before is not None and int(before) > 2**63-1:
+        raise HTTPException(422, 'Invalid resource cursor')
+    where = 'status = ?'
+    params = [status]
+    if q:
+        where += ' AND (title LIKE ? OR summary LIKE ?)'
+        params += [f'%{q}%', f'%{q}%']
+    conn = get_conn()
+    try:
+        # A consistent total and page within this request, not a cross-request snapshot.
+        conn.execute('BEGIN')
+        total = conn.execute('SELECT COUNT(*) FROM grants WHERE ' + where, params).fetchone()[0]
+        if before is not None:
+            where += ' AND id < ?'
+            params.append(int(before))
+        rows = conn.execute(
+            'SELECT id, title, category, address, city, state, zip FROM grants WHERE '
+            + where + ' ORDER BY id DESC LIMIT ?', [*params, limit + 1],
+        ).fetchall()
+        items = [dict(row) for row in rows[:limit]]
+        # Decimal strings preserve the full SQLite ID domain in JavaScript.
+        for row in items:
+            row['id'] = str(row['id'])
+        return {'items': items, 'total': total,
+                'next_before': items[-1]['id'] if len(rows) > limit else None}
+    finally:
+        conn.close()
+
 
 # --- 2. СОЗДАНИЕ НОВОЙ ТОЧКИ (ДЛЯ АДМИНКИ) ---
 @router.post('/v2/grants/')
