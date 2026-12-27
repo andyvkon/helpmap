@@ -9,19 +9,25 @@ MAP="""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <a id="helpmapFavoritesShortcut" href="./favorites.html">Favorites</a>
 <p id="favoriteListStatus" role="status"></p><ul id="resourceList"><li id="row" class="hm-resource-row"><button class="resource-item" id="label">Synthetic employment</button></li><li id="unsafe">Protected</li></ul>
 <div id="detail"></div><div id="marker"></div><div id="snap-detail"></div><div id="snap-unsafe"></div>
-<div id="nav-match"></div><div id="nav-mismatch"></div><div id="nav-protected"></div><div id="nav-ordinary"></div><script src="./i18n.js"></script><script src="./favorites.js"></script><script src="./resource-link.js"></script></body></html>"""
+<div id="nav-match"></div><div id="nav-mismatch"></div><div id="nav-protected"></div><div id="nav-ordinary"></div><div id="nav-proof"></div><div id="nav-stale"></div><div id="nav-confidential"></div><script src="./i18n.js"></script><script src="./favorites.js"></script><script src="./resource-link.js"></script></body></html>"""
 KEY="helpmap.favorites.jobcorps.v1"
 
 def main():
     with sync_playwright() as pw:
         browser=pw.chromium.launch()
         ctx=browser.new_context(viewport={"width":390,"height":844},has_touch=True,reduced_motion="reduce")
-        traffic=[]
+        traffic=[];direction_calls=[]
         def intercept(route):
             url=urlparse(route.request.url)
             traffic.append(url.path)
             if url.netloc not in ("staging.myhelpmap.com","myhelpmap.com"):
                 route.abort();return
+            if url.path=="/api/v2/resources/staging-directions":
+                direction_calls.append((url.netloc,route.request.method,route.request.post_data_json))
+                if url.netloc=="staging.myhelpmap.com" and route.request.method=="POST" and route.request.post_data_json=={"resource_id":988}:
+                    route.fulfill(json={"id":988,"status":"draft","category":"legal","title":"Public fixture legal office","address":"10 Fixture Rd","city":"Palatine","state":"IL","zip":"60074","source_name":"U.S. DOJ EOIR Recognized Organizations Roster","source_url":"https://www.justice.gov/eoir/media/1398081/dl?inline=","source_record_id":"eoir:"+"a"*24})
+                else:route.fulfill(status=404,body="Unavailable")
+                return
             filename=url.path.rsplit("/",1)[-1]
             if filename=="index.html":route.fulfill(body=MAP,content_type="text/html")
             elif filename in ("favorites.html","favorites.js","favorites.css","i18n.js","public-nav.css","resource-link.js"):
@@ -44,14 +50,25 @@ def main():
               window.HelpMapFavorites.mountAction(document.getElementById('snap-unsafe'),{...snap,protected_address:true},true);
               const h={id:987,status:'draft',type:'affordable-housing',title:'Synthetic HUD property',state:'IL',city:'Palatine',zip:'60074',address:'10 Fixture Rd',source:'HUD Multifamily Properties - Assisted',sourceUrl:'https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0',source_record_id:'800001167'};
               const entry=['IL','60074','10FIXTURERD',1,'family',1,10,null], navMount=(id,r,e)=>HelpMapResourceLink.mountNavigation(document.getElementById(id),r,HelpMapI18n,e);
+              const eoir={...h,id:988,category:'legal',type:'legal',title:'Public fixture legal office',
+                source_name:'U.S. DOJ EOIR Recognized Organizations Roster',source_url:'https://www.justice.gov/eoir/media/1398081/dl?inline=',source_record_id:'eoir:'+ 'a'.repeat(24)};
+              const proof=Object.fromEntries(['id','status','category','title','address','city','state','zip','source_name','source_url','source_record_id'].map(k=>[k,eoir[k]]));
+              HelpMapResourceLink.draftNavigationProof(eoir).then(p=>HelpMapResourceLink.mountNavigation(document.getElementById('nav-proof'),eoir,HelpMapI18n,null,p));
+              HelpMapResourceLink.mountNavigation(document.getElementById('nav-stale'),eoir,HelpMapI18n,null,{...proof,id:990});
+              HelpMapResourceLink.mountNavigation(document.getElementById('nav-confidential'),{...eoir,protected_address:true},HelpMapI18n,null,proof);
               navMount('nav-match',h,entry);navMount('nav-mismatch',h,[...entry.slice(0,2),'OTHERADDRESS',...entry.slice(3)]);navMount('nav-protected',{...h,protected_address:true},entry);navMount('nav-ordinary',{...h,category:'jobs',type:'jobs'},entry);
             }""")
         stage="https://staging.myhelpmap.com"
         mount(stage)
         expect(page.locator("#nav-match .hm-map-actions a")).to_have_count(2)
         expect(page.locator("#nav-match .hm-address-text")).to_have_text("10 Fixture Rd, Palatine, IL 60074")
-        assert page.locator("#nav-match .hm-map-actions a").evaluate_all("(links)=>links.every(a=>new URL(a.href).searchParams.get('query')==='10 Fixture Rd, Palatine, IL 60074')")
-        for denied in ("nav-mismatch","nav-protected","nav-ordinary"):expect(page.locator(f"#{denied} a")).to_have_count(0)
+        assert page.locator("#nav-match .hm-map-actions a").evaluate_all("(links)=>links.every(a=>new URL(a.href).searchParams.get('destination')==='10 Fixture Rd, Palatine, IL 60074')")
+        for width in (320,390,1024):
+            page.set_viewport_size({"width":width,"height":844})
+            expect(page.locator("#nav-proof .hm-map-actions a")).to_have_count(2)
+            assert page.locator("#nav-proof .hm-map-actions a").evaluate_all("(links)=>links.every(a=>new URL(a.href).searchParams.get('destination')==='10 Fixture Rd, Palatine, IL 60074' && a.rel==='noopener noreferrer' && a.referrerPolicy==='no-referrer')")
+        page.set_viewport_size({"width":390,"height":844})
+        for denied in ("nav-mismatch","nav-protected","nav-ordinary","nav-stale","nav-confidential"):expect(page.locator(f"#{denied} a")).to_have_count(0)
         star=page.locator("#row .hm-favorite-star")
         expect(star).to_have_text("☆")
         expect(page.locator("#unsafe button")).to_have_count(0)
@@ -113,11 +130,13 @@ def main():
         page.evaluate("HelpMapI18n.setLanguage('en')")
         mount("https://myhelpmap.com")
         expect(page.locator("#nav-match a")).to_have_count(0)
-        assert not any("/maps/search/" in path or path=="/search" for path in traffic),traffic
+        expect(page.locator("#nav-proof a")).to_have_count(0)
+        assert not any("/maps/dir/" in path or path=="/directions" for path in traffic),traffic
         expect(page.locator("#snap-detail button")).to_have_count(0)
         expect(page.locator("#row .hm-favorite-star")).to_have_count(0)
         expect(page.locator("#detail button")).to_have_count(0)
-        assert not any("/api/" in path or "resource.html" in path for path in traffic),traffic
+        assert direction_calls and all(x==("staging.myhelpmap.com","POST",{"resource_id":988}) for x in direction_calls),direction_calls
+        assert not any(("/api/" in path and path!="/api/v2/resources/staging-directions") or "resource.html" in path for path in traffic),traffic
         ctx.close();browser.close()
         print("PASS synthetic staging-only draft star, reload, local ID/name/scope, locale, no public detail link, focus/clear cross-tab and public denial / no API calls.")
 if __name__=="__main__":main()

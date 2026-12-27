@@ -11,7 +11,25 @@
   function addressText(r){
     return [r?.address,r?.city,[r?.state,r?.zip].filter(Boolean).join(' ')].map(v=>String(v||'').trim()).filter(Boolean).join(', ');
   }
-  function navigation(r,hudEntry=null){
+  // A proof comes only from the same-origin, closed Staging endpoint. Match
+  // the complete displayed identity so stale asynchronous replies fail closed.
+  function draftProofMatches(r,p){
+    if(root.location?.hostname!=='staging.myhelpmap.com'||r?.status!=='draft'||!Number.isSafeInteger(r.id)||r.id<=0||!p||p.status!=='draft'||p.id!==r.id)return false;
+    const fields={category:r.category||r.type,title:r.title||r.name,address:r.address,city:r.city,state:r.state,zip:r.zip,
+      source_name:r.source_name||r.source,source_url:r.source_url||r.sourceUrl,source_record_id:r.source_record_id};
+    return categories.has(String(fields.category||'').trim().toLowerCase())&&Object.entries(fields).every(([k,v])=>typeof v==='string'&&v.trim().length>0&&typeof p[k]==='string'&&p[k].trim()===v.trim());
+  }
+  async function draftNavigationProof(r){
+    if(root.location?.hostname!=='staging.myhelpmap.com'||r?.status!=='draft'||!Number.isSafeInteger(r.id)||r.id<=0||
+      !categories.has(String(r.category||r.type||'').trim().toLowerCase())||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]))return null;
+    try{
+      const response=await root.fetch('/api/v2/resources/staging-directions',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({resource_id:r.id}),credentials:'same-origin',cache:'no-store',referrerPolicy:'no-referrer'});
+      if(!response.ok)return null;
+      const proof=await response.json();return draftProofMatches(r,proof)?proof:null;
+    }catch{return null;}
+  }
+  function navigation(r,hudEntry=null,proof=null){
     const [street,city,rawState,zip]=[r?.address,r?.city,r?.state,r?.zip].map(v=>String(v||'').trim());
     const state=rawState.toUpperCase(), knownState=/^(?:AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)$/.test(state);
     const kind=String(r?.category||r?.type||'').trim().toLowerCase();
@@ -19,19 +37,19 @@
     const hud=root.location?.hostname==='staging.myhelpmap.com'&&r?.status==='draft'&&kind==='affordable-housing'&&Number.isSafeInteger(r.id)&&r.id>0&&
       String(r.source_name??r.source??'')==='HUD Multifamily Properties - Assisted'&&String(r.source_url??r.sourceUrl??'')==='https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0'&&/^\d{9}$/.test(String(r.source_record_id??''))&&
       Array.isArray(hudEntry)&&hudEntry.length===8&&hudEntry[0]===state&&hudEntry[1]===zip&&hudEntry[2]===street.toUpperCase().replace(/[^A-Z0-9]/g,'')&&hudEntry[5]===1;
-    if((!eligible(r)&&!hud)||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k])||
+    if((!eligible(r)&&!hud&&!draftProofMatches(r,proof))||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k])||
        /\b(?:confidential|undisclosed|withheld|safe house|domestic violence|shelter|battered|survivors?)\b/i.test([r?.name,r?.title,street].filter(Boolean).join(' ')))return null;
     if(!knownState||!/^\d{5}(?:-\d{4})?$/.test(zip)||!/^\d{1,8}[a-z]?(?:-\d{1,8}[a-z]?)?\s+\S/i.test(street)||street.length>200||!/^\p{L}[\p{L}\p{M} .'-]{0,79}$/u.test(city)||/[\x00-\x1f\x7f<>@]/.test(street)||/https?:\/\/|\bp\.?\s*o\.?\s*box\b/i.test(street))return null;
     const address=[street,city,state+' '+zip].join(', ');
-    const google=new URL('https://www.google.com/maps/search/');google.searchParams.set('api','1');google.searchParams.set('query',address);
-    const apple=new URL('https://maps.apple.com/search');apple.searchParams.set('query',address);
+    const google=new URL('https://www.google.com/maps/dir/');google.searchParams.set('api','1');google.searchParams.set('destination',address);
+    const apple=new URL('https://maps.apple.com/directions');apple.searchParams.set('destination',address);
     return {address,google:google.href,apple:apple.href};
   }
-  function mountNavigation(host,r,i18n,hudEntry=null){
+  function mountNavigation(host,r,i18n,hudEntry=null,proof=null){
     if(!host)return;host.replaceChildren();
     const text=addressText(r);host.hidden=!text;if(!text)return;
     const label=document.createElement('div');label.className='hm-address-label';label.dataset.i18n='shareAddress';label.textContent=i18n.t('shareAddress');host.append(label);
-    const nav=navigation(r,hudEntry),value=document.createElement(nav?'a':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
+    const nav=navigation(r,hudEntry,proof),value=document.createElement(nav?'a':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
     const secure=(a,url)=>{a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';};
     if(nav)secure(value,nav.google);host.append(value);if(!nav)return;
     const actions=document.createElement('div');actions.className='hm-map-actions';
@@ -80,6 +98,6 @@
       return {status:"copied",url};
     }catch{return {status:"manual",url};}
   }
-  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation});
+  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof});
   if(typeof module==="object"&&module.exports)module.exports=api;else root.HelpMapResourceLink=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

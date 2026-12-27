@@ -1582,10 +1582,10 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261223-detail-share"></script>
+  <script src="./i18n.js?v=20261226-source-hours"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
-  <script src="./opening-hours.js?v=20261223-hours"></script>
-  <script src="./resource-link.js?v=20261223-detail-share"></script>
+  <script src="./opening-hours.js?v=20261226-source-hours"></script>
+  <script src="./resource-link.js?v=20261226-staging-directions"></script>
   <script src="./favorites.js?v=20261223-r64-inline-status"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
@@ -2457,6 +2457,16 @@
           if (entry && detailProgramRequest === programRequest && housingProgram.isConnected) {
             drawHousingProgram(r, entry, housingProgram);
             window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,entry);
+          }
+        });
+      }
+      // Separate, same-origin proof for a public Pending Review address.
+      // A late reply may never replace a different resource's address.
+      if (STAGING_PREVIEW && r.status === "draft" && !window.HelpMapHousingPrograms?.isHud(r)) {
+        window.HelpMapResourceLink?.draftNavigationProof?.(r).then(proof => {
+          const host = $("detailAddress");
+          if (proof && detailProgramRequest === programRequest && host?.isConnected) {
+            window.HelpMapResourceLink?.mountNavigation?.(host,r,i18n,null,proof);
           }
         });
       }

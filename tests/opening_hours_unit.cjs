@@ -77,7 +77,9 @@ const n=new E("div"), unsafe="<script>alert(1)</script>";
 H.mount(n,{working_hours:unsafe});
 assert.equal(n.children[2].textContent,unsafe);
 assert.equal(n.children[3].dataset.i18n,"hoursHolidayNote");
-assert.equal(n.children[0].children[1].dataset.i18n,unknown);
+assert.equal(n.children[0].children[1].dataset.i18n,"hoursReportedUnconfirmed");
+assert.equal(H.profile({working_hours:"private",protected_address:true}).raw,"");
+assert.equal(H.profile({working_hours:"private",title:"Confidential office"}).raw,"");
 H.mount(n,{});assert.equal(n.children.length,2);
 const index=fs.readFileSync(require.resolve("../web/helpmap/index.html"),"utf8");
 const resource=fs.readFileSync(require.resolve("../web/helpmap/resource.html"),"utf8");
@@ -87,7 +89,7 @@ assert.ok(index.includes('HelpMapOpeningHours?.mount($("detailOpeningHours"), r)
 assert.ok(resource.includes('id="resourceOpeningHours"'));
 assert.ok(rjs.includes('HelpMapOpeningHours?.mount($("resourceOpeningHours"), r)'));
 assert.ok(!rjs.includes('field(fields,"hours",r.working_hours)'));
-for(const k of ["hoursStatusUnknown","hoursSourceReported","hoursOpenScheduled","hoursClosedScheduled","hoursHolidayNote"]){
+for(const k of ["hoursStatusUnknown","hoursReportedUnconfirmed","hoursSourceReported","hoursOpenScheduled","hoursClosedScheduled","hoursHolidayNote"]){
  const line=i18n.split("\n").find(l=>l.trim().startsWith(k+":"));
  assert.ok(line&&JSON.parse(line.slice(line.indexOf("[")).replace(/,\s*$/,"")).length===4,k);
 }

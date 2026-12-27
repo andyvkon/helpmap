@@ -1,5 +1,6 @@
 """Read-only, bounded search of published map resources."""
 import re
+import json
 from heapq import heappush, heapreplace
 from collections import Counter
 from math import asin, cos, degrees, isfinite, radians, sin, sqrt
@@ -8,7 +9,9 @@ from fastapi import APIRouter, HTTPException, Query, Path, Response
 from pydantic import BaseModel, Field, StrictInt, field_validator
 
 from app.db import get_conn
-from app.staging_preview import scope as staging_scope
+from app import staging_preview
+from app.staging_preview import scope as staging_scope, identity as staging_identity
+from app.staging_review_import import STATES as DIRECTION_STATES
 from app.service_cost import (ServiceCost, add_service_filter, register_service_cost,
                               SERVICE_COST_SQL, COST_BUCKETS, selected_service_costs)
 from app.resource_categories import LABELS, LEGACY_ALIASES, HOUSING_CATEGORIES
@@ -456,6 +459,116 @@ def public_resource_detail(resource_id: int = Path(ge=1, le=2**53-1)):
         if row is None:
             raise HTTPException(404, "Public resource unavailable")
         return dict(row)
+    finally:
+        conn.close()
+
+
+
+# Staging directions are deliberately separate from public deep links. The
+# client requests one already visible draft only when its detail card opens.
+# The original guarded import must identify a public service location, and
+# the current record must still exactly match the import identity.
+DIRECTION_LOCATION_KINDS = {
+    "jobs": {"public_office", "public_intake_office", "public_workforce_center",
+             "public_small_business_advising_office", "public_youth_workforce_referral"},
+    "legal": {"public_office", "public_intake_office", "public_nonprofit_immigration_legal_office",
+              "public_nonprofit_immigration_legal_office_pending_renewal", "public_pro_bono_referral",
+              "public_older_adult_legal_referral"},
+    "education": {"public_adult_education_site", "public_intake_office", "public_office"},
+    "food": {"public_food_distribution", "public_food_pantry", "public_meal_site", "public_community_meal"},
+    "clothing": {"public_clothing_distribution", "public_intake_office"},
+    "snap": {"public_office", "public_intake_office", "public_snap_application_office"},
+    "wic": {"public_wic_clinic", "public_permanent_wic_clinic", "public_intake_office"},
+    "utility": {"public_intake_office", "public_energy_assistance_intake", "public_office"},
+    "rental-assistance": {"public_rental_intake", "public_intake_office", "public_office"},
+    "affordable-housing": {"public_intake_office", "public_office"},
+    "financial": {"public_intake_office", "public_office"},
+    "tax-preparation": {"public_year_round_vita_appointment_site", "public_appointment_intake", "public_intake_office"},
+    "benefits": {"public_social_security_field_office", "public_office", "public_intake_office"},
+    "disability": {"public_vocational_rehabilitation_office", "public_intake_office", "public_office"},
+    "medical": {"public_registry_clinic", "public_clinic", "public_intake_office"},
+    "free-clinics": {"public_free_clinic"},
+    "medical-financial-assistance": {"public_medical_financial_assistance_office"},
+    "health-insurance-enrollment": {"public_health_insurance_enrollment_office"},
+    "dental": {"public_clinic", "public_intake_office"},
+    "veterans": {"public_clinic", "public_intake_office", "public_office"},
+}
+DIRECTION_FIELDS = ("id","status","category","title","address","city","state","zip",
+                    "source_name","source_url","source_record_id")
+_DIRECTION_PROTECTED = re.compile(
+    r"\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|"
+    r"battered|survivors?|private residence|home[- ]based|residential)\b", re.I)
+
+
+class StagingDirectionLookup(BaseModel):
+    resource_id: StrictInt = Field(ge=1, le=2**53-1)
+
+
+def public_direction_identity(row):
+    category = row["category"]
+    title, street, city, state, zipcode = (str(row[f] or "").strip()
+                                           for f in ("title","address","city","state","zip"))
+    if category not in DIRECTION_LOCATION_KINDS or state not in DIRECTION_STATES:
+        return False
+    if not title or len(title)>150 or _DIRECTION_PROTECTED.search(" ".join((title,street))):
+        return False
+    if category=="legal" and (re.search(r"\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b",title) or re.search(r"\b\d{1,6}\s+[^,]{1,45}\b(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way)\b",title,re.I) or street.lower() in title.lower()):
+        return False
+    if re.search(r"[\x00-\x1f\x7f<>@]", title+" "+street) or re.search(r"https?://|\bp\.?\s*o\.?\s*box\b|\b(?:apt|apartment)\b", street, re.I):
+        return False
+    if not re.fullmatch(r"\d{5}(?:-\d{4})?", zipcode) or not re.match(r"^\d{1,8}[A-Za-z]?(?:-\d{1,8}[A-Za-z]?)?\s+\S",street):
+        return False
+    if not city or len(city)>80 or len(street)>200 or not row["source_record_id"]:
+        return False
+    return True
+
+
+def guarded_direction_identity(conn, row):
+    # No inference from an arbitrary "public_" prefix or from mappability.
+    # Reject changed source/address/title/coordinates and malformed raw data.
+    fingerprint = staging_identity(row)
+    if not fingerprint or not public_direction_identity(row):
+        return False
+    for item in conn.execute("""SELECT raw_data FROM resource_source_records
+        WHERE resource_id=? AND source_name=? AND source_record_id=? AND needs_review=1""",
+        (row["id"],row["source_name"],row["source_record_id"])):
+        try:
+            raw = json.loads(item["raw_data"])
+            if (not isinstance(raw,dict) or raw.get("preview_review")!="REVIEW_ONLY_RELEASE_PENDING"
+                or raw.get("location_kind") not in DIRECTION_LOCATION_KINDS[row["category"]]
+                or any(raw.get(k) for k in ("confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"))
+                or staging_identity(raw)!=fingerprint):
+                continue
+            return True
+        except (TypeError, ValueError, KeyError):
+            continue
+    # Narrow legacy EOIR roster exception: approved exact fingerprint plus
+    # the federal public-organization roster's existing source and ID shape.
+    # Staging scope has already checked the current withdrawal list.
+    if (row["category"]=="legal"
+        and row["source_name"] in {"U.S. DOJ EOIR Recognized Organizations Roster", "U.S. DOJ Executive Office for Immigration Review"}
+        and re.fullmatch(r"https://www\.justice\.gov/eoir/media/1398081/dl\?inline(?:=|#page=[0-9]{1,4})",str(row["source_url"]))
+        and re.fullmatch(r"eoir:[0-9a-f]{24}",str(row["source_record_id"]))):
+        return fingerprint in (staging_preview.DATA / "approved_draft_fingerprints.txt").read_text().splitlines()
+    return False
+
+
+@router.post("/v2/resources/staging-directions")
+def staging_directions(lookup: StagingDirectionLookup, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    conn = get_conn()
+    try:
+        conn.execute("BEGIN")
+        guarded = staging_scope(conn, ids=(lookup.resource_id,))
+        sql = ("SELECT " + ",".join(DIRECTION_FIELDS) + ",lat,lng FROM grants WHERE id=? "
+               "AND status='draft' AND lat BETWEEN 18 AND 72 AND lng BETWEEN -180 AND -60 AND " + guarded)
+        row = conn.execute(sql,(lookup.resource_id,)).fetchone()
+        if row is None or not guarded_direction_identity(conn,row):
+            raise HTTPException(404,"Resource directions unavailable")
+        # Only exact fields already shown by the staged resource card; no
+        # coordinates, raw provenance, user location, or private source notes.
+        return {field:row[field] for field in DIRECTION_FIELDS}
     finally:
         conn.close()
 

@@ -1,0 +1,91 @@
+"""Staging-only directions proof: exact public location identity, no live data."""
+import json,tempfile,unittest
+from pathlib import Path
+from unittest.mock import patch
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from app import db, staging_preview as preview, staging_review_import as intake
+from app.nearby_resources import router,DIRECTION_FIELDS
+
+class StagingDirectionsTest(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup)
+        root=Path(temp.name);self.path=root/"fixture.sqlite"
+        for obj,attr,value in ((db,"DB_PATH",self.path),(intake,"STAGING_DB",self.path),(preview,"DATA",root)):
+            p=patch.object(obj,attr,value);p.start();self.addCleanup(p.stop)
+        self.approved=root/"approved_draft_fingerprints.txt";self.approved.write_text("")
+        self.withdrawn=root/"withdrawn_draft_fingerprints.txt";self.withdrawn.write_text("")
+        db.init_db()
+        self.base={"title":"Public fixture office","status":"draft","category":"legal",
+                   "address":"10 Fixture Rd","city":"Elgin","state":"IL","zip":"60123",
+                   "lat":42.0,"lng":-88.0,
+                   "source_name":"U.S. DOJ EOIR Recognized Organizations Roster",
+                   "source_url":"https://www.justice.gov/eoir/media/1398081/dl?inline="}
+        self.seed(1)
+        self.seed(2,category="jobs",kind="public_workforce_center")
+        self.seed(3,category="legal",kind="private_unverified_office")
+        self.seed(4,category="emergency-shelter",kind="public_intake_office")
+        self.seed(5,title="Confidential legal office")
+        self.seed(6,kind=None)
+        self.seed(7,status="published")
+        self.seed(8,kind=None,title="Legacy public office")
+        self.seed(9,category="food",kind="public_food_distribution",private=True)
+        self.seed(10,category="food",kind="public_food_distribution")
+        self.seed(11,address="PO Box 5")
+        self.seed(12,source_name="Different source",kind=None)
+        self.seed(13,category="childcare",kind="public_intake_office")
+        self.seed(14,category="jobs",kind="public_made_up_location")
+        self.seed(15,category="legal",title="Call 312-555-0100")
+        with db.get_conn() as c:
+            legacy=c.execute("SELECT * FROM grants WHERE id IN (8,12)").fetchall()
+            self.approved.write_text("\n".join(preview.identity(r) for r in legacy)+"\n")
+            held=c.execute("SELECT * FROM grants WHERE id=10").fetchone()
+            self.withdrawn.write_text(preview.identity(held)+"\n")
+        app=FastAPI();app.include_router(router,prefix="/api")
+        self.client=TestClient(app)
+
+    def seed(self,rid,kind="public_nonprofit_immigration_legal_office",private=False,**overrides):
+        row={**self.base,**overrides,"id":rid,"source_record_id":"eoir:"+format(rid,"024x")}
+        with db.get_conn() as c:
+            fields=tuple(row)
+            c.execute("INSERT INTO grants("+",".join(fields)+") VALUES("+",".join("?" for _ in fields)+")",tuple(row.values()))
+            if kind is not None:
+                raw={**row,"location_kind":kind,"preview_review":intake.PENDING,"private_note":"NOT_RETURNED"}
+                if private:raw["protected_address"]=True
+                c.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",
+                          (rid,row["source_name"],row["source_record_id"],json.dumps(raw)))
+
+    def lookup(self,rid):return self.client.post("/api/v2/resources/staging-directions",json={"resource_id":rid})
+
+    def test_exact_public_identity_no_private_payload_or_writes(self):
+        before=self.path.read_bytes()
+        for rid in (1,2,8):
+            response=self.lookup(rid)
+            self.assertEqual(response.status_code,200,response.text)
+            self.assertEqual(set(response.json()),set(DIRECTION_FIELDS))
+            self.assertEqual(response.json()["id"],rid)
+            self.assertEqual(response.headers["cache-control"],"no-store")
+            self.assertEqual(response.headers["referrer-policy"],"no-referrer")
+            self.assertNotIn("NOT_RETURNED",response.text)
+        self.assertEqual(self.path.read_bytes(),before)
+
+    def test_nonpublic_changed_withdrawn_and_legacy_spoof(self):
+        for rid in (3,4,5,6,7,9,10,11,12,13,14,15,999999):
+            self.assertEqual(self.lookup(rid).status_code,404,rid)
+        with db.get_conn() as c:
+            c.execute("UPDATE grants SET address='11 Changed Rd' WHERE id=1")
+        self.assertEqual(self.lookup(1).status_code,404)
+        with db.get_conn() as c:
+            old=c.execute("SELECT * FROM grants WHERE id=8").fetchone()
+        self.withdrawn.write_text(preview.identity(old)+"\n")
+        self.assertEqual(self.lookup(8).status_code,404)
+
+    def test_production_no_draft_lookup_strict_id_and_no_get(self):
+        with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
+            self.assertEqual(self.lookup(1).status_code,404)
+        for rid in (0,-1,True,"1",1.5,2**53):
+            self.assertEqual(self.lookup(rid).status_code,422)
+        self.assertEqual(self.client.get("/api/v2/resources/staging-directions").status_code,405)
+        self.assertEqual(self.client.get("/api/v2/resources/public-detail/1").status_code,404)
+
+if __name__=="__main__":unittest.main()

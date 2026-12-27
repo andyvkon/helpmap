@@ -601,6 +601,7 @@
     details: ["Resource details", "Detalles del recurso", "Відомості про ресурс", "Сведения о ресурсе"],
     hours: ["Hours", "Horario", "Години роботи", "Часы работы"],
     hoursStatusUnknown: ["Hours not confirmed", "Horario no confirmado", "Години не підтверджено", "Часы не подтверждены"],
+    hoursReportedUnconfirmed: ["Reported hours · confirm", "Horario informado · confirmar", "Зазначені години · уточніть", "Указанные часы · уточните"],
     hoursSourceReported: ["Reported by the source", "Según la fuente", "За даними джерела", "По данным источника"],
     hoursOpenScheduled: ["Open by schedule", "Abierto según horario", "Відчинено за розкладом", "Открыто по расписанию"],
     hoursClosedScheduled: ["Closed by schedule", "Cerrado según horario", "Зачинено за розкладом", "Закрыто по расписанию"],

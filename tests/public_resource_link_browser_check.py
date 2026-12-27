@@ -29,6 +29,7 @@ def main():
                                      (name,category,state,source,source_url,source_id)).lastrowid
                 food=seed_exact(food_row)
                 wioa=seed_exact(wioa_row)
+                c.execute("UPDATE grants SET working_hours=? WHERE id=?", ("Mon–Fri 9 am–5 pm; confirm holiday hours", food))
 
             browser=pw.chromium.launch()
             try:
@@ -80,6 +81,11 @@ def main():
                     expect(page.locator("#resourcePageTitle")).to_have_text(row[1])
                     page.locator("#helpmapLanguage").select_option("en")
                     if is_food:
+                        expect(page.locator("#resourceAddress .hm-map-actions a")).to_have_count(2)
+                        links=page.locator("#resourceAddress .hm-map-actions a")
+                        assert links.evaluate_all("(links)=>links.every(a=>new URL(a.href).searchParams.get('destination').startsWith('100 Fixture Rd, Fixture, ') && a.rel==='noopener noreferrer' && a.referrerPolicy==='no-referrer')")
+                        expect(page.locator("#resourceOpeningHours .hm-hours-text")).to_have_text("Mon–Fri 9 am–5 pm; confirm holiday hours")
+                        expect(page.locator("#resourceOpeningHours .hm-hours-status")).to_have_text("Reported hours · confirm")
                         expect(page.locator("#publicServiceStatus")).to_contain_text("Free")
                         expect(page.locator("#resourceServiceCost")).to_be_visible()
                         expect(page.locator("#resourceServiceCost")).to_contain_text("Food from this program is free.")

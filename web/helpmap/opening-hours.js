@@ -66,10 +66,13 @@
       s.exceptions[clock.day]:s.weekly[clock.weekday];
     return intervals.some(([a,b])=>a<=clock.minute&&clock.minute<b)?"hoursOpenScheduled":"hoursClosedScheduled";
   }
+  function protectedHours(r){
+    return !r||["shelter","emergency-shelter","emergency_shelter","domestic-violence","domestic_violence"].includes(String(r.category||r.type||"").trim().toLowerCase())||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k])||/\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?)\b/i.test([r.name,r.title].filter(Boolean).join(" "));
+  }
   function rawHours(r){
     // No unstructured detail for protected categories. Source text can include
     // side notes on intake locations. Existing scope guards are unchanged.
-    if(!r||["shelter","emergency-shelter","emergency_shelter","domestic-violence","domestic_violence"].includes(String(r.category||r.type||"").trim().toLowerCase()))return "";
+    if(protectedHours(r))return "";
     const v=r.working_hours??r.hours;
     return typeof v==="string"&&v.length<=1000?v.trim():"";
   }
@@ -77,8 +80,7 @@
     const raw=rawHours(r);
     // Raw text alone, weekly_service_hours numeric duration and browser timezone
     // do not establish Open/Closed. Source/date/holiday coverage are required.
-    const category=String(r?.category||r?.type||"").trim().toLowerCase();
-    const protectedKind=["shelter","emergency-shelter","emergency_shelter","domestic-violence","domestic_violence"].includes(category);
+    const protectedKind=protectedHours(r);
     const provenance=!protectedKind&&typeof (r?.source_url||r?.sourceUrl)==="string"&&
       /^https?:\/\//i.test(r.source_url||r.sourceUrl)&&
       typeof r?.source_record_id==="string"&&r.source_record_id.trim().length>0;
@@ -97,7 +99,7 @@
     node.className="hm-opening-hours";
     const heading=add("div","hm-hours-heading");
     add("span","hm-hours-title","hours",heading);
-    const label=add("span","hm-hours-status",p.status,heading);
+    const label=add("span","hm-hours-status",p.raw&&p.status===STATUS_UNKNOWN?"hoursReportedUnconfirmed":p.status,heading);
     label.classList.toggle("is-open",p.status==="hoursOpenScheduled");
     label.classList.toggle("is-closed",p.status==="hoursClosedScheduled");
     if(p.raw){
