@@ -80,3 +80,78 @@
 }
 #detailCard .hm-contact-block .hm-address-block[hidden]+.hm-contact-phone,
 #resourcePage .hm-contact-block .hm-address-block[hidden]+.hm-contact-phone{border-top:0;margin:0;padding:0}
+
+
+/* Resource card refinement — one visual system, stable native controls.
+ * Keep the map's dark surface and the share page's light surface. */
+#detailCard{
+  --hm-card-bg:#182333;--hm-card-line:#34465d;--hm-card-divider:#34465d;
+  --hm-card-text:#e8f0fa;--hm-card-muted:#b2c1d4;--hm-card-accent:#a9e8cb;
+  --hm-action-bg:#203d36;--hm-action-line:#477d68;--hm-icon-bg:#2d5145;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#resourcePage{
+  --hm-card-bg:#f7fafb;--hm-card-line:#d8e3e6;--hm-card-divider:#d8e3e6;
+  --hm-card-text:#17313e;--hm-card-muted:#48616b;--hm-card-accent:#155f45;
+  --hm-action-bg:#eaf5ee;--hm-action-line:#a3c9b4;--hm-icon-bg:#d6ecdf;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#detailCard h2,#resourcePageTitle{font-weight:720;line-height:1.2;letter-spacing:-.025em;margin-bottom:16px}
+#detailCard .hm-detail-block,#detailCard .hm-program-card,#resourcePage .hm-detail-block,#resourcePage>.cost{
+  background:var(--hm-card-bg);border:1px solid var(--hm-card-line);border-radius:14px;
+  padding:13px 14px;margin:12px 0;min-width:0;
+}
+#detailCard .hm-detail-block .hm-detail-block,#resourcePage .hm-detail-block .hm-detail-block{background:none;border:0;padding:0;margin:0}
+#detailCard .hm-status-summary .hm-service-cost,#detailCard .hm-status-summary .hm-medical-call-guide,
+#detailCard .hm-status-summary .hm-program-eligibility,#detailCard .hm-contact-block .hm-contact-phone,
+#detailCard .hm-contact-block .hm-opening-hours,#resourcePage .hm-status-summary .service-cost,
+#resourcePage .hm-status-summary #publicMedicalCostNote,#resourcePage .hm-status-summary .medical-call-guide,
+#resourcePage .hm-status-summary [data-program-eligibility],#resourcePage .hm-contact-block .hm-contact-phone,
+#resourcePage .hm-contact-block .hm-opening-hours{border-top-color:var(--hm-card-divider)}
+#detailCard .hm-address-label,#detailCard .hm-contact-phone .detail-label,#detailCard .detail-links-row .detail-label,
+#detailCard .hm-program-card .detail-label,#resourcePage .hm-address-label,#resourcePage .hm-contact-phone dt,
+#resourcePage .resource-link-row dt{font-size:12px;font-weight:650;letter-spacing:.015em;text-transform:none;color:var(--hm-card-muted)}
+#detailCard .hm-program-card dl{grid-template-columns:minmax(70px,.85fr) minmax(0,1.75fr);gap:10px 12px;line-height:1.45;font-size:13px}
+#detailCard .hm-program-card dl>dt,#detailCard .hm-program-card dl>dd{padding:7px 0;border-top:1px solid var(--hm-card-divider)}
+#detailCard .hm-program-card .hm-program-caution{color:var(--hm-card-muted);font-size:12px;line-height:1.5;margin:12px 0 0}
+#detailCard .hm-program-card summary{justify-content:space-between}
+#detailCard .hm-qualification,#resourcePage .hm-qualification,#resourcePage .hm-status-summary .hm-qualification{display:block;min-width:0;margin:12px 0 0;padding:0;border:0;background:none}
+#detailCard .hm-qualification a,#resourcePage .hm-qualification a{
+  display:grid;grid-template-columns:30px minmax(0,1fr) 9px;gap:10px;align-items:center;
+  width:100%;min-height:52px;padding:9px 12px;border:1px solid var(--hm-action-line);
+  border-radius:12px;background:var(--hm-action-bg);color:var(--hm-card-accent);
+  text-align:left;font-size:14px;font-weight:650;line-height:1.3;text-decoration:none;overflow-wrap:anywhere;
+}
+#detailCard .hm-qualification a .hm-question,#resourcePage .hm-qualification a .hm-question{
+  display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:9px;
+  background:var(--hm-icon-bg);color:var(--hm-card-accent);font-size:17px;font-weight:700;
+}
+#detailCard .hm-qualification a::after,#resourcePage .hm-qualification a::after{
+  content:"";width:7px;height:7px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);
+}
+#detailCard .hm-program-eligibility,#resourcePage [data-program-eligibility]{font-size:13px;line-height:1.5;color:var(--hm-card-muted)}
+#detailCard [data-program-eligibility]>strong,#resourcePage [data-program-eligibility]>strong{display:block;color:var(--hm-card-text);font-size:14px;margin-bottom:6px}
+#detailCard [data-program-eligibility] a,#resourcePage [data-program-eligibility] a{min-height:44px;display:inline-flex;align-items:center;font-weight:600}
+#detailCard .detail-toolbar .detail-share-btn,#detailCard .detail-toolbar #favoriteAction button{border-radius:12px}
+#detailCard .hm-map-action,#resourcePage .hm-map-action{border-radius:12px}
+#detailCard .hm-map-action-label,#resourcePage .hm-map-action-label{font-size:11px}
+#detailCard .detail-links-row,#resourcePage .resource-link-row{gap:12px}
+#resourcePage .resource-link-row[hidden]{display:none!important}
+#resourcePage .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+#resourcePage .actions button{border:1px solid var(--hm-card-line);border-radius:12px;background:var(--hm-card-bg);font-weight:600}
+#resourcePage .actions button:first-child{background:var(--hm-action-bg);border-color:var(--hm-action-line);color:var(--hm-card-accent)}
+#medicalReferralLinks .hm-medical-referral-actions,.hm-utility-referral-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:7px;margin:8px 0}
+#medicalReferralLinks .hm-medical-referral-actions a,.hm-utility-referrals .hm-utility-referral-actions a{
+  border:1px solid #475c71;background:#203247;border-radius:10px;padding:8px 10px;
+  font-size:13px;font-weight:600;line-height:1.35;text-decoration:none;color:#dceaff;align-items:center;justify-content:center;text-align:center;
+}
+#medicalReferralLinks .hm-medical-referral-actions a:first-child,.hm-utility-referrals .hm-utility-referral-actions a:first-child{
+  background:#203d36;border-color:#477d68;color:#a9e8cb;
+}
+@media(max-width:360px){
+  #detailCard .hm-detail-block,#detailCard .hm-program-card,#resourcePage .hm-detail-block,#resourcePage>.cost{padding:11px 12px}
+  #detailCard .hm-qualification a,#resourcePage .hm-qualification a{padding:8px;gap:8px}
+}
+@media print{
+  #resourcePage .hm-detail-block,#resourcePage>.cost,#resourcePage .hm-qualification a{background:white;border-color:#aaa;color:#000}
+}

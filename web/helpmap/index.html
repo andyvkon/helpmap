@@ -1214,7 +1214,7 @@
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261223-r27">
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
-  <link rel="stylesheet" href="./detail-blocks.css?v=20261226-grouped">
+  <link rel="stylesheet" href="./detail-blocks.css?v=20261226-card-polish">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -2416,8 +2416,8 @@
         (profile.link ? ' <a href="' + escapeAttr(profile.link) + '" target="_blank" rel="noopener" data-i18n="programOfficialInfo"></a>' : '') +
         '</div></details><dl>' +
         '<dt data-i18n="programCost"></dt><dd>' + costGuidance(r, profile) + '</dd>' + row("programFor",profile.audience) +
-        (profile.requirements ? '<dt data-i18n="programRequirements"></dt><dd><span data-i18n="' + profile.requirements + '"></span>' + qualificationLink + '</dd>' : "") + row("programApply",profile.application,"hm-program-apply") + '</dl>' +
-        (!profile.requirements ? qualificationLink : "") +
+        (profile.requirements ? '<dt data-i18n="programRequirements"></dt><dd><span data-i18n="' + profile.requirements + '"></span></dd>' : "") + row("programApply",profile.application,"hm-program-apply") + '</dl>' +
+        qualificationLink +
         (profile.phone ? '<div class="hm-program-phone detail-value"><span data-i18n="programHudPhone"></span>: <a href="tel:+1' + profile.phone + '">' +
           '(' + profile.phone.slice(0,3) + ') ' + profile.phone.slice(3,6) + '-' + profile.phone.slice(6) + '</a></div>' : '') +
         '<p class="hm-program-caution" data-i18n="' + profile.caution + '"></p>';
