@@ -1214,7 +1214,7 @@
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261223-r27">
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
-  <link rel="stylesheet" href="./detail-blocks.css?v=20261227-card-compact2">
+  <link rel="stylesheet" href="./detail-blocks.css?v=20261227-card-compact3">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1658,7 +1658,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261226-utility-referrals"></script>
+  <script src="./i18n.js?v=20261227-card-compact3"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./opening-hours.js?v=20261227-card-compact"></script>
   <script src="./resource-link.js?v=20261227-card-compact"></script>
@@ -2175,6 +2175,11 @@
     function bindDetailPopover(details) {
       if(!details)return;
       let hover=false;
+      const panel=details.querySelector(".hm-cost-popover-panel");
+      const close=document.createElement("button");close.type="button";close.className="hm-popover-close";close.textContent="×";
+      close.dataset.i18nLabel="closeHelpPopover";close.setAttribute("aria-label",t("closeHelpPopover"));
+      close.addEventListener("click",()=>{hover=false;details.open=false;details.querySelector("summary").focus();});
+      panel?.prepend(close);
       const open=()=>{
         detailCardEl.querySelectorAll("details.hm-detail-popover[open]").forEach(other=>{if(other!==details)other.open=false;});
         details.open=true;

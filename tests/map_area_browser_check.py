@@ -815,6 +815,8 @@ def main():
                     public_page.keyboard.press("Enter")
                     expect(public_page.locator("#publicServiceStatus details")).to_have_js_property("open",True)
                     expect(public_page.locator("#publicServiceStatus details a")).to_have_attribute("href","https://bphc.hrsa.gov/compliance/compliance-manual/chapter9")
+                    public_page.locator("#publicServiceStatus .hm-popover-close").click()
+                    expect(public_page.locator("#publicServiceStatus details")).to_have_js_property("open",False)
                     expect(public_page.locator("#publicMedicalCallGuide")).to_be_visible()
                     guide=public_page.locator("#publicMedicalCallGuide details")
                     expect(guide).to_have_js_property("open",False)

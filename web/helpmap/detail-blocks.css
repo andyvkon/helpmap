@@ -192,3 +192,10 @@
 #resourcePage .hm-cost-popover-panel a{display:block;margin:7px 0}
 
 #resourcePage .hm-cost-popover-panel{left:auto;right:0}
+
+#detailCard .hm-popover-close,#resourcePage .hm-popover-close{
+  float:right;display:grid;place-items:center;width:30px;height:30px;min-width:30px;min-height:30px;
+  margin:-3px -4px 4px 8px;padding:0;border:1px solid var(--hm-card-line);border-radius:7px;
+  color:var(--hm-card-text);background:var(--hm-card-bg);font-size:20px;line-height:1;cursor:pointer;
+}
+#detailCard .hm-popover-close:focus-visible,#resourcePage .hm-popover-close:focus-visible{outline:2px solid var(--hm-card-accent);outline-offset:2px}

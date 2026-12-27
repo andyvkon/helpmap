@@ -606,6 +606,7 @@
     programSubsidizedRent: ["Subsidized rent; not guaranteed free", "Alquiler subsidiado; no necesariamente gratis", "Субсидована оренда; не обов'язково безкоштовно", "Субсидируемая аренда; не обязательно бесплатно"],
     programHudRentUnknown: ["Confirm subsidy and rent with property", "Confirma el subsidio y el alquiler con la propiedad", "Уточніть субсидію та орендну плату", "Уточните субсидию и арендную плату"],
     programCostUnknown: ["Confirm with provider", "Confirma con el proveedor", "Уточніть у надавача", "Уточните у поставщика"],
+    closeHelpPopover: ["Close explanation", "Cerrar explicación", "Закрити пояснення", "Закрыть пояснение"],
     costConfirmProvider: ["Confirm with provider", "Confirma con el proveedor", "Уточніть у надавача", "Уточните у поставщика"],
     shareProviderWebsite: ["Share official provider website", "Compartir sitio oficial del proveedor", "Поділитися офіційним сайтом надавача", "Поделиться официальным сайтом организации"],
     shareProviderCopied: ["Provider website copied.", "Sitio del proveedor copiado.", "Сайт надавача скопійовано.", "Сайт организации скопирован."],

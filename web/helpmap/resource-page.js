@@ -60,6 +60,8 @@
       if(p?.kind==="program"){const note=document.createElement("p");message(note,"costNotVerification");panel.append(note);}
       disclosure.append(summary,panel);
       let hover=false;
+      const close=document.createElement("button");close.type="button";close.className="hm-popover-close";close.textContent="×";close.setAttribute("aria-label",i18n.t("closeHelpPopover"));
+      close.addEventListener("click",()=>{hover=false;disclosure.open=false;summary.focus();});panel.prepend(close);
       disclosure.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!disclosure.open){hover=true;disclosure.open=true;}});
       disclosure.addEventListener("pointerleave",()=>{if(hover&&!disclosure.contains(document.activeElement))disclosure.open=false;hover=false;});
       summary.addEventListener("click",e=>{if(hover){e.preventDefault();hover=false;}});
