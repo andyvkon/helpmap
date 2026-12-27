@@ -295,6 +295,44 @@ def main():
                 referral.locator(":scope > summary").click()
                 assert referral.get_attribute("open") is None
 
+                # Utility assistance referrals remain official links, never
+                # map points, category buttons, or count inputs. IL-only links
+                # follow validated geography; the nationwide guides remain.
+                page.locator("[data-type=utility]").click()
+                page.wait_for_function("searchMode==='zip' && (searchState==='ready'||searchState==='empty')")
+                utility=page.locator("#utilityReferralLinks")
+                expect(utility).to_be_visible()
+                utility_before=(len(requests),len(viewports),page.locator("#count").inner_text())
+                utility.locator("summary").click()
+                expect(utility.locator("#utilityIllinoisPrograms")).to_be_visible()
+                expect(utility).to_contain_text("LIHEAP")
+                expect(utility).to_contain_text("Weatherization Assistance Program")
+                expect(utility).to_contain_text("Lifeline")
+                assert utility.locator("a").evaluate_all("(links)=>links.map(a=>a.href)")==[
+                    "https://liheapch.acf.gov/eligible/index.php",
+                    "https://liheapch.acf.gov/db/states.php",
+                    "https://www.usa.gov/help-with-energy-bills",
+                    "https://www.energy.gov/cmei/scep/wap/how-apply-weatherization-assistance",
+                    "https://dceo.illinois.gov/communityservices/utilitybillassistance/howtoapply.html",
+                    "https://dceo.illinois.gov/communityservices/homeweatherization.html",
+                    "https://www.lifelinesupport.org/how-to-apply/"]
+                assert utility.locator("[data-type],[data-medical],.hm-category-count").count()==0
+                assert utility.locator("a").evaluate_all("(links)=>links.every(a=>a.rel==='noopener noreferrer'&&a.referrerPolicy==='no-referrer')")
+                page.evaluate("""()=>{const prior=searchCenter;searchCenter={...searchCenter,state:'IN'};renderMedicalEligibilityReferrals();window.__qaUtilityCenter=prior;}""")
+                expect(utility.locator("#utilityIllinoisPrograms")).to_be_hidden()
+                expect(utility.locator("a[href='https://liheapch.acf.gov/db/states.php']")).to_be_visible()
+                page.evaluate("""()=>{searchCenter=window.__qaUtilityCenter;delete window.__qaUtilityCenter;renderMedicalEligibilityReferrals()}""")
+                expect(utility.locator("#utilityIllinoisPrograms")).to_be_visible()
+                page.evaluate("HelpMapI18n.setLanguage('es')")
+                expect(utility.locator("summary")).to_have_text("Programas oficiales de energía y servicios públicos")
+                page.evaluate("HelpMapI18n.setLanguage('en');localStorage.removeItem('helpmap.language')")
+                utility.locator("summary").click()
+                assert (len(requests),len(viewports),page.locator("#count").inner_text())==utility_before
+                page.locator("[data-type=medical]").click()
+                page.wait_for_function("searchMode==='zip' && searchState==='ready'")
+                expect(page.locator(".resource-name")).to_have_text("Medical QA Fixture")
+                expect(utility).to_be_hidden()
+
                 # Denial preserves an existing ZIP result and actual map/drawer
                 # state, without sending a request or changing its scope.
                 page.evaluate("window.__qaGeoMode='deny'")

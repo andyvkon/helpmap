@@ -717,6 +717,17 @@
     #medicalReferralLinks a { display:flex; align-items:center; min-height:44px;
       color:#a9dcd8; text-decoration:underline; overflow-wrap:anywhere; }
     #medicalReferralLinks p { color:#bac5d8; line-height:1.4; }
+    .hm-utility-referrals {border:1px solid #375373;border-radius:8px;margin:8px 0}
+    .hm-utility-referrals[hidden],.hm-utility-referrals li[hidden]{display:none!important}
+    .hm-utility-referrals summary {display:list-item;min-height:44px;padding:11px 9px;cursor:pointer;color:var(--text)}
+    .hm-utility-referrals ul {margin:4px 8px 8px;padding:0;list-style:none}
+    .hm-utility-referrals li {border-top:1px solid #375373;padding:8px 0;min-width:0}
+    .hm-utility-referrals h3 {font-size:13px;margin:0 0 4px;line-height:1.4;color:var(--text);overflow-wrap:anywhere}
+    .hm-utility-referrals p {margin:5px 8px;color:#bac5d8;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+    .hm-utility-referrals li p {margin:5px 0}
+    .hm-utility-referral-actions {display:flex;flex-wrap:wrap;gap:5px}
+    .hm-utility-referrals a {display:inline-flex;align-items:center;min-height:44px;padding:5px 8px;border:1px solid #71809f;border-radius:7px;color:#b8d1ff;text-decoration:underline;max-width:100%;overflow-wrap:anywhere;font-size:12px}
+    .hm-utility-referrals summary:focus-visible,.hm-utility-referrals a:focus-visible {outline:2px solid #87dace;outline-offset:2px}
 
     .housing-subcategories button[aria-pressed="true"] {
       background: rgba(90,143,255,.22); border-color: #5779b4;
@@ -1520,6 +1531,33 @@
         <button type="button" data-medical="mental-health" aria-pressed="false"><span data-i18n="catMentalHealth"></span></button>
         <button type="button" data-medical="substance-use" aria-pressed="false"><span data-i18n="catSubstanceUse"></span></button>
       </div>
+      <details id="utilityReferralLinks" class="hm-utility-referrals" hidden>
+        <summary data-i18n="utilityReferralHeading">Official utility and energy programs</summary>
+        <p data-i18n="medicalReferralNote">These links are separate from map results. Check eligibility and costs directly.</p>
+        <ul>
+          <li><h3 data-i18n="utilityLiheapTitle">LIHEAP — energy bill assistance</h3>
+            <p data-i18n="utilityLiheapNote"></p>
+            <div class="hm-utility-referral-actions">
+              <a href="https://liheapch.acf.gov/eligible/index.php" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="medicalOfficialEligibility">Official eligibility</a>
+              <a href="https://liheapch.acf.gov/db/states.php" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="utilityLiheapOffices">Find state and local offices</a>
+              <a href="https://www.usa.gov/help-with-energy-bills" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="utilityLiheapOverview">Official program overview</a>
+            </div></li>
+          <li><h3 data-i18n="utilityWeatherizationTitle">Weatherization Assistance Program (WAP)</h3>
+            <p data-i18n="utilityWeatherizationNote"></p>
+            <a href="https://www.energy.gov/cmei/scep/wap/how-apply-weatherization-assistance" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="utilityWeatherizationApply">Eligibility and how to apply</a>
+          </li>
+          <li id="utilityIllinoisPrograms" hidden><h3 data-i18n="utilityIllinoisTitle">Illinois energy programs</h3>
+            <p data-i18n="utilityIllinoisNote"></p>
+            <div class="hm-utility-referral-actions">
+              <a href="https://dceo.illinois.gov/communityservices/utilitybillassistance/howtoapply.html" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="utilityIllinoisApply">LIHEAP / PIPP / utility discounts</a>
+              <a href="https://dceo.illinois.gov/communityservices/homeweatherization.html" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="utilityIllinoisWeatherization">Illinois home weatherization</a>
+            </div></li>
+          <li><h3 data-i18n="utilityLifelineTitle">Related: Lifeline phone / internet discount</h3>
+            <p data-i18n="utilityLifelineNote"></p>
+            <a href="https://www.lifelinesupport.org/how-to-apply/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="utilityLifelineApply">Eligibility and application</a>
+          </li>
+        </ul>
+      </details>
       <section class="hm-category-states" id="categoryStates" hidden aria-labelledby="categoryStatesHeading">
         <button id="categoryNationalOverview" type="button" data-i18n="showCategoryMap">Show on U.S. map</button>
         <details id="categoryStatesDetails">
@@ -1620,7 +1658,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261226-grouped"></script>
+  <script src="./i18n.js?v=20261226-utility-referrals"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./opening-hours.js?v=20261226-source-hours"></script>
   <script src="./resource-link.js?v=20261226-grouped"></script>
@@ -2662,6 +2700,9 @@
       const illinois=state==="IL";
       $("medicalIllinoisEmergencyReferral").hidden=!illinois;
       $("medicalMarketplaceIlApply").hidden=!illinois;
+      const utility=$("utilityReferralLinks"),utilityIl=$("utilityIllinoisPrograms");
+      if(utility)utility.hidden=!selectedCategories.includes("utility");
+      if(utilityIl)utilityIl.hidden=!illinois;
     }
     function renderFilterCount() {
       const selected = selectedCategories.length === 1 ? selectedCategories[0] : null;
