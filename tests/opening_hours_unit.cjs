@@ -80,7 +80,7 @@ assert.equal(n.children[3].dataset.i18n,"hoursHolidayNote");
 assert.equal(n.children[0].children[1].dataset.i18n,"hoursReportedUnconfirmed");
 assert.equal(H.profile({working_hours:"private",protected_address:true}).raw,"");
 assert.equal(H.profile({working_hours:"private",title:"Confidential office"}).raw,"");
-H.mount(n,{});assert.equal(n.children.length,2);
+H.mount(n,{});assert.equal(n.children.length,0);assert.equal(n.hidden,true);H.mount(n,{working_hours:"Mon-Fri 9am-5pm"});assert.equal(n.hidden,false);assert.ok(n.children.length>0);
 const index=fs.readFileSync(require.resolve("../web/helpmap/index.html"),"utf8");
 const resource=fs.readFileSync(require.resolve("../web/helpmap/resource.html"),"utf8");
 const rjs=fs.readFileSync(require.resolve("../web/helpmap/resource-page.js"),"utf8");

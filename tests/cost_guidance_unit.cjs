@@ -55,13 +55,13 @@ const html=fs.readFileSync(require("node:path").join(__dirname,"../web/helpmap/i
 const from=html.indexOf("    function costBadge("),to=html.indexOf("    function updateResourceList(",from);
 const ctx=vm.createContext({costProfile:profile,escapeAttr:x=>x,escapeHtml:x=>x,window:{HelpMapCostGuidance:require("../web/helpmap/cost-guidance.js")}});
 vm.runInContext(html.slice(from,to),ctx);
-const badge=ctx.costBadge(snap),detail=ctx.costGuidance(snap,{cost:"programCostUnknown"});
+const badge=ctx.costBadge(snap),detail=ctx.serviceCostStatus(snap,{cost:"programCostUnknown"});
 assert.match(badge,/is-free/);assert.match(badge,/✓/);assert.match(badge,/serviceFree/);assert.match(badge,/serviceCostScope/);
-assert.match(detail,/<summary>.*is-free.*✓.*costFreeApply/);assert.match(detail,/costSnapApplyNote/);
+assert.match(detail,/<summary class="hm-service-status is-free">.*✓.*serviceFree/);assert.match(detail,/costFreeApply/);assert.match(detail,/costSnapApplyNote/);
 assert.doesNotMatch(detail,/programCostUnknown/);assert.match(detail,/costNotVerification/);
 const unknown=ctx.costBadge({...snap,fee:20});
 assert.match(unknown,/\? /);assert.match(unknown,/costUnknown/);assert.doesNotMatch(unknown,/is-free/);
-assert.match(ctx.costGuidance({...snap,fee:20},{cost:"programCostUnknown"}),/\? .*programCostUnknown/);
+assert.match(ctx.serviceCostStatus({...snap,fee:20},{cost:"programCostUnknown"}),/serviceCostUnknownShort/);assert.doesNotMatch(ctx.serviceCostStatus({...snap,fee:20}),/is-free/);
 console.log("PASS four exact official SNAP source cohorts and actual index badge/details rendering.");
 
 // Actual intake price is independent of program policy and review status.
@@ -84,7 +84,7 @@ assert.match(ctx.serviceCostStatus(snap),/is-free.*✓.*serviceFree/);
 const strictHrsa={...bulk,source_record_id:"BPS-H80-000001"};
 assert.match(ctx.serviceCostStatus(strictHrsa),/medicalIncomeBasedFees/);
 assert.match(ctx.serviceCostStatus(hrsa),/serviceCostUnknownShort/);
-assert.match(ctx.serviceCostStatus(hrsa),/<details class="hm-service-status-info"><summary class="hm-service-status">/);
+assert.match(ctx.serviceCostStatus(hrsa),/<details class="hm-service-status-info hm-cost-popover hm-detail-popover" id="costGuidance"><summary class="hm-service-status">/);
 assert.match(ctx.serviceCostStatus(strictHrsa),/medicalHrsaAsk/);
 assert.match(ctx.serviceCostStatus(hrsa),/aria-hidden="true">\?/);
 assert.doesNotMatch(ctx.serviceCostStatus(hrsa),/is-free/);
@@ -125,7 +125,7 @@ for(const r of [hrsa,care,{type:"dental",name:"Generic dental clinic"}])assert.o
 assert.match(ctx.serviceCostGuidance(care),/medicalCareLinkVisible/);
 assert.match(ctx.serviceCostGuidance({type:"medical",name:"Generic clinic"}),/medicalCostVisible/);
 assert.match(ctx.serviceCostStatus(hud),/serviceUnknownDisclosure/);
-assert.match(ctx.costGuidance(snap),/costFreeApply/);
+assert.match(ctx.serviceCostStatus(snap),/costFreeApply/);
 console.log("PASS scoped free service (IL SNAP public intake, MA HEAP application only), separate program/review status and 18+ negative cases.");
 
 // Cost filter client contract is part of the existing hosted Node gate.

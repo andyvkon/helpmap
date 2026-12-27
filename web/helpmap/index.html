@@ -1855,6 +1855,9 @@
     const areaLabelEl = $("areaLabel");
     const resourceListEl = $("resourceList");
     const detailCardEl = $("detailCard");
+    detailCardEl.addEventListener("click",e=>{
+      detailCardEl.querySelectorAll("details.hm-detail-popover[open]").forEach(d=>{if(!d.contains(e.target))d.open=false;});
+    });
     const clearSearchEl = $("clearSearch");
     const mapStatusEl = $("mapStatus");
     let hintKey = "chooseState";
@@ -2157,7 +2160,7 @@
       const medical=window.HelpMapCostGuidance?.medicalCostProfile?.(r);
       const policy=costProfile(r);
       const specific=program?.cost && program.cost!=="programCostUnknown";
-      const label=service?.free?service.label:medical&&medical.href?medical.label:
+      const label=service?.free?service.label:medical?medical.label:
         policy.kind==="program"?policy.label:specific?program.cost:"serviceCostUnknownShort";
       const note=service?.free?service.note:medical?.detail||(policy.kind==="program"?policy.note:"serviceUnknownDisclosure");
       const url=window.HelpMapResourceLink?.safeUrl?.(medical?.href||policy.href||service?.href||program?.link||r.website||r.sourceUrl);
@@ -2193,9 +2196,6 @@
       });
       details.addEventListener("keydown",e=>{if(e.key==="Escape"&&details.open){e.stopPropagation();details.open=false;details.querySelector("summary").focus();}});
     }
-    detailCardEl.addEventListener("click",e=>{
-      detailCardEl.querySelectorAll("details.hm-detail-popover[open]").forEach(d=>{if(!d.contains(e.target))d.open=false;});
-    });
     function medicalCallGuide(guide) {
       if(!guide)return "";
       return '<details class="hm-medical-call-guide"><summary data-i18n="medicalCallGuideTitle"></summary>'+
