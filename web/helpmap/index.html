@@ -696,6 +696,14 @@
       border-radius:8px; color:var(--text); background:rgba(255,255,255,.055); }
     #medicalAccessModels summary:focus-visible { outline:2px solid #87dace; outline-offset:1px; }
     .hm-medical-access-options { display:grid;gap:5px;margin-top:5px; }
+    .hm-medical-referral-card { box-sizing:border-box;border:1px solid #375373;border-radius:9px;padding:9px 10px;min-width:0;background:rgba(39,65,95,.2); }
+    .hm-medical-referral-card[hidden],.hm-medical-referral-card a[hidden] { display:none!important; }
+    .hm-medical-referral-card h3 { margin:0 0 5px;font-size:13px;line-height:1.35;color:var(--text);overflow-wrap:anywhere; }
+    .hm-medical-referral-card p { margin:5px 0;color:#bac5d8;font-size:12px;line-height:1.45;overflow-wrap:anywhere; }
+    .hm-medical-referral-requirements summary { cursor:pointer;min-height:44px;display:list-item;padding:8px 0;color:var(--text);font-size:12px; }
+    .hm-medical-referral-actions { display:flex;flex-wrap:wrap;gap:5px; }
+    .hm-medical-referral-actions a { display:inline-flex;align-items:center;min-height:44px;padding:5px 8px;border:1px solid #71809f;border-radius:7px;color:#b8d1ff;text-decoration:underline;font-size:12px;overflow-wrap:anywhere;max-width:100%; }
+    .hm-medical-referral-card a:focus-visible,.hm-medical-referral-card summary:focus-visible { outline:2px solid #87dace;outline-offset:2px; }
     #medicalReferralLinks { border:1px solid #375373; border-radius:8px; }
     #medicalReferralLinks summary { display:list-item; padding:11px 9px; min-height:44px;
       cursor:pointer; color:var(--text); }
@@ -1457,6 +1465,35 @@
             <button type="button" data-medical="health-insurance-enrollment" aria-pressed="false" hidden><span data-i18n="catInsuranceEnrollment"></span></button>
           </div>
         </details>
+        <section id="medicalMarketplaceReferral" class="hm-medical-referral-card" aria-labelledby="medicalMarketplaceTitle">
+          <h3 id="medicalMarketplaceTitle" data-i18n="medicalMarketplaceTitle">Marketplace (Obamacare)</h3>
+          <p data-i18n="medicalMarketplaceSummary">Health insurance nationwide. Premiums, deductibles and care costs vary; coverage is not automatically free.</p>
+          <details class="hm-medical-referral-requirements">
+            <summary data-i18n="medicalReferralRequirements">Eligibility and costs</summary>
+            <p data-i18n="medicalMarketplaceEligibility"></p>
+            <p data-i18n="medicalMarketplaceSavings2027"></p>
+          </details>
+          <div class="hm-medical-referral-actions">
+            <a href="https://www.healthcare.gov/quick-guide/eligibility/index.html" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="medicalOfficialEligibility">Official eligibility</a>
+            <a href="https://www.healthcare.gov/immigrants/immigration-status/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="medicalImmigrationRules">Immigration and savings rules</a>
+            <a href="https://www.healthcare.gov/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="medicalMarketplaceApply">Find coverage / apply</a>
+            <a id="medicalMarketplaceIlApply" href="https://getcovered.illinois.gov/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="medicalMarketplaceIlApply" hidden>Get Covered Illinois</a>
+          </div>
+        </section>
+        <section id="medicalIllinoisEmergencyReferral" class="hm-medical-referral-card" aria-labelledby="medicalIllinoisEmergencyTitle" hidden>
+          <h3 id="medicalIllinoisEmergencyTitle" data-i18n="medicalIllinoisEmergencyTitle">Emergency Medical for Noncitizens · Illinois only</h3>
+          <p data-i18n="medicalIllinoisEmergencySummary">Limited coverage of a qualifying emergency, not routine care. If you need urgent emergency help, call 911.</p>
+          <details class="hm-medical-referral-requirements">
+            <summary data-i18n="medicalReferralRequirements">Eligibility and costs</summary>
+            <p data-i18n="medicalIllinoisEmergencyEligibility"></p>
+            <p data-i18n="medicalIllinoisEmergencyApplyNote"></p>
+          </details>
+          <div class="hm-medical-referral-actions">
+            <a href="https://hfs.illinois.gov/info/fedresctr/faqshowwillfedchimpactmedicaid.html" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="medicalOfficialEligibility">Official eligibility</a>
+            <a href="https://hfs.illinois.gov/medicalclients/healthbenefitsforimmigrants/hbiafaq.html" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="medicalIllinoisEmergencyInfo">Emergency coverage information</a>
+            <a href="https://abe.illinois.gov/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="medicalIllinoisEmergencyApply">Apply / ABE Illinois</a>
+          </div>
+        </section>
         <details id="medicalReferralLinks">
           <summary data-i18n="medicalReferralHeading">Official program links</summary>
           <p data-i18n="medicalReferralNote">These links are separate from map results. Check eligibility and costs directly.</p>
@@ -1583,7 +1620,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261226-compact"></script>
+  <script src="./i18n.js?v=20261226-medical-referrals"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./opening-hours.js?v=20261226-source-hours"></script>
   <script src="./resource-link.js?v=20261226-compact"></script>
@@ -1887,7 +1924,8 @@
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
         throw new Error("Invalid ZIP coordinates");
       }
-      const center = {lat, lng};
+      const state = String(place?.["state abbreviation"] || "").trim().toUpperCase();
+      const center = {lat, lng, ...(Object.hasOwn(STATE_ANCHORS,state)?{state}:{})};
       zipCache.set(zip, center);
       return center;
     }
@@ -2612,6 +2650,15 @@
     }
     i18n.updateText(categoryGrid);
 
+    function renderMedicalEligibilityReferrals() {
+      // No location permission or reverse geocoder. Illinois referrals appear
+      // only for an explicitly selected state or a validated ZIP/city state.
+      const state=searchMode==="state"?selectedState:
+        (searchMode==="zip"||searchMode==="city")?searchCenter?.state:null;
+      const illinois=state==="IL";
+      $("medicalIllinoisEmergencyReferral").hidden=!illinois;
+      $("medicalMarketplaceIlApply").hidden=!illinois;
+    }
     function renderFilterCount() {
       const selected = selectedCategories.length === 1 ? selectedCategories[0] : null;
       const housing = HOUSING_CATEGORIES.includes(selected);
@@ -2625,6 +2672,7 @@
       $("housingSubcategories").hidden = !housing;
       $("housingCategoryNote").textContent = housing ? t(HOUSING_NOTES[selected]) : "";
       $("medicalSubcategories").hidden = !medical;
+      renderMedicalEligibilityReferrals();
       document.querySelectorAll("[data-housing], [data-medical]").forEach(button => {
         button.setAttribute("aria-pressed", String((button.dataset.housing || button.dataset.medical) === selected));
       });
@@ -3924,6 +3972,7 @@
     $("swaggerLink").hidden=location.hostname!=="staging.myhelpmap.com";
 
     function drawCategoryBadges() {
+      renderMedicalEligibilityReferrals();
       const costNote=$("serviceUnknownCount");
       if(costNote){
         const local=localCountsActive?localCounts:null;

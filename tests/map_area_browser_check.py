@@ -93,7 +93,7 @@ def main():
                 page.route("https://unpkg.com/**", leaflet)
                 page.route("https://tiles.stadiamaps.com/**", lambda route: route.abort())
                 page.route("https://api.zippopotam.us/us/**",
-                           lambda route: route.fulfill(json={"places": [{"latitude": "42.115", "longitude": "-88.016"}]},
+                           lambda route: route.fulfill(json={"places": [{"latitude": "42.115", "longitude": "-88.016", "state abbreviation": "IL"}]},
                                                        headers={"Access-Control-Allow-Origin": "*"}))
                 page.goto(base + "/web/helpmap/index.html")
                 assert page.evaluate("navigator.geolocation === window.__qaGeoMock"), "Fixture geolocation injection failed on this engine"
@@ -240,6 +240,41 @@ def main():
                 referral=page.locator("#medicalReferralLinks")
                 expect(referral.locator("summary")).to_be_visible()
                 before_links=(len(requests), len(viewports), page.locator("#count").inner_text())
+                market=page.locator("#medicalMarketplaceReferral")
+                emergency=page.locator("#medicalIllinoisEmergencyReferral")
+                expect(market).to_be_visible()
+                expect(emergency).to_be_visible() # validated Palatine ZIP is IL
+                expect(page.locator("#medicalMarketplaceIlApply")).to_be_visible()
+                assert page.locator(".hm-medical-referral-card").count()==2
+                assert page.locator(".hm-medical-referral-card [data-medical], .hm-medical-referral-card .hm-category-count").count()==0
+                market.locator("summary").click()
+                expect(market).to_contain_text("January 1, 2027")
+                expect(market).to_contain_text("COFA migrants")
+                emergency.locator("summary").click()
+                expect(emergency).to_contain_text("Illinois residency")
+                expect(emergency).to_contain_text("call 911")
+                assert market.locator("a").evaluate_all("(links)=>links.map(a=>a.href)")==[
+                    "https://www.healthcare.gov/quick-guide/eligibility/index.html",
+                    "https://www.healthcare.gov/immigrants/immigration-status/",
+                    "https://www.healthcare.gov/","https://getcovered.illinois.gov/"]
+                assert emergency.locator("a").evaluate_all("(links)=>links.map(a=>a.href)")==[
+                    "https://hfs.illinois.gov/info/fedresctr/faqshowwillfedchimpactmedicaid.html",
+                    "https://hfs.illinois.gov/medicalclients/healthbenefitsforimmigrants/hbiafaq.html",
+                    "https://abe.illinois.gov/"]
+                assert page.locator(".hm-medical-referral-card a").evaluate_all("(links)=>links.every(a=>a.rel==='noopener noreferrer' && a.referrerPolicy==='no-referrer')")
+                for lang in ("es","uk","ru","en"):
+                    page.evaluate("lang=>HelpMapI18n.setLanguage(lang)",lang)
+                    expect(market.locator("[data-i18n=medicalMarketplaceSavings2027]")).not_to_have_text("medicalMarketplaceSavings2027")
+                page.evaluate("localStorage.removeItem('helpmap.language')")
+                page.evaluate("""()=>{const prior=searchCenter;searchCenter={...searchCenter,state:'IN'};renderMedicalEligibilityReferrals();window.__qaPreviousReferralCenter=prior;}""")
+                expect(emergency).to_be_hidden()
+                expect(page.locator("#medicalMarketplaceIlApply")).to_be_hidden()
+                expect(market).to_be_visible()
+                page.evaluate("""()=>{searchCenter=window.__qaPreviousReferralCenter;delete window.__qaPreviousReferralCenter;renderMedicalEligibilityReferrals()}""")
+                expect(emergency).to_be_visible()
+                market.locator("summary").click();emergency.locator("summary").click()
+                assert (len(requests), len(viewports), page.locator("#count").inner_text())==before_links
+
                 assert referral.get_attribute("open") is None
                 referral.locator("summary").click()
                 links=referral.locator("a")
@@ -297,6 +332,8 @@ def main():
                 retry.click()
                 page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
                 expect(recovery).to_be_hidden()
+                expect(page.locator("#medicalIllinoisEmergencyReferral")).to_be_hidden()
+                expect(page.locator("#medicalMarketplaceReferral")).to_be_visible()
                 assert page.evaluate("window.__qaGeoCalls")==5
                 assert len(requests)==request_count+1 and requests[-1]["lat"]==["40.23"] and requests[-1]["lng"]==["-75.68"] and requests[-1]["radius"]==["15"]
                 assert page.evaluate("localStorage.length===0 && sessionStorage.length===0")
