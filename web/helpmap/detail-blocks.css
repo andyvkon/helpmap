@@ -12,12 +12,12 @@
 #resourcePage button.hm-address-text{color:#085080}
 #detailCard .hm-map-actions,#resourcePage .hm-map-actions,.hm-map-actions{display:flex;gap:6px;margin:0;flex-wrap:nowrap;align-items:center}
 #detailCard a.hm-map-action,#resourcePage a.hm-map-action,a.hm-map-action{
-  width:44px;height:44px;min-width:44px;min-height:44px;flex:none;padding:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border:1px solid #87949b;border-radius:8px;text-decoration:none;
+  width:52px;height:52px;min-width:44px;min-height:44px;flex:none;padding:3px;box-sizing:border-box;display:inline-flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;border:1px solid #87949b;border-radius:8px;text-decoration:none;
 }
 #detailCard a.hm-map-google,#resourcePage a.hm-map-google{background:#eef6fb;color:#085080}
 #detailCard a.hm-map-apple,#resourcePage a.hm-map-apple{background:#edf8f3;color:#156348}
 .hm-map-action svg,.hm-navigation-option svg{height:22px;width:22px;flex:none}
-.hm-map-action-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.hm-map-action-label{font-size:10px;line-height:1.2;font-weight:650;white-space:nowrap}
 .hm-navigation-choice{box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0 auto max(12px,env(safe-area-inset-bottom));width:min(calc(100% - 24px),440px);max-width:none;border:1px solid #87949b;border-radius:14px;padding:14px;background:#fff;color:#15283b;box-shadow:0 8px 28px #0004}
 #detailCard .hm-navigation-choice{background:#172231;color:#e7eef9}
 .hm-navigation-choice:not([open]){display:none}
@@ -40,3 +40,43 @@
   .hm-address-body{gap:6px}
   #detailCard .hm-map-actions,#resourcePage .hm-map-actions,.hm-map-actions{gap:4px}
 }
+
+/* One summary group and one contact group. Nested rows keep controls but
+ * no longer compete as separate cards. Status and phone/hours remain text. */
+#detailCard .hm-status-summary,#resourcePage .hm-status-summary,
+#detailCard .hm-contact-block,#resourcePage .hm-contact-block{border-radius:12px;padding:11px 12px}
+#detailCard .hm-status-summary .hm-detail-block,#resourcePage .hm-status-summary .hm-detail-block,
+#detailCard .hm-contact-block .hm-detail-block,#resourcePage .hm-contact-block .hm-detail-block{
+  border:0;border-radius:0;margin:0;padding:0;background:transparent;
+}
+#detailCard .hm-status-summary .hm-detail-status-line{margin:0;align-items:flex-start}
+#detailCard .hm-status-summary .hm-service-cost,#resourcePage .hm-status-summary .service-cost,
+#resourcePage .hm-status-summary #publicMedicalCostNote,#resourcePage .hm-status-summary .hm-published-notice{
+  margin:8px 0 0;padding:8px 0 0;border:0;border-top:1px solid #71809f;border-radius:0;font-size:.875rem;line-height:1.45;
+}
+#detailCard .hm-status-summary .hm-medical-call-guide,#resourcePage .hm-status-summary .medical-call-guide{
+  border:0;border-top:1px solid #71809f;border-radius:0;margin:8px 0 0;padding:4px 0 0;background:transparent;
+}
+#detailCard .hm-status-summary .hm-medical-call-guide>summary,#resourcePage .hm-status-summary .medical-call-guide>summary{
+  border:0;border-radius:0;padding:5px 0;min-height:44px;
+}
+#detailCard .hm-status-summary .hm-program-eligibility,#resourcePage .hm-status-summary [data-program-eligibility]{
+ border:0;border-top:1px solid #71809f;border-radius:0;margin:8px 0 0;padding:8px 0 0;background:transparent;
+}
+#resourcePage .resource-meta-status{align-items:center}
+#resourcePage .resource-meta-status #resourceCategory{flex:1 1 100%;margin:0}
+#resourcePage .resource-meta-status .service-cost-status{margin:0 auto 0 0;text-align:left}
+#resourcePage .hm-public-published{font-size:.85rem;color:#425c66;font-weight:650}
+#resourcePage .hm-status-summary .hm-published-notice{color:#425c66}
+#detailCard .hm-contact-block .hm-address-block,#resourcePage .hm-contact-block .hm-address-block{border:0;margin:0;padding:0}
+#detailCard .hm-contact-block .hm-contact-phone,#resourcePage .hm-contact-block .hm-contact-phone{
+  border-top:1px solid #71809f;margin:8px 0 0;padding:8px 0 0;
+}
+#resourcePage .hm-contact-phone{display:grid;gap:3px}
+#resourcePage .hm-contact-phone dt{margin:0}
+#detailCard .hm-contact-block .hm-contact-phone .detail-label{font-size:.875rem;color:inherit}
+#detailCard .hm-contact-block .hm-opening-hours,#resourcePage .hm-contact-block .hm-opening-hours{
+  border:0;border-top:1px solid #71809f;border-radius:0;margin:8px 0 0;padding:8px 0 0;
+}
+#detailCard .hm-contact-block .hm-address-block[hidden]+.hm-contact-phone,
+#resourcePage .hm-contact-block .hm-address-block[hidden]+.hm-contact-phone{border-top:0;margin:0;padding:0}

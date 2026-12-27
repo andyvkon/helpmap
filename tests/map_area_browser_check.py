@@ -238,8 +238,10 @@ def main():
                 # available even when every new medical subtype has zero pins.
                 expect(page.locator("#medicalAccessModels")).to_be_hidden()
                 referral=page.locator("#medicalReferralLinks")
-                expect(referral.locator("summary")).to_be_visible()
+                expect(referral.locator(":scope > summary")).to_be_visible()
                 before_links=(len(requests), len(viewports), page.locator("#count").inner_text())
+                assert referral.get_attribute("open") is None
+                referral.locator(":scope > summary").click()
                 market=page.locator("#medicalMarketplaceReferral")
                 emergency=page.locator("#medicalIllinoisEmergencyReferral")
                 expect(market).to_be_visible()
@@ -256,7 +258,7 @@ def main():
                 assert market.locator("a").evaluate_all("(links)=>links.map(a=>a.href)")==[
                     "https://www.healthcare.gov/quick-guide/eligibility/index.html",
                     "https://www.healthcare.gov/immigrants/immigration-status/",
-                    "https://www.healthcare.gov/","https://getcovered.illinois.gov/"]
+                    "https://www.healthcare.gov/","https://www.healthcare.gov/find-assistance/","https://getcovered.illinois.gov/"]
                 assert emergency.locator("a").evaluate_all("(links)=>links.map(a=>a.href)")==[
                     "https://hfs.illinois.gov/info/fedresctr/faqshowwillfedchimpactmedicaid.html",
                     "https://hfs.illinois.gov/medicalclients/healthbenefitsforimmigrants/hbiafaq.html",
@@ -275,20 +277,22 @@ def main():
                 market.locator("summary").click();emergency.locator("summary").click()
                 assert (len(requests), len(viewports), page.locator("#count").inner_text())==before_links
 
-                assert referral.get_attribute("open") is None
-                referral.locator("summary").click()
                 links=referral.locator("a")
-                expect(links).to_have_count(4)
-                assert links.evaluate_all("(as)=>as.map(a=>[a.href,a.rel])")==[
-                    ["https://findahealthcenter.hrsa.gov/","noreferrer"],
-                    ["https://www.healthcare.gov/find-assistance/","noreferrer"],
-                    ["https://cookcountyhealth.org/carelink/","noreferrer"],
-                    ["https://www.nyccare.nyc/enroll/","noreferrer"]]
+                expect(links).to_have_count(11)
+                assert links.evaluate_all("(as)=>as.map(a=>a.href)")==[
+                    "https://findahealthcenter.hrsa.gov/",
+                    "https://www.healthcare.gov/quick-guide/eligibility/index.html",
+                    "https://www.healthcare.gov/immigrants/immigration-status/",
+                    "https://www.healthcare.gov/","https://www.healthcare.gov/find-assistance/","https://getcovered.illinois.gov/",
+                    "https://hfs.illinois.gov/info/fedresctr/faqshowwillfedchimpactmedicaid.html",
+                    "https://hfs.illinois.gov/medicalclients/healthbenefitsforimmigrants/hbiafaq.html",
+                    "https://abe.illinois.gov/","https://cookcountyhealth.org/carelink/","https://www.nyccare.nyc/enroll/"]
+                expect(referral.locator("a[href='https://www.healthcare.gov/find-assistance/']")).to_have_count(1)
                 expect(referral).to_contain_text("Cook County, Illinois only")
                 expect(referral).to_contain_text("New York City only")
                 expect(referral).to_contain_text("five boroughs")
                 assert (len(requests), len(viewports), page.locator("#count").inner_text())==before_links
-                referral.locator("summary").click()
+                referral.locator(":scope > summary").click()
                 assert referral.get_attribute("open") is None
 
                 # Denial preserves an existing ZIP result and actual map/drawer
@@ -332,8 +336,10 @@ def main():
                 retry.click()
                 page.wait_for_function("searchMode==='near-me' && searchState==='ready'")
                 expect(recovery).to_be_hidden()
+                page.locator("#medicalReferralLinks > summary").click()
                 expect(page.locator("#medicalIllinoisEmergencyReferral")).to_be_hidden()
                 expect(page.locator("#medicalMarketplaceReferral")).to_be_visible()
+                page.locator("#medicalReferralLinks > summary").click()
                 assert page.evaluate("window.__qaGeoCalls")==5
                 assert len(requests)==request_count+1 and requests[-1]["lat"]==["40.23"] and requests[-1]["lng"]==["-75.68"] and requests[-1]["radius"]==["15"]
                 assert page.evaluate("localStorage.length===0 && sessionStorage.length===0")
@@ -632,13 +638,13 @@ def main():
                         VALUES ('Synthetic unknown service cost','jobs','published',42.11,-88.01,'IL','2 Fixture Rd','Palatine','60074',
                         'Synthetic source','https://example.invalid','price-unknown')""").lastrowid
                     hrsa_id=conn.execute("""INSERT INTO grants(title,category,status,lat,lng,state,address,city,zip,source_name,source_url,source_record_id)
-                        VALUES ('Synthetic HRSA clinic','medical','published',42.11,-88.01,'IL','3 Fixture Rd','Palatine','60074',
+                        VALUES ('Synthetic HRSA clinic','medical','published',42.11,-88.01,'IL','3 Fixture Rd, Palatine, IL, 60074','Palatine','60074',
                         'HRSA Bureau of Primary Health Care – Health Center Service Delivery and Look-Alike Sites',
                         'https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv','BPS-H80-000001')""").lastrowid
                     conn.execute("UPDATE grants SET working_hours=? WHERE id=?", ("Mon 9am-noon; call before visiting.",job_id))
                     conn.execute("UPDATE grants SET working_hours=? WHERE id=?", ("2nd & 4th Friday 2:00-3:00pm | Holiday notice: Closed: December 25",hrsa_id))
                     conn.execute("UPDATE grants SET url=source_url WHERE id=?",(job_id,))
-                    conn.execute("UPDATE grants SET url=? WHERE id=?",("https://example.invalid/official",hrsa_id))
+                    conn.execute("UPDATE grants SET url=?,phone=? WHERE id=?",("https://example.invalid/official","847-555-0100",hrsa_id))
                 public_page=context.new_page()
                 try:
                     # The embedded map uses the same guide, with a selectable
@@ -649,6 +655,14 @@ def main():
                     page.locator(".resource-item").filter(has_text="Synthetic HRSA clinic").click()
                     expect(page.locator("#detailAddress .hm-address-label")).to_have_text("Address")
                     expect(page.locator("#detailAddress .hm-address-text")).to_have_text("3 Fixture Rd, Palatine, IL 60074")
+                    expect(page.locator("#detailCard .hm-status-summary")).to_have_count(1)
+                    expect(page.locator("#detailCard .hm-status-summary .hm-detail-status-line")).to_have_count(1)
+                    expect(page.locator("#detailCard .hm-status-summary .hm-medical-call-guide")).to_have_count(1)
+                    expect(page.locator("#detailCard .hm-contact-block #detailAddress")).to_have_count(1)
+                    expect(page.locator("#detailCard .hm-contact-block .hm-contact-phone")).to_contain_text("847-555-0100")
+                    expect(page.locator("#detailCard .hm-contact-block #detailOpeningHours")).to_have_count(1)
+                    expect(page.locator("#detailAddress .hm-map-action.hm-map-google")).to_have_text("Google")
+                    expect(page.locator("#detailAddress .hm-map-action.hm-map-apple")).to_have_text("Apple")
                     expect(page.locator("#detailAddress .hm-map-actions a")).to_have_count(2)
                     # Desktop detail transitions scale(.985) to scale(1); measure
                     # the real touch target after the animation, never transient geometry.
@@ -695,6 +709,10 @@ def main():
                     expect(public_page.locator("#publicServiceStatus")).to_be_visible()
                     expect(public_page.locator("#resourceAddress .hm-address-label")).to_have_text("Address")
                     expect(public_page.locator("#resourceAddress .hm-address-text")).to_have_text("1 Fixture Rd, Palatine, IL 60074")
+                    expect(public_page.locator(".hm-status-summary #publicServiceStatus")).to_have_count(1)
+                    expect(public_page.locator(".hm-status-summary .hm-public-published")).to_have_text("Published")
+                    expect(public_page.locator(".hm-contact-block #resourceAddress")).to_have_count(1)
+                    expect(public_page.locator(".hm-contact-block #resourceOpeningHours")).to_have_count(1)
                     expect(public_page.locator("#resourceAddress .hm-map-actions a")).to_have_count(2)
                     expect(public_page.locator("#resourceLinks > div")).to_have_count(1)
                     expect(public_page.locator("#resourceLinks dt")).to_have_text("Website / Source")
@@ -736,6 +754,9 @@ def main():
                     expect(public_page.locator("#publicServiceStatus details")).to_have_js_property("open",True)
                     expect(public_page.locator("#publicServiceStatus details p")).to_contain_text("Ask the provider")
                     public_page.goto(base+f"/web/helpmap/resource.html?id={hrsa_id}")
+                    expect(public_page.locator("#resourceAddress .hm-address-text")).to_have_text("3 Fixture Rd, Palatine, IL 60074")
+                    expect(public_page.locator(".hm-status-summary #publicMedicalCallGuide")).to_have_count(1)
+                    expect(public_page.locator(".hm-contact-block #resourceContactFields")).to_contain_text("847-555-0100")
                     expect(public_page.locator("#publicServiceStatus summary")).to_contain_text("Income-based fees")
                     expect(public_page.locator("#publicMedicalCostNote")).to_be_visible()
                     expect(public_page.locator("#publicMedicalCostNote")).to_contain_text("A small charge may still apply")

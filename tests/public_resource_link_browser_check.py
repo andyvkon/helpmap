@@ -54,7 +54,9 @@ def main():
                 expect(page.locator("#resourceLinks a[href^='javascript:']")).to_have_count(0)
                 expect(page.locator("#resourceAddress .hm-map-actions a")).to_have_count(0)
                 expect(page.locator("#resourceLinks a[href='https://example.invalid/source']")).to_have_count(1)
-                expect(page.locator("#resourceFields a[href='tel:+18475550100']")).to_have_count(1)
+                expect(page.locator(".hm-contact-block #resourceContactFields a[href='tel:+18475550100']")).to_have_count(1)
+                expect(page.locator(".hm-status-summary .hm-public-published")).to_have_text("Published")
+                expect(page.locator(".hm-contact-block #resourceOpeningHours")).to_have_count(1)
                 expect(page.locator("#resourcePublicLink")).to_have_value(base+f"/web/helpmap/resource.html?id={public}")
                 assert [u for u in calls if "/api/" in u]==[base+f"/api/v2/resources/public-detail/{public}"]
                 expect(page.locator("#resourceCostLabel")).to_have_text("Cost not confirmed")
@@ -116,9 +118,10 @@ def main():
                             assert page.evaluate("""() => {
                               const title=document.querySelector('#resourcePageTitle').getBoundingClientRect(),
                                     meta=document.querySelector('.resource-meta-status').getBoundingClientRect(),
+                                    summary=document.querySelector('.hm-status-summary').getBoundingClientRect(),
                                     badge=document.querySelector('#publicServiceStatus').getBoundingClientRect();
                               return document.documentElement.scrollWidth<=innerWidth &&
-                                Math.abs(title.width-meta.width)<2 && title.top>=meta.bottom-1 &&
+                                Math.abs(title.width-summary.width)<2 && summary.top>=title.bottom-1 &&
                                 badge.right<=meta.right+1 && badge.left>=meta.left-1;
                             }"""), (lang,width,is_food)
                     page.set_viewport_size({"width":390,"height":844})

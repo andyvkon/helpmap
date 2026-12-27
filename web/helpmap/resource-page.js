@@ -14,15 +14,15 @@
   }
   function render(){
     if(!resource)return;
-    const r=resource,fields=$("resourceFields");fields.replaceChildren();
+    const r=resource,fields=$("resourceFields"),contact=$("resourceContactFields");fields.replaceChildren();contact.replaceChildren();
     $("resourcePageTitle").textContent=r.title;
     message($("resourceCategory"),categoryKeys[r.category]||"details");
-    const address=[r.address,r.city,r.state,r.zip].filter(Boolean).join(", ");
+    const address=L.addressText?.(r)||[r.address,r.city,r.state,r.zip].filter(Boolean).join(", ");
     if(L.mountNavigation&&$("resourceAddress"))L.mountNavigation($("resourceAddress"),r,i18n);else field(fields,"shareAddress",address);
     if($("resourceDirections"))$("resourceDirections").hidden=true;
     const digits=String(r.phone||"").replace(/\D/g,"");
     const dial=/^(?:1)?[2-9]\d{9}$/.test(digits)?("+1"+digits.slice(-10)):null;
-    field(fields,"phone",r.phone,dial?"tel:"+dial:null);
+    field(contact,"phone",r.phone,dial?"tel:"+dial:null);contact.hidden=!contact.children.length;
     window.HelpMapOpeningHours?.mount($("resourceOpeningHours"), r);
     const website=L.safeUrl(r.url),src=L.safeUrl(r.source_url),links=$("resourceLinks");
     if(links){
@@ -35,7 +35,7 @@
       if(website)field(fields,"website",i18n.t("openWebsite"),website);
       field(fields,"source",r.source_name||(src?i18n.t("openSource"):null),src);
     }
-    field(fields,"reviewDate",r.verification_date);
+    field(fields,"reviewDate",r.verification_date);fields.hidden=!fields.children.length;
     const normalized={...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url};
     const service=window.HelpMapCostGuidance?.serviceProfile(normalized);
     const serviceStatus=$("publicServiceStatus");

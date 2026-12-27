@@ -8,8 +8,18 @@
       String(r.address||"").trim().length>0&&
       !["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]);
   }
+  function displayStreet(r){
+    const [street,city,state,zip]=[r?.address,r?.city,r?.state,r?.zip].map(v=>String(v||'').trim());
+    // Remove only an exact comma-delimited trailing copy of ALL three
+    // locality fields. No fuzzy city match or data/geo change.
+    if(!street||!city||!state||!zip)return street;
+    const escapeRegExp=value=>value.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
+    const suffix=new RegExp(',\\s*'+escapeRegExp(city)+'\\s*,?\\s+'+escapeRegExp(state)+'\\s*,?\\s*'+escapeRegExp(zip)+'\\s*$','i');
+    const cleaned=street.replace(suffix,'').trim();
+    return cleaned||street;
+  }
   function addressText(r){
-    return [r?.address,r?.city,[r?.state,r?.zip].filter(Boolean).join(' ')].map(v=>String(v||'').trim()).filter(Boolean).join(', ');
+    return [displayStreet(r),r?.city,[r?.state,r?.zip].filter(Boolean).join(' ')].map(v=>String(v||'').trim()).filter(Boolean).join(', ');
   }
   // A proof comes only from the same-origin, closed Staging endpoint. Match
   // the complete displayed identity so stale asynchronous replies fail closed.
@@ -40,7 +50,7 @@
     if((!eligible(r)&&!hud&&!draftProofMatches(r,proof))||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k])||
        /\b(?:confidential|undisclosed|withheld|safe house|domestic violence|shelter|battered|survivors?)\b/i.test([r?.name,r?.title,street].filter(Boolean).join(' ')))return null;
     if(!knownState||!/^\d{5}(?:-\d{4})?$/.test(zip)||!/^\d{1,8}[a-z]?(?:-\d{1,8}[a-z]?)?\s+\S/i.test(street)||street.length>200||!/^\p{L}[\p{L}\p{M} .'-]{0,79}$/u.test(city)||/[\x00-\x1f\x7f<>@]/.test(street)||/https?:\/\/|\bp\.?\s*o\.?\s*box\b/i.test(street))return null;
-    const address=[street,city,state+' '+zip].join(', ');
+    const address=[displayStreet(r),city,state+' '+zip].join(', ');
     const google=new URL('https://www.google.com/maps/dir/');google.searchParams.set('api','1');google.searchParams.set('destination',address);
     const apple=new URL('https://maps.apple.com/directions');apple.searchParams.set('destination',address);
     return {address,google:google.href,apple:apple.href};
@@ -71,17 +81,31 @@
     dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}});
     cancel.addEventListener('click',close);
     function iconFor(kind){
-      const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+      const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg');
       icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','2');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');
-      path.setAttribute('d',kind==='google'?'M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z':'M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3V6Z M9 3v15m6-12v15');
-      icon.append(path);return icon;
+      const path=(d,color,fill='none')=>{const p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('stroke',color);p.setAttribute('fill',fill);icon.append(p);};
+      if(kind==='google'){
+        // Recognizable multicolor pin with visible Google name; no external assets.
+        path('M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z','#4285f4','#e8f0fe');
+        path('M5 9a7 7 0 0 1 7-7','#ea4335');
+        path('M12 2a7 7 0 0 1 7 7','#34a853');
+        path('M7 14c1.7 3.2 5 7 5 7','#fbbc05');
+        path('M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z','#185abc','#fff');
+      } else {
+        // Distinct route arrow on street-map lines with visible Apple name.
+        path('M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3V6Z','#34a853','#e5f6ea');
+        path('M9 3v15m6-12v15','#72a9d5');
+        path('M10 13 16 7l-2 8-2-3-2 1Z','#1866bc','#4285f4');
+      }
+      return icon;
     }
     for(const [kind,url,key] of [['google',nav.google,'mapGoogle'],['apple',nav.apple,'mapApple']]){
       for(const direct of [true,false]){
         const link=document.createElement('a'),label=document.createElement('span');
         link.className=direct?'hm-map-action hm-map-'+kind:'hm-navigation-option hm-map-'+kind;
         secure(link,url);link.dataset.i18nLabel=key;link.setAttribute('aria-label',i18n.t(key));link.title=i18n.t(key);
-        label.dataset.i18n=key;label.textContent=i18n.t(key);if(direct)label.className='hm-map-action-label';
+        const visibleKey=direct?(kind==='google'?'mapGoogleShort':'mapAppleShort'):key;
+        label.dataset.i18n=visibleKey;label.textContent=i18n.t(visibleKey);if(direct)label.className='hm-map-action-label';
         link.append(iconFor(kind),label);
         if(direct)actions.append(link);else{link.addEventListener('click',close);dialog.append(link);}
       }

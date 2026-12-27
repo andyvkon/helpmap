@@ -94,3 +94,14 @@ try{globalThis.HelpMapCostGuidance={eligibilityProfile:r=>r.type==="medical-fina
 assert.equal(Q.qualification({type:"medical-financial-assistance"}).href,"https://cookcountyhealth.org/carelink/");
 assert.equal(Q.qualification({type:"medical"}),null);}finally{globalThis.HelpMapCostGuidance=oldCost;}
 console.log("PASS exact named qualification links and unknown/spoof refusal; no local eligibility form.");
+
+const duplicated={...navR,address:'3226 Route 111, Piasa, IL, 62079-2051',city:'Piasa',state:'IL',zip:'62079-2051'};
+assert.equal(a.addressText(duplicated),'3226 Route 111, Piasa, IL 62079-2051');
+assert.equal(a.navigation(duplicated).address,'3226 Route 111, Piasa, IL 62079-2051');
+assert.equal(new URL(a.navigation(duplicated).google).searchParams.get('destination'),'3226 Route 111, Piasa, IL 62079-2051');
+const mismatch={...duplicated,zip:'62079-2052'};
+assert.ok(a.addressText(mismatch).includes('62079-2051'), 'do not erase unmatched source locality');
+assert.equal(a.addressText({...navR,address:'12 Fixture Rd, Suite 4'}),'12 Fixture Rd, Suite 4, Palatine, IL 60074');
+assert.equal(a.addressText({...navR,address:'3 Fixture Rd, Palatine, IL 60074'}),'3 Fixture Rd, Palatine, IL 60074');
+assert.equal(a.navigation({...duplicated,protected_address:true}),null);
+console.log('PASS conservative exact duplicated locality display and directions; no proof/geocode mutation');
