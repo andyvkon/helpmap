@@ -59,7 +59,15 @@ def main():
                 expect(page.locator(".hm-contact-block #resourceOpeningHours")).to_have_count(1)
                 expect(page.locator("#resourcePublicLink")).to_have_value(base+f"/web/helpmap/resource.html?id={public}")
                 assert [u for u in calls if "/api/" in u]==[base+f"/api/v2/resources/public-detail/{public}"]
-                expect(page.locator("#resourceCostLabel")).to_have_text("Cost not confirmed")
+                expect(page.locator("#resourceCost")).to_be_hidden()
+                expect(page.locator("#resourceOpeningHours")).to_be_hidden()
+                expect(page.locator("#publicServiceStatus summary")).to_contain_text("Cost unknown")
+                page.locator("#publicServiceStatus summary").focus()
+                page.locator("#publicServiceStatus summary").press("Enter")
+                expect(page.locator("#publicServiceStatus .hm-cost-popover-panel")).to_be_visible()
+                expect(page.locator("#publicServiceStatus .hm-cost-popover-panel a")).to_have_attribute("href","https://example.invalid/source")
+                expect(page.locator("#publicServiceStatus .hm-cost-popover-panel a")).to_have_text("Confirm with provider")
+                page.locator("#publicServiceStatus .hm-popover-close").click()
                 assert page.evaluate("window.fixturePrintCalled===0"), "Print spy must initialize before scripts"
                 page.locator("#resourcePrint").click()
                 page.wait_for_function("window.fixturePrintCalled===1",timeout=3000)
@@ -96,21 +104,21 @@ def main():
                         note=page.locator("#resourceServiceCost p")
                         key="serviceFoodNote"
                     else:
-                        expect(page.locator("#publicServiceStatus")).to_contain_text("Cost unknown")
-                        expect(page.locator("#resourceCostLabel")).to_have_text("Training funding may be available")
-                        expect(page.locator("#resourceCostNote")).to_contain_text("before enrolling or paying")
+                        expect(page.locator("#publicServiceStatus summary")).to_contain_text("Training funding may be available")
+                        expect(page.locator("#resourceCost")).to_be_hidden()
+                        expect(page.locator("#publicServiceStatus .hm-cost-popover-panel p").first).to_contain_text("before enrolling or paying")
                         expect(page.locator("#resourceServiceCost")).to_be_hidden()
-                        expect(page.locator("#resourceCostPolicy")).to_have_attribute("href","https://www.twc.texas.gov/sites/default/files/wf/policy-letter/wd/14-19-ch3-twc.pdf#page=2")
-                        expect(page.locator("[data-program-application-link] a")).to_have_text("Find a Workforce Solutions office")
-                        expect(page.locator("[data-program-application-link] a")).to_have_attribute("href","https://www.twc.texas.gov/find-locations")
-                        expect(page.locator("[data-program-application-link] a")).to_have_attribute("rel","noopener noreferrer")
-                        note=page.locator("#resourceCostNote")
+                        expect(page.locator("#publicServiceStatus .hm-cost-popover-panel a").first).to_have_attribute("href","https://www.twc.texas.gov/sites/default/files/wf/policy-letter/wd/14-19-ch3-twc.pdf#page=2")
+                        expect(page.locator("#publicServiceStatus .hm-cost-popover-panel a").nth(1)).to_have_text("Find a Workforce Solutions office")
+                        expect(page.locator("#publicServiceStatus .hm-cost-popover-panel a").nth(1)).to_have_attribute("href","https://www.twc.texas.gov/find-locations")
+                        expect(page.locator("#publicServiceStatus .hm-cost-popover-panel a").nth(1)).to_have_attribute("rel","noopener noreferrer")
+                        note=page.locator("#publicServiceStatus .hm-cost-popover-panel p").first
                         key="costWioaFundingNote"
                     for lang in ("es","uk","ru","en"):
                         page.locator("#helpmapLanguage").select_option(lang)
                         expect(note).to_have_attribute("data-i18n",key)
                         assert note.inner_text()!=key
-                        expect(page.locator("[data-program-application-link]")).to_have_count(0 if is_food else 1)
+                        expect(page.locator("#publicServiceStatus .hm-cost-popover-panel a[href='https://www.twc.texas.gov/find-locations']")).to_have_count(0 if is_food else 1)
                         # Full-width resource title independent of fee/eligibility badge;
                         # native disclosure remains accessible in narrow viewports.
                         for width in (320,390,768):
@@ -131,10 +139,17 @@ def main():
                         expect(summary).to_be_visible()
                         summary.focus();summary.press("Enter")
                         expect(disclosure).to_have_attribute("open","")
+                        for width in (320,390,768):
+                            page.set_viewport_size({"width":width,"height":844})
+                            assert page.evaluate("""() => {
+                                const panel=document.querySelector('#publicServiceStatus .hm-cost-popover-panel').getBoundingClientRect();
+                                return panel.left>=0 && panel.right<=innerWidth+1;
+                            }"""), width
+                        page.set_viewport_size({"width":390,"height":844})
                         page.locator("#helpmapLanguage").select_option("es")
                         expect(page.locator("#publicServiceStatus details")).to_have_attribute("open","")
                         page.locator("#helpmapLanguage").select_option("en")
-                        page.locator("#publicServiceStatus details summary").click()
+                        page.locator("#publicServiceStatus .hm-popover-close").click()
                         expect(page.locator("#publicServiceStatus details")).not_to_have_attribute("open","")
                     if os.getenv("HELPMAP_QA_SCREENSHOTS"):
                         dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"])
@@ -151,3 +166,4 @@ def main():
             finally:browser.close()
         finally:server.should_exit=True;thread.join(10)
 if __name__=="__main__":main()
+

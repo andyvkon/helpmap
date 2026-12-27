@@ -191,7 +191,7 @@
 #resourcePage .hm-cost-popover-panel p{margin:0 0 8px}
 #resourcePage .hm-cost-popover-panel a{display:block;margin:7px 0}
 
-#resourcePage .hm-cost-popover-panel{left:auto;right:0}
+#resourcePage .hm-cost-popover-panel{left:0;right:auto}
 
 #detailCard .hm-popover-close,#resourcePage .hm-popover-close{
   float:right;display:grid;place-items:center;width:30px;height:30px;min-width:30px;min-height:30px;
