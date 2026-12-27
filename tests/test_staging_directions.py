@@ -39,6 +39,18 @@ class StagingDirectionsTest(unittest.TestCase):
         self.seed(16,kind="public_legal_office",source_name="U.S. DOJ Executive Office for Immigration Review",source_url="https://www.justice.gov/eoir/media/1398081/dl?inline#page=61")
         self.seed(17,kind="public_legal_office",source_url="https://evil.invalid/eoir")
         self.seed(18,kind="public_legal_office",source_name="Unrelated provider")
+        jc=dict(category="jobs",kind="public_youth_workforce_training_campus",
+                source_name="U.S. Department of Labor / Job Corps",source_url="https://www.jobcorps.gov/api/location-search?query_type=get_all",
+                title="IndyPendence Job Corps Center",address="135 N Pennsylvania St, 20th floor",
+                city="Indianapolis",state="IN",zip="46204",lat=39.769456,lng=-86.156118)
+        self.seed(19,**jc)
+        self.seed(20,**{**jc,"title":"Other residential campus"})
+        with db.get_conn() as c:
+            r=dict(c.execute("SELECT * FROM grants WHERE id=19").fetchone())
+            c.execute("UPDATE grants SET source_record_id='335' WHERE id=19")
+            r["source_record_id"]="335"
+            raw={**r,"location_kind":jc["kind"],"preview_review":intake.PENDING}
+            c.execute("UPDATE resource_source_records SET source_record_id='335',raw_data=? WHERE resource_id=19",(json.dumps(raw),))
         with db.get_conn() as c:
             legacy=c.execute("SELECT * FROM grants WHERE id IN (8,12)").fetchall()
             self.approved.write_text("\n".join(preview.identity(r) for r in legacy)+"\n")
@@ -62,7 +74,7 @@ class StagingDirectionsTest(unittest.TestCase):
 
     def test_exact_public_identity_no_private_payload_or_writes(self):
         before=self.path.read_bytes()
-        for rid in (1,2,8,16):
+        for rid in (1,2,8,16,19):
             response=self.lookup(rid)
             self.assertEqual(response.status_code,200,response.text)
             self.assertEqual(set(response.json()),set(DIRECTION_FIELDS))
@@ -73,7 +85,7 @@ class StagingDirectionsTest(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),before)
 
     def test_nonpublic_changed_withdrawn_and_legacy_spoof(self):
-        for rid in (3,4,5,6,7,9,10,11,12,13,14,15,17,18,999999):
+        for rid in (3,4,5,6,7,9,10,11,12,13,14,15,17,18,20,999999):
             self.assertEqual(self.lookup(rid).status_code,404,rid)
         with db.get_conn() as c:
             c.execute("UPDATE grants SET address='11 Changed Rd' WHERE id=1")

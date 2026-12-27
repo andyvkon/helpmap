@@ -5,7 +5,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]/"web/helpmap"
 MAP="""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<link rel="stylesheet" href="./favorites.css"></head><body>
+<link rel="stylesheet" href="./favorites.css"><link rel="stylesheet" href="./detail-blocks.css"></head><body>
 <a id="helpmapFavoritesShortcut" href="./favorites.html">Favorites</a>
 <p id="favoriteListStatus" role="status"></p><ul id="resourceList"><li id="row" class="hm-resource-row"><button class="resource-item" id="label">Synthetic employment</button></li><li id="unsafe">Protected</li></ul>
 <div id="detail"></div><div id="marker"></div><div id="snap-detail"></div><div id="snap-unsafe"></div>
@@ -30,7 +30,7 @@ def main():
                 return
             filename=url.path.rsplit("/",1)[-1]
             if filename=="index.html":route.fulfill(body=MAP,content_type="text/html")
-            elif filename in ("favorites.html","favorites.js","favorites.css","i18n.js","public-nav.css","resource-link.js"):
+            elif filename in ("favorites.html","favorites.js","favorites.css","i18n.js","public-nav.css","resource-link.js","detail-blocks.css"):
                 route.fulfill(path=ROOT/filename,content_type={"html":"text/html","js":"application/javascript","css":"text/css"}[filename.rsplit(".",1)[-1]])
             else:route.abort()
         ctx.route("**/*",intercept)
@@ -67,6 +67,22 @@ def main():
             page.set_viewport_size({"width":width,"height":844})
             expect(page.locator("#nav-proof .hm-map-actions a")).to_have_count(2)
             assert page.locator("#nav-proof .hm-map-actions a").evaluate_all("(links)=>links.every(a=>new URL(a.href).searchParams.get('destination')==='10 Fixture Rd, Palatine, IL 60074' && a.rel==='noopener noreferrer' && a.referrerPolicy==='no-referrer')")
+        page.set_viewport_size({"width":320,"height":844})
+        address=page.locator("#nav-proof button.hm-address-text")
+        expect(address).to_have_attribute("aria-haspopup","dialog")
+        address.tap()
+        chooser=page.locator("#nav-proof dialog")
+        expect(chooser).to_be_visible()
+        expect(chooser.get_by_role("link",name="Google Maps")).to_be_focused()
+        expect(chooser.get_by_role("link",name="Apple Maps")).to_be_visible()
+        assert page.locator("#nav-proof").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        chooser.get_by_role("button",name="Cancel").tap()
+        expect(chooser).to_be_hidden()
+        expect(address).to_be_focused()
+        page.set_viewport_size({"width":1024,"height":844})
+        address.press("Enter");expect(chooser).to_be_visible()
+        chooser.get_by_role("link",name="Google Maps").press("Escape")
+        expect(chooser).to_be_hidden();expect(address).to_be_focused()
         page.set_viewport_size({"width":390,"height":844})
         for denied in ("nav-mismatch","nav-protected","nav-ordinary","nav-stale","nav-confidential"):expect(page.locator(f"#{denied} a")).to_have_count(0)
         star=page.locator("#row .hm-favorite-star")

@@ -45,21 +45,53 @@
     const apple=new URL('https://maps.apple.com/directions');apple.searchParams.set('destination',address);
     return {address,google:google.href,apple:apple.href};
   }
+  let navigationSequence=0;
   function mountNavigation(host,r,i18n,hudEntry=null,proof=null){
     if(!host)return;host.replaceChildren();
     const text=addressText(r);host.hidden=!text;if(!text)return;
+    host.classList.add('hm-detail-block');
     const label=document.createElement('div');label.className='hm-address-label';label.dataset.i18n='shareAddress';label.textContent=i18n.t('shareAddress');host.append(label);
-    const nav=navigation(r,hudEntry,proof),value=document.createElement(nav?'a':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
+    const nav=navigation(r,hudEntry,proof),value=document.createElement(nav?'button':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
+    if(!nav){host.append(value);return;}
     const secure=(a,url)=>{a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';};
-    if(nav)secure(value,nav.google);host.append(value);if(!nav)return;
-    const actions=document.createElement('div');actions.className='hm-map-actions';
+    const body=document.createElement('div'),actions=document.createElement('div');
+    body.className='hm-address-body';actions.className='hm-map-actions';body.append(value,actions);host.append(body);
+    value.type='button';value.setAttribute('aria-haspopup','dialog');
+    const dialog=document.createElement('dialog'),heading=document.createElement('h3'),cancel=document.createElement('button');
+    const ident='hm-navigation-choice-'+(++navigationSequence);
+    dialog.id=ident;dialog.className='hm-navigation-choice';dialog.setAttribute('aria-labelledby',ident+'-title');
+    value.setAttribute('aria-controls',ident);
+    heading.id=ident+'-title';heading.dataset.i18n='mapChooseApp';heading.textContent=i18n.t('mapChooseApp');
+    cancel.type='button';cancel.className='hm-navigation-cancel';cancel.dataset.i18n='mapCancel';cancel.textContent=i18n.t('mapCancel');
+    dialog.append(heading);host.append(dialog);
+    const focusBack=()=>{if(value.isConnected)value.focus({preventScroll:true});};
+    const close=()=>{if(typeof dialog.close==='function'&&dialog.open)dialog.close();else{dialog.removeAttribute('open');focusBack();}};
+    dialog.addEventListener('close',focusBack);
+    dialog.addEventListener('cancel',event=>{event.preventDefault();event.stopPropagation();close();});
+    dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}});
+    cancel.addEventListener('click',close);
+    function iconFor(kind){
+      const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+      icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','2');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');
+      path.setAttribute('d',kind==='google'?'M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z':'M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3V6Z M9 3v15m6-12v15');
+      icon.append(path);return icon;
+    }
     for(const [kind,url,key] of [['google',nav.google,'mapGoogle'],['apple',nav.apple,'mapApple']]){
-      const link=document.createElement('a'),text=document.createElement('span'),icon=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
-      link.className='hm-map-action hm-map-'+kind;secure(link,url);
-      icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','2');
-      path.setAttribute('d','M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z');icon.append(path);
-      text.dataset.i18n=key;text.textContent=i18n.t(key);link.append(icon,text);actions.append(link);
-    }host.append(actions);
+      for(const direct of [true,false]){
+        const link=document.createElement('a'),label=document.createElement('span');
+        link.className=direct?'hm-map-action hm-map-'+kind:'hm-navigation-option hm-map-'+kind;
+        secure(link,url);link.dataset.i18nLabel=key;link.setAttribute('aria-label',i18n.t(key));link.title=i18n.t(key);
+        label.dataset.i18n=key;label.textContent=i18n.t(key);if(direct)label.className='hm-map-action-label';
+        link.append(iconFor(kind),label);
+        if(direct)actions.append(link);else{link.addEventListener('click',close);dialog.append(link);}
+      }
+    }
+    dialog.append(cancel);
+    value.addEventListener('click',()=>{
+      if(dialog.open)return;
+      if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+      dialog.querySelector('.hm-navigation-option')?.focus();
+    });
   }
   function path(id){return Number.isSafeInteger(id)&&id>0?"./resource.html?id="+id:null;}
   function readId(query){

@@ -75,3 +75,22 @@ console.log("PASS address-only navigation, protected/draft refusal, exact active
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 require('./opening_hours_unit.cjs');
+
+const Q=require("../web/helpmap/housing-programs.js");
+const job={type:"jobs",source:"U.S. Department of Labor / Job Corps",sourceUrl:"https://www.jobcorps.gov/api/location-search?query_type=get_all",title:"IndyPendence Job Corps Center",source_record_id:"335"};
+assert.equal(Q.qualification(job).href,"https://enrollmenthelp.jobcorps.gov/hc/en-us/articles/38111853723917-Am-I-eligible-for-Job-Corps");
+assert.equal(Q.qualification({...job,sourceUrl:"https://evil.invalid"}),null);
+const snap={type:"snap",state:"IL",name:"Illinois DHS SNAP application office — Fixture",source:"Illinois Department of Human Services",sourceUrl:"https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5",source_record_id:"fixture"};
+assert.equal(Q.qualification(snap).href,"https://fscalc.dhs.illinois.gov/FSCalc/");
+assert.equal(Q.qualification({...snap,name:"SNAP retail store"}),null);
+assert.equal(Q.qualification({...snap,state:"NY"}),null);
+const ssa={type:"benefits",source:"Social Security Administration",sourceUrl:"https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html"};
+assert.equal(Q.qualification(ssa).href,"https://www.ssa.gov/prepare/check-eligibility-for-benefits");
+const hrsa={type:"medical",source:"HRSA Health Center Service Delivery and Look-Alike Sites",sourceUrl:"https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.xlsx"};
+assert.equal(Q.qualification(hrsa).label,"qualifySlidingFees");
+assert.equal(Q.qualification({...hrsa,source:"generic provider"}),null);
+const oldCost=globalThis.HelpMapCostGuidance;
+try{globalThis.HelpMapCostGuidance={eligibilityProfile:r=>r.type==="medical-financial-assistance"?{href:"https://cookcountyhealth.org/carelink/"}:null};
+assert.equal(Q.qualification({type:"medical-financial-assistance"}).href,"https://cookcountyhealth.org/carelink/");
+assert.equal(Q.qualification({type:"medical"}),null);}finally{globalThis.HelpMapCostGuidance=oldCost;}
+console.log("PASS exact named qualification links and unknown/spoof refusal; no local eligibility form.");

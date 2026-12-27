@@ -98,6 +98,29 @@
     }
     return generic;
   }
+  // Only exact, existing named public programs get an official qualification
+  // link. This opens the administering agency's own site, never asks HelpMap
+  // visitors for income, citizenship, SSN, or other eligibility inputs.
+  function qualification(r){
+    if(!r)return null;
+    const named=serviceProfile(r).names[0];
+    const urlByProgram={
+      programJobCorps:"https://enrollmenthelp.jobcorps.gov/hc/en-us/articles/38111853723917-Am-I-eligible-for-Job-Corps",
+      programSSA:"https://www.ssa.gov/prepare/check-eligibility-for-benefits",
+      programHeadStart:"https://headstart.gov/how-apply",
+      programVITA:"https://www.irs.gov/individuals/free-tax-return-preparation-for-qualifying-taxpayers"
+    };
+    if(named==="programHRSA")return {href:"https://bphc.hrsa.gov/compliance/compliance-manual/chapter9",label:"qualifySlidingFees"};
+    if(Object.hasOwn(urlByProgram,named))return {href:urlByProgram[named],label:"qualifyOfficial"};
+    if(named==="catWic"&&sourced(r,"wic","New York State Department of Health","https://health.data.ny.gov/Health/Women-Infants-and-Children-WIC-Program-Site-Inform/g4i5-r6zx"))
+      return {href:"https://www.health.ny.gov/prevention/nutrition/wic/eligibility.htm",label:"qualifyOfficial"};
+    if(r.type==="snap"&&r.state==="IL"&&r.source==="Illinois Department of Human Services"&&
+      r.sourceUrl==="https://www.dhs.state.il.us/page.aspx?module=12&OfficeType=5"&&/^Illinois DHS SNAP application office\b/i.test(r.name||r.title||"")&&String(r.source_record_id||"").trim())
+      return {href:"https://fscalc.dhs.illinois.gov/FSCalc/",label:"qualifyEstimate"};
+    if(root.HelpMapCostGuidance?.eligibilityProfile?.(r)?.href==="https://cookcountyhealth.org/carelink/")
+      return {href:"https://cookcountyhealth.org/carelink/",label:"qualifyCareLink"};
+    return null;
+  }
   async function lookup(r, fetcher = root.fetch?.bind(root)) {
     if (!isHud(r) || !fetcher) return null;
     const id = String(r.source_record_id);
@@ -111,7 +134,7 @@
     if (!data || !Object.hasOwn(data, id)) return null;
     return checkEntry(r, data[id]);
   }
-  const api = Object.freeze({profile, lookup, isHud, normalizeAddress});
+  const api = Object.freeze({profile, lookup, isHud, normalizeAddress, qualification});
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HelpMapHousingPrograms = api;
 })(typeof window === "undefined" ? globalThis : window);

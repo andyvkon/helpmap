@@ -1193,6 +1193,7 @@
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261223-r27">
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
+  <link rel="stylesheet" href="./detail-blocks.css?v=20261226-compact">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1582,14 +1583,14 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261226-source-hours"></script>
+  <script src="./i18n.js?v=20261226-compact"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./opening-hours.js?v=20261226-source-hours"></script>
-  <script src="./resource-link.js?v=20261226-staging-directions"></script>
+  <script src="./resource-link.js?v=20261226-compact"></script>
   <script src="./favorites.js?v=20261223-r64-inline-status"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
-  <script src="./housing-programs.js?v=20261223-r02"></script>
+  <script src="./housing-programs.js?v=20261226-compact"></script>
   <script src="./drawer-snap.js?v=20261223-drawer-favorites"></script>
   <script src="./map-viewport-recovery.js?v=20261223-vv-recovery"></script>
   <script src="./map-keyboard-dock.js?v=20261223-keyboard-dock"></script>
@@ -2102,11 +2103,11 @@
       const p=window.HelpMapCostGuidance?.serviceProfile(r);
       if(!p?.free){
         const medical=window.HelpMapCostGuidance?.medicalCostProfile?.(r);
-        return (medical?'<p class="hm-service-cost" data-i18n="'+medical.note+'"></p>'+medicalCallGuide(medical.guide):"")+eligibilityGuidance(r);
+        return (medical?'<p class="hm-service-cost hm-detail-block" data-i18n="'+medical.note+'"></p>'+medicalCallGuide(medical.guide):"")+eligibilityGuidance(r);
       }
       // An explicit scope next to the badge prevents mistaking the underlying
       // benefit, other services or review status for an individual free service.
-      return '<section class="hm-service-cost"><small data-i18n="'+p.note+'"></small><a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="serviceCostEvidence"></a></section>'+eligibilityGuidance(r);
+      return '<section class="hm-service-cost hm-detail-block"><small data-i18n="'+p.note+'"></small><a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="serviceCostEvidence"></a></section>'+eligibilityGuidance(r);
     }
     function costGuidance(r, program = null) {
       const p=costProfile(r);
@@ -2327,6 +2328,8 @@
       const names = profile.names.map(key => '<span data-i18n="' + key + '"></span>').join(" · ");
       const wasOpen = target.querySelector("details")?.open;
       const costWasOpen = target.querySelector("details#costGuidance")?.open;
+      const qualification = window.HelpMapHousingPrograms?.qualification?.(r);
+      const qualificationLink = qualification ? '<div class="hm-qualification"><a href="' + escapeAttr(qualification.href) + '" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><span class="hm-question" aria-hidden="true">?</span><span data-i18n="' + qualification.label + '"></span></a></div>' : "";
       const row = (label,value,css="") => '<dt data-i18n="' + label + '"></dt><dd class="' + css + '" data-i18n="' + value + '"></dd>';
       target.innerHTML = '<div class="detail-label" data-i18n="programLabel"></div>' +
         '<details' + (wasOpen ? " open" : "") + '><summary><span>' + names + '</span><span class="hm-question" aria-hidden="true">?</span></summary>' +
@@ -2337,7 +2340,8 @@
         (profile.link ? ' <a href="' + escapeAttr(profile.link) + '" target="_blank" rel="noopener" data-i18n="programOfficialInfo"></a>' : '') +
         '</div></details><dl>' +
         '<dt data-i18n="programCost"></dt><dd>' + costGuidance(r, profile) + '</dd>' + row("programFor",profile.audience) +
-        (profile.requirements ? row("programRequirements",profile.requirements) : "") + row("programApply",profile.application,"hm-program-apply") + '</dl>' +
+        (profile.requirements ? '<dt data-i18n="programRequirements"></dt><dd><span data-i18n="' + profile.requirements + '"></span>' + qualificationLink + '</dd>' : "") + row("programApply",profile.application,"hm-program-apply") + '</dl>' +
+        (!profile.requirements ? qualificationLink : "") +
         (profile.phone ? '<div class="hm-program-phone detail-value"><span data-i18n="programHudPhone"></span>: <a href="tel:+1' + profile.phone + '">' +
           '(' + profile.phone.slice(0,3) + ') ' + profile.phone.slice(3,6) + '-' + profile.phone.slice(6) + '</a></div>' : '') +
         '<p class="hm-program-caution" data-i18n="' + profile.caution + '"></p>';
@@ -2437,10 +2441,10 @@
         <div class="hm-detail-status-line">${serviceCostStatus(r)}${reviewInfo}</div>
         ${serviceCostGuidance(r)}
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
-        <section id="detailAddress" class="hm-address-block detail-row"><div class="hm-address-label" data-i18n="shareAddress">Address</div><span class="hm-address-text">${escapeHtml([r.address,r.city,r.state,r.zip].filter(Boolean).join(", "))}</span></section>
+        <section id="detailAddress" class="hm-address-block hm-detail-block detail-row"><div class="hm-address-label" data-i18n="shareAddress">Address</div><span class="hm-address-text">${escapeHtml([r.address,r.city,r.state,r.zip].filter(Boolean).join(", "))}</span></section>
         ${phone}
         <div id="detailOpeningHours"></div>
-        ${safeUrl && safeUrl===sourceUrl ? '<div class="detail-links-row"><div class="detail-row"><div class="detail-label" data-i18n="websiteSource"></div><div class="detail-value">'+sourceValue+'</div></div></div>' : (website||source?'<div class="detail-links-row">'+website+source+'</div>':'')}
+        ${safeUrl && safeUrl===sourceUrl ? '<div class="detail-links-row hm-detail-block"><div class="detail-row"><div class="detail-label" data-i18n="websiteSource"></div><div class="detail-value">'+sourceValue+'</div></div></div>' : (website||source?'<div class="detail-links-row hm-detail-block">'+website+source+'</div>':'')}
         ${verified}
         ${eligibility}
         ${notes}

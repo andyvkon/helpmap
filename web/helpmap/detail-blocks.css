@@ -1,0 +1,42 @@
+/* Compact resource details shared by the map drawer and public resource page. */
+#detailCard .hm-detail-block,#resourcePage .hm-detail-block,.hm-detail-block{
+  box-sizing:border-box;border:1px solid #87949b;border-radius:8px;padding:8px 10px;margin:12px 0;min-width:0;overflow-wrap:anywhere;
+}
+#detailCard .hm-address-label,#resourcePage .hm-address-label{font-size:.875rem;font-weight:650;color:inherit}
+.hm-address-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+#detailCard .hm-address-text,#resourcePage .hm-address-text,.hm-address-text{font:inherit;overflow-wrap:anywhere;margin:4px 0;min-width:0}
+#detailCard button.hm-address-text,#resourcePage button.hm-address-text,button.hm-address-text{
+  min-height:44px;border:0;background:transparent;color:inherit;text-decoration:underline;text-align:left;padding:4px 0;cursor:pointer;white-space:normal;line-height:1.45;
+}
+#detailCard button.hm-address-text,#detailCard .hm-address-text{color:#dbe6f7}
+#resourcePage button.hm-address-text{color:#085080}
+#detailCard .hm-map-actions,#resourcePage .hm-map-actions,.hm-map-actions{display:flex;gap:6px;margin:0;flex-wrap:nowrap;align-items:center}
+#detailCard a.hm-map-action,#resourcePage a.hm-map-action,a.hm-map-action{
+  width:44px;height:44px;min-width:44px;min-height:44px;flex:none;padding:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border:1px solid #87949b;border-radius:8px;text-decoration:none;
+}
+#detailCard a.hm-map-google,#resourcePage a.hm-map-google{background:#eef6fb;color:#085080}
+#detailCard a.hm-map-apple,#resourcePage a.hm-map-apple{background:#edf8f3;color:#156348}
+.hm-map-action svg,.hm-navigation-option svg{height:22px;width:22px;flex:none}
+.hm-map-action-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.hm-navigation-choice{box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0 auto max(12px,env(safe-area-inset-bottom));width:min(calc(100% - 24px),440px);max-width:none;border:1px solid #87949b;border-radius:14px;padding:14px;background:#fff;color:#15283b;box-shadow:0 8px 28px #0004}
+#detailCard .hm-navigation-choice{background:#172231;color:#e7eef9}
+.hm-navigation-choice:not([open]){display:none}
+.hm-navigation-choice[open]{display:grid;gap:8px}
+.hm-navigation-choice::backdrop{background:rgba(0,0,0,.45)}
+.hm-navigation-choice h3{font-size:1rem;margin:0 0 4px}
+#detailCard .hm-navigation-option,#resourcePage .hm-navigation-option,.hm-navigation-option{
+  display:flex;gap:10px;align-items:center;justify-content:flex-start;min-height:44px;padding:8px 12px;border:1px solid #87949b;border-radius:8px;color:#085080;background:#eef6fb;text-decoration:none;font-weight:600;box-sizing:border-box;
+}
+#detailCard .hm-navigation-option.hm-map-apple,#resourcePage .hm-navigation-option.hm-map-apple,.hm-navigation-option.hm-map-apple{background:#edf8f3;color:#156348}
+.hm-navigation-cancel{min-height:44px;border:1px solid #87949b;border-radius:8px;color:inherit;background:transparent;font:inherit;cursor:pointer}
+.hm-address-text:focus-visible,.hm-map-action:focus-visible,.hm-navigation-option:focus-visible,.hm-navigation-cancel:focus-visible,.hm-qualification a:focus-visible{outline:3px solid #49a981;outline-offset:2px}
+#detailCard .hm-service-cost.hm-detail-block,#resourcePage .hm-service-cost.hm-detail-block{margin:8px 0 12px}
+#detailCard .hm-detail-block .detail-label,#resourcePage .hm-detail-block dt{font-weight:650}
+.hm-qualification{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0 0}
+#detailCard .hm-qualification a,#resourcePage .hm-qualification a{min-height:44px;padding:5px 9px;box-sizing:border-box;border:1px solid #87949b;border-radius:8px;display:inline-flex;gap:7px;align-items:center;font-weight:650;text-decoration:none}
+.hm-qualification .hm-question{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid currentColor;border-radius:50%;flex:none}
+#resourcePage .hm-qualification a{color:#085080}
+@media(max-width:360px){
+  .hm-address-body{gap:6px}
+  #detailCard .hm-map-actions,#resourcePage .hm-map-actions,.hm-map-actions{gap:4px}
+}

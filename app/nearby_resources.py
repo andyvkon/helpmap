@@ -530,6 +530,20 @@ def eoir_public_roster(row):
             and re.fullmatch(r"eoir:[0-9a-f]{24}",str(row["source_record_id"])))
 
 
+def confirmed_nonresidential_jobcorps(row):
+    # Exact public institutional site in the pinned Dec20 DOL feed and current
+    # operator listing, https://indypendence.jobcorps.gov/node/335, checked
+    # Dec26: NonResidential, Campus Active, physical office address.
+    # Do not infer public access for any other youth/residential campus.
+    return (row["category"]=="jobs"
+            and row["source_name"]=="U.S. Department of Labor / Job Corps"
+            and row["source_url"]=="https://www.jobcorps.gov/api/location-search?query_type=get_all"
+            and str(row["source_record_id"])=="335"
+            and row["title"]=="IndyPendence Job Corps Center"
+            and row["address"]=="135 N Pennsylvania St, 20th floor"
+            and row["city"]=="Indianapolis" and row["state"]=="IN" and row["zip"]=="46204")
+
+
 def guarded_direction_identity(conn, row):
     # No inference from an arbitrary "public_" prefix or from mappability.
     # Reject changed source/address/title/coordinates and malformed raw data.
@@ -546,7 +560,9 @@ def guarded_direction_identity(conn, row):
             kind = raw.get("location_kind")
             # Existing signed EOIR batch spelling; only the exact federal
             # roster tuple and ID format can use this legacy public kind.
-            kind_ok = kind in DIRECTION_LOCATION_KINDS[row["category"]] or (kind=="public_legal_office" and eoir_public_roster(row))
+            kind_ok = (kind in DIRECTION_LOCATION_KINDS[row["category"]]
+                       or (kind=="public_legal_office" and eoir_public_roster(row))
+                       or (kind=="public_youth_workforce_training_campus" and confirmed_nonresidential_jobcorps(row)))
             if (raw.get("preview_review")!="REVIEW_ONLY_RELEASE_PENDING"
                 or not kind_ok
                 or any(raw.get(k) for k in ("confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"))
