@@ -678,12 +678,18 @@ def favorites_map(lookup: FavoritesMapLookup, response: Response):
                         AND s.source_record_id=grants.source_record_id AND s.needs_review=1
                         AND CASE WHEN json_valid(s.raw_data) THEN json_extract(s.raw_data,'$.location_kind') END
                             ='public_nonprofit_immigration_legal_office_pending_renewal'))))"""
-            where += f" OR (status='draft' AND id IN ({slots(lookup.pending_ids)}) AND (lower(trim(category)) IN ({slots(draft_categories)}) OR {eoir}) AND {guarded})"
+            where += f" OR (status='draft' AND id IN ({slots(lookup.pending_ids)}) AND (lower(trim(category)) IN ({slots(draft_categories)}) OR {eoir} OR lower(trim(category))='disability') AND {guarded})"
             args.extend((*lookup.pending_ids, *draft_categories))
         sql = f"SELECT {fields} FROM grants WHERE id IN ({slots(ids)}) {mapped} AND ({where}) ORDER BY id"
         rows=[]
         for row in conn.execute(sql,args):
             record=dict(row)
+            if record["status"]=="draft" and record["category"]=="disability":
+                # Reuse the guarded, exact public-office proof, not the category alone.
+                # No authorization or publication scope is changed.
+                if not guarded_direction_identity(conn,record):
+                    continue
+                record["favorite_public_office"]=True
             if record["status"]=="draft" and record["category"]=="legal":
                 name=record["title"].strip()
                 # Match the existing client-side contact/title exclusions

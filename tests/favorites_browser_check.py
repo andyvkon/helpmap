@@ -166,8 +166,8 @@ def main():
 
             cost=page.locator("#costGuidance")
             expect(cost).to_contain_text("Job Corps: no-cost program if eligible")
-            expect(page.locator("#detailCard [data-i18n=programCost]")).to_have_count(1)
-            expect(cost.locator("xpath=..")).to_have_js_property("tagName", "DD")
+            expect(page.locator("#detailCard [data-i18n=programCost]")).to_have_count(0)
+            expect(cost.locator("xpath=..")).to_have_attribute("id", "detailCostSummary")
             assert cost.evaluate("(el)=>el.scrollWidth<=el.clientWidth+1"), "Documented cost must fit mobile card"
 
             cost.locator("summary").click()
@@ -220,13 +220,34 @@ def main():
             page.locator("#resourceList").get_by_role("button",name=GENERIC).click()
             unknown=page.locator("#costGuidance")
             expect(unknown).to_be_visible()
-            expect(unknown).to_contain_text("Not listed; confirm with provider")
-            expect(unknown).to_have_js_property("tagName","DIV")
-            expect(unknown.locator("summary")).to_have_count(0)
-            expect(page.locator("#detailCard [data-i18n=programCost]")).to_have_count(1)
+            expect(unknown.locator("summary")).to_contain_text("Cost unknown")
+            expect(unknown).to_have_js_property("tagName","DETAILS")
+            expect(unknown.locator("summary")).to_have_count(1)
+            expect(page.locator("#detailCard [data-i18n=programCost]")).to_have_count(0)
             assert unknown.evaluate("(el)=>el.scrollWidth<=el.clientWidth+1"), "Unknown cost row must fit mobile card"
             assert unknown.evaluate("(el)=>el.getBoundingClientRect().height<55"), "Unknown cost should not be an empty 44px disclosure with frame"
-            assert unknown.evaluate("(el)=>getComputedStyle(el).borderTopWidth")=="0px"
+            title=page.locator("#resourceDetailTitle")
+            before=page.locator("#detailAddress").bounding_box()["y"]
+            unknown.locator("summary").click()
+            expect(unknown.locator(".hm-cost-popover-panel")).to_be_visible()
+            expect(unknown.locator(".hm-cost-popover-panel")).to_contain_text("Confirm with provider")
+            after=page.locator("#detailAddress").bounding_box()["y"]
+            assert abs(before-after)<1, "Cost disclosure must not shift the address"
+            unknown.locator("summary").click()
+            for selector in (".hm-review-popover",".hm-program-popover"):
+                popover=page.locator(selector)
+                if not popover.count() or not popover.is_visible():
+                    continue
+                address=page.locator("#detailAddress")
+                fixed_y=address.bounding_box()["y"]
+                popover.locator("summary").click()
+                expect(popover.locator(".hm-cost-popover-panel")).to_be_visible()
+                assert abs(address.bounding_box()["y"]-fixed_y)<1, f"{selector} shifted the card"
+                assert page.locator("#detailCard details.hm-detail-popover[open]").count()==1
+                popover.locator("summary").click()
+                expect(popover.locator(".hm-cost-popover-panel")).to_be_hidden()
+            expect(page.locator("#detailOpeningHours")).to_be_hidden()
+
             if os.getenv("HELPMAP_QA_SCREENSHOTS"):
                 dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"]);dest.mkdir(parents=True,exist_ok=True)
                 unknown.scroll_into_view_if_needed()

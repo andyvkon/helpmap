@@ -1206,7 +1206,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/helpmap-192.png">
   <script src="./pwa-register.js?v=20261223-r02" defer></script>
-  <link rel="stylesheet" href="./favorites.css?v=20261223-r64-inline-status">
+  <link rel="stylesheet" href="./favorites.css?v=20261227-card-compact">
   <link rel="stylesheet" href="./map-viewport-recovery.css?v=20261223-vv-recovery">
   <link rel="stylesheet" href="./map-keyboard-dock.css?v=20261223-keyboard-dock">
   <link rel="stylesheet" href="./feedback.css?v=20261223-r02">
@@ -1214,7 +1214,7 @@
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261223-r27">
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
-  <link rel="stylesheet" href="./detail-blocks.css?v=20261226-card-polish">
+  <link rel="stylesheet" href="./detail-blocks.css?v=20261227-card-compact">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1660,9 +1660,9 @@
 
   <script src="./i18n.js?v=20261226-utility-referrals"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
-  <script src="./opening-hours.js?v=20261226-source-hours"></script>
-  <script src="./resource-link.js?v=20261226-grouped"></script>
-  <script src="./favorites.js?v=20261223-r64-inline-status"></script>
+  <script src="./opening-hours.js?v=20261227-card-compact"></script>
+  <script src="./resource-link.js?v=20261227-card-compact"></script>
+  <script src="./favorites.js?v=20261227-card-compact"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
   <script src="./housing-programs.js?v=20261226-compact"></script>
@@ -2152,14 +2152,45 @@
       if(service?.free)return '<span class="hm-cost-badge is-free"><span aria-hidden="true">✓ </span><span data-i18n="'+service.label+'"></span> · <span data-i18n="'+(service.scope||"serviceCostScope")+'"></span></span>';
       return '<span class="hm-cost-badge"><span aria-hidden="true">? </span><span data-i18n="costUnknown"></span></span>';
     }
-    function serviceCostStatus(r) {
-      const p=window.HelpMapCostGuidance?.serviceProfile(r);
-      if(p?.free)return '<span class="hm-service-status is-free"><span aria-hidden="true">✓ </span><span data-i18n="'+p.label+'"></span></span>';
+    function serviceCostStatus(r, program = null) {
+      const service=window.HelpMapCostGuidance?.serviceProfile(r);
       const medical=window.HelpMapCostGuidance?.medicalCostProfile?.(r);
-      return '<details class="hm-service-status-info"><summary class="hm-service-status"><span data-i18n="'+(medical?.label||"serviceCostUnknownShort")+'"></span><span class="hm-question" aria-hidden="true">?</span></summary>'+
-        '<div class="hm-service-status-explanation"><span data-i18n="'+(medical?.detail||"serviceUnknownDisclosure")+'"></span>'+
-        (medical?.href?'<a href="'+escapeAttr(medical.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="costOfficialPolicy"></a>':'')+'</div></details>';
+      const policy=costProfile(r);
+      const specific=program?.cost && program.cost!=="programCostUnknown";
+      const label=service?.free?service.label:medical&&medical.href?medical.label:
+        policy.kind==="program"?policy.label:specific?program.cost:"serviceCostUnknownShort";
+      const note=service?.free?service.note:medical?.detail||(policy.kind==="program"?policy.note:"serviceUnknownDisclosure");
+      const url=window.HelpMapResourceLink?.safeUrl?.(medical?.href||policy.href||service?.href||program?.link||r.website||r.sourceUrl);
+      const linkLabel=service?.free||medical?.href||policy.href||program?.link?"costOfficialPolicy":"costConfirmProvider";
+      return '<details class="hm-service-status-info hm-cost-popover hm-detail-popover" id="costGuidance"><summary class="hm-service-status'+(service?.free?' is-free':'')+'">'+
+        (service?.free?'<span aria-hidden="true">✓ </span>':'')+'<span data-i18n="'+label+'"></span><span class="hm-question" aria-hidden="true">?</span></summary>'+
+        '<div class="hm-service-status-explanation hm-cost-popover-panel"><span data-i18n="'+note+'"></span>'+
+        (policy.kind==="program"&&policy.label!==label?'<p data-i18n="'+policy.label+'"></p>':'')+
+        (policy.kind==="program"&&policy.note!==note?'<p data-i18n="'+policy.note+'"></p>':'')+
+        (specific&&program.cost!==label?'<p data-i18n="'+program.cost+'"></p>':'')+
+        (url?'<a href="'+escapeAttr(url)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="'+linkLabel+'"></a>':'<p data-i18n="costConfirmProvider"></p>')+
+        (policy.applicationHref?'<a href="'+escapeAttr(policy.applicationHref)+'" target="_blank" rel="noopener noreferrer" data-i18n="'+policy.applicationLabel+'"></a>':'')+
+        (policy.kind==="program"?'<p data-i18n="costNotVerification"></p>':'')+'</div></details>';
     }
+    function bindDetailPopover(details) {
+      if(!details)return;
+      let hover=false;
+      const open=()=>{
+        detailCardEl.querySelectorAll("details.hm-detail-popover[open]").forEach(other=>{if(other!==details)other.open=false;});
+        details.open=true;
+      };
+      details.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!details.open){hover=true;open();}});
+      details.addEventListener("pointerleave",()=>{if(hover&&!details.contains(document.activeElement))details.open=false;hover=false;});
+      details.querySelector("summary").addEventListener("click",e=>{
+        e.preventDefault();
+        if(hover){hover=false;return;}
+        if(details.open)details.open=false;else open();
+      });
+      details.addEventListener("keydown",e=>{if(e.key==="Escape"&&details.open){e.stopPropagation();details.open=false;details.querySelector("summary").focus();}});
+    }
+    detailCardEl.addEventListener("click",e=>{
+      detailCardEl.querySelectorAll("details.hm-detail-popover[open]").forEach(d=>{if(!d.contains(e.target))d.open=false;});
+    });
     function medicalCallGuide(guide) {
       if(!guide)return "";
       return '<details class="hm-medical-call-guide"><summary data-i18n="medicalCallGuideTitle"></summary>'+
@@ -2185,31 +2216,6 @@
       // benefit, other services or review status for an individual free service.
       return '<section class="hm-service-cost hm-detail-block"><small data-i18n="'+p.note+'"></small><a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="serviceCostEvidence"></a></section>'+eligibilityGuidance(r);
     }
-    function costGuidance(r, program = null) {
-      const p=costProfile(r);
-      if(p.kind!=="program"){
-        // The program card already has a Cost row. For genuinely unknown
-        // pricing use a single non-interactive status, not an empty disclosure.
-        const cost=program?.cost;
-        const specific=cost && cost!=="programCostUnknown";
-        const service=window.HelpMapCostGuidance?.serviceProfile(r);
-        if(service?.free&&!specific)return '<div class="hm-cost-inline" id="costGuidance"><span class="is-free" data-i18n="'+service.label+'"></span></div>';
-        return '<div class="hm-cost-inline" id="costGuidance">'+(!specific?'<span aria-hidden="true">? </span>':'')+'<span data-i18n="'+
-          (cost||p.label)+'"></span>'+
-          (specific?'<small data-i18n="costNotVerification"></small>':
-            !program?'<small data-i18n="'+p.note+'"></small>':'')+'</div>';
-      }
-      // Preserve the official policy, source, limitations and any stronger
-      // source-specific housing cost guidance in this same Cost row.
-      const summary=(!p.href && program?.cost && program.cost!=="programCostUnknown")?program.cost:p.label;
-      return '<details class="hm-cost-guidance" id="costGuidance"><summary><span'+(p.free?' class="is-free"':'')+'>'+(p.free?'<span aria-hidden="true">✓ </span>':'')+'<span data-i18n="'+summary+'"></span></span></summary>'+
-        (program?.cost && program.cost!=="programCostUnknown" && program.cost!==summary?'<p data-i18n="'+program.cost+'"></p>':'')+
-        '<p data-i18n="'+p.note+'"></p>'+
-        (p.href?'<a href="'+escapeAttr(p.href)+'" target="_blank" rel="noopener noreferrer" data-i18n="costOfficialPolicy"></a>':'')+
-        (p.applicationHref?'<p><a href="'+escapeAttr(p.applicationHref)+'" target="_blank" rel="noopener noreferrer" data-i18n="'+p.applicationLabel+'"></a></p>':'')+
-        '<p data-i18n="costNotVerification"></p></details>';
-    }
-
     function updateResourceList(points) {
       resourceListEl.innerHTML = "";
       if (!points.length) {
@@ -2398,43 +2404,35 @@
     function drawHousingProgram(r, entry, target) {
       if (!target) return;
       const profile = window.HelpMapHousingPrograms?.profile(r, entry);
-      if (!profile) {
-        target.innerHTML=costGuidance(r);i18n.updateText(target);return;
+      const topCost=$("detailCostSummary");
+      if(topCost){
+        const costOpen=topCost.querySelector("details")?.open===true;
+        topCost.innerHTML=serviceCostStatus(r,profile);i18n.updateText(topCost);bindDetailPopover(topCost.querySelector("details"));
+        if(costOpen)topCost.querySelector("details").open=true;
       }
+      if (!profile) {target.hidden=true;return;}
+      target.hidden=false;
       const names = profile.names.map(key => '<span data-i18n="' + key + '"></span>').join(" · ");
       const wasOpen = target.querySelector("details")?.open;
-      const costWasOpen = target.querySelector("details#costGuidance")?.open;
       const qualification = window.HelpMapHousingPrograms?.qualification?.(r);
       const qualificationLink = qualification ? '<div class="hm-qualification"><a href="' + escapeAttr(qualification.href) + '" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><span class="hm-question" aria-hidden="true">?</span><span data-i18n="' + qualification.label + '"></span></a></div>' : "";
       const row = (label,value,css="") => '<dt data-i18n="' + label + '"></dt><dd class="' + css + '" data-i18n="' + value + '"></dd>';
       target.innerHTML = '<div class="detail-label" data-i18n="programLabel"></div>' +
-        '<details' + (wasOpen ? " open" : "") + '><summary><span>' + names + '</span><span class="hm-question" aria-hidden="true">?</span></summary>' +
-        '<div class="hm-program-explanation"><span data-i18n="' + profile.description + '"></span>' +
+        '<details class="hm-detail-popover hm-program-popover"' + (wasOpen ? " open" : "") + '><summary><span>' + names + '</span><span class="hm-question" aria-hidden="true">?</span></summary>' +
+        '<div class="hm-program-explanation hm-cost-popover-panel"><span data-i18n="' + profile.description + '"></span>' +
         profile.names.filter(key => ["programSection8","programSection202","programSection811","programSection515"].includes(key))
           .map(key=>'<p data-i18n="'+key+'Description"></p>').join("") +
         (profile.assisted != null ? ' <span data-i18n="programAssistedInventory"></span> <strong>' + i18n.number(profile.assisted) + '</strong>' : '') +
         (profile.link ? ' <a href="' + escapeAttr(profile.link) + '" target="_blank" rel="noopener" data-i18n="programOfficialInfo"></a>' : '') +
         '</div></details><dl>' +
-        '<dt data-i18n="programCost"></dt><dd>' + costGuidance(r, profile) + '</dd>' + row("programFor",profile.audience) +
+        row("programFor",profile.audience) +
         (profile.requirements ? '<dt data-i18n="programRequirements"></dt><dd><span data-i18n="' + profile.requirements + '"></span></dd>' : "") + row("programApply",profile.application,"hm-program-apply") + '</dl>' +
         qualificationLink +
         (profile.phone ? '<div class="hm-program-phone detail-value"><span data-i18n="programHudPhone"></span>: <a href="tel:+1' + profile.phone + '">' +
           '(' + profile.phone.slice(0,3) + ') ' + profile.phone.slice(3,6) + '-' + profile.phone.slice(6) + '</a></div>' : '') +
         '<p class="hm-program-caution" data-i18n="' + profile.caution + '"></p>';
       i18n.updateText(target);
-      if(costWasOpen && target.querySelector("details#costGuidance")) target.querySelector("details#costGuidance").open=true;
-      const info = target.querySelector("details");
-      let hoverOpened = false;
-      info.addEventListener("pointerenter", event => {
-        if (event.pointerType === "mouse" && !info.open) { info.open = true; hoverOpened = true; }
-      });
-      info.addEventListener("pointerleave", () => {
-        if (hoverOpened && !info.contains(document.activeElement)) info.open = false;
-        hoverOpened = false;
-      });
-      info.querySelector("summary").addEventListener("click", event => {
-        if (hoverOpened) { event.preventDefault(); hoverOpened = false; }
-      });
+      bindDetailPopover(target.querySelector("details"));
     }
 
     function syncCompactDetail(open) {
@@ -2489,33 +2487,35 @@
       const verified = r.status !== "draft" && r.verified ? `<div class="detail-row"><div class="detail-label" data-i18n="reviewDate">Review date on record</div><div class="detail-value">${escapeHtml(r.verified)}</div></div>` : "";
       const statusKey = r.status === "draft" ? "pendingReview" : hasVerifiedStatus(r) ? "verified" : "publishedStatus";
       const explanationKey = r.status === "draft" ? "pendingExplanation" : hasVerifiedStatus(r) ? "verifiedExplanation" : "publishedExplanation";
-      const reviewInfo = `<details class="hm-review-info"><summary><span class="hm-review-label${hasVerifiedStatus(r) ? " is-verified" : ""}">${hasVerifiedStatus(r) ? "✓ " : ""}<span data-i18n="${statusKey}"></span></span><span class="hm-question" aria-hidden="true">?</span></summary><div class="hm-review-explanation"><span data-i18n="${explanationKey}"></span> ${sourceUrl ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener noreferrer">${sourceLabel}</a>` : '<span data-i18n="sourceUnavailable"></span>'}</div></details>`;
+      const reviewInfo = `<details class="hm-review-info hm-detail-popover hm-review-popover"><summary><span class="hm-review-label${hasVerifiedStatus(r) ? " is-verified" : ""}">${hasVerifiedStatus(r) ? "✓ " : ""}<span data-i18n="${statusKey}"></span></span><span class="hm-question" aria-hidden="true">?</span></summary><div class="hm-review-explanation hm-cost-popover-panel"><span data-i18n="${explanationKey}"></span> ${sourceUrl ? `<a href="${escapeAttr(sourceUrl)}" target="_blank" rel="noopener noreferrer">${sourceLabel}</a>` : '<span data-i18n="sourceUnavailable"></span>'}</div></details>`;
 
       const publicPath=window.HelpMapResourceLink?.eligible?.(r)?window.HelpMapResourceLink.path?.(r.id):null;
       const shareUrl=window.HelpMapResourceLink?.publicUrl?.(r,location.origin);
       const stagingShare=location.hostname==="staging.myhelpmap.com";
       const shareLabel=stagingShare?"shareStagingResource":"shareResource";
-      const detailShare=shareUrl?`<div class="detail-share-action">
-        <button id="detailShare" class="detail-share-btn" type="button" data-i18n-label="${shareLabel}" data-i18n-title="${shareLabel}">
+      const canOfferProviderShare=STAGING_PREVIEW&&r.status==="draft"&&r.type==="disability"&&r.source==="California Department of Rehabilitation";
+      let providerProof=null;
+      const detailShare=(shareUrl||canOfferProviderShare)?`<div class="detail-share-action"${shareUrl?"":" hidden"}>
+        <button id="detailShare" class="detail-share-btn" type="button" data-i18n-label="${shareUrl?shareLabel:"shareProviderWebsite"}" data-i18n-title="${shareUrl?shareLabel:"shareProviderWebsite"}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3m-4 4 4-4 4 4M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9"/></svg>
         </button>
       </div>`:"";
-      const shareManual=shareUrl?`<div class="detail-share-manual" id="detailShareManual" hidden>
-        <label for="detailShareInput" data-i18n="${stagingShare?"shareStagingLink":"sharePublicLink"}"></label>
+      const shareManual=(shareUrl||canOfferProviderShare)?`<div class="detail-share-manual" id="detailShareManual" hidden>
+        <label for="detailShareInput" data-i18n="${shareUrl?(stagingShare?"shareStagingLink":"sharePublicLink"):"shareProviderWebsite"}"></label>
         <input id="detailShareInput" type="text" readonly />
-        <p role="status" data-i18n="${stagingShare?"shareStagingManual":"shareCopyManually"}"></p>
+        <p role="status" data-i18n="${shareUrl?(stagingShare?"shareStagingManual":"shareCopyManually"):"shareCopyManually"}"></p>
       </div>`:"";
       const shareLink=publicPath?'<div class="detail-row"><a class="detail-value" href="'+escapeAttr(publicPath)+'" data-i18n="shareOpenPage"></a></div>':"";
       detailCardEl.innerHTML = `
         <div class="detail-toolbar">
           <button class="detail-back hm-nav-link hm-nav-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
           <div class="detail-toolbar-actions">${detailShare}<div id="favoriteAction"></div></div>
-          <div class="detail-action-messages" id="detailActionMessages">${shareUrl?'<p class="detail-share-status" id="detailShareStatus" role="status" aria-live="polite"></p>':""}</div>
+          <div class="detail-action-messages" id="detailActionMessages">${detailShare?'<p class="detail-share-status" id="detailShareStatus" role="status" aria-live="polite"></p>':""}</div>
         </div>
         ${shareManual}
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
         <section class="hm-detail-block hm-status-summary">
-          <div class="hm-detail-status-line">${serviceCostStatus(r)}${reviewInfo}</div>
+          <div class="hm-detail-status-line"><div id="detailCostSummary">${serviceCostStatus(r)}</div>${reviewInfo}</div>
           ${serviceCostGuidance(r)}
         </section>
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
@@ -2551,18 +2551,18 @@
           const host = $("detailAddress");
           if (proof && detailProgramRequest === programRequest && host?.isConnected) {
             window.HelpMapResourceLink?.mountNavigation?.(host,r,i18n,null,proof);
+            if(canOfferProviderShare&&window.HelpMapResourceLink?.draftProviderUrl?.(r,proof)){
+              providerProof=proof;
+              $("detailShare")?.closest(".detail-share-action")?.removeAttribute("hidden");
+            }
+            if(r.type==="disability"&&window.HelpMapResourceLink?.navigation?.(r,null,proof)&&!$("favoriteAction")?.querySelector("button")){
+              r.favorite_public_office=true;
+              window.HelpMapFavorites?.mountAction($("favoriteAction"),r,true);
+            }
           }
         });
       }
-      const reviewDetails = detailCardEl.querySelector(".hm-review-info");
-      let hoverOpened = false;
-      reviewDetails.addEventListener("pointerenter", e => {
-        if (e.pointerType === "mouse" && !reviewDetails.open) { reviewDetails.open = true; hoverOpened = true; }
-      });
-      reviewDetails.addEventListener("pointerleave", () => {
-        if (hoverOpened && !reviewDetails.contains(document.activeElement)) { reviewDetails.open = false; hoverOpened = false; }
-      });
-      reviewDetails.querySelector("summary").addEventListener("click", () => { hoverOpened = false; });
+      bindDetailPopover(detailCardEl.querySelector(".hm-review-info"));
       window.HelpMapFavorites?.mountAction($("favoriteAction"), r, true);
       const shareButton=$("detailShare");
       if(shareButton){
@@ -2574,17 +2574,19 @@
           statusTimer=setTimeout(()=>{delete status.dataset.i18n;status.textContent="";},3000);
         };
         shareButton.addEventListener("click",async()=>{
+          if(!shareUrl&&!providerProof){setShareStatus("shareReviewOnly");return;}
           if(pending)return;
           pending=true;
           clearTimeout(statusTimer);
           manual.hidden=true;input.value="";delete status.dataset.i18n;status.textContent="";
-          const outcome=await window.HelpMapResourceLink.shareOrCopy(r,location.origin,navigator);
+          const outcome=shareUrl?await window.HelpMapResourceLink.shareOrCopy(r,location.origin,navigator):
+            await window.HelpMapResourceLink.shareDraftProviderOrCopy(r,providerProof,navigator);
           pending=false;
           if(!shareButton.isConnected||!detailCardEl.classList.contains("active"))return;
           if(outcome.status==="manual"){
             manual.hidden=false;input.value=outcome.url;input.focus();input.select();
-          }else if(outcome.status==="copied")setShareStatus(stagingShare?"shareStagingCopied":"shareCopied");
-          else if(outcome.status==="shared")setShareStatus(stagingShare?"shareStagingHandedOff":"shareHandedOff");
+          }else if(outcome.status==="copied")setShareStatus(!shareUrl?"shareProviderCopied":stagingShare?"shareStagingCopied":"shareCopied");
+          else if(outcome.status==="shared")setShareStatus(!shareUrl?"shareProviderShared":stagingShare?"shareStagingHandedOff":"shareHandedOff");
           else if(outcome.status==="cancelled")setShareStatus("shareCancelled");
           else setShareStatus("shareUnavailable");
         });

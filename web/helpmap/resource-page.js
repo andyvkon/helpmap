@@ -38,6 +38,7 @@
     field(fields,"reviewDate",r.verification_date);fields.hidden=!fields.children.length;
     const normalized={...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url};
     const service=window.HelpMapCostGuidance?.serviceProfile(normalized);
+    const p=window.HelpMapCostGuidance?.profile(normalized,v=>window.HelpMapHousingPrograms?.isHud(v)===true);
     const serviceStatus=$("publicServiceStatus");
     const medical=window.HelpMapCostGuidance?.medicalCostProfile(normalized);
     const disclosureWasOpen=serviceStatus.querySelector("details")?.open===true;
@@ -47,12 +48,22 @@
       delete serviceStatus.dataset.i18n;serviceStatus.replaceChildren();
       const disclosure=document.createElement("details"),summary=document.createElement("summary"),
         label=document.createElement("span"),icon=document.createElement("span"),explanation=document.createElement("p");
-      disclosure.className="service-price-disclosure";disclosure.open=disclosureWasOpen;
-      message(label,medical?.label||"serviceCostUnknownShort");
+      disclosure.className="service-price-disclosure hm-cost-popover";disclosure.open=disclosureWasOpen;
+      message(label,medical?.label||(p?.kind==="program"?p.label:"serviceCostUnknownShort"));
       icon.className="service-price-question";icon.setAttribute("aria-hidden","true");icon.textContent="?";
-      summary.append(label,icon);message(explanation,medical?.detail||"serviceUnknownDisclosure");
-      disclosure.append(summary,explanation);
-      if(medical?.href){const source=document.createElement("a");source.href=medical.href;source.rel="noopener noreferrer";source.target="_blank";message(source,"costOfficialPolicy");disclosure.append(source);}
+      summary.append(label,icon);message(explanation,medical?.detail||(p?.kind==="program"?p.note:"serviceUnknownDisclosure"));
+      const panel=document.createElement("div");panel.className="hm-cost-popover-panel";panel.append(explanation);
+      const addLink=(href,key)=>{if(!href)return;const source=document.createElement("a");source.href=href;source.rel="noopener noreferrer";source.target="_blank";source.referrerPolicy="no-referrer";message(source,key);panel.append(source);};
+      const official=medical?.href||p?.href;
+      addLink(official||website||src,official?"costOfficialPolicy":"costConfirmProvider");
+      if(p?.applicationHref)addLink(p.applicationHref,p.applicationLabel);
+      if(p?.kind==="program"){const note=document.createElement("p");message(note,"costNotVerification");panel.append(note);}
+      disclosure.append(summary,panel);
+      let hover=false;
+      disclosure.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!disclosure.open){hover=true;disclosure.open=true;}});
+      disclosure.addEventListener("pointerleave",()=>{if(hover&&!disclosure.contains(document.activeElement))disclosure.open=false;hover=false;});
+      summary.addEventListener("click",e=>{if(hover){e.preventDefault();hover=false;}});
+      disclosure.addEventListener("keydown",e=>{if(e.key==="Escape"&&disclosure.open){e.stopPropagation();disclosure.open=false;summary.focus();}});
       serviceStatus.append(disclosure);
     }
     $("publicMedicalCostNote").hidden=!!service?.free||!medical;
@@ -96,16 +107,13 @@
       box.className="hm-qualification hm-detail-block";box.dataset.publicQualification="true";link.href=qualification.href;link.target="_blank";link.rel="noopener noreferrer";link.referrerPolicy="no-referrer";
       icon.className="hm-question";icon.setAttribute("aria-hidden","true");icon.textContent="?";message(text,qualification.label);link.append(icon,text);box.append(link);$("resourceServiceCost").after(box);
     }
-    const p=window.HelpMapCostGuidance?.profile(normalized,v=>window.HelpMapHousingPrograms?.isHud(v)===true);
-    $("resourceCost").querySelector("[data-program-application-link]")?.remove();
-    const showProgramCost=!!p&&(!service?.free||p.kind==="program");
-    $("resourceCost").hidden=!showProgramCost;
-    if(showProgramCost){message($("resourceCostLabel"),p.label);message($("resourceCostNote"),p.note);$("resourceCostPolicy").hidden=!p.href;if(p.href)$("resourceCostPolicy").href=p.href;
-      if(p.applicationHref){const paragraph=document.createElement("p"),link=document.createElement("a");paragraph.dataset.programApplicationLink="true";link.href=p.applicationHref;link.target="_blank";link.rel="noopener noreferrer";message(link,p.applicationLabel);paragraph.append(link);$("resourceCostPolicy").after(paragraph);}
-    }
+    // A single price indicator: its popup contains the program and provider links.
+    // Keep the existing free-service evidence separately from unconfirmed price guidance.
+    $("resourceCost").hidden=true;
     $("resourcePublicLink").value=publicUrl;article.hidden=false;status.hidden=true;
   }
   document.addEventListener("helpmap:languagechange",()=>{render()});
+  document.addEventListener("click",e=>{const disclosure=$("publicServiceStatus")?.querySelector("details");if(disclosure?.open&&!disclosure.contains(e.target))disclosure.open=false;});
   async function copy(){
     if(!publicUrl)return;
     try{await navigator.clipboard.writeText(publicUrl);message($("resourceActionStatus"),"shareCopied");}

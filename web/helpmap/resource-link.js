@@ -84,18 +84,12 @@
       const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg');
       icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','2');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');
       const path=(d,color,fill='none')=>{const p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('stroke',color);p.setAttribute('fill',fill);icon.append(p);};
+      // Generic navigation glyphs, not unlicensed proprietary app artwork.
       if(kind==='google'){
-        // Recognizable multicolor pin with visible Google name; no external assets.
-        path('M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z','#4285f4','#e8f0fe');
-        path('M5 9a7 7 0 0 1 7-7','#ea4335');
-        path('M12 2a7 7 0 0 1 7 7','#34a853');
-        path('M7 14c1.7 3.2 5 7 5 7','#fbbc05');
-        path('M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z','#185abc','#fff');
+        path('M12 22s7-6 7-13a7 7 0 1 0-14 0c0 7 7 13 7 13Z','currentColor');
+        path('M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z','currentColor');
       } else {
-        // Distinct route arrow on street-map lines with visible Apple name.
-        path('M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3V6Z','#34a853','#e5f6ea');
-        path('M9 3v15m6-12v15','#72a9d5');
-        path('M10 13 16 7l-2 8-2-3-2 1Z','#1866bc','#4285f4');
+        path('M21 3 3 11l8 2 2 8 8-18Z','currentColor');
       }
       return icon;
     }
@@ -140,10 +134,21 @@
       return new URL(path(resource.id),base.origin+"/web/helpmap/").href;
     }catch{return null;}
   }
-  // User gesture only. The native share payload contains just the same-origin
-  // resource URL; never copy location, address, title, query or personal data.
-  async function shareOrCopy(resource,origin,nav){
-    const url=publicUrl(resource,origin);
+  // Pending review records never acquire a public HelpMap link. For an exact
+  // guarded DOR public-office proof, a user can instead share the official
+  // provider website only, with no draft ID, address or private parameters.
+  function draftProviderUrl(resource,proof){
+    if(!draftProofMatches(resource,proof)||proof.category!=="disability"||
+       proof.source_name!=="California Department of Rehabilitation")return null;
+    try{
+      const u=new URL(proof.source_url);
+      if(u.protocol!=="https:"||u.port||u.username||u.password||
+         !/^(?:www\.)?dor\.ca\.gov$/i.test(u.hostname))return null;
+      return u.origin+u.pathname;
+    }catch{return null;}
+  }
+  // User gesture only; native share payload contains a URL, never search data.
+  async function shareUrlOrCopy(url,nav){
     if(!url)return {status:"unavailable",url:null};
     if(typeof nav?.share==="function"){
       try{await nav.share({url});return {status:"shared",url};}
@@ -154,6 +159,12 @@
       return {status:"copied",url};
     }catch{return {status:"manual",url};}
   }
-  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof});
+  async function shareOrCopy(resource,origin,nav){
+    return shareUrlOrCopy(publicUrl(resource,origin),nav);
+  }
+  async function shareDraftProviderOrCopy(resource,proof,nav){
+    return shareUrlOrCopy(draftProviderUrl(resource,proof),nav);
+  }
+  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof,draftProviderUrl,shareDraftProviderOrCopy});
   if(typeof module==="object"&&module.exports)module.exports=api;else root.HelpMapResourceLink=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

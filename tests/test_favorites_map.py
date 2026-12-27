@@ -110,6 +110,22 @@ class FavoritesMapTest(unittest.TestCase):
         with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
             self.assertEqual(self.lookup([],[21,22]).status_code,404)
 
+    def test_guarded_disability_public_office_local_only(self):
+        with db.get_conn() as c:
+            for i,title,kind in [(41,"California DOR — Eureka","public_vocational_rehabilitation_office"),
+                                 (42,"Private home-based office","public_vocational_rehabilitation_office"),
+                                 (43,"Unconfirmed agency","private_office")]:
+                c.execute("INSERT INTO grants(id,title,category,status,lat,lng,state,city,address,zip,source_name,source_record_id,source_url) VALUES(?,?,'disability','draft',40,-124,'CA','Eureka','1330 Bayshore Way','95501','California Department of Rehabilitation',?,'https://www.dor.ca.gov/Home/FindanOffice')",(i,title,str(i)))
+                row=dict(c.execute("SELECT * FROM grants WHERE id=?",(i,)).fetchone())
+                raw={**row,"location_kind":kind,"preview_review":"REVIEW_ONLY_RELEASE_PENDING"}
+                c.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",(i,row["source_name"],row["source_record_id"],json.dumps(raw)))
+        res=self.lookup([], [41,42,43])
+        self.assertEqual(self.ids(res),[41])
+        self.assertIs(res.json()["resources"][0]["favorite_public_office"],True)
+        self.assertEqual(self.ids(self.lookup([41],[])),[])
+        with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
+            self.assertEqual(self.lookup([],[41]).status_code,404)
+
     def test_get_is_not_a_draft_endpoint(self):
         self.assertEqual(self.client.get("/api/v2/resources/favorites-map").status_code,405)
 

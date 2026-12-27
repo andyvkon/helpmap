@@ -96,7 +96,9 @@
       parent.appendChild(el);return el;
     };
     node.replaceChildren();
+    node.hidden=!p.raw&&p.status===STATUS_UNKNOWN;
     node.className="hm-opening-hours";
+    if(node.hidden)return;
     const heading=add("div","hm-hours-heading");
     add("span","hm-hours-title","hours",heading);
     const label=add("span","hm-hours-status",p.raw&&p.status===STATUS_UNKNOWN?"hoursReportedUnconfirmed":p.status,heading);

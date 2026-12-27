@@ -155,3 +155,38 @@
 @media print{
   #resourcePage .hm-detail-block,#resourcePage>.cost,#resourcePage .hm-qualification a{background:white;border-color:#aaa;color:#000}
 }
+
+
+/* Stable header: popover overlays the next block instead of reflowing the card. */
+#detailCard #detailCostSummary{flex:0 1 auto;min-width:0;max-width:100%}
+#detailCard .hm-cost-popover,#resourcePage .hm-cost-popover{position:relative;flex:0 1 auto}
+#detailCard .hm-cost-popover[open]{flex:0 1 auto;z-index:5}
+#detailCard .hm-cost-popover-panel,#resourcePage .hm-cost-popover-panel{
+ position:absolute;top:100%;left:0;z-index:6;width:min(252px,calc(100vw - 76px));box-sizing:border-box;
+ padding:11px 12px;margin:0;border:1px solid var(--hm-card-line);border-radius:10px;
+ background:var(--hm-card-bg);color:var(--hm-card-text);box-shadow:0 8px 28px #0005;line-height:1.45;
+}
+#detailCard .hm-cost-popover-panel a,#resourcePage .hm-cost-popover-panel a{color:var(--hm-card-accent);text-decoration:underline}
+#detailCard .detail-toolbar-actions{gap:7px}
+#detailCard .detail-toolbar .detail-share-btn,#detailCard .detail-toolbar #favoriteAction button{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:9px}
+#detailCard .hm-opening-hours[hidden],#resourcePage .hm-opening-hours[hidden]{display:none!important}
+
+#detailCard .detail-share-action[hidden]{display:none!important}
+
+/* Review and program help use the same non-reflowing overlay as cost help. */
+#detailCard .hm-detail-popover{position:relative;min-width:0}
+#detailCard .hm-detail-popover[open]{z-index:10}
+#detailCard .hm-review-popover .hm-cost-popover-panel,
+#detailCard .hm-program-popover .hm-cost-popover-panel{left:auto;right:0}
+#detailCard .hm-detail-popover .hm-cost-popover-panel{
+  max-height:min(55vh,340px);overflow:auto;overscroll-behavior:contain;
+  width:min(265px,calc(100vw - 78px));margin:0;padding:11px 12px;
+  color:var(--hm-card-text);background:var(--hm-card-bg);border:1px solid var(--hm-card-line);
+}
+#detailCard .hm-cost-popover-panel p{margin:7px 0}
+#detailCard .hm-cost-popover-panel a{display:block;margin-top:7px}
+
+#resourcePage .hm-cost-popover[open]{z-index:10}
+#resourcePage .hm-cost-popover-panel{max-height:50vh;overflow:auto;overscroll-behavior:contain}
+#resourcePage .hm-cost-popover-panel p{margin:0 0 8px}
+#resourcePage .hm-cost-popover-panel a{display:block;margin:7px 0}

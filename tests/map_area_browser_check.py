@@ -796,7 +796,7 @@ def main():
                     expect(public_page.locator("#publicServiceStatus")).to_be_visible()
                     expect(public_page.locator("#resourceServiceCost")).to_be_hidden()
                     expect(public_page.locator("#publicServiceStatus .service-price-question")).to_be_visible()
-                    expect(public_page.locator("#resourceOpeningHours .hm-hours-status")).to_have_text("Hours not confirmed")
+                    expect(public_page.locator("#resourceOpeningHours")).to_be_hidden()
                     expect(public_page.locator("#resourceOpeningHours .hm-hours-text")).to_have_count(0)
                     public_page.locator("#publicServiceStatus summary").click()
                     expect(public_page.locator("#publicServiceStatus details")).to_have_js_property("open",True)
