@@ -190,3 +190,5 @@
 #resourcePage .hm-cost-popover-panel{max-height:50vh;overflow:auto;overscroll-behavior:contain}
 #resourcePage .hm-cost-popover-panel p{margin:0 0 8px}
 #resourcePage .hm-cost-popover-panel a{display:block;margin:7px 0}
+
+#resourcePage .hm-cost-popover-panel{left:auto;right:0}

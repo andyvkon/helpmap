@@ -925,7 +925,9 @@ def main():
                             expect(page.locator(".hm-review-explanation a")).to_have_attribute("href","https://example.com/registry")
                             expect(page.locator(".hm-review-explanation")).to_contain_text("individual review is pending")
                             expect(page.locator("#housingProgramCard")).to_contain_text("Affordable housing")
-                            expect(page.locator("#housingProgramCard")).to_contain_text("Not listed; confirm with provider")
+                            expect(page.locator("#costGuidance summary")).to_contain_text("Cost unknown")
+                            expect(page.locator("#costGuidance .hm-cost-popover-panel a")).to_have_text("Confirm with provider")
+                            expect(page.locator("#housingProgramCard [data-i18n=programCost]")).to_have_count(0)
                             assert "hm-pending-marker" not in page.evaluate("createMarkerIcon('affordable-housing').options.html")
                             # Official pinned source metadata, not a live listing or vacancy.
                             page.evaluate("""() => showDetail(normalizeResource({
@@ -937,7 +939,8 @@ def main():
                             },0),null)""")
                             program = page.locator("#housingProgramCard")
                             expect(program).to_contain_text("Section 8 (project-based)")
-                            expect(program).to_contain_text("Subsidized rent; not guaranteed free")
+                            expect(page.locator("#costGuidance")).to_contain_text("Subsidized rent; not guaranteed free")
+                            expect(program.locator("[data-i18n=programCost]")).to_have_count(0)
                             expect(program).to_contain_text("Older adults")
                             expect(program.locator("a[href='tel:+15303468115']")).to_be_visible()
                             program.locator(":scope > details > summary").evaluate("e => e.parentElement.open = true")
