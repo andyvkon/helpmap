@@ -15,10 +15,10 @@ def between(start,end):
 keys=between('    const CATEGORY_KEYS =','    const NATIONAL_HELP')
 order=between('    const categoryOrder =','    const categoryGrid =')
 badges=between('    function drawCategoryBadges()','    function drawCoverage()')
-filters=between('    function renderFilterCount()','    multiCategoryButton.addEventListener')
+filters=between('    function renderMedicalEligibilityReferrals()','    multiCategoryButton.addEventListener')
 def build_fixture():
     grid=between('    <div class="categories"','    <section id="categoryContext"')
-    ctx='''<section id="categoryContext"><div id="categoryContextName"></div><div id="housingSubcategories"><p id="housingCategoryNote"></p></div><div id="medicalSubcategories"><details id="medicalAccessModels"><summary>Access</summary><p id="medicalAccessScope"></p><button data-medical="free-clinics"></button><button data-medical="medical-financial-assistance"></button><button data-medical="health-insurance-enrollment"></button></details></div><p id="medicalCostCategoryNote" hidden></p><details id="categoryStatesDetails"></details><p id="lifeScenarioStatus"></p><p id="lifeScenarioNote"></p></section><p id="categoryScopeLabel"></p>'''
+    ctx='''<section id="categoryContext"><div id="categoryContextName"></div><div id="housingSubcategories"><p id="housingCategoryNote"></p></div><div id="medicalSubcategories"><section id="medicalIllinoisEmergencyReferral" hidden>Emergency medical fixture</section><a id="medicalMarketplaceIlApply" hidden>Illinois marketplace fixture</a><details id="medicalAccessModels"><summary>Access</summary><p id="medicalAccessScope"></p><button data-medical="free-clinics"></button><button data-medical="medical-financial-assistance"></button><button data-medical="health-insurance-enrollment"></button></details></div><p id="medicalCostCategoryNote" hidden></p><details id="categoryStatesDetails"></details><p id="lifeScenarioStatus"></p><p id="lifeScenarioNote"></p></section><p id="categoryScopeLabel"></p>'''
     return grid+ctx
 def counts(page):
     errors=[]
@@ -28,7 +28,7 @@ def counts(page):
 const $=id=>document.getElementById(id);
 const t=key=>key; const i18n={number:n=>String(n)};
 const categoryGrid=document.querySelector(".categories");
-let selectedCategories=[], selectedServiceCosts=[], nationalCostCounts=null, localCountsActive=false,localCounts=null,activeLifeScenario=null,searchMode="overview"; const LIFE_SCENARIOS={};
+let selectedCategories=[], selectedServiceCosts=[], nationalCostCounts=null, localCountsActive=false,localCounts=null,activeLifeScenario=null,searchMode="overview",selectedState=null,searchCenter=null; const LIFE_SCENARIOS={};
 let coverageSnapshot={mapped_resources:10263,mapped_breakdown:{category:[{label:"affordable-housing",count:10202},{label:"emergency-shelter",count:28},{label:"rental-assistance",count:33}]}};
 let requests=[]; function closeDetail(){} function searchOptionsChanged(){} function loadCategoryCoverage(){requests.push([...selectedCategories]);}
 for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"]')){const b=document.createElement("button");b.className="category-btn";b.dataset.type=c;categoryGrid.append(b);}}
@@ -80,6 +80,12 @@ for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"
     expect(page.locator('[data-type="medical"]')).to_have_attribute('aria-pressed','true')
     expect(page.locator('[data-medical="free-clinics"]')).to_have_attribute('aria-pressed','true')
     assert page.evaluate('selectedCategories')==['free-clinics']
+    page.evaluate('searchMode="state";selectedState="IL";drawCategoryBadges()')
+    expect(page.locator('#medicalIllinoisEmergencyReferral')).to_be_visible()
+    expect(page.locator('#medicalMarketplaceIlApply')).to_be_visible()
+    page.evaluate('selectedState="IN";drawCategoryBadges()')
+    expect(page.locator('#medicalIllinoisEmergencyReferral')).to_be_hidden()
+    expect(page.locator('#medicalMarketplaceIlApply')).to_be_hidden()
     assert not errors, errors
     print('PASS: independent housing counts plus distinct medical models, gated nationwide/local scope, legacy and child selection')
 def cache(browser):
