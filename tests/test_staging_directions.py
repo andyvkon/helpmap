@@ -36,6 +36,9 @@ class StagingDirectionsTest(unittest.TestCase):
         self.seed(13,category="childcare",kind="public_intake_office")
         self.seed(14,category="jobs",kind="public_made_up_location")
         self.seed(15,category="legal",title="Call 312-555-0100")
+        self.seed(16,kind="public_legal_office",source_name="U.S. DOJ Executive Office for Immigration Review",source_url="https://www.justice.gov/eoir/media/1398081/dl?inline#page=61")
+        self.seed(17,kind="public_legal_office",source_url="https://evil.invalid/eoir")
+        self.seed(18,kind="public_legal_office",source_name="Unrelated provider")
         with db.get_conn() as c:
             legacy=c.execute("SELECT * FROM grants WHERE id IN (8,12)").fetchall()
             self.approved.write_text("\n".join(preview.identity(r) for r in legacy)+"\n")
@@ -59,7 +62,7 @@ class StagingDirectionsTest(unittest.TestCase):
 
     def test_exact_public_identity_no_private_payload_or_writes(self):
         before=self.path.read_bytes()
-        for rid in (1,2,8):
+        for rid in (1,2,8,16):
             response=self.lookup(rid)
             self.assertEqual(response.status_code,200,response.text)
             self.assertEqual(set(response.json()),set(DIRECTION_FIELDS))
@@ -70,7 +73,7 @@ class StagingDirectionsTest(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),before)
 
     def test_nonpublic_changed_withdrawn_and_legacy_spoof(self):
-        for rid in (3,4,5,6,7,9,10,11,12,13,14,15,999999):
+        for rid in (3,4,5,6,7,9,10,11,12,13,14,15,17,18,999999):
             self.assertEqual(self.lookup(rid).status_code,404,rid)
         with db.get_conn() as c:
             c.execute("UPDATE grants SET address='11 Changed Rd' WHERE id=1")

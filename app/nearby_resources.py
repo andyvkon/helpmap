@@ -523,6 +523,13 @@ def public_direction_identity(row):
     return True
 
 
+def eoir_public_roster(row):
+    return (row["category"]=="legal"
+            and row["source_name"] in {"U.S. DOJ EOIR Recognized Organizations Roster", "U.S. DOJ Executive Office for Immigration Review"}
+            and re.fullmatch(r"https://www\.justice\.gov/eoir/media/1398081/dl\?inline(?:=|#page=[0-9]{1,4})",str(row["source_url"]))
+            and re.fullmatch(r"eoir:[0-9a-f]{24}",str(row["source_record_id"])))
+
+
 def guarded_direction_identity(conn, row):
     # No inference from an arbitrary "public_" prefix or from mappability.
     # Reject changed source/address/title/coordinates and malformed raw data.
@@ -534,8 +541,14 @@ def guarded_direction_identity(conn, row):
         (row["id"],row["source_name"],row["source_record_id"])):
         try:
             raw = json.loads(item["raw_data"])
-            if (not isinstance(raw,dict) or raw.get("preview_review")!="REVIEW_ONLY_RELEASE_PENDING"
-                or raw.get("location_kind") not in DIRECTION_LOCATION_KINDS[row["category"]]
+            if not isinstance(raw,dict):
+                continue
+            kind = raw.get("location_kind")
+            # Existing signed EOIR batch spelling; only the exact federal
+            # roster tuple and ID format can use this legacy public kind.
+            kind_ok = kind in DIRECTION_LOCATION_KINDS[row["category"]] or (kind=="public_legal_office" and eoir_public_roster(row))
+            if (raw.get("preview_review")!="REVIEW_ONLY_RELEASE_PENDING"
+                or not kind_ok
                 or any(raw.get(k) for k in ("confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"))
                 or staging_identity(raw)!=fingerprint):
                 continue
@@ -545,10 +558,7 @@ def guarded_direction_identity(conn, row):
     # Narrow legacy EOIR roster exception: approved exact fingerprint plus
     # the federal public-organization roster's existing source and ID shape.
     # Staging scope has already checked the current withdrawal list.
-    if (row["category"]=="legal"
-        and row["source_name"] in {"U.S. DOJ EOIR Recognized Organizations Roster", "U.S. DOJ Executive Office for Immigration Review"}
-        and re.fullmatch(r"https://www\.justice\.gov/eoir/media/1398081/dl\?inline(?:=|#page=[0-9]{1,4})",str(row["source_url"]))
-        and re.fullmatch(r"eoir:[0-9a-f]{24}",str(row["source_record_id"]))):
+    if eoir_public_roster(row):
         return fingerprint in (staging_preview.DATA / "approved_draft_fingerprints.txt").read_text().splitlines()
     return False
 
