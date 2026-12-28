@@ -63,7 +63,7 @@
     const label=document.createElement('div');label.className='hm-address-label';label.dataset.i18n='shareAddress';label.textContent=i18n.t('shareAddress');host.append(label);
     const nav=navigation(r,hudEntry,proof),value=document.createElement(nav?'button':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
     if(!nav){host.append(value);return;}
-    const secure=(a,url)=>{a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';};
+    const secure=(a,url)=>{a.href=url;a.target='_self';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';};
     const body=document.createElement('div'),actions=document.createElement('div');
     body.className='hm-address-body';actions.className='hm-map-actions';body.append(value,actions);host.append(body);
     value.type='button';value.setAttribute('aria-haspopup','dialog');

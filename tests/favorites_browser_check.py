@@ -370,6 +370,8 @@ def main():
                         return route.fulfill(response=route.fetch(url=target))
                     if url.netloc=="unpkg.com":
                         return cached_leaflet(route)
+                    if (url.netloc=="www.google.com" and url.path=="/maps/dir/") or (url.netloc=="maps.apple.com" and url.path=="/directions"):
+                        return route.fulfill(status=200,content_type="text/html",body="<html><title>Offline map navigation</title><body>External map fixture</body></html>")
                     return route.abort()
                 stage_context.route("**/*",stage_route)
                 stage_page=stage_context.new_page()
@@ -634,6 +636,13 @@ def main():
                     expect(stage_page.locator("#resourceDetailTitle")).to_have_text(titles[0])
                     expect(stage_page.locator("#detailCard.active")).to_be_visible()
                     assert stage_page.evaluate("()=>sessionStorage.getItem('helpmap:direction-return:v1')") is None
+                    nav=stage_page.locator("#detailAddress .hm-map-actions "+selector)
+                    expect(nav).to_have_attribute("target","_self")
+                    nav.click()
+                    stage_page.wait_for_url("https://www.google.com/maps/dir/**" if selector==".hm-map-google" else "https://maps.apple.com/directions?**")
+                    stage_page.go_back()
+                    expect(stage_page.locator("#resourceDetailTitle")).to_have_text(titles[0])
+                    expect(stage_page.locator("#detailCard.active")).to_be_visible()
                 stage_page.locator(".detail-back").click()
                 stage_page.reload()
                 expect(stage_page.locator("#detailCard.active")).to_have_count(0)
