@@ -60,9 +60,9 @@ class StagingDirectionsTest(unittest.TestCase):
                   address="1730 Berkley St",city="Elgin",state="IL",zip="60123",lat=42.02270468458,lng=-88.319536028448,
                   source_name="PADS of Elgin",source_url="https://padsofelgin.org/pads-of-elgin-services/",source_record_id="s52-il-pads-elgin")
         self.seed(31,**pads)
-        self.seed(32,**{**pads,"title":"Other shelter"})
-        self.seed(33,**{**pads,"source_url":"https://example.invalid"})
-        self.seed(34,**{**pads,"private":True})
+        self.seed(32,**{**pads,"title":"Other shelter","source_record_id":"pads-spoof-title"})
+        self.seed(33,**{**pads,"source_url":"https://example.invalid","source_record_id":"pads-spoof-url"})
+        self.seed(34,**{**pads,"private":True,"source_record_id":"pads-spoof-private"})
         with db.get_conn() as c:
             r=dict(c.execute("SELECT * FROM grants WHERE id=19").fetchone())
             c.execute("UPDATE grants SET source_record_id='335' WHERE id=19")
@@ -193,6 +193,11 @@ class StagingDirectionsTest(unittest.TestCase):
         self.assertTrue(res.json()["resources"][0]["favorite_public_office"])
         self.assertEqual(self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":31}).status_code,200)
         self.assertEqual(self.client.get("/api/v2/resources/public-detail/31").status_code,404)
+        with db.get_conn() as c:
+            item=c.execute("SELECT raw_data FROM resource_source_records WHERE resource_id=31").fetchone()
+            raw=json.loads(item["raw_data"]);raw["protected_address"]=True
+            c.execute("UPDATE resource_source_records SET raw_data=? WHERE resource_id=31",(json.dumps(raw),))
+        self.assertEqual(self.lookup(31).status_code,404)
 
     def test_production_no_draft_lookup_strict_id_and_no_get(self):
         with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
