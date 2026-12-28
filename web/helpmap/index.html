@@ -1661,8 +1661,8 @@
   <script src="./i18n.js?v=20261227-card-compact4"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./opening-hours.js?v=20261227-card-compact"></script>
-  <script src="./resource-link.js?v=20261227-card-return2"></script>
-  <script src="./favorites.js?v=20261227-card-compact"></script>
+  <script src="./resource-link.js?v=20261227-card-completeness"></script>
+  <script src="./favorites.js?v=20261227-card-completeness"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
   <script src="./housing-programs.js?v=20261226-compact"></script>
@@ -2565,7 +2565,7 @@
               providerProof=proof;
               $("detailShare")?.closest(".detail-share-action")?.removeAttribute("hidden");
             }
-            if(r.type==="disability"&&window.HelpMapResourceLink?.navigation?.(r,null,proof)&&!$("favoriteAction")?.querySelector("button")){
+            if(window.HelpMapResourceLink?.navigation?.(r,null,proof)&&!$("favoriteAction")?.querySelector("button")){
               r.favorite_public_office=true;
               window.HelpMapFavorites?.mountAction($("favoriteAction"),r,true);
             }

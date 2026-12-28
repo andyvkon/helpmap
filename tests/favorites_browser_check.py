@@ -1,6 +1,7 @@
 """Chromium QA fixture: explicit local save, refresh, remove, clear and protected/browse exclusions."""
 import argparse
 import os
+import json
 from pathlib import Path
 import sys
 from unittest.mock import patch
@@ -646,6 +647,32 @@ def main():
                 stage_page.locator(".detail-back").click()
                 stage_page.reload()
                 expect(stage_page.locator("#detailCard.active")).to_have_count(0)
+                # Regression: the same standard card must expose all four
+                # actions for a qualifying school-based Head Start site.
+                # Synthetic location, exact trusted source tuple and ledger.
+                with db.get_conn() as cx:
+                    title="Head Start — Synthetic Elementary"
+                    source="HHS Office of Head Start — Service Location Dataset"
+                    source_url="https://headstart.gov/about-us/article/head-start-service-location-datasets"
+                    sid="ohs-school-browser-fixture"
+                    rid=cx.execute("INSERT INTO grants(title,category,status,lat,lng,state,city,address,zip,source_name,source_record_id,source_url) VALUES(?,'childcare','draft',40.1,-88.9,'IL','Synthetic','10 Public Test Rd','60000',?,?,?)",(title,source,sid,source_url)).lastrowid
+                    row=dict(cx.execute("SELECT * FROM grants WHERE id=?",(rid,)).fetchone())
+                    raw={**row,"location_kind":"public_school_head_start_service_location","preview_review":"REVIEW_ONLY_RELEASE_PENDING"}
+                    cx.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",(rid,source,sid,json.dumps(raw)))
+                stage_page.evaluate("()=>openStateResults('IL')")
+                stage_page.evaluate("()=>{setDrawerSnap('peek');map.setView([40.1,-88.9],14,{animate:false});}")
+                stage_page.locator(".leaflet-marker-icon[title='Head Start — Synthetic Elementary · Pending review']").click()
+                expect(stage_page.locator("#detailCard.active")).to_contain_text(title)
+                expect(stage_page.locator("#detailShare")).to_be_visible()
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("☆")
+                expect(stage_page.locator("#detailAddress .hm-map-actions a")).to_have_count(2)
+                stage_page.locator("#favoriteAction button").click()
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("★")
+                stage_page.locator(".detail-back").click()
+                if stage_page.locator("#sidebarContent").is_hidden():
+                    stage_page.locator("#sidebarToggle").click()
+                stage_page.locator("#helpmapFavoritesShortcut").click()
+                expect(stage_page.locator("#favoritesMapList button.resource-item").filter(has_text=title)).to_be_visible()
                 stage_context.close()
 
             browser.close()

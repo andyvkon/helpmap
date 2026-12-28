@@ -88,13 +88,13 @@
     const eoirSource=String(resource.source||resource.source_name||"").trim();
     const eoirUrl=String(resource.sourceUrl||resource.source_url||"").trim();
     const eoirId=String(resource.source_record_id||"");
-    const guardedDisability=kind==="disability"&&resource.favorite_public_office===true;
+    const guardedOffice=resource.favorite_public_office===true && ["childcare","benefits","disability","medical","free-clinics","medical-financial-assistance","health-insurance-enrollment","dental","veterans","transportation"].includes(kind);
     const eoirOffice=kind==="legal"&&
       ["U.S. DOJ EOIR Recognized Organizations Roster","U.S. DOJ Executive Office for Immigration Review"].includes(eoirSource)&&
       /^https:\/\/www\.justice\.gov\/eoir\/media\/1398081\/dl\?inline(?:=|#page=[0-9]{1,4})$/.test(eoirUrl)&&
       /^(?:office|eoir):[0-9a-f]{24}$/.test(eoirId)&&
       !/\b(?:confidential|safe house|domestic violence|shelter|battered|survivors?)\b/i.test(String(resource.name||""));
-    if (!kind || (draft && !safeDraftKinds.has(kind) && !eoirOffice && !guardedDisability) || kind === "shelter" || /domestic.violence/.test(kind) ||
+    if (!kind || (draft && !safeDraftKinds.has(kind) && !eoirOffice && !guardedOffice) || kind === "shelter" || /domestic.violence/.test(kind) ||
         resource.confidential || resource.is_confidential || resource.protected_address ||
         resource.is_protected || resource.address_hidden || resource.hide_address) return null;
     // Explicitly public emergency shelter only; unknown/legacy shelter fails closed.

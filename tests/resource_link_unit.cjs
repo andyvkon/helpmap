@@ -117,3 +117,11 @@ console.log('PASS conservative exact duplicated locality display and directions;
  } finally{if(old===undefined)delete globalThis.location;else globalThis.location=old;}
  console.log('PASS guarded public provider share and one-time local navigation return without draft GET or search data');
 }
+
+{
+ const old=globalThis.location; try {globalThis.location={hostname:"staging.myhelpmap.com"};
+ const r={...navR,status:"draft",category:"childcare",title:"Head Start — Synthetic Elementary",source_name:"HHS Office of Head Start — Service Location Dataset",source_url:"https://headstart.gov/about-us/article/head-start-service-location-datasets",source_record_id:"fixture-school"};
+ const proof=Object.fromEntries(["id","status","category","title","address","city","state","zip","source_name","source_url","source_record_id"].map(k=>[k,r[k]]));
+ assert(a.navigation(r,null,proof));assert(a.draftProviderUrl(r,proof));assert.equal(a.publicUrl(r,"https://staging.myhelpmap.com"),null);assert.equal(a.navigation(r,null,null),null);assert.equal(a.navigation({...r,protected_address:true},null,proof),null);
+ } finally {if(old===undefined)delete globalThis.location;else globalThis.location=old;}
+}

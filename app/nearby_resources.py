@@ -474,8 +474,10 @@ DIRECTION_LOCATION_KINDS = {
     "legal": {"public_office", "public_intake_office", "public_nonprofit_immigration_legal_office",
               "public_nonprofit_immigration_legal_office_pending_renewal", "public_pro_bono_referral",
               "public_older_adult_legal_referral"},
-    "education": {"public_adult_education_site", "public_intake_office", "public_office"},
-    "food": {"public_food_distribution", "public_food_pantry", "public_meal_site", "public_community_meal"},
+    "education": {"public_adult_education_site", "public_education_site", "public_intake_office", "public_office"},
+    "childcare": {"public_school_head_start_service_location"},
+    "transportation": {"public_intake_office"},
+    "food": {"public_food_distribution", "public_food_pantry", "public_meal_site", "public_community_meal", "public_intake_office"},
     "clothing": {"public_clothing_distribution", "public_intake_office"},
     "snap": {"public_office", "public_intake_office", "public_snap_application_office"},
     "wic": {"public_wic_clinic", "public_permanent_wic_clinic", "public_intake_office"},
@@ -490,7 +492,7 @@ DIRECTION_LOCATION_KINDS = {
     "free-clinics": {"public_free_clinic"},
     "medical-financial-assistance": {"public_medical_financial_assistance_office"},
     "health-insurance-enrollment": {"public_health_insurance_enrollment_office"},
-    "dental": {"public_clinic", "public_intake_office"},
+    "dental": {"public_clinic", "public_dental_clinic", "public_intake_office"},
     "veterans": {"public_clinic", "public_intake_office", "public_office"},
 }
 DIRECTION_FIELDS = ("id","status","category","title","address","city","state","zip",
@@ -511,6 +513,10 @@ def public_direction_identity(row):
     if category not in DIRECTION_LOCATION_KINDS or state not in DIRECTION_STATES:
         return False
     if not title or len(title)>150 or _DIRECTION_PROTECTED.search(" ".join((title,street))):
+        return False
+    # Only the already-screened school-based federal Head Start class is
+    # eligible; generic childcare or home-based centers remain excluded.
+    if category=="childcare" and (row["source_name"]!="HHS Office of Head Start — Service Location Dataset" or row["source_url"]!="https://headstart.gov/about-us/article/head-start-service-location-datasets"):
         return False
     if category=="legal" and (re.search(r"\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b",title) or re.search(r"\b\d{1,6}\s+[^,]{1,45}\b(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way)\b",title,re.I) or street.lower() in title.lower()):
         return False
@@ -662,6 +668,10 @@ FAVORITE_DRAFT_CATEGORIES = frozenset((
 ))
 
 
+# Additional draft categories require an exact public-location proof on every retrieval.
+GUARDED_FAVORITE_CATEGORIES = frozenset(DIRECTION_LOCATION_KINDS) - FAVORITE_DRAFT_CATEGORIES - {"legal"}
+
+
 class FavoritesMapLookup(BaseModel):
     ids: list[StrictInt] = Field(max_length=40)
     pending_ids: list[StrictInt] = Field(default_factory=list, max_length=40)
@@ -691,7 +701,7 @@ def favorites_map(lookup: FavoritesMapLookup, response: Response):
               AND (lat<>0 OR lng<>0) AND trim(coalesce(title,''))<>''
               AND trim(coalesce(address,''))<>'' """
     public_categories = tuple(sorted(SHAREABLE_CATEGORIES))
-    draft_categories = tuple(sorted(FAVORITE_DRAFT_CATEGORIES))
+    draft_categories = tuple(sorted(FAVORITE_DRAFT_CATEGORIES | GUARDED_FAVORITE_CATEGORIES))
     def slots(values):
         return ",".join("?" for _ in values)
     if not ids:
@@ -737,7 +747,7 @@ def favorites_map(lookup: FavoritesMapLookup, response: Response):
         rows=[]
         for row in conn.execute(sql,args):
             record=dict(row)
-            if record["status"]=="draft" and record["category"]=="disability":
+            if record["status"]=="draft" and record["category"] in GUARDED_FAVORITE_CATEGORIES:
                 # Reuse the guarded, exact public-office proof, not the category alone.
                 # No authorization or publication scope is changed.
                 if not guarded_direction_identity(conn,record):

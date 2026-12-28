@@ -45,6 +45,17 @@ class StagingDirectionsTest(unittest.TestCase):
                 city="Indianapolis",state="IN",zip="46204",lat=39.769456,lng=-86.156118)
         self.seed(19,**jc)
         self.seed(20,**{**jc,"title":"Other residential campus"})
+        hs=dict(category="childcare",kind="public_school_head_start_service_location",title="Head Start — Synthetic Elementary",source_name="HHS Office of Head Start — Service Location Dataset",source_url="https://headstart.gov/about-us/article/head-start-service-location-datasets")
+        self.seed(21,**hs)
+        self.seed(22,**{**hs,"title":"Home-based Head Start fixture"})
+        self.seed(23,**{**hs,"source_name":"Unrelated provider"})
+        self.seed(24,**{**hs,"kind":"public_directory_contact"})
+        self.seed(25,**{**hs,"private":True})
+        self.seed(26,category="education",kind="public_education_site")
+        self.seed(27,category="dental",kind="public_dental_clinic")
+        self.seed(28,category="transportation",kind="public_intake_office")
+        self.seed(29,category="food",kind="public_intake_office")
+        self.seed(30,category="benefits",kind="public_social_security_field_office")
         with db.get_conn() as c:
             r=dict(c.execute("SELECT * FROM grants WHERE id=19").fetchone())
             c.execute("UPDATE grants SET source_record_id='335' WHERE id=19")
@@ -74,7 +85,7 @@ class StagingDirectionsTest(unittest.TestCase):
 
     def test_exact_public_identity_no_private_payload_or_writes(self):
         before=self.path.read_bytes()
-        for rid in (1,2,8,16,19):
+        for rid in (1,2,8,16,19,21,26,27,28,29,30):
             response=self.lookup(rid)
             self.assertEqual(response.status_code,200,response.text)
             self.assertEqual(set(response.json()),set(DIRECTION_FIELDS))
@@ -85,7 +96,7 @@ class StagingDirectionsTest(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),before)
 
     def test_nonpublic_changed_withdrawn_and_legacy_spoof(self):
-        for rid in (3,4,5,6,7,9,10,11,12,13,14,15,17,18,20,999999):
+        for rid in (3,4,5,6,7,9,10,11,12,13,14,15,17,18,20,22,23,24,25,999999):
             self.assertEqual(self.lookup(rid).status_code,404,rid)
         with db.get_conn() as c:
             c.execute("UPDATE grants SET address='11 Changed Rd' WHERE id=1")
@@ -129,6 +140,44 @@ class StagingDirectionsTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/v2/resources/staging-direction-return").status_code,405)
         with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
             self.assertEqual(self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":102}).status_code,404)
+
+    def test_guarded_favorites_and_school_feed(self):
+        from app import staging_approved_feeds as feeds
+        from app.nearby_resources import _pinned_direction_fingerprints
+        pinned=patch.object(feeds,"DATA",Path(__file__).resolve().parents[1]/"data"/"staging-open")
+        pinned.start();self.addCleanup(pinned.stop)
+        _pinned_direction_fingerprints.cache_clear();self.addCleanup(_pinned_direction_fingerprints.cache_clear)
+        feed=next(f for f in feeds.FEEDS if f.category=="childcare")
+        records=[r for _,r in intake.parse_csv(feeds.read_feed(feed))]
+        self.assertEqual(len(records),1258)
+        exact=next(r for r in records if "Lorenzo R Smith Elementary" in r["title"])
+        with db.get_conn() as c:
+            fields=("title","category","address","city","state","zip","lat","lng","source_name","source_url","source_record_id")
+            c.execute("INSERT INTO grants(id,status,"+",".join(fields)+") VALUES(1000,'draft',"+",".join("?" for _ in fields)+")",tuple(exact[k] for k in fields))
+            row=c.execute("SELECT * FROM grants WHERE id=1000").fetchone()
+            self.approved.write_text(self.approved.read_text()+preview.identity(row)+"\n")
+        self.assertEqual(self.lookup(1000).status_code,200)
+        self.assertEqual(self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":1000}).status_code,200)
+        res=self.client.post("/api/v2/resources/favorites-map",json={"ids":[],"pending_ids":[21,22,23,24,25,27,28,30,1000]})
+        self.assertEqual(res.status_code,200,res.text)
+        self.assertEqual({r["id"] for r in res.json()["resources"]},{21,27,28,30,1000})
+        self.assertTrue(all(r["favorite_public_office"] for r in res.json()["resources"]))
+        self.assertEqual(self.client.get("/api/v2/resources/public-detail/1000").status_code,404)
+
+    def test_all_canonical_categories_use_explicit_direction_policy(self):
+        from app.nearby_resources import DIRECTION_LOCATION_KINDS
+        from app.resource_categories import LABELS
+        for idx,category in enumerate(LABELS,200):
+            if category=="childcare":
+                self.assertEqual(self.lookup(21).status_code,200)
+                self.assertEqual(self.lookup(24).status_code,404)
+                continue
+            kinds=DIRECTION_LOCATION_KINDS.get(category)
+            kind=sorted(kinds)[0] if kinds else "public_intake_office"
+            self.seed(idx,category=category,kind=kind)
+            self.assertEqual(self.lookup(idx).status_code,200 if kinds else 404,category)
+            self.seed(idx+100,category=category,kind=kind,private=True)
+            self.assertEqual(self.lookup(idx+100).status_code,404,category)
 
     def test_production_no_draft_lookup_strict_id_and_no_get(self):
         with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):

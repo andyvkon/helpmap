@@ -2,6 +2,7 @@
 (function(root){
   "use strict";
   const categories=new Set(["food","medical","free-clinics","medical-financial-assistance","health-insurance-enrollment","legal","jobs","clothing","wic","affordable-housing","rental-assistance","dental","snap","utility","transportation","education","financial","tax-preparation","veterans","disability","benefits"]);
+  const draftCategories=new Set([...categories,"childcare"]);
   function eligible(r){
     const kind=String(r?.category||r?.type||"").trim().toLowerCase();
     return !!r&&Number.isSafeInteger(r.id)&&r.id>0&&r.status==="published"&&categories.has(kind)&&
@@ -27,11 +28,11 @@
     if(root.location?.hostname!=='staging.myhelpmap.com'||r?.status!=='draft'||!Number.isSafeInteger(r.id)||r.id<=0||!p||p.status!=='draft'||p.id!==r.id)return false;
     const fields={category:r.category||r.type,title:r.title||r.name,address:r.address,city:r.city,state:r.state,zip:r.zip,
       source_name:r.source_name||r.source,source_url:r.source_url||r.sourceUrl,source_record_id:r.source_record_id};
-    return categories.has(String(fields.category||'').trim().toLowerCase())&&Object.entries(fields).every(([k,v])=>typeof v==='string'&&v.trim().length>0&&typeof p[k]==='string'&&p[k].trim()===v.trim());
+    return draftCategories.has(String(fields.category||'').trim().toLowerCase())&&Object.entries(fields).every(([k,v])=>typeof v==='string'&&v.trim().length>0&&typeof p[k]==='string'&&p[k].trim()===v.trim());
   }
   async function draftNavigationProof(r){
     if(root.location?.hostname!=='staging.myhelpmap.com'||r?.status!=='draft'||!Number.isSafeInteger(r.id)||r.id<=0||
-      !categories.has(String(r.category||r.type||'').trim().toLowerCase())||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]))return null;
+      !draftCategories.has(String(r.category||r.type||'').trim().toLowerCase())||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]))return null;
     try{
       const response=await root.fetch('/api/v2/resources/staging-directions',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({resource_id:r.id}),credentials:'same-origin',cache:'no-store',referrerPolicy:'no-referrer'});
