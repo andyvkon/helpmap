@@ -206,11 +206,22 @@ class StagingDirectionsTest(unittest.TestCase):
         self.assertEqual({(r["location_kind"],preview.identity(r)) for r in records},
                          HISTORICAL_PUBLIC_INTAKE_DIRECTIONS)
         little=None
+        supported=0
         for rid, record in enumerate(records,2000):
             fields={k:v for k,v in record.items() if k not in ("location_kind","preview_review")}
             self.seed(rid,kind=record["location_kind"],**fields)
             r=self.lookup(rid)
+            # Retain the existing fail-closed '@' title protection. This
+            # reviewed public-office brand is not safe to enable by general
+            # rule; an exact separate review is needed for its exception.
+            if record["source_record_id"]=="mn-deed-abe-hubharding":
+                self.assertEqual(record["title"],"Hub@Harding")
+                self.assertEqual(r.status_code,404)
+                self.assertEqual(self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":rid}).status_code,404)
+                self.assertEqual(self.client.get(f"/api/v2/resources/public-detail/{rid}").status_code,404)
+                continue
             self.assertEqual(r.status_code,200,record["title"])
+            supported+=1
             self.assertEqual(set(r.json()),set(DIRECTION_FIELDS))
             returned=self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":rid})
             self.assertEqual(returned.status_code,200,record["title"])
@@ -219,6 +230,7 @@ class StagingDirectionsTest(unittest.TestCase):
             if record["source_record_id"]=="mn-deed-careerforce-little-falls":
                 little=rid
                 self.assertEqual(r.json()["address"],"609 13th Avenue NE")
+        self.assertEqual(supported,163)
         self.assertIsNotNone(little)
         actual=next(r for r in records if r["source_record_id"]=="mn-deed-careerforce-little-falls")
         values={k:v for k,v in actual.items() if k not in ("location_kind","preview_review")}
