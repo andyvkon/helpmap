@@ -105,3 +105,15 @@ assert.equal(a.addressText({...navR,address:'12 Fixture Rd, Suite 4'}),'12 Fixtu
 assert.equal(a.addressText({...navR,address:'3 Fixture Rd, Palatine, IL 60074'}),'3 Fixture Rd, Palatine, IL 60074');
 assert.equal(a.navigation({...duplicated,protected_address:true}),null);
 console.log('PASS conservative exact duplicated locality display and directions; no proof/geocode mutation');
+
+{
+ const old=globalThis.location,store=new Map(),storage={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)||null,removeItem:k=>store.delete(k)};
+ try {globalThis.location={hostname:'staging.myhelpmap.com'};
+ const d={...navR,status:'draft',category:'utility',title:'Public LIHEAP intake',source_name:'North Dakota Health and Human Services',source_url:'https://www.hhs.nd.gov/applyforhelp/liheap',source_record_id:'s70-nd-fixture'};
+ const pr=Object.fromEntries(['id','status','category','title','address','city','state','zip','source_name','source_url','source_record_id'].map(k=>[k,d[k]]));
+ assert.equal(a.draftProviderUrl(d,pr),'https://www.hhs.nd.gov/applyforhelp/liheap');assert.equal(a.draftProviderUrl(d,null),null);assert.equal(a.draftProviderUrl({...d,protected_address:true},pr),null);assert.equal(a.publicUrl(d,'https://staging.myhelpmap.com'),null);
+ assert(a.rememberReturn(d,false,storage));const obj=JSON.parse([...store.values()][0]);assert.deepEqual(Object.keys(obj).sort(),['hud','id','scope','time']);assert.equal(a.takeReturn(storage).id,d.id);assert.equal(a.takeReturn(storage),null);
+ assert(a.rememberReturn(d,false,storage));globalThis.location={hostname:'myhelpmap.com'};assert.equal(a.takeReturn(storage),null);assert.equal(a.rememberReturn(d,false,storage),false);
+ } finally{if(old===undefined)delete globalThis.location;else globalThis.location=old;}
+ console.log('PASS guarded public provider share and one-time local navigation return without draft GET or search data');
+}

@@ -95,6 +95,41 @@ class StagingDirectionsTest(unittest.TestCase):
         self.withdrawn.write_text(preview.identity(old)+"\n")
         self.assertEqual(self.lookup(8).status_code,404)
 
+    def test_pinned_nd_liheap_legacy_and_return(self):
+        from app import staging_approved_feeds as feeds
+        from app.nearby_resources import _pinned_direction_fingerprints
+        pinned=patch.object(feeds,"DATA",Path(__file__).resolve().parents[1]/"data"/"staging-open")
+        pinned.start();self.addCleanup(pinned.stop)
+        _pinned_direction_fingerprints.cache_clear();self.addCleanup(_pinned_direction_fingerprints.cache_clear)
+        feed=next(f for f in feeds.FEEDS if f.file=="master_20261220_nd_liheap.csv")
+        records=[r for _,r in intake.parse_csv(feeds.read_feed(feed))]
+        self.assertEqual(len(records),10)
+        for rid,r in enumerate(records,100):
+            fields=("title","category","address","city","state","zip","lat","lng","source_name","source_url","source_record_id")
+            with db.get_conn() as c:
+                c.execute("INSERT INTO grants(id,status,"+",".join(fields)+") VALUES(?,'draft',"+",".join("?" for _ in fields)+")",(rid,*(r[k] for k in fields)))
+                row=c.execute("SELECT * FROM grants WHERE id=?",(rid,)).fetchone()
+                self.approved.write_text(self.approved.read_text()+preview.identity(row)+"\n")
+            self.assertEqual(self.lookup(rid).status_code,200,r["title"])
+            returned=self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":rid})
+            self.assertEqual(returned.status_code,200,returned.text)
+            self.assertEqual(returned.json()["id"],rid)
+            self.assertNotIn("raw_data",returned.json())
+            self.assertEqual(returned.headers["cache-control"],"no-store")
+        # Approved legacy fingerprint alone cannot authorize a changed identity.
+        with db.get_conn() as c:
+            c.execute("UPDATE grants SET address='999 Other Rd' WHERE id=100")
+            changed=c.execute("SELECT * FROM grants WHERE id=100").fetchone()
+            self.approved.write_text(self.approved.read_text()+preview.identity(changed)+"\n")
+        self.assertEqual(self.lookup(100).status_code,404)
+        with db.get_conn() as c:
+            row=c.execute("SELECT * FROM grants WHERE id=101").fetchone()
+            self.withdrawn.write_text(preview.identity(row)+"\n")
+        self.assertEqual(self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":101}).status_code,404)
+        self.assertEqual(self.client.get("/api/v2/resources/staging-direction-return").status_code,405)
+        with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
+            self.assertEqual(self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":102}).status_code,404)
+
     def test_production_no_draft_lookup_strict_id_and_no_get(self):
         with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
             self.assertEqual(self.lookup(1).status_code,404)

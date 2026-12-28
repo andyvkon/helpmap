@@ -199,3 +199,7 @@
   color:var(--hm-card-text);background:var(--hm-card-bg);font-size:20px;line-height:1;cursor:pointer;
 }
 #detailCard .hm-popover-close:focus-visible,#resourcePage .hm-popover-close:focus-visible{outline:2px solid var(--hm-card-accent);outline-offset:2px}
+
+/* Match cost and review labels in the same summary, no nested badge border. */
+#detailCard .hm-status-summary .hm-service-status-info > summary.hm-service-status,
+#resourcePage .hm-status-summary .service-price-disclosure > summary{border:0;border-radius:0;background:transparent;padding-inline:0;box-shadow:none}

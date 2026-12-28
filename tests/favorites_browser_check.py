@@ -498,7 +498,7 @@ def main():
                 expect(stage_page.locator("#favoritesMapList")).to_be_visible()
                 stage_page.locator("#favoritesMapList button.resource-item").filter(has_text="Stage housing fixture").click()
                 expect(stage_page.locator("#detailCard")).to_contain_text("Pending review")
-                expect(stage_page.locator("#detailShare")).to_have_count(0)
+                expect(stage_page.locator("#detailShare")).to_be_hidden()
                 stage_page.locator("#favoriteAction button").click()
                 expect(stage_page.locator("#favoritesMapSavedCount")).to_have_text("3 saved")
                 expect(stage_page.locator("#favoritesMapCount")).to_have_text("Show 1 on map")
@@ -606,7 +606,10 @@ def main():
                 stage_page.evaluate("()=>{setDrawerSnap('peek'); map.setView([39.8,-89.6],14,{animate:false});}")
                 stage_page.locator(".leaflet-marker-icon[title='Synthetic EOIR legacy office · Pending review']").click()
                 expect(stage_page.locator("#detailCard")).to_contain_text(titles[0])
-                expect(stage_page.locator("#detailShare")).to_have_count(0)
+                expect(stage_page.locator("#detailShare")).to_be_visible()
+                expect(stage_page.locator("#detailShare")).to_have_attribute("aria-label","Share official provider website")
+                expect(stage_page.locator("#detailAddress .hm-map-actions a")).to_have_count(2)
+                expect(stage_page.locator("#detailCostSummary summary")).to_have_css("border-top-width","0px")
                 expect(stage_page.locator("#favoriteAction button")).to_have_text("☆")
                 stage_page.locator("#favoriteAction button").click()
                 expect(stage_page.locator("#favoriteAction button")).to_have_text("★")
@@ -617,6 +620,23 @@ def main():
                 stage_page.locator("#helpmapFavoritesShortcut").click()
                 expect(stage_page.locator("#favoritesMapList button.resource-item")).to_contain_text(titles[0])
                 assert stage_page.evaluate("()=>favoritesMapMode.layer.getLayers().length===1")
+                # Navigate to the exact resource from favorites, intercept
+                # the external OS handoff and simulate Safari reloading.
+                stage_page.locator("#favoritesMapList button.resource-item").click()
+                expect(stage_page.locator("#detailCard")).to_contain_text(titles[0])
+                for selector in (".hm-map-google", ".hm-map-apple"):
+                    nav=stage_page.locator("#detailAddress .hm-map-actions "+selector)
+                    expect(nav).to_be_visible()
+                    nav.evaluate("e=>e.addEventListener('click',ev=>ev.preventDefault(),{once:true})")
+                    nav.click()
+                    assert stage_page.evaluate("()=>JSON.parse(sessionStorage.getItem('helpmap:direction-return:v1')).id")==legal_ids[0]
+                    stage_page.reload()
+                    expect(stage_page.locator("#resourceDetailTitle")).to_have_text(titles[0])
+                    expect(stage_page.locator("#detailCard.active")).to_be_visible()
+                    assert stage_page.evaluate("()=>sessionStorage.getItem('helpmap:direction-return:v1')") is None
+                stage_page.locator(".detail-back").click()
+                stage_page.reload()
+                expect(stage_page.locator("#detailCard.active")).to_have_count(0)
                 stage_context.close()
 
             browser.close()

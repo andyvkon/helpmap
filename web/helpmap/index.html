@@ -194,7 +194,7 @@
     .hm-detail-status-line .hm-review-info { margin:0 0 0 auto; min-width:0; max-width:100%; }
     .hm-detail-status-line .hm-service-status { text-align:left; padding:8px 0; color:#c7d4e6; font-size:12px; line-height:1.4; }
     .hm-service-status-info { flex:0 1 auto; min-width:0; max-width:100%; }
-    .hm-service-status-info > summary.hm-service-status { display:flex; align-items:center; gap:7px; min-height:44px; padding:4px 8px; border:1px solid #71809f; border-radius:8px; cursor:pointer; list-style:none; }
+    .hm-service-status-info > summary.hm-service-status { display:flex; align-items:center; gap:7px; min-height:44px; padding:4px 0; border:0; border-radius:0; background:transparent; cursor:pointer; list-style:none; }
     .hm-service-status-info > summary::-webkit-details-marker { display:none; }
     .hm-service-status-info > summary::marker { content:""; }
     .hm-service-status-info > summary .hm-question { display:inline-grid; place-items:center; width:20px; height:20px; flex:none; border:1px solid #8291ab; border-radius:50%; font-weight:600; color:#dbe6f7; }
@@ -1214,7 +1214,7 @@
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261223-r27">
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
-  <link rel="stylesheet" href="./detail-blocks.css?v=20261227-card-compact4">
+  <link rel="stylesheet" href="./detail-blocks.css?v=20261227-card-return1">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1661,7 +1661,7 @@
   <script src="./i18n.js?v=20261227-card-compact4"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./opening-hours.js?v=20261227-card-compact"></script>
-  <script src="./resource-link.js?v=20261227-card-compact"></script>
+  <script src="./resource-link.js?v=20261227-card-return1"></script>
   <script src="./favorites.js?v=20261227-card-compact"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
@@ -2498,8 +2498,9 @@
       const shareUrl=window.HelpMapResourceLink?.publicUrl?.(r,location.origin);
       const stagingShare=location.hostname==="staging.myhelpmap.com";
       const shareLabel=stagingShare?"shareStagingResource":"shareResource";
-      const canOfferProviderShare=STAGING_PREVIEW&&r.status==="draft"&&r.type==="disability"&&r.source==="California Department of Rehabilitation";
-      let providerProof=null;
+      const canOfferProviderShare=STAGING_PREVIEW&&r.status==="draft";
+      let providerProof=null, providerHudEntry=null;
+      const rememberNavigation=(record,hud)=>window.HelpMapResourceLink?.rememberReturn?.(record,hud);
       const detailShare=(shareUrl||canOfferProviderShare)?`<div class="detail-share-action"${shareUrl?"":" hidden"}>
         <button id="detailShare" class="detail-share-btn" type="button" data-i18n-label="${shareUrl?shareLabel:"shareProviderWebsite"}" data-i18n-title="${shareUrl?shareLabel:"shareProviderWebsite"}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3m-4 4 4-4 4 4M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9"/></svg>
@@ -2536,7 +2537,7 @@
         ${shareLink}
         <div id="feedbackAction"></div>
       `;
-      window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n);
+      window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,null,null,rememberNavigation);
       window.HelpMapOpeningHours?.mount($("detailOpeningHours"), r);
       i18n.updateText(detailCardEl);
       const housingProgram = $("housingProgramCard");
@@ -2545,7 +2546,11 @@
         window.HelpMapHousingPrograms.lookup(r).then(entry => {
           if (entry && detailProgramRequest === programRequest && housingProgram.isConnected) {
             drawHousingProgram(r, entry, housingProgram);
-            window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,entry);
+            window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,entry,null,rememberNavigation);
+            if(canOfferProviderShare&&window.HelpMapResourceLink?.draftProviderUrl?.(r,null,entry)){
+              providerHudEntry=entry;
+              $("detailShare")?.closest(".detail-share-action")?.removeAttribute("hidden");
+            }
           }
         });
       }
@@ -2555,7 +2560,7 @@
         window.HelpMapResourceLink?.draftNavigationProof?.(r).then(proof => {
           const host = $("detailAddress");
           if (proof && detailProgramRequest === programRequest && host?.isConnected) {
-            window.HelpMapResourceLink?.mountNavigation?.(host,r,i18n,null,proof);
+            window.HelpMapResourceLink?.mountNavigation?.(host,r,i18n,null,proof,rememberNavigation);
             if(canOfferProviderShare&&window.HelpMapResourceLink?.draftProviderUrl?.(r,proof)){
               providerProof=proof;
               $("detailShare")?.closest(".detail-share-action")?.removeAttribute("hidden");
@@ -2579,13 +2584,13 @@
           statusTimer=setTimeout(()=>{delete status.dataset.i18n;status.textContent="";},3000);
         };
         shareButton.addEventListener("click",async()=>{
-          if(!shareUrl&&!providerProof){setShareStatus("shareReviewOnly");return;}
+          if(!shareUrl&&!providerProof&&!providerHudEntry){setShareStatus("shareReviewOnly");return;}
           if(pending)return;
           pending=true;
           clearTimeout(statusTimer);
           manual.hidden=true;input.value="";delete status.dataset.i18n;status.textContent="";
           const outcome=shareUrl?await window.HelpMapResourceLink.shareOrCopy(r,location.origin,navigator):
-            await window.HelpMapResourceLink.shareDraftProviderOrCopy(r,providerProof,navigator);
+            await window.HelpMapResourceLink.shareDraftProviderOrCopy(r,providerProof,navigator,providerHudEntry);
           pending=false;
           if(!shareButton.isConnected||!detailCardEl.classList.contains("active"))return;
           if(outcome.status==="manual"){
@@ -2606,6 +2611,7 @@
     }
 
     function closeDetail(restoreFocus = true) {
+      window.HelpMapResourceLink?.clearReturn?.();
       ++detailProgramRequest;
       clearTimeout(detailOpenTimer);
       const wasCompactDetail = compactDetailActive;
@@ -4427,6 +4433,38 @@
       applyLifeScenario(initialScenario,{initial:true});
     }
     loadCoverage().then(()=>{if(initialScenario&&selectedCategories.length&&coverageUnavailable)loadCategoryCoverage();});
+    // Native map apps may discard the previous Safari document. Rehydrate
+    // only the exact locally remembered ID through existing guarded reads.
+    // Never create a GET URL for draft IDs or preserve a stale row snapshot.
+    async function restoreDirectionReturn(){
+      if(detailCardEl.classList.contains("active"))return;
+      const link=window.HelpMapResourceLink, saved=link?.takeReturn?.();
+      if(!saved)return;
+      const request=detailProgramRequest;
+      try{
+        let record;
+        if(saved.scope==="draft"&&!saved.hud){
+          const response=await fetch("/api/v2/resources/staging-direction-return",{method:"POST",credentials:"same-origin",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify({resource_id:saved.id})});
+          if(!response.ok)return;record=await response.json();
+        }else{
+          const response=await fetch("/api/v2/resources/favorites-map",{method:"POST",credentials:"same-origin",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:saved.scope==="published"?[saved.id]:[],pending_ids:saved.scope==="draft"?[saved.id]:[]})});
+          if(!response.ok)return;
+          record=(await response.json()).resources?.find(r=>r.id===saved.id&&r.status===saved.scope);
+        }
+        if(!record||record.id!==saved.id||record.status!==saved.scope||request!==detailProgramRequest)return;
+        const r=normalizeResource(record,0);
+        if(!isValidResource(r))return;
+        if(saved.hud){
+          const entry=await window.HelpMapHousingPrograms?.lookup(r);
+          if(!link.navigation(r,entry)||request!==detailProgramRequest)return;
+        }else if(saved.scope==="published"&&!link.navigation(r))return;
+        if(request!==detailProgramRequest||detailCardEl.classList.contains("active"))return;
+        map.setView([r.lat,r.lng],Math.max(map.getZoom(),12),{animate:false});
+        showDetail(r,drawerToggle);
+      }catch(_){/* Unavailable or withdrawn: never restore stale details. */}
+    }
+    restoreDirectionReturn();
+
     // Only the test site auto-refreshes while open; the public site loads once per visit.
     if (location.hostname === "staging.myhelpmap.com") setInterval(loadCoverage, 60000);
 

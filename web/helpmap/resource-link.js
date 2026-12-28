@@ -56,7 +56,7 @@
     return {address,google:google.href,apple:apple.href};
   }
   let navigationSequence=0;
-  function mountNavigation(host,r,i18n,hudEntry=null,proof=null){
+  function mountNavigation(host,r,i18n,hudEntry=null,proof=null,onNavigate=null){
     if(!host)return;host.replaceChildren();
     const text=addressText(r);host.hidden=!text;if(!text)return;
     host.classList.add('hm-detail-block');
@@ -97,7 +97,7 @@
       for(const direct of [true,false]){
         const link=document.createElement('a'),label=document.createElement('span');
         link.className=direct?'hm-map-action hm-map-'+kind:'hm-navigation-option hm-map-'+kind;
-        secure(link,url);link.dataset.i18nLabel=key;link.setAttribute('aria-label',i18n.t(key));link.title=i18n.t(key);
+        secure(link,url);if(typeof onNavigate==='function')link.addEventListener('click',()=>onNavigate(r,!!hudEntry));link.dataset.i18nLabel=key;link.setAttribute('aria-label',i18n.t(key));link.title=i18n.t(key);
         const visibleKey=direct?(kind==='google'?'mapGoogleShort':'mapAppleShort'):key;
         label.dataset.i18n=visibleKey;label.textContent=i18n.t(visibleKey);if(direct)label.className='hm-map-action-label';
         link.append(iconFor(kind),label);
@@ -134,17 +134,37 @@
       return new URL(path(resource.id),base.origin+"/web/helpmap/").href;
     }catch{return null;}
   }
-  // Pending review records never acquire a public HelpMap link. For an exact
-  // guarded DOR public-office proof, a user can instead share the official
-  // provider website only, with no draft ID, address or private parameters.
-  function draftProviderUrl(resource,proof){
-    if(!draftProofMatches(resource,proof)||proof.category!=="disability"||
-       proof.source_name!=="California Department of Rehabilitation")return null;
+  // Pending Review has no public HelpMap detail URL. A proven public intake
+  // may share its official source instead; a protected or unproven row cannot.
+  function draftProviderUrl(resource,proof,hudEntry=null){
+    if(resource?.status!=="draft"||!navigation(resource,hudEntry,proof))return null;
     try{
-      const u=new URL(proof.source_url);
+      const u=new URL(proof?.source_url||resource.source_url||resource.sourceUrl);
       if(u.protocol!=="https:"||u.port||u.username||u.password||
-         !/^(?:www\.)?dor\.ca\.gov$/i.test(u.hostname))return null;
+         !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(u.hostname)||
+         !/[a-z]/i.test(u.hostname.split(".").at(-1))||
+         /(?:^|\.)(?:localhost|local|internal|invalid|test|example)$/i.test(u.hostname)||
+         /(?:^|\.)myhelpmap\.com$/i.test(u.hostname))return null;
       return u.origin+u.pathname;
+    }catch{return null;}
+  }
+  // Only a single ID/scope, never a resource snapshot, search ZIP or personal
+  // location. Same-tab session state survives Safari reload after app handoff.
+  const RETURN_KEY="helpmap:direction-return:v1";
+  function rememberReturn(resource,hud=false,storage){
+    if(!Number.isSafeInteger(resource?.id)||resource.id<=0||!["published","draft"].includes(resource.status))return false;
+    if(resource.status==="draft"&&root.location?.hostname!=="staging.myhelpmap.com")return false;
+    try{(storage||root.sessionStorage).setItem(RETURN_KEY,JSON.stringify({id:resource.id,scope:resource.status,hud:!!hud,time:Date.now()}));return true;}catch{return false;}
+  }
+  function clearReturn(storage){try{(storage||root.sessionStorage).removeItem(RETURN_KEY);}catch{}}
+  function takeReturn(storage){
+    try{
+      storage=storage||root.sessionStorage;
+      const record=JSON.parse(storage.getItem(RETURN_KEY));clearReturn(storage);
+      if(!Number.isSafeInteger(record?.id)||record.id<=0||!["published","draft"].includes(record.scope)||
+        !Number.isFinite(record.time)||Date.now()-record.time>86400000||record.time>Date.now()||
+        (record.scope==="draft"&&root.location?.hostname!=="staging.myhelpmap.com"))return null;
+      return record;
     }catch{return null;}
   }
   // User gesture only; native share payload contains a URL, never search data.
@@ -162,9 +182,9 @@
   async function shareOrCopy(resource,origin,nav){
     return shareUrlOrCopy(publicUrl(resource,origin),nav);
   }
-  async function shareDraftProviderOrCopy(resource,proof,nav){
-    return shareUrlOrCopy(draftProviderUrl(resource,proof),nav);
+  async function shareDraftProviderOrCopy(resource,proof,nav,hudEntry=null){
+    return shareUrlOrCopy(draftProviderUrl(resource,proof,hudEntry),nav);
   }
-  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof,draftProviderUrl,shareDraftProviderOrCopy});
+  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof,draftProviderUrl,shareDraftProviderOrCopy,rememberReturn,clearReturn,takeReturn});
   if(typeof module==="object"&&module.exports)module.exports=api;else root.HelpMapResourceLink=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

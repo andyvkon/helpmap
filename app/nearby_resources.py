@@ -544,15 +544,43 @@ def confirmed_nonresidential_jobcorps(row):
             and row["city"]=="Indianapolis" and row["state"]=="IN" and row["zip"]=="46204")
 
 
+def pinned_public_feed_identity(row, fingerprint):
+    """For legacy approved rows, require the same exact pinned feed identity.
+    The allowlist is derived from checked import metadata, not arbitrary titles.
+    """
+    from app import staging_approved_feeds as feeds
+    for feed in feeds.FEEDS:
+        if (feed.source_name, feed.source_url, feed.category) != (row["source_name"], row["source_url"], row["category"]):
+            continue
+        if feed.kind not in DIRECTION_LOCATION_KINDS.get(feed.category, set()):
+            continue
+        if fingerprint in _pinned_direction_fingerprints(feed):
+            return True
+    return False
+
+
+from functools import lru_cache
+
+@lru_cache(maxsize=32)
+def _pinned_direction_fingerprints(feed):
+    from app import staging_approved_feeds as feeds, staging_review_import as intake
+    try:
+        return frozenset(staging_identity(r) for _, r in intake.parse_csv(feeds.read_feed(feed)))
+    except (OSError, RuntimeError, ValueError):
+        return frozenset()
+
+
 def guarded_direction_identity(conn, row):
     # No inference from an arbitrary "public_" prefix or from mappability.
     # Reject changed source/address/title/coordinates and malformed raw data.
     fingerprint = staging_identity(row)
     if not fingerprint or not public_direction_identity(row):
         return False
+    has_ledger = False
     for item in conn.execute("""SELECT raw_data FROM resource_source_records
         WHERE resource_id=? AND source_name=? AND source_record_id=? AND needs_review=1""",
         (row["id"],row["source_name"],row["source_record_id"])):
+        has_ledger = True
         try:
             raw = json.loads(item["raw_data"])
             if not isinstance(raw,dict):
@@ -574,9 +602,11 @@ def guarded_direction_identity(conn, row):
     # Narrow legacy EOIR roster exception: approved exact fingerprint plus
     # the federal public-organization roster's existing source and ID shape.
     # Staging scope has already checked the current withdrawal list.
-    if eoir_public_roster(row):
-        return fingerprint in (staging_preview.DATA / "approved_draft_fingerprints.txt").read_text().splitlines()
-    return False
+    if has_ledger:
+        return False
+    if fingerprint not in (staging_preview.DATA / "approved_draft_fingerprints.txt").read_text().splitlines():
+        return False
+    return eoir_public_roster(row) or pinned_public_feed_identity(row, fingerprint)
 
 
 @router.post("/v2/resources/staging-directions")
@@ -595,6 +625,29 @@ def staging_directions(lookup: StagingDirectionLookup, response: Response):
         # Only exact fields already shown by the staged resource card; no
         # coordinates, raw provenance, user location, or private source notes.
         return {field:row[field] for field in DIRECTION_FIELDS}
+    finally:
+        conn.close()
+
+
+@router.post("/v2/resources/staging-direction-return")
+def staging_direction_return(lookup: StagingDirectionLookup, response: Response):
+    """Restore exactly one previously opened public-intake draft. Same scope
+    and proof as directions, no publication or public draft GET endpoint."""
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    conn = get_conn()
+    try:
+        conn.execute("BEGIN")
+        guarded = staging_scope(conn, ids=(lookup.resource_id,))
+        fields = """id,title,summary,lat,lng,category,working_hours,weekly_service_hours,url,
+                    address,source_name,source_url,source_record_id,phone,city,state,zip,
+                    verification_date,status"""
+        row = conn.execute("SELECT " + fields + " FROM grants WHERE id=? AND status='draft' "
+                           "AND lat BETWEEN 18 AND 72 AND lng BETWEEN -180 AND -60 AND " + guarded,
+                           (lookup.resource_id,)).fetchone()
+        if row is None or not guarded_direction_identity(conn, row):
+            raise HTTPException(404, "Resource directions unavailable")
+        return dict(row)
     finally:
         conn.close()
 
