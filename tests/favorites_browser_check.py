@@ -705,6 +705,37 @@ def main():
                 expect(stage_page.locator("#resourceDetailTitle")).to_have_text(title)
                 stage_page.locator(".detail-back").click()
                 assert "hm-resource" not in stage_page.url
+                # Owner-reported CareerForce Little Falls regression. Exact
+                # historical public office identity in an isolated fixture DB.
+                # Use the normal map marker/details path, not showDetail().
+                historical=json.loads((Path(__file__).parent/"fixtures"/"historical_public_intake_directions.json").read_text())
+                record=next(r for r in historical if r["source_record_id"]=="mn-deed-careerforce-little-falls")
+                fields=tuple(k for k in record if k not in ("location_kind","preview_review"))
+                with db.get_conn() as cx:
+                    rid=cx.execute("INSERT INTO grants(status,"+",".join(fields)+") VALUES('draft',"+",".join("?" for _ in fields)+")",tuple(record[k] for k in fields)).lastrowid
+                    raw={**record,"id":rid}
+                    cx.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",(rid,record["source_name"],record["source_record_id"],json.dumps(raw)))
+                stage_page.evaluate("()=>openStateResults('MN')")
+                stage_page.evaluate("()=>{setDrawerSnap('peek');map.setView([45.990499392419,-94.349033859042],14,{animate:false});}")
+                stage_page.locator(".leaflet-marker-icon[title='CareerForce - Little Falls · Pending review']").click()
+                expect(stage_page.locator("#resourceDetailTitle")).to_have_text(record["title"])
+                expect(stage_page.locator("#detailShare")).to_be_visible()
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("☆")
+                expect(stage_page.locator("#detailAddress button.hm-address-text")).to_be_visible()
+                expect(stage_page.locator("#detailAddress .hm-map-actions a")).to_have_count(2)
+                stage_page.evaluate("()=>{window.qaProviderShares=[];Object.defineProperty(navigator,'share',{configurable:true,value:async payload=>qaProviderShares.push(payload)});}")
+                stage_page.locator("#detailShare").click()
+                stage_page.wait_for_function("()=>qaProviderShares.length===1")
+                assert stage_page.evaluate("qaProviderShares")==[{"url":record["source_url"]}]
+                for selector,pattern in ((".hm-map-google","https://www.google.com/maps/dir/**"),(".hm-map-apple","https://maps.apple.com/directions?**")):
+                    nav=stage_page.locator("#detailAddress .hm-map-actions "+selector)
+                    expect(nav).to_be_visible()
+                    nav.click()
+                    stage_page.wait_for_url(pattern)
+                    stage_page.go_back()
+                    expect(stage_page.locator("#resourceDetailTitle")).to_have_text(record["title"])
+                    expect(stage_page.locator("#detailShare")).to_be_visible()
+                stage_page.locator(".detail-back").click()
                 stage_context.close()
 
             browser.close()

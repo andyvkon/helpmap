@@ -592,6 +592,9 @@ def _pinned_direction_fingerprints(feed):
         return frozenset()
 
 
+from app.historical_public_intake_directions import HISTORICAL_PUBLIC_INTAKE_DIRECTIONS
+
+
 def guarded_direction_identity(conn, row):
     # No inference from an arbitrary "public_" prefix or from mappability.
     # Reject changed source/address/title/coordinates and malformed raw data.
@@ -612,7 +615,8 @@ def guarded_direction_identity(conn, row):
             # roster tuple and ID format can use this legacy public kind.
             kind_ok = (kind in DIRECTION_LOCATION_KINDS[row["category"]]
                        or (kind=="public_legal_office" and eoir_public_roster(row))
-                       or (kind=="public_youth_workforce_training_campus" and confirmed_nonresidential_jobcorps(row)))
+                       or (kind=="public_youth_workforce_training_campus" and confirmed_nonresidential_jobcorps(row))
+                       or (kind, fingerprint) in HISTORICAL_PUBLIC_INTAKE_DIRECTIONS)
             if (raw.get("preview_review")!="REVIEW_ONLY_RELEASE_PENDING"
                 or not kind_ok
                 or any(raw.get(k) for k in ("confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"))

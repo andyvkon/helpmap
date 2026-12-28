@@ -199,6 +199,53 @@ class StagingDirectionsTest(unittest.TestCase):
             c.execute("UPDATE resource_source_records SET raw_data=? WHERE resource_id=31",(json.dumps(raw),))
         self.assertEqual(self.lookup(31).status_code,404)
 
+    def test_exact_historical_public_intake_directions_and_protected_denial(self):
+        from app.historical_public_intake_directions import HISTORICAL_PUBLIC_INTAKE_DIRECTIONS
+        records=json.loads((Path(__file__).parent/"fixtures"/"historical_public_intake_directions.json").read_text())
+        self.assertEqual(len(records),164)
+        self.assertEqual({(r["location_kind"],preview.identity(r)) for r in records},
+                         HISTORICAL_PUBLIC_INTAKE_DIRECTIONS)
+        little=None
+        for rid, record in enumerate(records,2000):
+            fields={k:v for k,v in record.items() if k not in ("location_kind","preview_review")}
+            self.seed(rid,kind=record["location_kind"],**fields)
+            r=self.lookup(rid)
+            self.assertEqual(r.status_code,200,record["title"])
+            self.assertEqual(set(r.json()),set(DIRECTION_FIELDS))
+            returned=self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":rid})
+            self.assertEqual(returned.status_code,200,record["title"])
+            self.assertEqual(returned.json()["title"],record["title"])
+            self.assertEqual(self.client.get(f"/api/v2/resources/public-detail/{rid}").status_code,404)
+            if record["source_record_id"]=="mn-deed-careerforce-little-falls":
+                little=rid
+                self.assertEqual(r.json()["address"],"609 13th Avenue NE")
+        self.assertIsNotNone(little)
+        actual=next(r for r in records if r["source_record_id"]=="mn-deed-careerforce-little-falls")
+        values={k:v for k,v in actual.items() if k not in ("location_kind","preview_review")}
+        kind=actual["location_kind"]
+        def mutate(address,source_url,raw_kind,protected=False):
+            with db.get_conn() as c:
+                c.execute("UPDATE grants SET address=?,source_url=? WHERE id=?",(address,source_url,little))
+                raw={**actual,"address":address,"source_url":source_url,"location_kind":raw_kind}
+                if protected:raw["protected_address"]=True
+                c.execute("UPDATE resource_source_records SET raw_data=? WHERE resource_id=?",(json.dumps(raw),little))
+        for address,url,raw_kind,protected in (
+            ("999 Changed Ave",values["source_url"],kind,False),
+            (values["address"],values["source_url"],kind,True),
+            (values["address"],values["source_url"],"public_unknown_kind",False),
+            (values["address"],"https://example.invalid/office",kind,False),
+        ):
+            mutate(address,url,raw_kind,protected)
+            self.assertEqual(self.lookup(little).status_code,404)
+        mutate(values["address"],values["source_url"],kind)
+        self.assertEqual(self.lookup(little).status_code,200)
+        self.withdrawn.write_text(preview.identity(actual)+"\n")
+        self.assertEqual(self.lookup(little).status_code,404)
+        self.assertEqual(self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":little}).status_code,404)
+        self.withdrawn.write_text("")
+        with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
+            self.assertEqual(self.lookup(little).status_code,404)
+
     def test_production_no_draft_lookup_strict_id_and_no_get(self):
         with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
             self.assertEqual(self.lookup(1).status_code,404)
