@@ -2,7 +2,12 @@
 (function(root){
   "use strict";
   const categories=new Set(["food","medical","free-clinics","medical-financial-assistance","health-insurance-enrollment","legal","jobs","clothing","wic","affordable-housing","rental-assistance","dental","snap","utility","transportation","education","financial","tax-preparation","veterans","disability","benefits"]);
-  const draftCategories=new Set([...categories,"childcare"]);
+  const draftCategories=new Set([...categories,"childcare","emergency-shelter"]);
+  function publicPadsIdentity(r){
+    return (r?.category||r?.type)==="emergency-shelter"&&(r.title||r.name)==="PADS of Elgin Overnight Shelter"&&
+      r.address==="1730 Berkley St"&&r.city==="Elgin"&&r.state==="IL"&&r.zip==="60123"&&
+      (r.source_name||r.source)==="PADS of Elgin"&&(r.source_url||r.sourceUrl)==="https://padsofelgin.org/pads-of-elgin-services/"&&r.source_record_id==="s52-il-pads-elgin";
+  }
   function eligible(r){
     const kind=String(r?.category||r?.type||"").trim().toLowerCase();
     return !!r&&Number.isSafeInteger(r.id)&&r.id>0&&r.status==="published"&&categories.has(kind)&&
@@ -28,7 +33,7 @@
     if(root.location?.hostname!=='staging.myhelpmap.com'||r?.status!=='draft'||!Number.isSafeInteger(r.id)||r.id<=0||!p||p.status!=='draft'||p.id!==r.id)return false;
     const fields={category:r.category||r.type,title:r.title||r.name,address:r.address,city:r.city,state:r.state,zip:r.zip,
       source_name:r.source_name||r.source,source_url:r.source_url||r.sourceUrl,source_record_id:r.source_record_id};
-    return draftCategories.has(String(fields.category||'').trim().toLowerCase())&&Object.entries(fields).every(([k,v])=>typeof v==='string'&&v.trim().length>0&&typeof p[k]==='string'&&p[k].trim()===v.trim());
+    return draftCategories.has(String(fields.category||'').trim().toLowerCase())&&(fields.category!=="emergency-shelter"||publicPadsIdentity(r))&&Object.entries(fields).every(([k,v])=>typeof v==='string'&&v.trim().length>0&&typeof p[k]==='string'&&p[k].trim()===v.trim());
   }
   async function draftNavigationProof(r){
     if(root.location?.hostname!=='staging.myhelpmap.com'||r?.status!=='draft'||!Number.isSafeInteger(r.id)||r.id<=0||
@@ -48,8 +53,9 @@
     const hud=root.location?.hostname==='staging.myhelpmap.com'&&r?.status==='draft'&&kind==='affordable-housing'&&Number.isSafeInteger(r.id)&&r.id>0&&
       String(r.source_name??r.source??'')==='HUD Multifamily Properties - Assisted'&&String(r.source_url??r.sourceUrl??'')==='https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0'&&/^\d{9}$/.test(String(r.source_record_id??''))&&
       Array.isArray(hudEntry)&&hudEntry.length===8&&hudEntry[0]===state&&hudEntry[1]===zip&&hudEntry[2]===street.toUpperCase().replace(/[^A-Z0-9]/g,'')&&hudEntry[5]===1;
+    const publicShelter=publicPadsIdentity(r)&&draftProofMatches(r,proof);
     if((!eligible(r)&&!hud&&!draftProofMatches(r,proof))||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k])||
-       /\b(?:confidential|undisclosed|withheld|safe house|domestic violence|shelter|battered|survivors?)\b/i.test([r?.name,r?.title,street].filter(Boolean).join(' ')))return null;
+       (/\b(?:confidential|undisclosed|withheld|safe house|domestic violence|shelter|battered|survivors?)\b/i.test([r?.name,r?.title,street].filter(Boolean).join(' '))&&!publicShelter))return null;
     if(!knownState||!/^\d{5}(?:-\d{4})?$/.test(zip)||!/^\d{1,8}[a-z]?(?:-\d{1,8}[a-z]?)?\s+\S/i.test(street)||street.length>200||!/^\p{L}[\p{L}\p{M} .'-]{0,79}$/u.test(city)||/[\x00-\x1f\x7f<>@]/.test(street)||/https?:\/\/|\bp\.?\s*o\.?\s*box\b/i.test(street))return null;
     const address=[displayStreet(r),city,state+' '+zip].join(', ');
     const google=new URL('https://www.google.com/maps/dir/');google.searchParams.set('api','1');google.searchParams.set('destination',address);
@@ -135,6 +141,19 @@
       return new URL(path(resource.id),base.origin+"/web/helpmap/").href;
     }catch{return null;}
   }
+  function applicationHref(r,profile,hudEntry=null,proof=null){
+    if(!r||!profile)return null;
+    if(["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]))return null;
+    if(publicPadsIdentity(r)&&navigation(r,hudEntry,proof))return "https://padsofelgin.org/pads-of-elgin-services/";
+    const official=root.HelpMapCostGuidance?.profile?.(r,v=>root.HelpMapHousingPrograms?.isHud?.(v)===true);
+    if(official?.applicationHref)return safeUrl(official.applicationHref);
+    // A provider phone or website is preferable to an unrelated registry or policy.
+    if(!navigation(r,hudEntry,proof))return null;
+    const digits=String(r.phone||"").replace(/\D/g,"");
+    if(/^(?:1)?[2-9]\d{9}$/.test(digits))return "tel:+1"+digits.slice(-10);
+    const website=safeUrl(r.website||r.url);
+    return website||null;
+  }
   // Pending Review has no public HelpMap detail URL. A proven public intake
   // may share its official source instead; a protected or unproven row cannot.
   function draftProviderUrl(resource,proof,hudEntry=null){
@@ -152,16 +171,30 @@
   // Only a single ID/scope, never a resource snapshot, search ZIP or personal
   // location. Same-tab session state survives Safari reload after app handoff.
   const RETURN_KEY="helpmap:direction-return:v1";
+  // Durable same-document fragment survives storage eviction and browser Back.
+  // Only a guarded resource ID/scope, never an address or user location.
+  function clearReturnFragment(){
+    try{if(/^#hm-resource=[1-9]\d{0,15}&scope=(?:published|draft)&hud=[01]$/.test(root.location.hash))root.history.replaceState(root.history.state,"",root.location.pathname+root.location.search);}catch{}
+  }
+  function returnFragment(){
+    const match=/^#hm-resource=([1-9]\d{0,15})&scope=(published|draft)&hud=([01])$/.exec(root.location?.hash||"");
+    if(!match||!Number.isSafeInteger(Number(match[1]))||(match[2]==="draft"&&root.location?.hostname!=="staging.myhelpmap.com"))return null;
+    return {id:Number(match[1]),scope:match[2],hud:match[3]==="1"};
+  }
   function rememberReturn(resource,hud=false,storage){
     if(!Number.isSafeInteger(resource?.id)||resource.id<=0||!["published","draft"].includes(resource.status))return false;
     if(resource.status==="draft"&&root.location?.hostname!=="staging.myhelpmap.com")return false;
-    try{(storage||root.sessionStorage).setItem(RETURN_KEY,JSON.stringify({id:resource.id,scope:resource.status,hud:!!hud,time:Date.now()}));return true;}catch{return false;}
+    let durable=false;
+    if(!storage){try{const fragment="#hm-resource="+resource.id+"&scope="+resource.status+"&hud="+Number(!!hud);
+      root.history.replaceState(root.history.state,"",root.location.pathname+root.location.search+fragment);durable=true;
+    }catch{}}
+    try{(storage||root.sessionStorage).setItem(RETURN_KEY,JSON.stringify({id:resource.id,scope:resource.status,hud:!!hud,time:Date.now()}));return true;}catch{return durable;}
   }
-  function clearReturn(storage){try{(storage||root.sessionStorage).removeItem(RETURN_KEY);}catch{}}
+  function clearReturn(storage){try{(storage||root.sessionStorage).removeItem(RETURN_KEY);}catch{}if(!storage)clearReturnFragment();}
   function takeReturn(storage){
     try{
       storage=storage||root.sessionStorage;
-      const record=JSON.parse(storage.getItem(RETURN_KEY));clearReturn(storage);
+      const record=JSON.parse(storage.getItem(RETURN_KEY));try{storage.removeItem(RETURN_KEY);}catch{}
       if(!Number.isSafeInteger(record?.id)||record.id<=0||!["published","draft"].includes(record.scope)||
         !Number.isFinite(record.time)||Date.now()-record.time>86400000||record.time>Date.now()||
         (record.scope==="draft"&&root.location?.hostname!=="staging.myhelpmap.com"))return null;
@@ -186,6 +219,6 @@
   async function shareDraftProviderOrCopy(resource,proof,nav,hudEntry=null){
     return shareUrlOrCopy(draftProviderUrl(resource,proof,hudEntry),nav);
   }
-  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof,draftProviderUrl,shareDraftProviderOrCopy,rememberReturn,clearReturn,takeReturn});
+  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof,draftProviderUrl,shareDraftProviderOrCopy,rememberReturn,clearReturn,takeReturn,returnFragment,publicPadsIdentity,applicationHref});
   if(typeof module==="object"&&module.exports)module.exports=api;else root.HelpMapResourceLink=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

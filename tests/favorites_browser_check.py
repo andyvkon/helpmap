@@ -673,6 +673,38 @@ def main():
                     stage_page.locator("#sidebarToggle").click()
                 stage_page.locator("#helpmapFavoritesShortcut").click()
                 expect(stage_page.locator("#favoritesMapList button.resource-item").filter(has_text=title)).to_be_visible()
+                # Operator-disclosed public intake: exact PADS record, not a
+                # general shelter bypass. All controls and durable return.
+                with db.get_conn() as cx:
+                    title="PADS of Elgin Overnight Shelter"
+                    source="PADS of Elgin"
+                    source_url="https://padsofelgin.org/pads-of-elgin-services/"
+                    sid="s52-il-pads-elgin"
+                    rid=cx.execute("INSERT INTO grants(title,category,status,lat,lng,state,city,address,zip,source_name,source_record_id,source_url,phone) VALUES(?,'emergency-shelter','draft',42.02270468458,-88.319536028448,'IL','Elgin','1730 Berkley St','60123',?,?,?,'+18476089744')",(title,source,sid,source_url)).lastrowid
+                    row=dict(cx.execute("SELECT * FROM grants WHERE id=?",(rid,)).fetchone())
+                    raw={**row,"location_kind":"public_shelter_intake","preview_review":"REVIEW_ONLY_RELEASE_PENDING"}
+                    cx.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",(rid,source,sid,json.dumps(raw)))
+                stage_page.evaluate("r=>showDetail(normalizeResource(r,0),drawerToggle)",row)
+                expect(stage_page.locator("#detailCard.active")).to_contain_text(title)
+                expect(stage_page.locator("#housingProgramCard .hm-program-apply a")).to_have_attribute("href",source_url)
+                expect(stage_page.locator("#detailShare")).to_be_visible()
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("☆")
+                expect(stage_page.locator("#detailAddress .hm-map-actions a")).to_have_count(2)
+                stage_page.locator("#favoriteAction button").click()
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("★")
+                nav=stage_page.locator("#detailAddress .hm-map-actions .hm-map-google")
+                nav.evaluate("e=>e.addEventListener('click',ev=>ev.preventDefault(),{once:true})")
+                nav.click()
+                stage_page.evaluate("()=>sessionStorage.removeItem('helpmap:direction-return:v1')")
+                stage_page.reload()
+                expect(stage_page.locator("#resourceDetailTitle")).to_have_text(title)
+                expect(stage_page.locator("#detailShare")).to_be_visible()
+                stage_page.locator("#detailAddress .hm-map-actions .hm-map-apple").click()
+                stage_page.wait_for_url("https://maps.apple.com/directions?**")
+                stage_page.go_back()
+                expect(stage_page.locator("#resourceDetailTitle")).to_have_text(title)
+                stage_page.locator(".detail-back").click()
+                assert "hm-resource" not in stage_page.url
                 stage_context.close()
 
             browser.close()

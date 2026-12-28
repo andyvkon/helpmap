@@ -56,6 +56,13 @@ class StagingDirectionsTest(unittest.TestCase):
         self.seed(28,category="transportation",kind="public_intake_office")
         self.seed(29,category="food",kind="public_intake_office")
         self.seed(30,category="benefits",kind="public_social_security_field_office")
+        pads=dict(category="emergency-shelter",kind="public_shelter_intake",title="PADS of Elgin Overnight Shelter",
+                  address="1730 Berkley St",city="Elgin",state="IL",zip="60123",lat=42.02270468458,lng=-88.319536028448,
+                  source_name="PADS of Elgin",source_url="https://padsofelgin.org/pads-of-elgin-services/",source_record_id="s52-il-pads-elgin")
+        self.seed(31,**pads)
+        self.seed(32,**{**pads,"title":"Other shelter"})
+        self.seed(33,**{**pads,"source_url":"https://example.invalid"})
+        self.seed(34,**{**pads,"private":True})
         with db.get_conn() as c:
             r=dict(c.execute("SELECT * FROM grants WHERE id=19").fetchone())
             c.execute("UPDATE grants SET source_record_id='335' WHERE id=19")
@@ -71,7 +78,7 @@ class StagingDirectionsTest(unittest.TestCase):
         self.client=TestClient(app)
 
     def seed(self,rid,kind="public_nonprofit_immigration_legal_office",private=False,**overrides):
-        row={**self.base,**overrides,"id":rid,"source_record_id":"eoir:"+format(rid,"024x")}
+        row={**self.base,"source_record_id":"eoir:"+format(rid,"024x"),**overrides,"id":rid}
         with db.get_conn() as c:
             fields=tuple(row)
             c.execute("INSERT INTO grants("+",".join(fields)+") VALUES("+",".join("?" for _ in fields)+")",tuple(row.values()))
@@ -85,7 +92,7 @@ class StagingDirectionsTest(unittest.TestCase):
 
     def test_exact_public_identity_no_private_payload_or_writes(self):
         before=self.path.read_bytes()
-        for rid in (1,2,8,16,19,21,26,27,28,29,30):
+        for rid in (1,2,8,16,19,21,26,27,28,29,30,31):
             response=self.lookup(rid)
             self.assertEqual(response.status_code,200,response.text)
             self.assertEqual(set(response.json()),set(DIRECTION_FIELDS))
@@ -96,7 +103,7 @@ class StagingDirectionsTest(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),before)
 
     def test_nonpublic_changed_withdrawn_and_legacy_spoof(self):
-        for rid in (3,4,5,6,7,9,10,11,12,13,14,15,17,18,20,22,23,24,25,999999):
+        for rid in (3,4,5,6,7,9,10,11,12,13,14,15,17,18,20,22,23,24,25,32,33,34,999999):
             self.assertEqual(self.lookup(rid).status_code,404,rid)
         with db.get_conn() as c:
             c.execute("UPDATE grants SET address='11 Changed Rd' WHERE id=1")
@@ -175,9 +182,17 @@ class StagingDirectionsTest(unittest.TestCase):
             kinds=DIRECTION_LOCATION_KINDS.get(category)
             kind=sorted(kinds)[0] if kinds else "public_intake_office"
             self.seed(idx,category=category,kind=kind)
-            self.assertEqual(self.lookup(idx).status_code,200 if kinds else 404,category)
+            self.assertEqual(self.lookup(idx).status_code,200 if kinds and category!="emergency-shelter" else 404,category)
             self.seed(idx+100,category=category,kind=kind,private=True)
             self.assertEqual(self.lookup(idx+100).status_code,404,category)
+
+    def test_public_shelter_intake_favorite_and_return(self):
+        res=self.client.post("/api/v2/resources/favorites-map",json={"ids":[],"pending_ids":[31,32,33,34]})
+        self.assertEqual(res.status_code,200,res.text)
+        self.assertEqual([r["id"] for r in res.json()["resources"]],[31])
+        self.assertTrue(res.json()["resources"][0]["favorite_public_office"])
+        self.assertEqual(self.client.post("/api/v2/resources/staging-direction-return",json={"resource_id":31}).status_code,200)
+        self.assertEqual(self.client.get("/api/v2/resources/public-detail/31").status_code,404)
 
     def test_production_no_draft_lookup_strict_id_and_no_get(self):
         with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):

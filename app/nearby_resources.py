@@ -476,6 +476,7 @@ DIRECTION_LOCATION_KINDS = {
               "public_older_adult_legal_referral"},
     "education": {"public_adult_education_site", "public_education_site", "public_intake_office", "public_office"},
     "childcare": {"public_school_head_start_service_location"},
+    "emergency-shelter": {"public_shelter_intake"},
     "transportation": {"public_intake_office"},
     "food": {"public_food_distribution", "public_food_pantry", "public_meal_site", "public_community_meal", "public_intake_office"},
     "clothing": {"public_clothing_distribution", "public_intake_office"},
@@ -506,13 +507,28 @@ class StagingDirectionLookup(BaseModel):
     resource_id: StrictInt = Field(ge=1, le=2**53-1)
 
 
+def confirmed_public_pads_elgin(row):
+    # Current provider service/contact pages explicitly disclose public intake.
+    # No other shelter or source-record identity is authorized by this exception.
+    expected = {
+        "category": "emergency-shelter", "title": "PADS of Elgin Overnight Shelter",
+        "address": "1730 Berkley St", "city": "Elgin", "state": "IL", "zip": "60123",
+        "source_name": "PADS of Elgin", "source_url": "https://padsofelgin.org/pads-of-elgin-services/",
+        "source_record_id": "s52-il-pads-elgin",
+    }
+    return all(row[key] == value for key, value in expected.items())
+
+
 def public_direction_identity(row):
     category = row["category"]
     title, street, city, state, zipcode = (str(row[f] or "").strip()
                                            for f in ("title","address","city","state","zip"))
     if category not in DIRECTION_LOCATION_KINDS or state not in DIRECTION_STATES:
         return False
-    if not title or len(title)>150 or _DIRECTION_PROTECTED.search(" ".join((title,street))):
+    public_shelter = confirmed_public_pads_elgin(row)
+    if category == "emergency-shelter" and not public_shelter:
+        return False
+    if not title or len(title)>150 or (_DIRECTION_PROTECTED.search(" ".join((title,street))) and not public_shelter):
         return False
     # Only the already-screened school-based federal Head Start class is
     # eligible; generic childcare or home-based centers remain excluded.
@@ -612,7 +628,7 @@ def guarded_direction_identity(conn, row):
         return False
     if fingerprint not in (staging_preview.DATA / "approved_draft_fingerprints.txt").read_text().splitlines():
         return False
-    return eoir_public_roster(row) or pinned_public_feed_identity(row, fingerprint)
+    return eoir_public_roster(row) or confirmed_public_pads_elgin(row) or pinned_public_feed_identity(row, fingerprint)
 
 
 @router.post("/v2/resources/staging-directions")

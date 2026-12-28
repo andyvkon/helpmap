@@ -871,7 +871,7 @@
     .hm-program-card dt { color:var(--muted); }
     .hm-program-card dd { margin:0; color:var(--text); overflow-wrap:anywhere; }
     .hm-program-card .hm-program-caution { margin:9px 0 0; font-size:12px; }
-    .hm-program-card .hm-program-apply { color:#c1d9ff; }
+    .hm-program-card .hm-program-apply a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
     .hm-program-phone { margin-top:6px; }
 
 
@@ -1661,8 +1661,8 @@
   <script src="./i18n.js?v=20261227-card-compact4"></script>
   <script src="./cost-guidance.js?v=20261223-cost-guidance"></script>
   <script src="./opening-hours.js?v=20261227-card-compact"></script>
-  <script src="./resource-link.js?v=20261227-card-completeness"></script>
-  <script src="./favorites.js?v=20261227-card-completeness"></script>
+  <script src="./resource-link.js?v=20261228-card-intake-return"></script>
+  <script src="./favorites.js?v=20261228-card-intake-return"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
   <script src="./housing-programs.js?v=20261226-compact"></script>
@@ -2406,7 +2406,7 @@
       }
     }
 
-    function drawHousingProgram(r, entry, target) {
+    function drawHousingProgram(r, entry, target, proof=null) {
       if (!target) return;
       const profile = window.HelpMapHousingPrograms?.profile(r, entry);
       const topCost=$("detailCostSummary");
@@ -2422,6 +2422,8 @@
       const qualification = window.HelpMapHousingPrograms?.qualification?.(r);
       const qualificationLink = qualification ? '<div class="hm-qualification"><a href="' + escapeAttr(qualification.href) + '" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><span class="hm-question" aria-hidden="true">?</span><span data-i18n="' + qualification.label + '"></span></a></div>' : "";
       const row = (label,value,css="") => '<dt data-i18n="' + label + '"></dt><dd class="' + css + '" data-i18n="' + value + '"></dd>';
+      const application = window.HelpMapResourceLink?.applicationHref?.(r,profile,entry,proof);
+      const applicationRow = application ? '<dt data-i18n="programApply"></dt><dd class="hm-program-apply"><a href="'+escapeAttr(application)+'"'+(application.startsWith("tel:")?'':' target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"')+' data-i18n="'+profile.application+'"></a></dd>' : row("programApply",profile.application);
       target.innerHTML = '<div class="detail-label" data-i18n="programLabel"></div>' +
         '<details class="hm-detail-popover hm-program-popover"' + (wasOpen ? " open" : "") + '><summary><span>' + names + '</span><span class="hm-question" aria-hidden="true">?</span></summary>' +
         '<div class="hm-program-explanation hm-cost-popover-panel"><span data-i18n="' + profile.description + '"></span>' +
@@ -2431,7 +2433,7 @@
         (profile.link ? ' <a href="' + escapeAttr(profile.link) + '" target="_blank" rel="noopener" data-i18n="programOfficialInfo"></a>' : '') +
         '</div></details><dl>' +
         row("programFor",profile.audience) +
-        (profile.requirements ? '<dt data-i18n="programRequirements"></dt><dd><span data-i18n="' + profile.requirements + '"></span></dd>' : "") + row("programApply",profile.application,"hm-program-apply") + '</dl>' +
+        (profile.requirements ? '<dt data-i18n="programRequirements"></dt><dd><span data-i18n="' + profile.requirements + '"></span></dd>' : "") + applicationRow + '</dl>' +
         qualificationLink +
         (profile.phone ? '<div class="hm-program-phone detail-value"><span data-i18n="programHudPhone"></span>: <a href="tel:+1' + profile.phone + '">' +
           '(' + profile.phone.slice(0,3) + ') ' + profile.phone.slice(3,6) + '-' + profile.phone.slice(6) + '</a></div>' : '') +
@@ -2561,6 +2563,7 @@
           const host = $("detailAddress");
           if (proof && detailProgramRequest === programRequest && host?.isConnected) {
             window.HelpMapResourceLink?.mountNavigation?.(host,r,i18n,null,proof,rememberNavigation);
+            drawHousingProgram(r,null,housingProgram,proof);
             if(canOfferProviderShare&&window.HelpMapResourceLink?.draftProviderUrl?.(r,proof)){
               providerProof=proof;
               $("detailShare")?.closest(".detail-share-action")?.removeAttribute("hidden");
@@ -4438,7 +4441,7 @@
     // Never create a GET URL for draft IDs or preserve a stale row snapshot.
     async function restoreDirectionReturn(){
       if(detailCardEl.classList.contains("active"))return;
-      const link=window.HelpMapResourceLink, saved=link?.takeReturn?.();
+      const link=window.HelpMapResourceLink, stored=link?.takeReturn?.(), saved=link?.returnFragment?.()||stored;
       if(!saved)return;
       const request=detailProgramRequest;
       try{
@@ -4464,6 +4467,7 @@
       }catch(_){/* Unavailable or withdrawn: never restore stale details. */}
     }
     restoreDirectionReturn();
+    window.addEventListener("pageshow",event=>{if(event.persisted)restoreDirectionReturn();});
 
     // Only the test site auto-refreshes while open; the public site loads once per visit.
     if (location.hostname === "staging.myhelpmap.com") setInterval(loadCoverage, 60000);

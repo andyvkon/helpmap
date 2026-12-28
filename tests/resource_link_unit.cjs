@@ -125,3 +125,20 @@ console.log('PASS conservative exact duplicated locality display and directions;
  assert(a.navigation(r,null,proof));assert(a.draftProviderUrl(r,proof));assert.equal(a.publicUrl(r,"https://staging.myhelpmap.com"),null);assert.equal(a.navigation(r,null,null),null);assert.equal(a.navigation({...r,protected_address:true},null,proof),null);
  } finally {if(old===undefined)delete globalThis.location;else globalThis.location=old;}
 }
+
+{
+ const old=globalThis.location,oldHistory=globalThis.history,oldStorage=globalThis.sessionStorage;
+ const r={id:567,status:"draft",category:"emergency-shelter",title:"PADS of Elgin Overnight Shelter",address:"1730 Berkley St",city:"Elgin",state:"IL",zip:"60123",source_name:"PADS of Elgin",source_url:"https://padsofelgin.org/pads-of-elgin-services/",source_record_id:"s52-il-pads-elgin"};
+ try{
+   globalThis.location={hostname:"staging.myhelpmap.com",pathname:"/web/helpmap/index.html",search:"",hash:""};
+   globalThis.history={state:null,replaceState:(_,__,url)=>{globalThis.location.hash=url.includes("#")?url.slice(url.indexOf("#")):"";}};
+   globalThis.sessionStorage={setItem(){throw Error("storage unavailable");},getItem(){throw Error("storage unavailable");},removeItem(){}};
+   assert(a.navigation(r,null,r));assert(a.draftProviderUrl(r,r));
+   assert.equal(a.applicationHref(r,{application:"programContactShelter"},null,r),r.source_url);
+   assert.equal(a.navigation({...r,title:"Other shelter"},null,r),null);
+   assert.equal(a.navigation({...r,protected_address:true},null,r),null);
+   assert.equal(a.navigation(r),null);assert.equal(a.applicationHref(r,{}),null);
+   assert(a.rememberReturn(r));assert.equal(a.returnFragment().id,567);
+   assert.equal(a.returnFragment().scope,"draft");a.clearReturn();assert.equal(a.returnFragment(),null);
+ }finally{globalThis.location=old;globalThis.history=oldHistory;globalThis.sessionStorage=oldStorage;}
+}
