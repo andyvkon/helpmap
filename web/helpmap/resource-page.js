@@ -37,6 +37,8 @@
     }
     field(fields,"reviewDate",r.verification_date);fields.hidden=!fields.children.length;
     const normalized={...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url};
+    const favoriteHost=$("resourceFavoriteAction");
+    if(favoriteHost&&!favoriteHost.querySelector("[data-favorite-control]"))window.HelpMapFavorites?.mountAction(favoriteHost,{...normalized,website:r.url},true);
     const service=window.HelpMapCostGuidance?.serviceProfile(normalized);
     const p=window.HelpMapCostGuidance?.profile(normalized,v=>window.HelpMapHousingPrograms?.isHud(v)===true);
     const serviceStatus=$("publicServiceStatus");

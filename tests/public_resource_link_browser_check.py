@@ -34,7 +34,7 @@ def main():
             browser=pw.chromium.launch()
             try:
                 context=browser.new_context(viewport={"width":390,"height":844},service_workers="block")
-                page=context.new_page();errors=[];calls=[]
+                page=context.new_page();errors=[];calls=[];allowed_external=set()
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda req:calls.append(req.url))
                 page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(base+"/") else r.abort())
@@ -49,6 +49,7 @@ def main():
                 expect(page.locator("#resourcePage")).to_be_visible()
                 expect(page.locator("#resourcePageTitle")).to_have_text(title)
                 expect(page.locator("#resourcePageTitle img")).to_have_count(0)
+                expect(page.locator("#resourceFavoriteAction button")).to_have_count(0)
                 expect(page.locator("#resourcePage")).not_to_contain_text("PRIVATE_NOT_PROJECTED")
                 expect(page.locator("#resourceFields a[href^='javascript:']")).to_have_count(0)
                 expect(page.locator("#resourceLinks a[href^='javascript:']")).to_have_count(0)
@@ -94,6 +95,38 @@ def main():
                         expect(page.locator("#resourceAddress .hm-map-actions a")).to_have_count(2)
                         links=page.locator("#resourceAddress .hm-map-actions a")
                         assert links.evaluate_all("(links)=>links.every(a=>new URL(a.href).searchParams.get('destination').startsWith('100 Fixture Rd, Fixture, ') && a.rel==='noopener noreferrer' && a.referrerPolicy==='no-referrer')")
+                        star=page.locator('#resourceFavoriteAction button[data-favorite-control]')
+                        expect(star).to_have_count(1)
+                        expect(star).to_have_attribute('aria-pressed','false')
+                        star.click();expect(star).to_have_attribute('aria-pressed','true')
+                        assert page.evaluate("JSON.parse(localStorage.getItem('helpmap.favorites.jobcorps.v1'))")==[{'id':food,'name':row[1]}]
+                        page.reload();expect(star).to_have_attribute('aria-pressed','true')
+                        for lang in ('es','uk','ru','en'):
+                            page.locator('#helpmapLanguage').select_option(lang)
+                            expect(star).to_have_count(1)
+                            expect(star).to_have_attribute('aria-pressed','true')
+                        map_page=context.new_page()
+                        try:
+                            map_page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
+                            map_page.goto(base+'/web/helpmap/index.html')
+                            expect(map_page.locator('#helpmapFavoritesShortcut')).to_contain_text('(1)')
+                        finally: map_page.close()
+                        star.click();expect(star).to_have_attribute('aria-pressed','false')
+                        page.reload();expect(star).to_have_attribute('aria-pressed','false')
+                        for kind in ('google','apple'):
+                            link=page.locator('#resourceAddress .hm-map-actions .hm-map-'+kind)
+                            target=link.get_attribute('href');assert target
+                            allowed_external.add(target)
+                            pattern=lambda url, target=target:url==target
+                            handler=lambda route:route.fulfill(status=200,content_type='text/html',body='<title>Navigation fixture</title>')
+                            page.route(pattern,handler)
+                            origin=page.url
+                            try:
+                                link.click();expect(page).to_have_url(target)
+                                page.go_back(wait_until='domcontentloaded');expect(page).to_have_url(origin)
+                                expect(page.locator('#resourcePageTitle')).to_have_text(row[1])
+                                expect(page.locator('#resourceAddress .hm-map-actions a')).to_have_count(2)
+                            finally: page.unroute(pattern,handler)
                         expect(page.locator("#resourceOpeningHours .hm-hours-text")).to_have_text("Mon–Fri 9 am–5 pm; confirm holiday hours")
                         expect(page.locator("#resourceOpeningHours .hm-hours-status")).to_have_text("Reported hours · confirm")
                         expect(page.locator("#publicServiceStatus")).to_contain_text("Free")
@@ -155,10 +188,11 @@ def main():
                         dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"])
                         page.screenshot(path=str(dest/("food-free-synthetic-public-detail.png" if is_food else "wioa-funding-synthetic-public-detail.png")),full_page=True)
                     page.locator("#helpmapLanguage").select_option("es")
-                assert all(u.startswith(base+"/") for u in calls),calls
+                assert all(u.startswith(base+"/") or u in allowed_external for u in calls),calls
                 for rid in (draft,shelter,999999999):
                     page.goto(base+f"/web/helpmap/resource.html?id={rid}")
                     expect(page.locator("#resourcePage")).to_be_hidden()
+                    expect(page.locator("#resourceFavoriteAction button")).to_have_count(0)
                     expect(page.locator("#resourcePageStatus")).to_contain_text("no está disponible")
                     expect(page.locator("body")).not_to_contain_text("PRIVATE_SYNTHETIC")
                 assert not errors,errors
