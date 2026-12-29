@@ -84,6 +84,8 @@ jobs:
           python tests/i18n_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/map_area_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-fixture-screenshots"
           python tests/scoped_refresh_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/national_overview_cost_cache_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          node tests/national_overview_cost_cache_regression.cjs
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/housing_counts_and_cache_check.py
@@ -94,6 +96,7 @@ jobs:
           node tests/favorites_unit.cjs
           python tests/favorites_staging_browser_check.py
           node tests/cost_guidance_unit.cjs
+          node tests/fee_candidate_39_unit.cjs
           node tests/resource_link_unit.cjs
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/public_resource_link_browser_check.py
           node tests/public_roadmap_unit.cjs
@@ -182,6 +185,7 @@ jobs:
         run: |
           python tests/mobile_layout_check.py --engine webkit --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js" --screenshots "${RUNNER_TEMP}/helpmap-webkit-fixtures"
           python tests/map_area_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
+          python tests/national_overview_cost_cache_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
       - name: Save WebKit synthetic responsive screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

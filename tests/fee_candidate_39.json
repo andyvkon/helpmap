@@ -1,0 +1,3226 @@
+[
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DC DHS Taylor Street Service Center - SNAP applications and interviews for eligible DC residents",
+      "state": "DC",
+      "source_name": "DC DHS Service Centers / OCTO (CC BY 4.0; current DHS confirmation)",
+      "source_url": "https://dhs.dc.gov/service/find-service-center-near-you",
+      "source_record_id": "dc-octo-dhs-snap:1"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DC DHS H Street Service Center - SNAP applications and interviews for eligible DC residents",
+      "state": "DC",
+      "source_name": "DC DHS Service Centers / OCTO (CC BY 4.0; current DHS confirmation)",
+      "source_url": "https://dhs.dc.gov/service/find-service-center-near-you",
+      "source_record_id": "dc-octo-dhs-snap:2"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DC DHS Fort Davis Service Center - SNAP applications and interviews for eligible DC residents",
+      "state": "DC",
+      "source_name": "DC DHS Service Centers / OCTO (CC BY 4.0; current DHS confirmation)",
+      "source_url": "https://dhs.dc.gov/service/find-service-center-near-you",
+      "source_record_id": "dc-octo-dhs-snap:3"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DC DHS Anacostia Service Center - SNAP applications and interviews for eligible DC residents",
+      "state": "DC",
+      "source_name": "DC DHS Service Centers / OCTO (CC BY 4.0; current DHS confirmation)",
+      "source_url": "https://dhs.dc.gov/service/find-service-center-near-you",
+      "source_record_id": "dc-octo-dhs-snap:4"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DC DHS Congress Heights Service Center - SNAP applications and interviews for eligible DC residents",
+      "state": "DC",
+      "source_name": "DC DHS Service Centers / OCTO (CC BY 4.0; current DHS confirmation)",
+      "source_url": "https://dhs.dc.gov/service/find-service-center-near-you",
+      "source_record_id": "dc-octo-dhs-snap:5"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Alaska Women’s Business Center - free business coaching (contact first)",
+      "state": "AK",
+      "source_name": "U.S. SBA WBC roster; current program operator",
+      "source_url": "https://businessimpactnw.org/alaska-womens-business-center/",
+      "source_record_id": "sba-wbc:ak-anchorage"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "ACE Metro Atlanta Women’s Business Center - free one-on-one business coaching after training (contact first)",
+      "state": "GA",
+      "source_name": "U.S. SBA WBC roster; current program operator",
+      "source_url": "https://aceloans.org/one-on-one-business-coaching/",
+      "source_record_id": "sba-wbc:ga-norcross"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Miles College Women’s Business Center - free business counseling (appointment first)",
+      "state": "AL",
+      "source_name": "U.S. SBA WBC roster; current program operator",
+      "source_url": "https://www.miles.edu/miles-college-womens-business-center",
+      "source_record_id": "sba-wbc:al-fairfield"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Clark County Library - free adult ESL (register and test first)",
+      "state": "NV",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Las Vegas-Clark County Library District current Adult Learning Program",
+      "source_url": "https://thelibrarydistrict.org/adult-learning/",
+      "source_record_id": "imls-2024:NV0008-04:adult-esl"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Spring Valley Library - free adult ESL (register and test first)",
+      "state": "NV",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Las Vegas-Clark County Library District current Adult Learning Program",
+      "source_url": "https://thelibrarydistrict.org/adult-learning/",
+      "source_record_id": "imls-2024:NV0008-18:adult-esl"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Sahara West Library - free adult ESL (register and test first)",
+      "state": "NV",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Las Vegas-Clark County Library District current Adult Learning Program",
+      "source_url": "https://thelibrarydistrict.org/adult-learning/",
+      "source_record_id": "imls-2024:NV0008-15:adult-esl"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "wic",
+      "title": "Duncanville WIC Clinic - free WIC for eligible Texas families (appointment first)",
+      "state": "TX",
+      "source_name": "City of Dallas GIS CRM Hosted Layers WIC Clinic Locations (PDDL; current Texas WIC confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=37237afeb15c4232a656295a2359d567",
+      "source_record_id": "dallas-crm-wic:14"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "wic",
+      "title": "Lake June Clinic WIC Clinic - free WIC for eligible Texas families (appointment first)",
+      "state": "TX",
+      "source_name": "City of Dallas GIS CRM Hosted Layers WIC Clinic Locations (PDDL; current Texas WIC confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=37237afeb15c4232a656295a2359d567",
+      "source_record_id": "dallas-crm-wic:4"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "HRA Benefits Access Center Fordham",
+      "state": "NY",
+      "source_name": "NYC Human Resources Administration - Directory of Benefits Access Centers",
+      "source_url": "https://data.cityofnewyork.us/d/9d9t-bmk7",
+      "source_record_id": "NYC_HRA_BENEFITS_ACCESS_CENTERS_9D9T_BMK7:fd8075266ec1874a1e33ee87"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "HRA Benefits Access Center Rider",
+      "state": "NY",
+      "source_name": "NYC Human Resources Administration - Directory of Benefits Access Centers",
+      "source_url": "https://data.cityofnewyork.us/d/9d9t-bmk7",
+      "source_record_id": "NYC_HRA_BENEFITS_ACCESS_CENTERS_9D9T_BMK7:61a3f5706166f76f83aeaa9d"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "HRA Benefits Access Center Clinton Hill",
+      "state": "NY",
+      "source_name": "NYC Human Resources Administration - Directory of Benefits Access Centers",
+      "source_url": "https://data.cityofnewyork.us/d/9d9t-bmk7",
+      "source_record_id": "NYC_HRA_BENEFITS_ACCESS_CENTERS_9D9T_BMK7:16245a85da7e70ce7a2d4b52"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "HRA Benefits Access Center St. Nicholas",
+      "state": "NY",
+      "source_name": "NYC Human Resources Administration - Directory of Benefits Access Centers",
+      "source_url": "https://data.cityofnewyork.us/d/9d9t-bmk7",
+      "source_record_id": "NYC_HRA_BENEFITS_ACCESS_CENTERS_9D9T_BMK7:2650e002bfd014a6485fa942"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Providence VA Regional Benefit Office – Veteran Readiness and Employment (eligible Veterans and service members)",
+      "state": "RI",
+      "source_name": "U.S. Department of Veterans Affairs (regional benefit offices CC0; current VA operator page)",
+      "source_url": "https://www.va.gov/providence-va-regional-benefit-office/",
+      "source_record_id": "va-vre:vba_304"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Huntington VA Regional Benefit Office – Veteran Readiness and Employment (eligible Veterans and service members)",
+      "state": "WV",
+      "source_name": "U.S. Department of Veterans Affairs (regional benefit offices CC0; current VA operator page)",
+      "source_url": "https://www.va.gov/huntington-va-regional-benefit-office/",
+      "source_record_id": "va-vre:vba_315"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Nashville VA Regional Benefit Office – Veteran Readiness and Employment (eligible Veterans and service members)",
+      "state": "TN",
+      "source_name": "U.S. Department of Veterans Affairs (regional benefit offices CC0; current VA operator page)",
+      "source_url": "https://www.va.gov/nashville-va-regional-benefit-office/",
+      "source_record_id": "va-vre:vba_320"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Louisville VA Regional Benefit Office – Veteran Readiness and Employment (eligible Veterans and service members)",
+      "state": "KY",
+      "source_name": "U.S. Department of Veterans Affairs (regional benefit offices CC0; current VA operator page)",
+      "source_url": "https://www.va.gov/louisville-va-regional-benefit-office/",
+      "source_record_id": "va-vre:vba_327"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Milwaukee VA Regional Benefit Office – Veteran Readiness and Employment (eligible Veterans and service members)",
+      "state": "WI",
+      "source_name": "U.S. Department of Veterans Affairs (regional benefit offices CC0; current VA operator page)",
+      "source_url": "https://www.va.gov/milwaukee-va-regional-benefit-office/",
+      "source_record_id": "va-vre:vba_330"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Boise VA Regional Benefit Office – Veteran Readiness and Employment (eligible Veterans and service members)",
+      "state": "ID",
+      "source_name": "U.S. Department of Veterans Affairs (regional benefit offices CC0; current VA operator page)",
+      "source_url": "https://www.va.gov/boise-va-regional-benefit-office/",
+      "source_record_id": "va-vre:vba_347"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "Seattle Municipal Tower - utility assistance application help (Tue/Thu 10am-2pm; check first)",
+      "state": "WA",
+      "source_name": "City of Seattle GIS Customer Service Center; Seattle HSD/SPU",
+      "source_url": "https://atyourservice.seattle.gov/2026/06/02/spu-expands-in-person-utility-assistance-to-seattle-municipal-tower/",
+      "source_record_id": "seattle-csc:c7809469-3e9c-4b4d-a7f7-50d133729342"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "food",
+      "title": "Adventure Church Jesus Feeds Food Pantry",
+      "state": "UT",
+      "source_name": "Utah Division of Emergency Management Food Pantries (unrestricted use; current operator confirmed)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=db7bdb32f77f4c3c97979c3cfbbe9ffc",
+      "source_record_id": "ut-dem-foodpantries:22"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "food",
+      "title": "Bountiful Food Pantry",
+      "state": "UT",
+      "source_name": "Utah Division of Emergency Management Food Pantries (unrestricted use; current operator confirmed)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=db7bdb32f77f4c3c97979c3cfbbe9ffc",
+      "source_record_id": "ut-dem-foodpantries:25"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "food",
+      "title": "Crossroads Urban Center Westside Food Pantry",
+      "state": "UT",
+      "source_name": "Utah Division of Emergency Management Food Pantries (unrestricted use; current operator confirmed)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=db7bdb32f77f4c3c97979c3cfbbe9ffc",
+      "source_record_id": "ut-dem-foodpantries:30"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "food",
+      "title": "Christian Center of Park City Heber Valley Food Pantry",
+      "state": "UT",
+      "source_name": "Utah Division of Emergency Management Food Pantries (unrestricted use; current operator confirmed)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=db7bdb32f77f4c3c97979c3cfbbe9ffc",
+      "source_record_id": "ut-dem-foodpantries:41"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Hawaii Adult Education - Farrington Campus (low-cost ESL/GED; call first)",
+      "state": "HI",
+      "source_name": "Hawaii DOE Adult Schools (CC BY); Hawaii State Community School for Adults current campus",
+      "source_url": "https://www.hscsa.com/apps/pages/index.jsp?uREC_ID=4475023&type=d&pREC_ID=2753242",
+      "source_record_id": "hi-farrington:education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "NYC Homebase - utility arrears help for housing instability (by ZIP, call first) - CCNS",
+      "state": "NY",
+      "source_name": "NYC Open Data HRA Homebase directory; HRA operator",
+      "source_url": "https://www.nyc.gov/site/hra/help/homebase-faqs.page",
+      "source_record_id": "nyc-homebase:3077630001:3214956"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "DC American Job Center - Southeast (free job-search assistance; appointment required)",
+      "state": "DC",
+      "source_name": "DC Department of Employment Services (CC BY 3.0) and OCTO MAR Address Points (CC BY 4.0; normalized)",
+      "source_url": "https://does.dc.gov/service/american-job-center",
+      "source_record_id": "dc-does-ajc:50565"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "DC American Job Center - Headquarters (free job-search assistance; appointment required)",
+      "state": "DC",
+      "source_name": "DC Department of Employment Services (CC BY 3.0) and OCTO MAR Address Points (CC BY 4.0; normalized)",
+      "source_url": "https://does.dc.gov/service/american-job-center",
+      "source_record_id": "dc-does-ajc:305174"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "DC American Job Center - Downtown (free job-search assistance; appointment required)",
+      "state": "DC",
+      "source_name": "DC Department of Employment Services (CC BY 3.0) and OCTO MAR Address Points (CC BY 4.0; normalized)",
+      "source_url": "https://does.dc.gov/service/american-job-center",
+      "source_record_id": "dc-does-ajc:308942"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "Edward R Roybal Comprehensive Health Center Dental - call for eligibility and charges",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:34"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "Kids Community Dental Clinic - low-cost dental for eligible children (appointment first)",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:56"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "WesternU Dental Center - reduced-cost student dentistry (appointment first)",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:24"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "USC Pediatric Dentistry Clinic - ages 1-12, call for fees (appointment first)",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:46"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "Hubert Humphrey Comprehensive Health Center Dental - call for eligibility and charges",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:48"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "UCLA Venice Dental Center - call for fees and appointments",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:107"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "South Bay Children’s Health Center Dental - sliding fee for eligible families",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:85"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "East Bank Regional Library - YMCA free adult ESL (call first)",
+      "state": "LA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); YMCA Educational Services and Jefferson Parish current program",
+      "source_url": "https://www.ymcaneworleans.org/locations/ymca-educational-services-yes/ymca-educational-services-yes/",
+      "source_record_id": "imls-2024:LA0057-002:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Belle Terre Library - YMCA free adult literacy/GED prep (call first)",
+      "state": "LA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); YMCA Educational Services and Jefferson Parish current program",
+      "source_url": "https://www.ymcaneworleans.org/locations/ymca-educational-services-yes/ymca-educational-services-yes/",
+      "source_record_id": "imls-2024:LA0057-003:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Wagner Library - YMCA free adult literacy/GED prep (call first)",
+      "state": "LA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); YMCA Educational Services and Jefferson Parish current program",
+      "source_url": "https://www.ymcaneworleans.org/locations/ymca-educational-services-yes/ymca-educational-services-yes/",
+      "source_record_id": "imls-2024:LA0057-018:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "East Valley West Covina Dental - call for eligibility and fees",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:33"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "Valley Community Healthcare North Hills Dental - call for eligibility and fees",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:110"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "High Desert Regional Health Center Pediatric Dental - call for eligibility and fees",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:47"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "Long Beach Comprehensive Health Center Dental - call for eligibility and charges",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:58"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "H Claude Hudson Health Center Dental - call for eligibility and charges",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:39"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "Mid-Valley Comprehensive Health Center Dental - call for eligibility and fees",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:63"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Des Moines Central Library - Goodwill Career Connection Center (free employment support; call first)",
+      "state": "IA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Goodwill operator",
+      "source_url": "https://www.dmgoodwill.org/career-connection-center/",
+      "source_record_id": "imls-pls-fy24:IA0027-002-career-center"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Alpharetta Branch - free adult ESL (join year-round)",
+      "state": "GA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Fulton County Library official adult ESL calendar",
+      "source_url": "https://fulcolibrary.bibliocommons.com/v2/events?series=6a70b3d8e9de653600202058",
+      "source_record_id": "imls-2024:GA0022-014:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Sandy Springs Branch - free adult ESL (check class dates)",
+      "state": "GA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Fulton County Library official adult ESL calendar",
+      "source_url": "https://fulcolibrary.bibliocommons.com/v2/events?locations=SDY_SP",
+      "source_record_id": "imls-2024:GA0022-029:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "UMMA Locke Wellness Center Dental - sliding fee for eligible patients; call first",
+      "state": "CA",
+      "source_name": "Los Angeles County DPH low/no cost dental clinics (eGIS licensed; current operator confirmation)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=0e71e8a1fd764dde888894617e6af1c7",
+      "source_record_id": "la-county-dph-dental:121"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Dublin Branch - Columbus Literacy Council free adult ESL (register first)",
+      "state": "OH",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Columbus Metropolitan Library official ESOL calendar",
+      "source_url": "https://events.columbuslibrary.org/event/16461847",
+      "source_record_id": "imls-2024:OH0057-005:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Gahanna Branch - Columbus Literacy Council free adult ESL (register first)",
+      "state": "OH",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Columbus Metropolitan Library official ESOL calendar",
+      "source_url": "https://events.columbuslibrary.org/event/17296150",
+      "source_record_id": "imls-2024:OH0057-007:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Hilltop Branch - Columbus Literacy Council free adult ESL (register first)",
+      "state": "OH",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Columbus Metropolitan Library official ESOL calendar",
+      "source_url": "https://events.columbuslibrary.org/event/16741796",
+      "source_record_id": "imls-2024:OH0057-010:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Karl Road Branch - Columbus Literacy Council free adult ESL (register first)",
+      "state": "OH",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Columbus Metropolitan Library official ESOL calendar",
+      "source_url": "https://events.columbuslibrary.org/event/16219823",
+      "source_record_id": "imls-2024:OH0057-011:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Northern Lights Branch - Columbus Literacy Council free adult ESL (register first)",
+      "state": "OH",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Columbus Metropolitan Library official ESOL calendar",
+      "source_url": "https://events.columbuslibrary.org/event/16273029",
+      "source_record_id": "imls-2024:OH0057-015:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Northside Branch - Columbus Literacy Council free adult ESL (register first)",
+      "state": "OH",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Columbus Metropolitan Library official ESOL calendar",
+      "source_url": "https://events.columbuslibrary.org/event/16331313",
+      "source_record_id": "imls-2024:OH0057-016:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Whitehall Branch - Godman Guild free adult ESL (register first)",
+      "state": "OH",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Columbus Metropolitan Library official ESOL calendar",
+      "source_url": "https://events.columbuslibrary.org/event/16226683",
+      "source_record_id": "imls-2024:OH0057-022:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Brockton Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA official public office facts (EOHHS terms; Census exact)",
+      "source_url": "https://www.mass.gov/locations/dta-brockton-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-brockton-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Fall River Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA official public office facts (EOHHS terms; Census exact)",
+      "source_url": "https://www.mass.gov/locations/dta-fall-river-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-fall-river-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Framingham Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA official public office facts (EOHHS terms; Census exact)",
+      "source_url": "https://www.mass.gov/locations/dta-framingham-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-framingham-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Lawrence Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA official public office facts (EOHHS terms; Census exact)",
+      "source_url": "https://www.mass.gov/locations/dta-lawrence-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-lawrence-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Lowell Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA official public office facts (EOHHS terms; Census exact)",
+      "source_url": "https://www.mass.gov/locations/dta-lowell-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-lowell-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Malden Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA official public office facts (EOHHS terms; Census exact)",
+      "source_url": "https://www.mass.gov/locations/dta-malden-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-malden-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Nubian Square Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA official public office facts (EOHHS terms; Census exact)",
+      "source_url": "https://www.mass.gov/locations/dta-nubian-square-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-nubian-square-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Worcester Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA official public office facts (EOHHS terms; Census exact)",
+      "source_url": "https://www.mass.gov/locations/dta-worcester-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-worcester-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "Bridges Of Hope Neighborhood Place - utility financial assistance for eligible households (call first)",
+      "state": "KY",
+      "source_name": "Louisville Metro LOJIC Open Data; Neighborhood Place OSS",
+      "source_url": "https://louisvilleky.gov/government/neighborhood-place/bridges-hope-np",
+      "source_record_id": "lojic-neighborhood-place:187"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "Northwest Neighborhood Place - utility financial assistance for eligible households (call first)",
+      "state": "KY",
+      "source_name": "Louisville Metro LOJIC Open Data; Neighborhood Place OSS",
+      "source_url": "https://louisvilleky.gov/government/neighborhood-place/northwest-np",
+      "source_record_id": "lojic-neighborhood-place:190"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "Ujima Neighborhood Place - utility financial assistance for eligible households (call first)",
+      "state": "KY",
+      "source_name": "Louisville Metro LOJIC Open Data; Neighborhood Place OSS",
+      "source_url": "https://louisvilleky.gov/government/neighborhood-place/ujima-neighborhood-place",
+      "source_record_id": "lojic-neighborhood-place:321"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "Cane Run Neighborhood Place - utility financial assistance for eligible households (call first)",
+      "state": "KY",
+      "source_name": "Louisville Metro LOJIC Open Data; Neighborhood Place OSS",
+      "source_url": "https://louisvilleky.gov/government/neighborhood-place/cane-run-neighborhood-place",
+      "source_record_id": "lojic-neighborhood-place:188"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "South Central Neighborhood Place - utility financial assistance for eligible households (call first)",
+      "state": "KY",
+      "source_name": "Louisville Metro LOJIC Open Data; Neighborhood Place OSS",
+      "source_url": "https://louisvilleky.gov/government/neighborhood-place/south-central-np",
+      "source_record_id": "lojic-neighborhood-place:191"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Fitchburg Center Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA; MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts EOTSS",
+      "source_url": "https://www.mass.gov/locations/dta-fitchburg-center-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-fitchburg-center-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "DTA Taunton Transitional Assistance Office - SNAP public application assistance",
+      "state": "MA",
+      "source_name": "Massachusetts DTA; MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts EOTSS",
+      "source_url": "https://www.mass.gov/locations/dta-taunton-transitional-assistance-office",
+      "source_record_id": "ma-dta:dta-taunton-transitional-assistance-office"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Mitchell Street Branch - adult English tutoring (walk in)",
+      "state": "WI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Milwaukee Public Library current adult tutoring",
+      "source_url": "https://www.mpl.org/services/esl.php",
+      "source_record_id": "imls-2024:WI0199-007:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Central Library - free adult English tutoring (call for schedule)",
+      "state": "WI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Milwaukee Public Library current adult tutoring",
+      "source_url": "https://www.mpl.org/services/tutoring/",
+      "source_record_id": "imls-2024:WI0199-016:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "CU Anschutz Dental Team Care Clinic - reduced fees; screening appointment required",
+      "state": "CO",
+      "source_name": "Adams County GIS Community Resources (CC BY 4.0; corrected operator details)",
+      "source_url": "https://www.arcgis.com/home/item.html?id=2273207f9b3e45afa8dfe1355b023a34",
+      "source_record_id": "adams-co-dental:9783"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Nashville Public Library - Madison Jobs Lab (free job search help; appointment)",
+      "state": "TN",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Nashville Public Library operator",
+      "source_url": "https://library.nashville.gov/events/jobs-lab",
+      "source_record_id": "imls-pls-fy24:TN0135-015-jobs-lab"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Nashville Public Library - Looby Jobs Lab (free job search help; appointment)",
+      "state": "TN",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Nashville Public Library operator",
+      "source_url": "https://library.nashville.gov/events/jobs-lab",
+      "source_record_id": "imls-pls-fy24:TN0135-020-jobs-lab"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Nashville Public Library - Edmondson Pike Jobs Lab (free job search help; appointment)",
+      "state": "TN",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Nashville Public Library operator",
+      "source_url": "https://library.nashville.gov/events/jobs-lab",
+      "source_record_id": "imls-pls-fy24:TN0135-027-jobs-lab"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Adams County Workforce & Business Center - Westminster (free employment help for registered job seekers)",
+      "state": "CO",
+      "source_name": "Adams County Colorado Government - Community Resources (CC BY 4.0; normalized; operator-confirmed)",
+      "source_url": "https://adamscountyco.gov/our-county/human-services/workforce-business-center/",
+      "source_record_id": "adams-co-community-resources-jobs:9811"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Gregory Heights Library - English-Spanish conversation practice",
+      "state": "OR",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Multnomah County Library current English learning calendar",
+      "source_url": "https://multcolib.org/hours-and-locations/gregory-heights-library",
+      "source_record_id": "imls-2024:OR0063-007:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Holgate Library - Goodwill free English classes (check schedule)",
+      "state": "OR",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Multnomah County Library current English learning calendar",
+      "source_url": "https://multcolib.org/hours-and-locations/holgate-library",
+      "source_record_id": "imls-2024:OR0063-010:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Midland Library - Goodwill free English classes (check schedule)",
+      "state": "OR",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Multnomah County Library current English learning calendar",
+      "source_url": "https://multcolib.org/hours-and-locations/midland-library",
+      "source_record_id": "imls-2024:OR0063-012:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Rockwood Library - Goodwill free English classes (check schedule)",
+      "state": "OR",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Multnomah County Library current English learning calendar",
+      "source_url": "https://multcolib.org/hours-and-locations/rockwood-library",
+      "source_record_id": "imls-2024:OR0063-014:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Fairview-Columbia Library - Goodwill free English classes (check schedule)",
+      "state": "OR",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Multnomah County Library current English learning calendar",
+      "source_url": "https://multcolib.org/hours-and-locations/fairview-columbia-library",
+      "source_record_id": "imls-2024:OR0063-020:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Kenton Library - English-Spanish conversation practice",
+      "state": "OR",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Multnomah County Library current English learning calendar",
+      "source_url": "https://multcolib.org/hours-and-locations/kenton-library",
+      "source_record_id": "imls-2024:OR0063-022:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Baden Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-003-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Buder Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-005-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Cabanne Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-006-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Carondelet Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-007-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Carpenter Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-008-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Divoll Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-009-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Julia Davis Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-010-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Schlafly Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-012-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Machacek Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-013-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Walnut Park Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-014-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Kingshighway Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-019-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "St. Louis Public Library - Central Tech Connect (job search and basic resume assistance; appointment)",
+      "state": "MO",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and St. Louis Public Library operator",
+      "source_url": "https://www.slpl.org/tech-connect/",
+      "source_record_id": "imls-pls-fy24:MO0030-021-tech-connect"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "San Francisco Main Library - free financial counseling (appointment)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey; San Francisco Economic Justice Center and SFPL",
+      "source_url": "https://sfpl.org/locations/main-library/business-science-technology/personal-finance-investing-and-economics",
+      "source_record_id": "imls-2024:CA0114-002:financial-counseling"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Valdez-Perry Library - free financial coaching (appointment)",
+      "state": "CO",
+      "source_name": "IMLS FY2024 Public Libraries Survey; current public library financial counseling operator",
+      "source_url": "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Human-Rights-Community-Partnerships/Divisions/Aging-Financial-Wellbeing/Free-Financial-Coaching",
+      "source_record_id": "imls-2024:CO0034-029:financial-counseling"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Gonzales Branch Library - free financial coaching (appointment)",
+      "state": "CO",
+      "source_name": "IMLS FY2024 Public Libraries Survey; current public library financial counseling operator",
+      "source_url": "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Human-Rights-Community-Partnerships/Divisions/Aging-Financial-Wellbeing/Free-Financial-Coaching",
+      "source_record_id": "imls-2024:CO0034-032:financial-counseling"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Billings Public Library - MLSA monthly public benefits legal clinic (free; call first)",
+      "state": "MT",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Billings monthly MLSA clinic",
+      "source_url": "https://billings.librarycalendar.com/event/public-benefits-clinic-mlsa-37728",
+      "source_record_id": "imls-pls-fy24-library-legal:MT0006-002"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Baldwin Hills Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-007:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Cahuenga Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-010:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Echo Park Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-016:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Exposition Park Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-019:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Junipero Serra Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-028:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Lincoln Heights Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-029:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Panorama City Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-041:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Pico Union Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-076:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Pio Pico Koreatown Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-042:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Platt Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-068:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Robertson Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-044:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Washington Irving Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-056:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Watts Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-057:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Wilmington Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/literacy/locations",
+      "source_record_id": "imls-2024:CA0063-062:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Cypress Park Branch - free adult literacy & English tutoring (call first)",
+      "state": "CA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Los Angeles Public Library Adult Literacy Services",
+      "source_url": "https://www.lapl.org/events/adult-literacy-walk-tutoring-15",
+      "source_record_id": "imls-2024:CA0063-014:adult-education"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Kokomo Howard County Public Library - weekly free legal intake clinic; call first",
+      "state": "IN",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Indiana Legal Help recurring clinic",
+      "source_url": "https://indianalegalhelp.org/event/howard-county-legal-intake-clinic/",
+      "source_record_id": "imls-pls-fy24-library-legal:IN0128-002"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Central Indianapolis Library - monthly free tax dispute legal consultations; call first",
+      "state": "IN",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Indiana Legal Help recurring clinic",
+      "source_url": "https://indianalegalhelp.org/event/free-legal-tax-consultations-indianapolis-in/?date=2027-01-18",
+      "source_record_id": "imls-pls-fy24-library-legal:IN0210-034"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Maring Hunt Library - monthly Indiana Legal Services Ask a Lawyer clinic; call first",
+      "state": "IN",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Indiana Legal Help recurring clinic",
+      "source_url": "https://indianalegalhelp.org/event/delaware-county-ask-a-lawyer/",
+      "source_record_id": "imls-pls-fy24-library-legal:IN0138-010"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Anderson Public Library - monthly Indiana Legal Services Ask a Lawyer clinic; call first",
+      "state": "IN",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Indiana Legal Help recurring clinic",
+      "source_url": "https://indianalegalhelp.org/event/madison-county-ask-a-lawyer/",
+      "source_record_id": "imls-pls-fy24-library-legal:IN0158-002"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Indianapolis Public Library - Martindale-Brightwood Career Center (free job search and resume help; check schedule)",
+      "state": "IN",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Indianapolis Public Library operator",
+      "source_url": "https://www.indypl.org/services/careers",
+      "source_record_id": "imls-pls-fy24:IN0210-003-career-center"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Indianapolis Public Library - Spades Park Career Center (free job search and resume help; check schedule)",
+      "state": "IN",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Indianapolis Public Library operator",
+      "source_url": "https://www.indypl.org/services/careers",
+      "source_record_id": "imls-pls-fy24:IN0210-019-career-center"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Indianapolis Public Library - Wayne Career Center (free job search and resume help; check schedule)",
+      "state": "IN",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Indianapolis Public Library operator",
+      "source_url": "https://www.indypl.org/services/careers",
+      "source_record_id": "imls-pls-fy24:IN0210-022-career-center"
+    },
+    "before": "free",
+    "expected": "free",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Columbus Metropolitan Library - Main Library - Ohio Means Jobs free career assistance (check schedule)",
+      "state": "OH",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Columbus Metropolitan Library operator",
+      "source_url": "https://events.columbuslibrary.org/event/17921855",
+      "source_record_id": "imls-pls-fy24:OH0057-003-career-center"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceJobAppointmentNote",
+      "href": "https://www.goodwillcolumbus.org/services/for-individuals/job-training/"
+    }
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Columbus Metropolitan Library - Linden Branch - Goodwill free career coaching (check schedule)",
+      "state": "OH",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Columbus Metropolitan Library operator",
+      "source_url": "https://events.columbuslibrary.org/event/18095064",
+      "source_record_id": "imls-pls-fy24:OH0057-012-career-center"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceJobAppointmentNote",
+      "href": "https://www.goodwillcolumbus.org/services/for-individuals/job-training/"
+    }
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Columbus Metropolitan Library - Barnett Branch - Goodwill free career coaching (check schedule)",
+      "state": "OH",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Columbus Metropolitan Library operator",
+      "source_url": "https://events.columbuslibrary.org/event/18110144",
+      "source_record_id": "imls-pls-fy24:OH0057-013-career-center"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceJobAppointmentNote",
+      "href": "https://www.goodwillcolumbus.org/services/for-individuals/job-training/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Coral Reef Branch Library - adult English conversation circle (check schedule)",
+      "state": "FL",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Miami-Dade Public Library System",
+      "source_url": "https://mdpls.org/event/18126803",
+      "source_record_id": "imls-2024:FL0025-006:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "West Flagler Branch Library - adult English conversation circle (check schedule)",
+      "state": "FL",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Miami-Dade Public Library System",
+      "source_url": "https://mdpls.org/event/17759999",
+      "source_record_id": "imls-2024:FL0025-031:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Kendale Lakes Branch Library - adult English conversation circle (check schedule)",
+      "state": "FL",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Miami-Dade Public Library System",
+      "source_url": "https://mdpls.org/event/18276658",
+      "source_record_id": "imls-2024:FL0025-050:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Garden City Public Library - free monthly IVLP civil legal advice (appointment required)",
+      "state": "ID",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Idaho Volunteer Lawyers Program recurring legal clinic",
+      "source_url": "https://ilf.idaho.gov/series/lawyer-in-the-library-garden-city/",
+      "source_record_id": "imls-pls-fy24-library-legal:ID0033-002"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCivilLegal",
+      "note": "serviceCivilLegalNote",
+      "href": "https://ilf.idaho.gov/ivlp/legal-assistance/"
+    }
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Nampa Public Library - free monthly IVLP civil legal advice (appointment required)",
+      "state": "ID",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Idaho Volunteer Lawyers Program recurring legal clinic",
+      "source_url": "https://ilf.idaho.gov/series/lawyer-in-the-library-nampa/",
+      "source_record_id": "imls-pls-fy24-library-legal:ID0069-002"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCivilLegal",
+      "note": "serviceCivilLegalNote",
+      "href": "https://ilf.idaho.gov/ivlp/legal-assistance/"
+    }
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Payette Public Library - free monthly IVLP civil legal advice (appointment required)",
+      "state": "ID",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Idaho Volunteer Lawyers Program recurring legal clinic",
+      "source_url": "https://ilf.idaho.gov/series/ivlp-lawyer-in-the-library-payette/",
+      "source_record_id": "imls-pls-fy24-library-legal:ID0078-002"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCivilLegal",
+      "note": "serviceCivilLegalNote",
+      "href": "https://ilf.idaho.gov/ivlp/legal-assistance/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Twin Hickory Area Library - adult English conversation circle (check schedule)",
+      "state": "VA",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Henrico County Public Library",
+      "source_url": "https://henricolibrary.org/images/pdfs/programguides/ProgramGuide_202612_Winter_WEB.pdf#page=11",
+      "source_record_id": "imls-2024:VA0036-014:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "Connecticut DSS Torrington Resource Center - SNAP applications and document drop-off",
+      "state": "CT",
+      "source_name": "Connecticut OPM Leased State Locations and DESPP 9-1-1 Address Points (public domain); current DSS intake",
+      "source_url": "https://portal.ct.gov/dss/about-the-department-of-social-services/contact",
+      "source_record_id": "ct-dss:public-intake:597247"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "snap",
+      "title": "Connecticut DSS Danbury Resource Center - SNAP applications and document drop-off",
+      "state": "CT",
+      "source_name": "Connecticut OPM Leased State Locations and DESPP 9-1-1 Address Points (public domain); current DSS intake",
+      "source_url": "https://portal.ct.gov/dss/about-the-department-of-social-services/contact",
+      "source_record_id": "ct-dss:public-intake:937714"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Chandler Downtown Library - free adult English conversation group (Talk Time; check schedule)",
+      "state": "AZ",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Chandler Public Library",
+      "source_url": "https://chandlerlibrary.org/english-learning-citizenship/",
+      "source_record_id": "imls-2024:AZ0031-002:adult-education"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://chandlerlibrary.org/english-learning-citizenship/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Southeast Regional Library - adult English conversation group (check schedule)",
+      "state": "AZ",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Maricopa County Library District",
+      "source_url": "https://events.mcldaz.org/event?id=473655",
+      "source_record_id": "imls-2024:AZ0028-018:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Perry Branch Library - adult English conversation group (check schedule)",
+      "state": "AZ",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Maricopa County Library District",
+      "source_url": "https://events.mcldaz.org/event?id=464742",
+      "source_record_id": "imls-2024:AZ0028-022:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "Sunnyslope Family Services Center - emergency utility assistance (call first)",
+      "state": "AZ",
+      "source_name": "City of Phoenix Open Data City WiFi Locations (CC BY); City of Phoenix Human Services",
+      "source_url": "https://www.phoenix.gov/administration/departments/humanservices/programs-services/crisis-assistance.html",
+      "source_record_id": "phoenix-city-wifi:45:utility"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Wichita Public Library - Advanced Learning Library (job search and application computer assistance; appointment and library card required)",
+      "state": "KS",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Wichita Public Library operator",
+      "source_url": "https://wichitalibrary.org/Services/Pages/book-a-librarian.aspx",
+      "source_record_id": "imls-pls-fy24:KS0226-002-job-search-tech-help"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceWichitaCardNote",
+      "href": "https://www.wichitalibrary.org/Services/Pages/Get-a-Library-Card.aspx"
+    }
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Wichita Public Library - Rockwell Branch (job search and application computer assistance; appointment and library card required)",
+      "state": "KS",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Wichita Public Library operator",
+      "source_url": "https://wichitalibrary.org/Services/Pages/book-a-librarian.aspx",
+      "source_record_id": "imls-pls-fy24:KS0226-012-job-search-tech-help"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceWichitaCardNote",
+      "href": "https://www.wichitalibrary.org/Services/Pages/Get-a-Library-Card.aspx"
+    }
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Wichita Public Library - Westlink Branch (job search and application computer assistance; appointment and library card required)",
+      "state": "KS",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Wichita Public Library operator",
+      "source_url": "https://wichitalibrary.org/Services/Pages/book-a-librarian.aspx",
+      "source_record_id": "imls-pls-fy24:KS0226-013-job-search-tech-help"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceWichitaCardNote",
+      "href": "https://www.wichitalibrary.org/Services/Pages/Get-a-Library-Card.aspx"
+    }
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Wichita Public Library - Angelou Northeast Branch (job search and application computer assistance; appointment and library card required)",
+      "state": "KS",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Wichita Public Library operator",
+      "source_url": "https://wichitalibrary.org/Services/Pages/book-a-librarian.aspx",
+      "source_record_id": "imls-pls-fy24:KS0226-014-job-search-tech-help"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceWichitaCardNote",
+      "href": "https://www.wichitalibrary.org/Services/Pages/Get-a-Library-Card.aspx"
+    }
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Wichita Public Library - Evergreen Branch (job search and application computer assistance; appointment and library card required)",
+      "state": "KS",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Wichita Public Library operator",
+      "source_url": "https://wichitalibrary.org/Services/Pages/book-a-librarian.aspx",
+      "source_record_id": "imls-pls-fy24:KS0226-015-job-search-tech-help"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceWichitaCardNote",
+      "href": "https://www.wichitalibrary.org/Services/Pages/Get-a-Library-Card.aspx"
+    }
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Wichita Public Library - Walters Branch (job search and application computer assistance; appointment and library card required)",
+      "state": "KS",
+      "source_name": "IMLS Public Libraries Survey FY2024 (federal public-use data; normalized) and Wichita Public Library operator",
+      "source_url": "https://wichitalibrary.org/Services/Pages/book-a-librarian.aspx",
+      "source_record_id": "imls-pls-fy24:KS0226-016-job-search-tech-help"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceWichitaCardNote",
+      "href": "https://www.wichitalibrary.org/Services/Pages/Get-a-Library-Card.aspx"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Red Clay Adult Education Center - GED, basic education and English classes (call for enrollment)",
+      "state": "DE",
+      "source_name": "Delaware DOE Public Education Organization Directory (public domain); Red Clay Adult Education Center",
+      "source_url": "https://aec.redclayschools.com/about-us/enroll",
+      "source_record_id": "de-red-clay:education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Downtown Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-002-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Belle Isle Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-003-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Capitol Hill Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-005-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Edmond Downtown Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-007-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Ralph Ellison Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-009-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Southern Oaks Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-010-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - The Village Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-011-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Warr Acres Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-012-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Choctaw Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-016-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Luther Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-021-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Stockyards City Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-024-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Metropolitan Library - Northwest Library (job application and resume assistance)",
+      "state": "OK",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data; normalized) and Metropolitan Library System operator",
+      "source_url": "https://www.metrolibrary.org/jobresources",
+      "source_record_id": "imls-pls-fy24:OK0074-025-job-application-help"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "CHA Windsor Street Health Center - dental care (call for costs and eligibility)",
+      "state": "MA",
+      "source_name": "MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts EOTSS; Massachusetts League of Community Health Centers",
+      "source_url": "https://www.mass.gov/info-details/massgis-data-community-health-centers",
+      "source_record_id": "massgis-chcs-pt:3622544:dental"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Appoquinimink Adult Education - Middletown High School Library (GED, basic education and English classes)",
+      "state": "DE",
+      "source_name": "NCES EDGE Public School Locations 2024-25 (public domain), corroborated 2025-26; Appoquinimink School District",
+      "source_url": "https://www.apposchooldistrict.com/apps/pages/index.jsp?pREC_ID=1156066&termREC_ID=&type=d&uREC_ID=600553",
+      "source_record_id": "de-appo:education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - Cita Dennis Hubbell Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-003-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - Algiers Regional Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-004-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - Alvar Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-005-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - Milton H. Latter Memorial Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-008-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - Norman Mayer Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-009-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - Children’s Resource Center Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-010-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - Nora Navra Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-011-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - Nix Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-012-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - Robert E Smith Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-018-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "New Orleans Public Library - East New Orleans Regional Library (job-help referrals and sign-up)",
+      "state": "LA",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); New Orleans Public Library",
+      "source_url": "https://nolalibrary.org/learn/adult-literacy/job-seekers/",
+      "source_record_id": "imls-pls-fy24:LA0058-019-job-referral-intake"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Fargo Adult Learning Center - adult basic education and English classes (call for enrollment)",
+      "state": "ND",
+      "source_name": "NCES EDGE Public School Locations 2025-26 (public domain); Fargo Public Schools",
+      "source_url": "https://www.fargo.k12.nd.us/programs/adult-learning-center/overview",
+      "source_record_id": "nd-fargo:education"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeAdultEducation",
+      "note": "serviceAdultEducationNote",
+      "href": "https://www.nd.gov/dpi/education-programs/adult-education-ged/adult-learning-centers-alc"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Laramie County Community College - adult basic education and English classes (Career & Technical Building)",
+      "state": "WY",
+      "source_name": "NCES IPEDS 2024 institutional directory (public domain); Laramie County Community College",
+      "source_url": "https://lccc.wy.edu/academics/services/adultEducation/",
+      "source_record_id": "wy-lccc-cheyenne:education"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeAdultEducation",
+      "note": "serviceAdultEducationNote",
+      "href": "https://lccc.wy.edu/academics/services/adultEducation/"
+    }
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Salt Lake County Library - Millcreek (job-search help by appointment)",
+      "state": "UT",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library",
+      "source_url": "https://www.slcolibrary.org/information/forms/librarian-by-appointment",
+      "source_record_id": "imls-pls-fy24:UT0049-003-job-support-appointment"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Salt Lake County Library - Riverton (job-search help by appointment)",
+      "state": "UT",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library",
+      "source_url": "https://www.slcolibrary.org/information/forms/librarian-by-appointment",
+      "source_record_id": "imls-pls-fy24:UT0049-008-job-support-appointment"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Salt Lake County Library - South Jordan (job-search help by appointment)",
+      "state": "UT",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library",
+      "source_url": "https://www.slcolibrary.org/information/forms/librarian-by-appointment",
+      "source_record_id": "imls-pls-fy24:UT0049-011-job-support-appointment"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Salt Lake County Library - Ruth Vine Tyler (job-search help by appointment)",
+      "state": "UT",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library",
+      "source_url": "https://www.slcolibrary.org/information/forms/librarian-by-appointment",
+      "source_record_id": "imls-pls-fy24:UT0049-013-job-support-appointment"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Salt Lake County Library - Whitmore (job-search help by appointment)",
+      "state": "UT",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library",
+      "source_url": "https://www.slcolibrary.org/information/forms/librarian-by-appointment",
+      "source_record_id": "imls-pls-fy24:UT0049-016-job-support-appointment"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Salt Lake County Library - Draper (job-search help by appointment)",
+      "state": "UT",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library",
+      "source_url": "https://www.slcolibrary.org/information/forms/librarian-by-appointment",
+      "source_record_id": "imls-pls-fy24:UT0049-018-job-support-appointment"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Salt Lake County Library - Hunter (job-search help by appointment)",
+      "state": "UT",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library",
+      "source_url": "https://www.slcolibrary.org/information/forms/librarian-by-appointment",
+      "source_record_id": "imls-pls-fy24:UT0049-019-job-support-appointment"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Salt Lake County Library - Herriman (job-search help by appointment)",
+      "state": "UT",
+      "source_name": "IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library",
+      "source_url": "https://www.slcolibrary.org/information/forms/librarian-by-appointment",
+      "source_record_id": "imls-pls-fy24:UT0049-021-job-support-appointment"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Lincoln Branch Library (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-021:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Bowen Branch Library (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-003:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Campbell Branch Library At Lawndale Station (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-036:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Main Library (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-002:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Edison Branch Library (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-013:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Parkman Branch Library (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-026:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Chase Branch Library (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-007:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Hubbard Branch Library (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-018:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Sherwood Forest Branch Library (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-029:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Frederick Douglass Branch For Special Services (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-009:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Detroit Public Library - Conely Branch Library (adult digital literacy classes; check schedule)",
+      "state": "MI",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Detroit Public Library",
+      "source_url": "https://www.detroitpubliclibrary.org/tta-catalog",
+      "source_record_id": "imls-2024:MI0083-008:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "JCEO Plattsburgh Community Outreach - HEAP and Weatherization application assistance (call first)",
+      "state": "NY",
+      "source_name": "NY Open Data HCR Weatherization Assistance Program Provider Directory; JCEO",
+      "source_url": "https://www.jceo.org/community-outreach",
+      "source_record_id": "ny-wap:3229"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Louisville Free Public Library - St. Matthews (adult English conversation; check schedule)",
+      "state": "KY",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Louisville Free Public Library",
+      "source_url": "https://events.lfpl.org/event/english-conversation-club-31939",
+      "source_record_id": "imls-2024:KY0053-019:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Louisville Free Public Library - Shawnee (adult computer skills; check schedule)",
+      "state": "KY",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Louisville Free Public Library",
+      "source_url": "https://events.lfpl.org/event/computer-lab-help-34545",
+      "source_record_id": "imls-2024:KY0053-013:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "Children's Dental Health Center",
+      "state": "CA",
+      "source_name": "California DHCS Medi-Cal Dental FFS Provider Listing (CC BY); Children’s Dental Health Center",
+      "source_url": "https://childrensdentalhealth.org/programs-outreach/",
+      "source_record_id": "ca-dhcs-dental:4067"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Downtown Reno Library (adult computer skills; check schedule)",
+      "state": "NV",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Washoe County Library System",
+      "source_url": "https://washoecountylibrary.us/explorer/accessible/2026_2027_winter.php",
+      "source_record_id": "imls-2024:NV0025-01:adult-education"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Boise Public Library - Cole and Ustick (one-on-one digital skills coaching by appointment)",
+      "state": "ID",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Boise Public Library",
+      "source_url": "https://www.boisepubliclibrary.org/locations-and-events/",
+      "source_record_id": "imls-2024:ID0005-007:adult-digital-literacy"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "El Nido Family Centers - FamilySource financial coaching / benefit screening (call first)",
+      "state": "CA",
+      "source_name": "City of Los Angeles FamilySource Centers (CC0); El Nido Family Centers",
+      "source_url": "https://www.elnidofamilycenters.org/pacoimafamilysourcecenter",
+      "source_record_id": "la-fsc-2024:af8de911b222e00d2e6e"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCounseling",
+      "note": "serviceFamilySourceNote",
+      "href": "https://dcba.lacounty.gov/financial-empowerment-resources/"
+    }
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "El Nido Family Center - FamilySource financial coaching / benefit screening (call first)",
+      "state": "CA",
+      "source_name": "City of Los Angeles FamilySource Centers (CC0); El Nido Family Center",
+      "source_url": "https://www.elnidofamilycenters.org/swlafamilysourcecenter",
+      "source_record_id": "la-fsc-2024:8a4f17b79abe2893c527"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCounseling",
+      "note": "serviceFamilySourceNote",
+      "href": "https://dcba.lacounty.gov/financial-empowerment-resources/"
+    }
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "All Peoples Community Center - FamilySource financial coaching (call first)",
+      "state": "CA",
+      "source_name": "City of Los Angeles FamilySource Centers (CC0); All People’s Community Center",
+      "source_url": "https://allpeoplescc.org/job-opportunities/",
+      "source_record_id": "la-fsc-2024:38b0174438582557c6dd"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCounseling",
+      "note": "serviceFamilySourceNote",
+      "href": "https://dcba.lacounty.gov/financial-empowerment-resources/"
+    }
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "New Economics for Women - FamilySource financial coaching / benefit screening (call first)",
+      "state": "CA",
+      "source_name": "City of Los Angeles FamilySource Centers (CC0); New Economics for Women",
+      "source_url": "https://neweconomicsforwomen.org/book-an-appointment-individuals-families/",
+      "source_record_id": "la-fsc-2024:493c15ff0d18d64b3370"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCounseling",
+      "note": "serviceFamilySourceNote",
+      "href": "https://dcba.lacounty.gov/financial-empowerment-resources/"
+    }
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Central City Neighborhood Partners - FamilySource financial coaching / benefit screening (call first)",
+      "state": "CA",
+      "source_name": "City of Los Angeles FamilySource Centers (CC0); Central City Neighborhood Partners",
+      "source_url": "https://laccnp.org/our-programs/financial-opportunity-center/",
+      "source_record_id": "la-fsc-2024:aaf163da85d5c56a3a56"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCounseling",
+      "note": "serviceFamilySourceNote",
+      "href": "https://dcba.lacounty.gov/financial-empowerment-resources/"
+    }
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Toberman Neighborhood Center - FamilySource financial literacy (call first)",
+      "state": "CA",
+      "source_name": "City of Los Angeles FamilySource Centers (CC0); Toberman Neighborhood Center",
+      "source_url": "https://www.toberman.org/services-4",
+      "source_record_id": "la-fsc-2024:71852989d3c03273b261"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCounseling",
+      "note": "serviceFamilySourceNote",
+      "href": "https://dcba.lacounty.gov/financial-empowerment-resources/"
+    }
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Central City Neighborhood Partners - FamilySource financial coaching / benefit screening (call first)",
+      "state": "CA",
+      "source_name": "City of Los Angeles FamilySource Centers (CC0); Central City Neighborhood Partners",
+      "source_url": "https://laccnp.org/our-programs/financial-opportunity-center/",
+      "source_record_id": "la-fsc-2024:083e320282f2492269fb"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCounseling",
+      "note": "serviceFamilySourceNote",
+      "href": "https://dcba.lacounty.gov/financial-empowerment-resources/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "San Diego County Library - Vista (adult English classes; check enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; San Diego County Library",
+      "source_url": "https://www.sdcl.org/esl/",
+      "source_record_id": "imls-2024:CA0112-034:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://www.sdcl.org/esl/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "San Diego County Library - Potrero (adult English classes; check enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; San Diego County Library",
+      "source_url": "https://www.sdcl.org/esl/",
+      "source_record_id": "imls-2024:CA0112-025:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://www.sdcl.org/esl/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "San Diego County Library - Ramona (adult English classes; check enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; San Diego County Library",
+      "source_url": "https://www.sdcl.org/esl/",
+      "source_record_id": "imls-2024:CA0112-027:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://www.sdcl.org/esl/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "San Diego County Library - Imperial Beach (adult English classes; check enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; San Diego County Library",
+      "source_url": "https://www.sdcl.org/esl/",
+      "source_record_id": "imls-2024:CA0112-017:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://www.sdcl.org/esl/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "San Diego County Library - San Marcos (adult English classes; check enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; San Diego County Library",
+      "source_url": "https://www.sdcl.org/esl/",
+      "source_record_id": "imls-2024:CA0112-029:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://www.sdcl.org/esl/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "San Diego County Library - 4S Ranch (adult English classes; check enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; San Diego County Library",
+      "source_url": "https://www.sdcl.org/esl/",
+      "source_record_id": "imls-2024:CA0112-040:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://www.sdcl.org/esl/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "San Diego County Library - Spring Valley (adult English classes; check enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; San Diego County Library",
+      "source_url": "https://www.sdcl.org/esl/",
+      "source_record_id": "imls-2024:CA0112-032:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://www.sdcl.org/esl/"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Laubach adult ESL at Lemon Grove Library (contact program for enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; Laubach Literacy Council of San Diego County",
+      "source_url": "https://laubachsandiegoesl.org/south-county",
+      "source_record_id": "imls-2024:CA0112-022:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://laubachsandiegoesl.org/learn-english"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Laubach adult ESL at Valencia Park/Malcolm X Library (contact program for enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; Laubach Literacy Council of San Diego County",
+      "source_url": "https://laubachsandiegoesl.org/central-county",
+      "source_record_id": "imls-2024:CA0113-033:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://laubachsandiegoesl.org/learn-english"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Laubach adult ESL at Lincoln Acres Library (contact program for enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; Laubach Literacy Council of San Diego County",
+      "source_url": "https://laubachsandiegoesl.org/central-county",
+      "source_record_id": "imls-2024:CA0112-023:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://laubachsandiegoesl.org/learn-english"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Laubach adult ESL at Fallbrook Library (contact program for enrollment)",
+      "state": "CA",
+      "source_name": "City of San Diego Library Locations (ODC-PDDL); IMLS FY2024 PLS; Laubach Literacy Council of San Diego County",
+      "source_url": "https://laubachsandiegoesl.org/north-county",
+      "source_record_id": "imls-2024:CA0112-014:adult-esl"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeAdultEnglish",
+      "note": "serviceAdultEnglishNote",
+      "href": "https://laubachsandiegoesl.org/learn-english"
+    }
+  },
+  {
+    "resource": {
+      "category": "jobs",
+      "title": "Austin Public Library - Pleasant Hill (computer job-search help)",
+      "state": "TX",
+      "source_name": "City of Austin Open Data tc36-hn4j (public domain); Austin Public Library",
+      "source_url": "https://library.austintexas.gov/events/computers-technology",
+      "source_record_id": "austin-tc36-hn4j:203-computer-job-search-help"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeJobSearch",
+      "note": "serviceJobAppointmentNote",
+      "href": "https://library.austintexas.gov/events/computers-technology"
+    }
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "Denver Human Services East - LEAP application help (Denver County residents)",
+      "state": "CO",
+      "source_name": "City of Denver Open Data Catalog (CC BY 3.0); Denver Human Services",
+      "source_url": "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Denver-Human-Services/Be-Supported/Additional-Assistance/LEAP-Low-Income-Energy-Assistance-Program",
+      "source_record_id": "denver-cityfacility:368083:leap"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Operation Hope - Dallas Texas - HUD housing-related budget counseling (call first)",
+      "state": "TX",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90692"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Foundation For Pops - HUD housing-related budget counseling (call first)",
+      "state": "MI",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90816"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Erie Neighborhood House - HUD housing-related budget counseling (call first)",
+      "state": "IL",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90704"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Debt Management Credit Counseling Corp - HUD housing-related budget counseling (call first)",
+      "state": "FL",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90117"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Ada Jenkins Families And Careers Development Center, Inc. - HUD housing-related budget counseling (call first)",
+      "state": "NC",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90794"
+    },
+    "before": "unknown",
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "City of Cambridge DHSP - HEAP application/drop-off, call for appointment",
+      "state": "MA",
+      "source_name": "MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts EOTSS; MA EOHLC",
+      "source_url": "https://www.cambridgema.gov/iwantto/applyforheatinghelp",
+      "source_record_id": "massgis-heap:3616442"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceCostScope",
+      "note": "serviceLiheapApplyNote",
+      "href": "https://www.mass.gov/how-to/apply-for-home-energy-assistance-heap"
+    }
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "Citizens for Citizens - HEAP application help, call first",
+      "state": "MA",
+      "source_name": "MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts EOTSS; MA EOHLC",
+      "source_url": "https://cfcinc.org/programs/fuel-assistance/",
+      "source_record_id": "massgis-heap:3935119"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceCostScope",
+      "note": "serviceLiheapApplyNote",
+      "href": "https://www.mass.gov/how-to/apply-for-home-energy-assistance-heap"
+    }
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "People Acting in Community Endeavors - HEAP application/drop-off, call first",
+      "state": "MA",
+      "source_name": "MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts EOTSS; MA EOHLC",
+      "source_url": "https://paceinfo.org/programs/pace-heap/",
+      "source_record_id": "massgis-heap:4068605"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceCostScope",
+      "note": "serviceLiheapApplyNote",
+      "href": "https://www.mass.gov/how-to/apply-for-home-energy-assistance-heap"
+    }
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "Self Help Inc - HEAP application intake, call first",
+      "state": "MA",
+      "source_name": "MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts EOTSS; MA EOHLC",
+      "source_url": "https://selfhelpinc.org/program-services/fuel-energy/home-energy-assistance/locations/",
+      "source_record_id": "massgis-heap:3420127"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceCostScope",
+      "note": "serviceLiheapApplyNote",
+      "href": "https://www.mass.gov/how-to/apply-for-home-energy-assistance-heap"
+    }
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "South Middlesex Opportunity Council - HEAP reception and application help, call first",
+      "state": "MA",
+      "source_name": "MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts EOTSS; MA EOHLC",
+      "source_url": "https://smoc.org/service/home-energy-assistance/",
+      "source_record_id": "massgis-heap:PARENT_4343410"
+    },
+    "before": "unknown",
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceCostScope",
+      "note": "serviceLiheapApplyNote",
+      "href": "https://www.mass.gov/how-to/apply-for-home-energy-assistance-heap"
+    }
+  }
+]
