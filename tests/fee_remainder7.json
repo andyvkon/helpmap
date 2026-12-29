@@ -1,0 +1,464 @@
+[
+  {
+    "resource": {
+      "category": "utility",
+      "title": "PA DHS County Assistance Office - West District (LIHEAP application help; call first)",
+      "state": "PA",
+      "source_name": "PA Open Data OA/DHS statewide locations; PA DHS",
+      "source_url": "https://www.pa.gov/agencies/dhs/contact/cao-information",
+      "source_record_id": "pa-cao:liheap:d5408caed60c5c597aeb"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "PA DHS County Assistance Office - Philadelphia Headquarters (LIHEAP application help; call first)",
+      "state": "PA",
+      "source_name": "PA Open Data OA/DHS statewide locations; PA DHS",
+      "source_url": "https://www.pa.gov/agencies/dhs/contact/cao-information",
+      "source_record_id": "pa-cao:liheap:414a707e23c99738f271"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Isuroon - HUD housing-related budget counseling (call first)",
+      "state": "MN",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90689"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Capi Usa - HUD housing-related budget counseling (call first)",
+      "state": "MN",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90751"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Operation Hope- Milwaukee Wi - HUD housing-related budget counseling (call first)",
+      "state": "WI",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90745"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Foundation For Rural Housing Inc - HUD housing-related budget counseling (call first)",
+      "state": "WI",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90810"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Way Finders, Inc. - HUD housing-related budget counseling (call first)",
+      "state": "MA",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:80240"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Neighborhood Of Affordable Housing, Inc. - HUD housing-related budget counseling (call first)",
+      "state": "MA",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:80553"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Habitat For Humanity Of Greater Indianapolis - HUD housing-related budget counseling (call first)",
+      "state": "IN",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90744"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Operation Hope- Nashville Mso Branch - HUD housing-related budget counseling (call first)",
+      "state": "TN",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:90709"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "New Level Community Development Corporation - HUD housing-related budget counseling (call first)",
+      "state": "TN",
+      "source_name": "HUD Housing Counselor API; public-use counselor registry",
+      "source_url": "https://data.hud.gov/housing_counseling.html",
+      "source_record_id": "hud-hca:82552"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Albuquerque Public Library - Main Library (bilingual digital skills help; check schedule)",
+      "state": "NM",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Albuquerque Bernalillo County Public Library",
+      "source_url": "https://libevents.abqlibrary.org/calendar/main",
+      "source_record_id": "imls-2024:NM0002-002:adult-digital-literacy"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Albuquerque Public Library - South Valley (bilingual individual computer instruction; check schedule)",
+      "state": "NM",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Albuquerque Bernalillo County Public Library",
+      "source_url": "https://abqlibrary.org/adultlearning/classes",
+      "source_record_id": "imls-2024:NM0002-015:adult-digital-literacy"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Albuquerque Public Library - Juan Tabo (individual introductory computer skills; check schedule)",
+      "state": "NM",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Albuquerque Bernalillo County Public Library",
+      "source_url": "https://abqlibrary.org/adultlearning/classes",
+      "source_record_id": "imls-2024:NM0002-006:adult-digital-literacy"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Albuquerque Public Library - Lomas Tramway (bilingual computer and mobile device help; check schedule)",
+      "state": "NM",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Albuquerque Bernalillo County Public Library",
+      "source_url": "https://abqlibrary.org/adultlearning/classes",
+      "source_record_id": "imls-2024:NM0002-007:adult-digital-literacy"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Albuquerque Public Library - Cherry Hills (individual introductory computer skills; check schedule)",
+      "state": "NM",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Albuquerque Bernalillo County Public Library",
+      "source_url": "https://abqlibrary.org/adultlearning/classes",
+      "source_record_id": "imls-2024:NM0002-020:adult-digital-literacy"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Veterans Legal Clinic – Charleston CRRC",
+      "state": "SC",
+      "source_name": "U.S. VA December 2026 Medical Legal Partnerships and VA-Affiliated Legal Clinics",
+      "source_url": "https://department.va.gov/homeless/wp-content/uploads/sites/72/2026/12/MLP-LC-List-Dec2026-508c.pdf",
+      "source_record_id": "va-mlp:sc-crrc-2424"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "Veterans Legal Clinic – Huntington Ninth Street CRRC",
+      "state": "WV",
+      "source_name": "U.S. VA December 2026 Medical Legal Partnerships and VA-Affiliated Legal Clinics",
+      "source_url": "https://department.va.gov/homeless/wp-content/uploads/sites/72/2026/12/MLP-LC-List-Dec2026-508c.pdf",
+      "source_record_id": "va-mlp:wv-huntington-crrc-624"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "CAP-HC Bloomington - energy assistance application help (call first)",
+      "state": "MN",
+      "source_name": "Metropolitan Council public-domain Address Points; MN Department of Commerce EAP",
+      "source_url": "https://caphennepin.org/energy-assistance/",
+      "source_record_id": "mn-metc-eap:7d648b9a-e99c-47ab-8d8a-63c89a6e68df"
+    },
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceCostScope",
+      "note": "serviceMNEapApplyNote",
+      "href": "https://www.commerce.mn.gov/commerce/energy/consumer-assistance/energy-assistance-program/"
+    }
+  },
+  {
+    "resource": {
+      "category": "utility",
+      "title": "CAP Scott County - energy assistance application help (call first)",
+      "state": "MN",
+      "source_name": "Metropolitan Council public-domain Address Points; MN Department of Commerce EAP",
+      "source_url": "https://capagency.org/get-help/energy-assistance/",
+      "source_record_id": "mn-metc-eap:11163fd9-7c04-4838-b72b-8665d2b498e9"
+    },
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceCostScope",
+      "note": "serviceMNEapApplyNote",
+      "href": "https://www.commerce.mn.gov/commerce/energy/consumer-assistance/energy-assistance-program/"
+    }
+  },
+  {
+    "resource": {
+      "category": "legal",
+      "title": "MC Law Veterans Legal Clinic",
+      "state": "MS",
+      "source_name": "U.S. VA December 2026 Medical Legal Partnerships and VA-Affiliated Legal Clinics",
+      "source_url": "https://department.va.gov/homeless/wp-content/uploads/sites/72/2026/12/MLP-LC-List-Dec2026-508c.pdf",
+      "source_record_id": "va-mlp:ms-mclaw-151"
+    },
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFreeEligible",
+      "scope": "serviceScopeCivilLegal",
+      "note": "serviceVeteranCivilNote",
+      "href": "https://department.va.gov/homeless/wp-content/uploads/sites/72/2026/12/MLP-LC-List-Dec2026-508c.pdf"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Salt Lake City Public Library - Day-Riverside (adult English conversation; check current schedule)",
+      "state": "UT",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Salt Lake City Public Library",
+      "source_url": "https://www.slc.gov/access-belonging/free-and-low-cost-english-classes-in-salt-lake-city/",
+      "source_record_id": "imls-2024:UT0048-006:adult-esl"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Nashville Public Library - Richland Park (free basic computer skills help by appointment)",
+      "state": "TN",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Nashville Public Library",
+      "source_url": "https://library.nashville.gov/services/book-librarian",
+      "source_record_id": "imls-2024:TN0135-024:adult-digital-literacy"
+    },
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeComputerBasics",
+      "note": "serviceComputerBasicsNote",
+      "href": "https://library.nashville.gov/services/book-librarian"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Salt Lake City Public Library - Main Library (adult English conversation; check current schedule)",
+      "state": "UT",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Salt Lake City Public Library",
+      "source_url": "https://www.slc.gov/access-belonging/free-and-low-cost-english-classes-in-salt-lake-city/",
+      "source_record_id": "imls-2024:UT0048-002:adult-esl"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Nashville Public Library - Hermitage (free basic computer skills help by appointment)",
+      "state": "TN",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Nashville Public Library",
+      "source_url": "https://library.nashville.gov/services/book-librarian",
+      "source_record_id": "imls-2024:TN0135-029:adult-digital-literacy"
+    },
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeComputerBasics",
+      "note": "serviceComputerBasicsNote",
+      "href": "https://library.nashville.gov/services/book-librarian"
+    }
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Nashville Public Library - Main Library (free basic computer skills help by appointment)",
+      "state": "TN",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Nashville Public Library",
+      "source_url": "https://library.nashville.gov/services/book-librarian",
+      "source_record_id": "imls-2024:TN0135-003:adult-digital-literacy"
+    },
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeComputerBasics",
+      "note": "serviceComputerBasicsNote",
+      "href": "https://library.nashville.gov/services/book-librarian"
+    }
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Center for Women & Enterprise Eastern Massachusetts - small business financial coaching (call first)",
+      "state": "MA",
+      "source_name": "SBA Local Assistance (public domain); MassGIS Commonwealth of Massachusetts EOTSS",
+      "source_url": "https://cweonline.org/our-centers/cwe-eastern-massachusetts",
+      "source_record_id": "massgis-sba:35343329"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Center for Women & Enterprise Central Massachusetts - small business financial coaching (call first)",
+      "state": "MA",
+      "source_name": "SBA Local Assistance (public domain); MassGIS Commonwealth of Massachusetts EOTSS",
+      "source_url": "https://cweonline.org/our-centers/cwe-central-massachusetts",
+      "source_record_id": "massgis-sba:1391588"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Urban League of Louisiana Women's Business Resource Center - small business financial coaching (call first)",
+      "state": "LA",
+      "source_name": "SBA Local Assistance (public domain); City of New Orleans CC0 Site Address Points",
+      "source_url": "https://urbanleaguela.org/wbrc/",
+      "source_record_id": "nola-sba:85164213"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Louisiana SBDC Xavier University - small business financing guidance (appointment required)",
+      "state": "LA",
+      "source_name": "SBA Local Assistance (public domain); City of New Orleans CC0 Site Address Points",
+      "source_url": "https://louisianasbdc.org/location/new-orleans/",
+      "source_record_id": "nola-sba:87005122"
+    },
+    "expected": "free",
+    "newProfile": {
+      "free": true,
+      "label": "serviceFree",
+      "scope": "serviceScopeCounseling",
+      "note": "serviceSbdcFinanceNote",
+      "href": "https://louisianasbdc.org/start-a-business/"
+    }
+  },
+  {
+    "resource": {
+      "category": "dental",
+      "title": "College of Lake County Dental Hygiene Clinic - low-cost preventive care",
+      "state": "IL",
+      "source_name": "Lake County IL open Address Points; current College of Lake County operator",
+      "source_url": "https://www.clcillinois.edu/community/",
+      "source_record_id": "lake-address:187466-dental"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "education",
+      "title": "Homewood Public Library (adult computer classes; call for schedule and fees)",
+      "state": "AL",
+      "source_name": "IMLS FY2024 Public Libraries Survey (public domain); Jefferson County Library Cooperative",
+      "source_url": "https://homewoodpubliclibrary.org/computer-classes",
+      "source_record_id": "imls-2024:AL0097-002:adult-digital-literacy"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Prestamos Women's Business Center - small business financial coaching (call first)",
+      "state": "AZ",
+      "source_name": "SBA Local Assistance (public domain); U.S. Census Bureau Geocoder",
+      "source_url": "https://phoenixwbc.org/",
+      "source_record_id": "sba-az-prestamos"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "financial",
+      "title": "Oregon Women's Business Center - small business financial coaching (call first)",
+      "state": "OR",
+      "source_name": "SBA Local Assistance (public domain); U.S. Census Bureau Geocoder",
+      "source_url": "https://livelihoodnw.org/owbc",
+      "source_record_id": "sba-or-livelihood"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  },
+  {
+    "resource": {
+      "category": "clothing",
+      "title": "StreetWise Free Store (clothing assistance)",
+      "state": "IL",
+      "source_name": "IRS EO BMF Illinois public data; Cook County Address Points 78yw-iddh (public domain); StreetWise",
+      "source_url": "https://www.streetwise.org/vendor-program-drop-in/",
+      "source_record_id": "irs-eo:394656265-2009-s-state-clothing"
+    },
+    "expected": "unknown",
+    "newProfile": null
+  }
+]

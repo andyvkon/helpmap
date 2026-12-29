@@ -554,6 +554,17 @@ ADDITIONAL_FREE_SERVICES = ADDITIONAL_FREE_SERVICES | frozenset((
     ('utility', 'South Middlesex Opportunity Council - HEAP reception and application help, call first', 'MA', 'MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts EOTSS; MA EOHLC', 'https://smoc.org/service/home-energy-assistance/', 'massgis-heap:PARENT_4343410'),
 ))
 
+# Separate seven exact service-fee identities reviewed Dec29; service scope only.
+ADDITIONAL_FREE_SERVICES = ADDITIONAL_FREE_SERVICES | frozenset((
+    ('utility', 'CAP-HC Bloomington - energy assistance application help (call first)', 'MN', 'Metropolitan Council public-domain Address Points; MN Department of Commerce EAP', 'https://caphennepin.org/energy-assistance/', 'mn-metc-eap:7d648b9a-e99c-47ab-8d8a-63c89a6e68df'),
+    ('utility', 'CAP Scott County - energy assistance application help (call first)', 'MN', 'Metropolitan Council public-domain Address Points; MN Department of Commerce EAP', 'https://capagency.org/get-help/energy-assistance/', 'mn-metc-eap:11163fd9-7c04-4838-b72b-8665d2b498e9'),
+    ('education', 'Nashville Public Library - Richland Park (free basic computer skills help by appointment)', 'TN', 'IMLS FY2024 Public Libraries Survey (public domain); Nashville Public Library', 'https://library.nashville.gov/services/book-librarian', 'imls-2024:TN0135-024:adult-digital-literacy'),
+    ('education', 'Nashville Public Library - Hermitage (free basic computer skills help by appointment)', 'TN', 'IMLS FY2024 Public Libraries Survey (public domain); Nashville Public Library', 'https://library.nashville.gov/services/book-librarian', 'imls-2024:TN0135-029:adult-digital-literacy'),
+    ('education', 'Nashville Public Library - Main Library (free basic computer skills help by appointment)', 'TN', 'IMLS FY2024 Public Libraries Survey (public domain); Nashville Public Library', 'https://library.nashville.gov/services/book-librarian', 'imls-2024:TN0135-003:adult-digital-literacy'),
+    ('legal', 'MC Law Veterans Legal Clinic', 'MS', 'U.S. VA December 2026 Medical Legal Partnerships and VA-Affiliated Legal Clinics', 'https://department.va.gov/homeless/wp-content/uploads/sites/72/2026/12/MLP-LC-List-Dec2026-508c.pdf', 'va-mlp:ms-mclaw-151'),
+    ('financial', 'Louisiana SBDC Xavier University - small business financing guidance (appointment required)', 'LA', 'SBA Local Assistance (public domain); City of New Orleans CC0 Site Address Points', 'https://louisianasbdc.org/location/new-orleans/', 'nola-sba:87005122'),
+))
+
 COST_POLICY_CATEGORIES = frozenset(("snap", "utility", "benefits", "jobs", "wic", "childcare",
                                    "free-clinics", "health-insurance-enrollment")) | frozenset(
     row[0] for row in ADDITIONAL_FREE_SERVICES)
