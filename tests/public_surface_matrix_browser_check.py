@@ -70,7 +70,14 @@ def check_header(page,profile,label):
     viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,
     offenders:[...document.querySelectorAll('body *')].map(e=>({e,r:e.getBoundingClientRect()}))
       .filter(({r})=>r.width>0&&(r.right>innerWidth+1||r.left<-1))
-      .slice(0,12).map(({e,r})=>({tag:e.tagName,id:e.id||null,left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)}))
+      .slice(0,12).map(({e,r})=>({tag:e.tagName,id:e.id||null,left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)})),
+    intrinsic:[...document.querySelectorAll('body *')].filter(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+1)
+      .slice(0,12).map(e=>({tag:e.tagName,id:e.id||null,scroll:e.scrollWidth,client:e.clientWidth,overflow:getComputedStyle(e).overflowX,wrap:getComputedStyle(e).overflowWrap})),
+    textOverflow:(()=>{const out=[],walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),range=document.createRange();
+      while(walker.nextNode()&&out.length<12){const node=walker.currentNode;if(!node.textContent.trim())continue;
+        range.selectNodeContents(node);for(const r of range.getClientRects())if(r.width>0&&(r.right>innerWidth+1||r.left<-1)){
+          const e=node.parentElement;out.push({tag:e.tagName,id:e.id||null,left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)});break;}}
+      return out})()
   })"""))
  # Keyboard mode and actual :focus-visible ring, no click/navigation.
  page.keyboard.press("Tab")
@@ -132,6 +139,14 @@ def run(args):
         assert category.evaluate("""e=>{const a=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect(),hit=document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);return a.width>=44&&a.height>=44&&a.left>=p.left-1&&a.right<=p.right+1&&!!hit&&e.contains(hit)}"""),(label,"directory picker out of bounds")
        category.select_option("")
        expect(category).to_have_value("")
+      if path=="reviews.html":
+       heading=page.locator("#reviewHeading")
+       if locale=="es":expect(heading).to_have_text("Reseñas de la comunidad y de expertos independientes")
+       # Verify actual rendered text, not just the H1 border box (which fits
+       # even when the unbreakable Spanish word escapes the panel).
+       assert heading.evaluate("""e=>{const box=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);const rects=[...range.getClientRects()];return rects.length>0&&rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1)}"""),(label,"review heading text out of bounds")
+       if profile=="small" and locale=="es":
+        assert heading.evaluate("""e=>{const old=e.style.overflowWrap;try{e.style.overflowWrap='normal';const box=e.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(e);return [...r.getClientRects()].some(x=>x.right>box.right+1)}finally{e.style.overflowWrap=old}}"""),(label,"long-word mutation did not exercise former overflow")
       check_header(page,profile,label)
       if path.startswith("resource.html"):check_card(page,label)
       if path=="about.html":
