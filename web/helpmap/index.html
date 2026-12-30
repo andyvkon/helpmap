@@ -1223,7 +1223,7 @@
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
-  <link rel="stylesheet" href="./detail-blocks.css?v=20261230-sticky-surface3">
+  <link rel="stylesheet" href="./detail-blocks.css?v=20261230-sticky-safe4">
 <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261230-light-refined2">
 </head>
 <body>
@@ -2597,6 +2597,7 @@
           <div class="detail-toolbar-actions">${detailShare}<div id="favoriteAction"></div></div>
           <div class="detail-action-messages" id="detailActionMessages">${detailShare?'<p class="detail-share-status" id="detailShareStatus" role="status" aria-live="polite"></p>':""}</div>
         </div>
+        <div class="hm-detail-body">
         ${shareManual}
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
         <section class="hm-detail-block hm-status-summary">
@@ -2615,6 +2616,7 @@
         ${notes}
         ${shareLink}
         <div id="feedbackAction"></div>
+        </div>
       `;
       window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,null,null,rememberNavigation);
       window.HelpMapOpeningHours?.mount($("detailOpeningHours"), r);

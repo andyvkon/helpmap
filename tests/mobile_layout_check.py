@@ -975,6 +975,7 @@ def main():
                                     metrics=detail.evaluate("""e=>{
                                       const h=e.querySelector('.detail-toolbar'),r=e.getBoundingClientRect(),b=h.getBoundingClientRect();
                                       const hc=getComputedStyle(h),ec=getComputedStyle(e),t=e.querySelector('#resourceDetailTitle').getBoundingClientRect();
+                                      const body=e.querySelector('.hm-detail-body'),bc=getComputedStyle(body);
                                       const x=[b.left+4,b.left+b.width/2,b.right-4],y=b.top+3;
                                       const controls=[...h.querySelectorAll('button')].filter(n=>n.getClientRects().length).map(n=>{
                                         const a=n.getBoundingClientRect(),hit=document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);
@@ -984,11 +985,19 @@ def main():
                                       return {scroll:e.scrollTop,t:b.top,r:r.top,l:b.left,rl:r.left,w:b.width,cw:e.clientWidth,
                                         position:hc.position,background:hc.backgroundColor,surface:ec.backgroundColor,padding:parseFloat(hc.paddingTop),
                                         title:t.top,headerBottom:b.bottom,cover:x.every(x=>{const hit=document.elementFromPoint(x,y);return !!hit&&h.contains(hit);}),
-                                        controls,overflow:e.scrollWidth>e.clientWidth+1};
+                                        controls,overflow:e.scrollWidth>e.clientWidth+1,scrollWidth:e.scrollWidth,
+                                        bodyPadding:[parseFloat(bc.paddingLeft),parseFloat(bc.paddingRight)],
+                                        headerPadding:[parseFloat(hc.paddingLeft),parseFloat(hc.paddingRight)]};
                                     }""")
                                     capture(page,opts.screenshots,f"{opts.engine}-{name}-{theme}-sticky-{simulated}-{position}-fixture")
                                     assert abs(metrics["t"]-metrics["r"])<=1 and abs(metrics["l"]-metrics["rl"])<=1,(theme,simulated,metrics)
+                                    if metrics["overflow"]:
+                                        print("STICKY OVERFLOW DIAGNOSTIC",json.dumps(detail.evaluate("""e=>{
+                                          const r=e.getBoundingClientRect();return {cw:e.clientWidth,sw:e.scrollWidth,children:[...e.querySelectorAll('*')].filter(n=>n.getClientRects().length).map(n=>{
+                                            const b=n.getBoundingClientRect();return {tag:n.tagName,id:n.id,cls:String(n.className?.baseVal||n.className||''),l:b.left,r:b.right,cw:n.clientWidth,sw:n.scrollWidth};
+                                          }).filter(n=>n.r>r.left+e.clientWidth+1||n.l<r.left-1||n.sw>n.cw+1).slice(0,40)}}""")),flush=True)
                                     assert abs(metrics["w"]-metrics["cw"])<=2 and metrics["position"]=="sticky" and metrics["cover"] and not metrics["overflow"],metrics
+                                    if simulated:assert metrics["bodyPadding"]==metrics["headerPadding"]==[28,30],metrics
                                     if metrics["background"]!=expected_surface or metrics["surface"]!=expected_surface:
                                         diagnostic=detail.evaluate("""e=>{
                                           const h=e.querySelector('.detail-toolbar'),root=document.documentElement;

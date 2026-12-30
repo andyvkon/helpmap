@@ -204,10 +204,10 @@
 #detailCard .hm-status-summary .hm-service-status-info > summary.hm-service-status,
 #resourcePage .hm-status-summary .service-price-disclosure > summary{border:0;border-radius:0;background:transparent;padding-inline:0;box-shadow:none}
 
-/* Sticky resource actions must cover the whole compact scrollport. Move the
-   existing safe-area top padding from the scrollport to the toolbar itself:
-   top:0 then keeps an opaque surface above the controls while notes scroll.
-   Negative inline margins fill the inset gutters without changing hit targets. */
+/* Sticky actions own their safe-area padding; the content wrapper owns the
+   corresponding body gutters. Keep the scrollport unpadded horizontally so
+   full-bleed sticky paint never creates negative-margin scroll overflow. */
+#detailCard .hm-detail-body {display:contents}
 #detailCard .detail-toolbar {padding-bottom:12px}
 #detailCard .detail-toolbar .detail-back,
 #detailCard .detail-toolbar .detail-share-btn,
@@ -223,17 +223,22 @@ html[data-hm-page="resource"] header .hm-nav-back {border-radius:14px}
     --hm-detail-safe-left:max(18px,calc(env(safe-area-inset-left,0px) + 12px));
     --hm-detail-safe-right:max(18px,calc(env(safe-area-inset-right,0px) + 12px));
     padding-top:0;
-    padding-left:var(--hm-detail-safe-left);
-    padding-right:var(--hm-detail-safe-right);
+    padding-left:0;
+    padding-right:0;
     scroll-padding-top:calc(var(--hm-detail-safe-top) + 58px);
   }
   #detailCard .detail-toolbar {
     position:sticky;top:0;z-index:12;
-    margin-left:calc(-1 * var(--hm-detail-safe-left));
-    margin-right:calc(-1 * var(--hm-detail-safe-right));
+    margin-left:0;
+    margin-right:0;
     padding-top:var(--hm-detail-safe-top);
     padding-left:var(--hm-detail-safe-left);
     padding-right:var(--hm-detail-safe-right);
     /* Paint comes from the same semantic surface token as #detailCard. */
+  }
+  #detailCard .hm-detail-body {
+    display:block;box-sizing:border-box;min-width:0;max-width:100%;
+    padding-left:var(--hm-detail-safe-left);
+    padding-right:var(--hm-detail-safe-right);
   }
 }
