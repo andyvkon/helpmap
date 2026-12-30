@@ -1020,6 +1020,10 @@ def main():
                             expect(page.locator("#searchHint")).to_have_text("")
                             expect(page.locator("#searchModeNote")).to_have_text("")
                             assert_actions_visible()
+                            # Empty geography now intentionally searches nationwide.
+                            # Keep the invalid-input regression by entering a nonempty,
+                            # malformed ZIP before using the visible sticky Find action.
+                            page.locator("#search").fill("6007")
                             before_requests=len(nearby_calls)
                             grid.locator(".category-btn").nth(grid.locator(".category-btn").count()//2).scroll_into_view_if_needed()
                             assert scroll_surface.evaluate("e=>e.scrollTop>0")
