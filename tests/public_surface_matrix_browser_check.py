@@ -66,7 +66,12 @@ def check_header(page,profile,label):
   a,b=rects
   gap=max(b["x"]-a["x"]-a["width"],a["x"]-b["x"]-b["width"],b["y"]-a["y"]-a["height"],a["y"]-b["y"]-b["height"])
   assert gap>=8 if profile!="desktop" else gap>=0,(label,gap)
- assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),label
+ assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),(label,page.evaluate("""()=>({
+    viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,
+    offenders:[...document.querySelectorAll('body *')].map(e=>({e,r:e.getBoundingClientRect()}))
+      .filter(({r})=>r.width>0&&(r.right>innerWidth+1||r.left<-1))
+      .slice(0,12).map(({e,r})=>({tag:e.tagName,id:e.id||null,left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)}))
+  })"""))
  # Keyboard mode and actual :focus-visible ring, no click/navigation.
  page.keyboard.press("Tab")
  back.focus()
@@ -113,6 +118,20 @@ def run(args):
       expect(page.locator("html")).to_have_attribute("lang",locale)
       assert page.evaluate("window.__surfaceCsp===0"),(profile,theme,path,locale)
       label=(profile,theme,path,locale)
+      if path=="services.html":
+       category=page.locator("#directory-category")
+       expected_categories=json.loads((ROOT/"web/helpmap/data/directories.json").read_text())["categories"]
+       expect(category.locator("option")).to_have_count(len(expected_categories)+1)
+       # A long translated choice must remain usable inside its actual panel.
+       category.select_option("disability")
+       expect(category).to_have_value("disability")
+       if locale=="es":
+        expect(category.locator("option:checked")).to_have_text("Servicios para personas con discapacidad")
+       if profile!="desktop":
+        category.scroll_into_view_if_needed()
+        assert category.evaluate("""e=>{const a=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect(),hit=document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);return a.width>=44&&a.height>=44&&a.left>=p.left-1&&a.right<=p.right+1&&!!hit&&e.contains(hit)}"""),(label,"directory picker out of bounds")
+       category.select_option("")
+       expect(category).to_have_value("")
       check_header(page,profile,label)
       if path.startswith("resource.html"):check_card(page,label)
       if path=="about.html":
