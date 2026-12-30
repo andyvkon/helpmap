@@ -2969,6 +2969,13 @@
       const byCity = locationMode === "city";
       const query = byCity ? cityEl.value.trim() : searchEl.value.trim();
       const state = stateEl.value;
+      // An empty geographic form deliberately requests the nationwide view.
+      // Keep submitted category/cost filters and use only bounded state counts,
+      // not a nationwide point download or a device-location lookup.
+      if (!query && (!byCity || (!state && !stateInput.value.trim()))) {
+        await showNationalOverview(true);
+        return;
+      }
       if (byCity && !query && Object.hasOwn(STATE_ANCHORS,state)) {
         await openStateResults(state);
         return;
@@ -3393,12 +3400,16 @@
       event.preventDefault();
       const touchSubmit = findPressedByTouch && mobileDrawerQuery.matches;
       findPressedByTouch = false;
-      const initialSnap = drawerSnap;
-      const pending = performSearch(), requestSeq=zipRequestId;
+      const initialSnap = drawerSnap, submittedFilters=categoryCacheKey();
+      const pending = performSearch(), requestSeq=zipRequestId, submittedMode=searchMode, submittedCoverageSeq=categoryCoverageSeq;
       // Keep error/empty guidance visible and avoid collapsing a keyboard user's focus.
       pending.then(()=>{
         if(requestSeq===zipRequestId && searchState==="empty") window.HelpMapAnalytics?.emptySearch();
-        if (!favoritesMapMode && touchSubmit && requestSeq===zipRequestId && drawerSnap===initialSnap && searchState==="ready") {
+        const nationwideReady = submittedMode==="overview" && searchMode==="overview" && !browseInteracted &&
+          submittedCoverageSeq===categoryCoverageSeq && !categoryRequestPending && !categoryCoverageFailed &&
+          (selectedServiceCosts.length ? nationalCostCounts?.matched > 0 : categoryStateCounts?.size > 0);
+        if (!favoritesMapMode && touchSubmit && requestSeq===zipRequestId && searchMode===submittedMode && drawerSnap===initialSnap &&
+            submittedFilters===categoryCacheKey() && (submittedMode==="overview" ? nationwideReady : searchState==="ready")) {
           setDrawerSnap("peek");
         }
       });
@@ -3577,7 +3588,9 @@
         validateCostEcho(data,requestedCosts);
         if (!Array.isArray(data.states) || (requestedCosts.length&&!validAreaCounts(data.area_counts))) throw new Error("Invalid state coverage");
         if (seq !== categoryCoverageSeq) return;
-        categoryStateCounts = new Map(data.states.filter(r => Object.hasOwn(STATE_ANCHORS,r.state) && Number.isSafeInteger(r.count) && r.count>0).map(r => [r.state,r.count]));
+        const nextCounts = new Map(data.states.filter(r => Object.hasOwn(STATE_ANCHORS,r.state) && Number.isSafeInteger(r.count) && r.count>0).map(r => [r.state,r.count]));
+        if(requestedCosts.length && [...nextCounts.values()].reduce((sum,n)=>sum+n,0)!==data.area_counts.matched) throw new Error("Inconsistent state coverage");
+        categoryStateCounts = nextCounts;
         nationalCostCounts=requestedCosts.length?data.area_counts:
           {cost_counts:validCostPartition(data.cost_counts,[...categoryStateCounts.values()].reduce((sum,n)=>sum+n,0))?data.cost_counts:null};
         stateSummaryCache.delete(key);
@@ -3974,7 +3987,7 @@
       closePicker(stateInput,stateChoices); closeCityPicker();
       updateCityModeControls();
     }
-    $("nationalOverview").addEventListener("click",()=>{
+    function showNationalOverview(refresh=false) {
       $("aboutHelpMap").open=false;
       resetSearch();
       clearGeographyInputs();
@@ -3985,8 +3998,9 @@
       map.stop();
       map.setView([39, -94], nationalZoom(), {animate: false});
       drawStateTotals();
-      if(!selectedServiceCosts.length&&!selectedCategories.length)loadCategoryCoverage(true);
-    });
+      if(refresh || (!selectedServiceCosts.length&&!selectedCategories.length)) return loadCategoryCoverage(true);
+    }
+    $("nationalOverview").addEventListener("click",()=>showNationalOverview());
     $("categoryNationalOverview").addEventListener("click",()=>{
       $("nationalOverview").click();
       // On narrow screens the drawer obscures much of the nationwide map.

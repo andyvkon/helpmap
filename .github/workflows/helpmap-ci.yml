@@ -86,6 +86,11 @@ jobs:
           python tests/scoped_refresh_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/national_overview_cost_cache_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/national_overview_cost_cache_regression.cjs
+          node tests/mobile_free_find_regression.cjs
+          node tests/mobile_free_find_race_regression.cjs
+          node tests/mobile_free_find_zero_regression.cjs
+          node tests/mobile_free_find_browse_regression.cjs
+          python tests/mobile_free_find_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/housing_counts_and_cache_check.py
@@ -136,6 +141,7 @@ jobs:
             ${{ runner.temp }}/helpmap-mobile-fixtures/*-drawer-*-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/*-after.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/*-landscape-collapsed-menu.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/*-blank-free-find.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/analytics-context-synthetic-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/roadmap-*-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/cost-guidance-synthetic-fixture.png
@@ -188,6 +194,7 @@ jobs:
           python tests/mobile_layout_check.py --engine webkit --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js" --screenshots "${RUNNER_TEMP}/helpmap-webkit-fixtures"
           python tests/map_area_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
           python tests/national_overview_cost_cache_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/mobile_free_find_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
       - name: Save WebKit synthetic responsive screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -196,6 +203,7 @@ jobs:
             ${{ runner.temp }}/helpmap-webkit-fixtures/*-after.png
             ${{ runner.temp }}/helpmap-webkit-fixtures/*-landscape-collapsed-menu.png
             ${{ runner.temp }}/helpmap-webkit-areas/*-area-results-fixture.png
+            ${{ runner.temp }}/helpmap-webkit-areas/*-blank-free-find.png
           if-no-files-found: error
           retention-days: 30
 
