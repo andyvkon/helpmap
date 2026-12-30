@@ -107,6 +107,8 @@ jobs:
           node tests/resource_link_unit.cjs
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/public_resource_link_browser_check.py
           node tests/public_roadmap_unit.cjs
+          node tests/public_content_localization_unit.cjs
+          python tests/public_content_localization_browser_check.py --engine chromium
           python tests/public_roadmap_paths_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/map_capacity_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/map_category_recovery_unit.js
@@ -197,6 +199,7 @@ jobs:
           python tests/mobile_layout_check.py --engine webkit --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js" --screenshots "${RUNNER_TEMP}/helpmap-webkit-fixtures"
           python tests/map_area_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
           python tests/national_overview_cost_cache_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/public_content_localization_browser_check.py --engine webkit
           python tests/mobile_free_find_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
       - name: Save WebKit synthetic responsive screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -216,7 +219,7 @@ jobs:
     needs: [python, browser, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/dot-review'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: staging
     steps:
       - name: Backup, deploy tested commit and verify staging
@@ -446,6 +449,20 @@ jobs:
             echo "Staging app venv dependency metadata: $package_summary"
           else
             echo "Staging app venv dependency metadata unavailable"
+          fi
+          # One-shot only when the dedicated audit script changes. Existing
+          # authorized SSH/loopback, no raw provider fields or credentials in output;
+          # diagnostics never roll back a healthy release.
+          if ! git diff --quiet "$old" "$sha" -- tests/staging_free_card_audit.py tests/staging_free_card_audit.cjs; then
+            if free_card_summary=$(timeout 270s python3 tests/staging_free_card_audit.py --staging-loopback-only --expected-head "$sha" 2>/dev/null); then
+              echo "Staging Free card audit: $free_card_summary"
+            else
+              if [[ -n "$free_card_summary" ]]; then
+                echo "Staging Free card audit: $free_card_summary"
+              else
+                echo 'Staging Free card audit: {"status":"INCOMPLETE","reason":"TIMEOUT_OR_EXECUTION_FAILURE"}'
+              fi
+            fi
           fi
           echo "STAGING DEPLOYED $sha"
           DEPLOY

@@ -8,7 +8,10 @@ const tiles = {
   HI:[1,6], OK:[5,6], LA:[6,6], MS:[7,6], AL:[8,6], NC:[9,6], SC:[10,6], DC:[11,6],
   TX:[5,7], GA:[9,7], FL:[10,8]
 };
-const nf = new Intl.NumberFormat("en-US");
+const t=(key,params)=>window.HelpMapPublicContent.t(key,params);
+const nf={format:value=>window.HelpMapI18n.number(value)};
+let statusKey="";let loading=false;
+function showStatus(key){statusKey=key; $("status").removeAttribute("data-page-text");$("status").textContent=t(key);}
 const region = typeof Intl.DisplayNames === "function"
   ? new Intl.DisplayNames(["en"], {type:"region"}) : null;
 const stateNames = {
@@ -23,6 +26,21 @@ const stateNames = {
   WA:"Washington", WI:"Wisconsin", WV:"West Virginia", WY:"Wyoming"
 };
 const stateLabel = (code) => stateNames[code] || (region && /^[A-Z]{2}$/.test(code) ? region.of(code) : code);
+const categoryKeys={
+ food:"catFood",housing:"catShelter",shelter:"catShelter",medical:"catMedical",legal:"catLegal",jobs:"catJobs",clothing:"catClothing",wic:"catWic",
+ "emergency-shelter":"catEmergencyShelter","affordable-housing":"catAffordableHousing","rental-assistance":"catRentalAssistance","mental-health":"catMentalHealth","substance-use":"catSubstanceUse",
+ dental:"catDental",refugee:"catRefugee",childcare:"catChildcare",snap:"catSnap",utility:"catUtility",transportation:"catTransportation",education:"catEducation",
+ financial:"catFinancial",veterans:"catVeterans",disability:"catDisability","domestic-violence":"catDomesticViolence","tax-preparation":"catTaxPreparation",benefits:"catBenefits",
+ "free-clinics":"catFreeClinics","medical-financial-assistance":"catMedicalFinancial","health-insurance-enrollment":"catInsuranceEnrollment"
+};
+const fieldKeys={title:"Title",summary:"Summary",category:"Category",address:"Address",city:"City",state:"State",zip:"ZIP",phone:"Phone",url:"Website",working_hours:"Working hours",source_name:"Source name",source_url:"Source URL",verification_date:"Verification date"};
+function breakdownLabel(label,grouping){
+ if(grouping==="state")return stateLabel(label);
+ if(grouping==="source")return label;
+ if(grouping==="category" && Object.hasOwn(categoryKeys,label))return window.HelpMapI18n.t(categoryKeys[label]);
+ if(grouping==="field" && Object.hasOwn(fieldKeys,label))return t(fieldKeys[label]);
+ return label;
+}
 let data = null;
 let activeRequest = 0;
 let selectedState = null;
@@ -32,12 +50,12 @@ function text(tag, value) {
   node.textContent = value;
   return node;
 }
-const numeric = (value) => value === null ? "Not tracked" : nf.format(value);
+const numeric = (value) => value === null ? t("Not tracked") : nf.format(value);
 function renderBreakdown() {
   if (!data) return;
   const grouping = $("breakdown").value;
   const labels = {state:"state or territory",category:"category",source:"source",field:"field presence"};
-  $("table-title").textContent = "Nationwide counts by " + labels[grouping];
+  $("table-title").removeAttribute("data-page-text");$("table-title").textContent=t("Nationwide counts by "+labels[grouping]);
   const records = grouping === "field"
     ? Object.entries(data.coverage_fields).map(([label,count]) => ({label,count}))
     : data.breakdown[grouping];
@@ -48,13 +66,13 @@ function renderBreakdown() {
   body.replaceChildren();
   if (!records.length) {
     const line = document.createElement("tr");
-    const cell = text("td","No matching records.");
+    const cell = text("td",t("No matching records."));
     cell.colSpan = hasMapped ? 3 : 2;
     line.append(cell); body.append(line);
   }
   records.forEach(({label,count}) => {
     const line = document.createElement("tr");
-    const header = text("th",grouping === "state" ? stateLabel(label) : label.replace(/_/g," "));
+    const header = text("th",breakdownLabel(label,grouping));
     header.scope = "row";
     line.append(header,text("td",nf.format(count)));
     if (hasMapped) line.append(text("td",nf.format(mapped.get(label) || 0)));
@@ -74,16 +92,16 @@ function render() {
     ["Distinct resource titles (proxy)",numeric(data.distinct_resource_titles_proxy)],
     ["Verification dates recorded",numeric(data.verification_dates_recorded)],
     ["Published records",numeric(data.published_resources)],
-    ["Pending review",["review","staging"].includes(data.scope) ? numeric(data.records_requiring_review) : "Admin view"],
-    ["Duplicates removed",data.duplicate_records_removed === null ? "See import reports" : numeric(data.duplicate_records_removed)],
-    ["Last recorded import",data.last_recorded_import || "Not recorded"],
-    ["Field presence",data.field_completeness_percent === null ? "No records" : numeric(data.field_completeness_percent) + "%"]
+    ["Pending review",["review","staging"].includes(data.scope) ? numeric(data.records_requiring_review) : t("Admin view")],
+    ["Duplicates removed",data.duplicate_records_removed === null ? t("See import reports") : numeric(data.duplicate_records_removed)],
+    ["Last recorded import",data.last_recorded_import || t("Not recorded")],
+    ["Field presence",data.field_completeness_percent === null ? t("No records") : numeric(data.field_completeness_percent) + "%"]
   ];
   const metrics = $("metrics");
   metrics.replaceChildren();
   stats.forEach(([label,val]) => {
     const cell = document.createElement("div");
-    cell.append(text("dt",label),text("dd",val));
+    cell.append(text("dt",t(label)),text("dd",val));
     metrics.append(cell);
   });
   const stateData = data.mapped_breakdown?.state;
@@ -96,7 +114,7 @@ function render() {
     tile.className = "tile"; tile.type = "button";
     tile.style.gridColumn = tiles[code][0]; tile.style.gridRow = tiles[code][1];
     tile.dataset.density = amount >= 100 ? "3" : amount >= 10 ? "2" : amount ? "1" : "0";
-    const label = stateLabel(code) + ": " + nf.format(amount) + (stateData ? " mapped points" : " records");
+    const label = stateLabel(code) + ": " + t(stateData ? "{n} mapped points" : "{n} records",{n:nf.format(amount)});
     tile.setAttribute("aria-label",label);
     tile.setAttribute("aria-pressed",String(selectedState === code));
     tile.addEventListener("click",() => {
@@ -106,18 +124,19 @@ function render() {
     });
     map.append(tile);
   });
+  $("selected-state").removeAttribute("data-page-text");
   $("selected-state").textContent = selectedState && tiles[selectedState]
-    ? stateLabel(selectedState) + ": " + nf.format(counts.get(selectedState) || 0) + (stateData ? " mapped points" : " records")
-    : "Choose a state to see its count.";
+    ? stateLabel(selectedState) + ": " + t(stateData ? "{n} mapped points" : "{n} records",{n:nf.format(counts.get(selectedState) || 0)})
+    : t("Choose a state to see its count.");
   $("public-mode").hidden = !["review","staging"].includes(data.scope);
-  $("status").textContent = data.scope === "review"
+  showStatus(data.scope === "review"
     ? "Administrator view: includes drafts and published records. Drafts have not been released."
-    : data.scope === "staging" ? "Closed Staging preview: published and map-eligible pending-review records. Not public release." : "Public view: published records only.";
+    : data.scope === "staging" ? "Closed Staging preview: published and map-eligible pending-review records. Not public release." : "Public view: published records only.");
   renderBreakdown();
 }
 async function load(token = "", publicOnly = false) {
-  const request = ++activeRequest;
-  $("status").textContent = "Loading coverage…";
+  const request = ++activeRequest;loading=true;
+  showStatus("Loading coverage…");
   try {
     const res = await fetch("/api/v2/statistics" + (token ? "?scope=review" : stagingHost && !publicOnly ? "?scope=staging" : ""), {
       cache:"no-store", headers: token ? {"X-Admin-Token":token} : {}
@@ -125,10 +144,10 @@ async function load(token = "", publicOnly = false) {
     if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Access was not authorized." : "Statistics are currently unavailable.");
     const stat = await res.json();
     if (request !== activeRequest) return;
-    data = stat; render();
+    data = stat; loading=false;render();
   } catch (error) {
     if (request !== activeRequest) return;
-    $("status").textContent = error instanceof TypeError ? "Could not reach the statistics service." : error.message;
+    loading=false;showStatus(error instanceof TypeError ? "Could not reach the statistics service." : ["Access was not authorized.","Statistics are currently unavailable."].includes(error.message)?error.message:"Statistics are currently unavailable.");
   }
 }
 $("breakdown").addEventListener("change",renderBreakdown);
@@ -146,5 +165,6 @@ $("review-form").addEventListener("submit",(event) => {
   $("review-token").value = "";
   if (token) load(token);
 });
+document.addEventListener("helpmap:languagechange",()=>{if(data&&!loading)render();if(statusKey)showStatus(statusKey);});
 load();
 
