@@ -179,7 +179,7 @@
       .hm-cost-guidance a,.hm-program-eligibility a,.hm-state-rows button,.hm-coverage-links a,.hm-coverage details summary,
       .hm-related-pages a,.empty-results a,.search-results-link,.detail-back,#nationalOverview,.hm-category-states summary,
       #medicalReferralLinks a,.hm-utility-referrals a,#analytics-privacy > summary,.hm-utility-referrals a,
-      .hm-medical-referral-actions a,.stats .search-results-link:hover) {color:var(--hm-link);}
+      .hm-medical-referral-actions a,.stats .search-results-link:hover):not(.hm-nav-link) {color:var(--hm-link);}
   html[data-hm-theme="light"] :is(.hm-coverage-main strong,.hm-coverage-list li strong,.hm-review-label.is-verified,
       .hm-cost-badge.is-free,.hm-cost-guidance > summary .is-free,.hm-detail-status-line .hm-service-status.is-free) {color:var(--hm-green);}
   html[data-hm-theme="light"] :is(.hm-coverage-main span,.hm-category-states h3,.hm-program-card summary,
@@ -279,8 +279,8 @@
      gain the same pale palette; remove OS-only impact/roadmap palette split. */
   html[data-hm-theme="light"]:not([data-hm-page="map"]) {background:var(--hm-paper);color:var(--hm-ink);}
   html[data-hm-theme="light"] :is(.hm-favorites-body) {background:var(--hm-paper);color:var(--hm-ink);}
-  html[data-hm-theme="light"] :is(.hm-favorites-body a,#selected-state) {color:var(--hm-link);}
-  html[data-hm-theme="light"]:is([data-hm-page="statistics"],[data-hm-page="services"],[data-hm-page="partnership"]) :is(a,.eyebrow) {color:var(--hm-link);}
+  html[data-hm-theme="light"] :is(.hm-favorites-body a,#selected-state):not(.hm-nav-link) {color:var(--hm-link);}
+  html[data-hm-theme="light"]:is([data-hm-page="statistics"],[data-hm-page="services"],[data-hm-page="partnership"]) :is(a,.eyebrow):not(.hm-nav-link) {color:var(--hm-link);}
   html[data-hm-theme="light"]:is([data-hm-page="statistics"],[data-hm-page="services"]) :is(.block,.metrics div,.tile),
   html[data-hm-theme="light"] #favoritesList li,
   html[data-hm-theme="light"][data-hm-page="partnership"] article {background:var(--hm-surface);color:var(--hm-ink);border-color:var(--hm-line);}
@@ -307,7 +307,10 @@
     --hm-action-bg:#203d36;--hm-action-line:#70a88e;--hm-icon-bg:#2d5145;
     background:#152235;border-color:#546b83;color:#eef5ff;
   }
-  html[data-hm-theme="dark"][data-hm-page="resource"] :is(a,#resourcePage button.hm-address-text,#resourcePage .hm-address-text){color:#b8d1ff;}
+  /* Separate page links from navigation controls. An ID inside :is() gives
+     every matching alternative its specificity, including plain anchors. */
+  html[data-hm-theme="dark"][data-hm-page="resource"] a:not(.hm-nav-link),
+  html[data-hm-theme="dark"][data-hm-page="resource"] #resourcePage :is(button.hm-address-text,.hm-address-text){color:#b8d1ff;}
   html[data-hm-theme="dark"][data-hm-page="resource"] :is(.muted,.service-cost p,.resource-meta-status .service-cost-status,
       .service-price-disclosure>summary,.medical-call-guide,.medical-call-guide>summary,#resourcePage .hm-public-published,
       #resourcePage .hm-status-summary .hm-published-notice){color:#c2d1e2;}
@@ -327,12 +330,10 @@
     color:#eef5ff;background:#243750;border-color:#91b4e5;
   }
   html[data-hm-theme="dark"][data-hm-page="reviews"] :is(small,.canonical-note){color:#c2d1e2;}
-  html[data-hm-theme="dark"][data-hm-page="reviews"] :is(a,.canonical-copy summary){color:#a9e8cb;}
+  html[data-hm-theme="dark"][data-hm-page="reviews"] :is(a,.canonical-copy summary):not(.hm-nav-link){color:#a9e8cb;}
   html[data-hm-theme="dark"][data-hm-page="reviews"] :is(fieldset,article,.canonical-copy){border-color:#546b83;}
   html[data-hm-theme="dark"][data-hm-page="reviews"] button{background:#1c604a;color:#fff;}
-  /* Keep navigation colors above the page-level anchor colors. */
-  html[data-hm-theme="dark"]:is([data-hm-page="reviews"],[data-hm-page="resource"]) a.hm-nav-link{color:#edf4ff;}
-  html[data-hm-theme="dark"]:is([data-hm-page="reviews"],[data-hm-page="resource"]) a.hm-nav-back{color:#dcffed;}
+  /* Shared nav colors and hover rules above apply without specificity escalation. */
   html[data-hm-theme="dark"]:is([data-hm-page="reviews"],[data-hm-page="resource"]) :focus-visible{outline:3px solid #f3ce7c;outline-offset:2px;}
 }
 @media screen and (forced-colors:active){
