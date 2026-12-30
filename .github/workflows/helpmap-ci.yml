@@ -532,12 +532,19 @@ jobs:
         id: performance_once
         env:
           BEFORE: ${{ github.event.before }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
-          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ "$BEFORE" != 0000000000000000000000000000000000000000 ]] &&
+          # The introduction commit below never reached deployment/live QA
+          # (offline CI 52680480213 failed). Permit its immediate corrective
+          # successor once, with identical benchmark script; no rerun/repeat.
+          failed_intro=022477a589f736bd88ebccc5f105c5f6ed7b0b31
+          if [[ "$RUN_ATTEMPT" == "1" && "$BEFORE" =~ ^[0-9a-f]{40}$ && "$BEFORE" != 0000000000000000000000000000000000000000 ]] &&
              git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
              git cat-file -e "$GITHUB_SHA:tests/staging_live_performance.py" 2>/dev/null &&
-             ! git cat-file -e "$BEFORE:tests/staging_live_performance.py" 2>/dev/null; then
+             { ! git cat-file -e "$BEFORE:tests/staging_live_performance.py" 2>/dev/null ||
+               { [[ "$BEFORE" == "$failed_intro" ]] &&
+                 [[ "$(git rev-parse "$BEFORE:tests/staging_live_performance.py")" == "$(git rev-parse "$GITHUB_SHA:tests/staging_live_performance.py")" ]]; }; }; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
