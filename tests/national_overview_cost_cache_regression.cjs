@@ -4,6 +4,7 @@ const extract=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i+1);assert(i>=0&&j>i
 let count,fetches=0;
 const fakeElement={replaceChildren(){},setAttribute(){},hidden:false};
 const c=vm.createContext({
+ setTimeout,clearTimeout,
  localCountsActive:false,localCounts:null,matchedTotal:null,searchMode:"overview",searchState:"ready",
  selectedCategories:["jobs"],selectedServiceCosts:["free"],nationalCostCounts:{matched:3,total:5,categories:{jobs:3}},categoryStateCounts:new Map([["IL",3]]),
  coverageSnapshot:{mapped_resources:100,mapped_breakdown:{state:[{label:"IL",count:100}]}},coverageVersion:7,

@@ -3,56 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>HelpMap | Resource coverage</title>
+  <title data-page-text="HelpMap | Resource coverage">HelpMap | Resource coverage</title>
   <link rel="stylesheet" href="/web/helpmap/statistics.css">
-  <script src="/web/helpmap/statistics.js" defer></script>
+  <script src="/web/helpmap/statistics.js?v=20261229-public-pages1" defer></script>
 <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261223-r27"></head>
 <body>
   <main>
-    <a class="back hm-nav-link hm-nav-back" href="/web/helpmap/index.html"><svg class="hm-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7"/></svg><span>Back to the HelpMap search</span></a>
-    <header>
-      <p class="eyebrow">HelpMap / Data Quality</p>
-      <h1>Resource coverage</h1>
-      <p>A live aggregate of the current database. Resource records are not user counts or evidence that someone received assistance.</p>
+    <a class="back hm-nav-link hm-nav-back" href="/web/helpmap/index.html"><svg class="hm-nav-icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7"></path></svg><span data-page-text="Back to the HelpMap search">Back to the HelpMap search</span></a>
+    <div><label for="helpmapLanguage" data-i18n="language">Language</label> <select id="helpmapLanguage"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="uk" lang="uk">Українська</option><option value="ru" lang="ru">Русский</option></select></div><header>
+      <p class="eyebrow" data-page-text="HelpMap / Data Quality">HelpMap / Data Quality</p>
+      <h1 data-page-text="Resource coverage">Resource coverage</h1>
+      <p data-page-text="A live aggregate of the current database. Resource records are not user counts or evidence that someone received assistance.">A live aggregate of the current database. Resource records are not user counts or evidence that someone received assistance.</p>
     </header>
     <section aria-labelledby="scope-title" class="block">
-      <h2 id="scope-title">View and data status</h2>
-      <p id="status" role="status">Loading published statistics…</p>
+      <h2 id="scope-title" data-page-text="View and data status">View and data status</h2>
+      <p id="status" role="status" data-page-text="Loading published statistics…">Loading published statistics…</p>
       <details>
-        <summary>Review statistics (administrator)</summary>
+        <summary data-page-text="Review statistics (administrator)">Review statistics (administrator)</summary>
         <form id="review-form">
-          <label for="review-token">Admin token</label>
+          <label for="review-token" data-page-text="Admin token">Admin token</label>
           <input type="password" id="review-token" required autocomplete="off">
-          <button type="submit">Show draft intake totals</button>
+          <button type="submit" data-page-text="Show draft intake totals">Show draft intake totals</button>
         </form>
-        <p>The token is sent only to this server, never saved in browser storage. This view never returns draft addresses.</p>
+        <p data-page-text="The token is sent only to this server, never saved in browser storage. This view never returns draft addresses.">The token is sent only to this server, never saved in browser storage. This view never returns draft addresses.</p>
       </details>
-      <button id="public-mode" type="button" hidden>Back to published coverage</button>
+      <button id="public-mode" type="button" hidden data-page-text="Back to published coverage">Back to published coverage</button>
     </section>
     <section aria-labelledby="summary-title">
-      <h2 id="summary-title">At a glance</h2>
+      <h2 id="summary-title" data-page-text="At a glance">At a glance</h2>
       <dl class="metrics" id="metrics"></dl>
     </section>
     <section aria-labelledby="map-title" class="block">
-      <h2 id="map-title">Coverage by state</h2>
-      <p>Choose a state tile for its mapped point count. The table below shows nationwide totals. Tiles suggest location; boundaries are not to scale.</p>
-      <div id="state-tiles" class="tiles" role="group" aria-label="US states and DC coverage tiles"></div>
-      <p id="selected-state" role="status">Choose a state to see its count.</p>
+      <h2 id="map-title" data-page-text="Coverage by state">Coverage by state</h2>
+      <p data-page-text="Choose a state tile for its mapped point count. The table below shows nationwide totals. Tiles suggest location; boundaries are not to scale.">Choose a state tile for its mapped point count. The table below shows nationwide totals. Tiles suggest location; boundaries are not to scale.</p>
+      <div id="state-tiles" class="tiles" role="group" aria-label="US states and DC coverage tiles" data-page-label="US states and DC coverage tiles"></div>
+      <p id="selected-state" role="status" data-page-text="Choose a state to see its count.">Choose a state to see its count.</p>
       <div class="controls">
-        <label for="breakdown">Show breakdown</label>
+        <label for="breakdown" data-page-text="Show breakdown">Show breakdown</label>
         <select id="breakdown">
-          <option value="category" selected>By category</option><option value="state">By state or territory</option>
-          <option value="source">By source</option><option value="field">By field presence</option>
+          <option value="category" selected data-page-text="By category">By category</option><option value="state" data-page-text="By state or territory">By state or territory</option>
+          <option value="source" data-page-text="By source">By source</option><option value="field" data-page-text="By field presence">By field presence</option>
         </select>
       </div>
       <table>
-        <caption id="table-title">Counts by category</caption>
-        <thead><tr><th scope="col">Label</th><th scope="col">Records</th><th scope="col" id="mapped-col">Map points</th></tr></thead>
+        <caption id="table-title" data-page-text="Counts by category">Counts by category</caption>
+        <thead><tr><th scope="col" data-page-text="Label">Label</th><th scope="col" data-page-text="Records">Records</th><th scope="col" id="mapped-col" data-page-text="Map points">Map points</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </section>
-    <footer>Coverage is the number of records in each area. Verification dates record a review marker; confirm service eligibility and availability before relying on a listing.</footer>
+    <footer data-page-text="Coverage is the number of records in each area. Verification dates record a review marker; confirm service eligibility and availability before relying on a listing.">Coverage is the number of records in each area. Verification dates record a review marker; confirm service eligibility and availability before relying on a listing.</footer>
   </main>
-</body>
+<script src="./i18n.js?v=20261229-free116"></script><script src="./public-content-i18n.js?v=20261229-public-pages1"></script></body>
 </html>
-

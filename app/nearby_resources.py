@@ -496,6 +496,25 @@ DIRECTION_LOCATION_KINDS = {
     "dental": {"public_clinic", "public_dental_clinic", "public_intake_office"},
     "veterans": {"public_clinic", "public_intake_office", "public_office"},
 }
+# Exact 8 signed-applied, free public legal intake records audited 2026-12-29.
+# This is a favorite-action proof only; directions and publication scope stay
+# unchanged. Reapply current scope/withdrawal and guarded identity on lookup.
+PUBLIC_LEGAL_FAVORITE_FINGERPRINTS = frozenset((
+    "e4e5638a7352943632d35ceab3506d7c75a3ece9388888c0b59f69b90e0a03b8",  # imls-pls-fy24-library-legal:MT0006-002
+    "cad4ee5978fc42603611e3ce1210e00a3b1665a40e80e3ccb092d6a74f726627",  # imls-pls-fy24-library-legal:IN0128-002
+    "4e7eae874dc8752f58bd484929ad47fb1335ce0fc98a4894237624eb3262bc62",  # imls-pls-fy24-library-legal:IN0210-034
+    "3ef56851874392da1b57d7b98c1d9aeffcc6d576139313d9fc3ef272e1e3914a",  # imls-pls-fy24-library-legal:IN0138-010
+    "a575e0263ecb6bac255a2e439965179cedba8c8b1fe7ac3c5ea604cde8ea6c5e",  # imls-pls-fy24-library-legal:ID0033-002
+    "ad461ce12bac331a0ee703b2ae2f846df83ec84e8dcc709019bbb677c75f2ab7",  # imls-pls-fy24-library-legal:ID0069-002
+    "0b29a3d9ac3da292475b8e0ab278c903f5e7baae00f0dfb801a4577c112354cc",  # imls-pls-fy24-library-legal:ID0078-002
+    "f4df08266b8ab5f1382b25aad9332c932f51ec42e50650955f0d25d9f92a1fd4",  # va-mlp:ms-mclaw-151
+))
+
+
+def public_legal_favorite_identity(row):
+    return row["category"]=="legal" and staging_identity(row) in PUBLIC_LEGAL_FAVORITE_FINGERPRINTS
+
+
 DIRECTION_FIELDS = ("id","status","category","title","address","city","state","zip",
                     "source_name","source_url","source_record_id")
 _DIRECTION_PROTECTED = re.compile(
@@ -650,7 +669,10 @@ def staging_directions(lookup: StagingDirectionLookup, response: Response):
             raise HTTPException(404,"Resource directions unavailable")
         # Only exact fields already shown by the staged resource card; no
         # coordinates, raw provenance, user location, or private source notes.
-        return {field:row[field] for field in DIRECTION_FIELDS}
+        proof = {field:row[field] for field in DIRECTION_FIELDS}
+        if public_legal_favorite_identity(row):
+            proof["favorite_public_office"] = True
+        return proof
     finally:
         conn.close()
 
@@ -689,7 +711,7 @@ FAVORITE_DRAFT_CATEGORIES = frozenset((
 
 
 # Additional draft categories require an exact public-location proof on every retrieval.
-GUARDED_FAVORITE_CATEGORIES = frozenset(DIRECTION_LOCATION_KINDS) - FAVORITE_DRAFT_CATEGORIES - {"legal"}
+GUARDED_FAVORITE_CATEGORIES = frozenset(DIRECTION_LOCATION_KINDS) - FAVORITE_DRAFT_CATEGORIES
 
 
 class FavoritesMapLookup(BaseModel):
@@ -732,6 +754,7 @@ def favorites_map(lookup: FavoritesMapLookup, response: Response):
         public = f"(status='published' AND lower(trim(category)) IN ({slots(public_categories)}))"
         args = [*ids, *public_categories]
         where = public
+        legacy_eoir_favorite = "0"
         if lookup.pending_ids:
             # Production DB paths are rejected before any draft selection.
             guarded = staging_scope(conn, ids=lookup.pending_ids)
@@ -761,18 +784,23 @@ def favorites_map(lookup: FavoritesMapLookup, response: Response):
                         AND s.source_record_id=grants.source_record_id AND s.needs_review=1
                         AND CASE WHEN json_valid(s.raw_data) THEN json_extract(s.raw_data,'$.location_kind') END
                             ='public_nonprofit_immigration_legal_office_pending_renewal'))))"""
+            legacy_eoir_favorite = eoir
             where += f" OR (status='draft' AND id IN ({slots(lookup.pending_ids)}) AND (lower(trim(category)) IN ({slots(draft_categories)}) OR {eoir} OR lower(trim(category))='disability') AND {guarded})"
             args.extend((*lookup.pending_ids, *draft_categories))
-        sql = f"SELECT {fields} FROM grants WHERE id IN ({slots(ids)}) {mapped} AND ({where}) ORDER BY id"
+        # Preserve the pre-existing narrowly scoped EOIR exception; all newly
+        # eligible legal providers must pass the exact public directions guard.
+        sql = f"SELECT {fields}, CASE WHEN {legacy_eoir_favorite} THEN 1 ELSE 0 END AS legacy_eoir_favorite FROM grants WHERE id IN ({slots(ids)}) {mapped} AND ({where}) ORDER BY id"
         rows=[]
         for row in conn.execute(sql,args):
             record=dict(row)
+            legacy_eoir = record.pop("legacy_eoir_favorite", 0)
             if record["status"]=="draft" and record["category"] in GUARDED_FAVORITE_CATEGORIES:
                 # Reuse the guarded, exact public-office proof, not the category alone.
                 # No authorization or publication scope is changed.
-                if not guarded_direction_identity(conn,record):
+                if (record["category"]!="legal" or public_legal_favorite_identity(record)) and guarded_direction_identity(conn,record):
+                    record["favorite_public_office"]=True
+                elif not (record["category"]=="legal" and legacy_eoir):
                     continue
-                record["favorite_public_office"]=True
             if record["status"]=="draft" and record["category"]=="legal":
                 name=record["title"].strip()
                 # Match the existing client-side contact/title exclusions

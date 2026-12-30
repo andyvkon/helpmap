@@ -86,6 +86,12 @@ jobs:
           python tests/scoped_refresh_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/national_overview_cost_cache_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/national_overview_cost_cache_regression.cjs
+          node tests/mobile_free_find_regression.cjs
+          node tests/mobile_free_find_race_regression.cjs
+          node tests/mobile_free_find_zero_regression.cjs
+          node tests/mobile_free_find_browse_regression.cjs
+          node tests/national_summary_request_regression.cjs
+          python tests/mobile_free_find_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/housing_counts_and_cache_check.py
@@ -98,9 +104,12 @@ jobs:
           node tests/cost_guidance_unit.cjs
           node tests/fee_candidate_39_unit.cjs
           node tests/fee_remainder7_unit.cjs
+          node tests/fee_applied11_unit.cjs
           node tests/resource_link_unit.cjs
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/public_resource_link_browser_check.py
           node tests/public_roadmap_unit.cjs
+          node tests/public_content_localization_unit.cjs
+          python tests/public_content_localization_browser_check.py --engine chromium
           python tests/public_roadmap_paths_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/map_capacity_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/map_category_recovery_unit.js
@@ -135,9 +144,13 @@ jobs:
             ${{ runner.temp }}/helpmap-mobile-fixtures/*-drawer-*-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/*-after.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/*-landscape-collapsed-menu.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/*-blank-free-find.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/analytics-context-synthetic-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/roadmap-*-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/cost-guidance-synthetic-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/kokomo-public-legal-card-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/ssa-qualification-card-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/*-ssa-qualification-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/public-resource-synthetic-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/food-free-synthetic-public-detail.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/wioa-funding-synthetic-public-detail.png
@@ -187,14 +200,18 @@ jobs:
           python tests/mobile_layout_check.py --engine webkit --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js" --screenshots "${RUNNER_TEMP}/helpmap-webkit-fixtures"
           python tests/map_area_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
           python tests/national_overview_cost_cache_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/public_content_localization_browser_check.py --engine webkit
+          python tests/mobile_free_find_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
       - name: Save WebKit synthetic responsive screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: webkit-responsive-qa-fixtures
           path: |
             ${{ runner.temp }}/helpmap-webkit-fixtures/*-after.png
+            ${{ runner.temp }}/helpmap-webkit-fixtures/*-ssa-qualification-fixture.png
             ${{ runner.temp }}/helpmap-webkit-fixtures/*-landscape-collapsed-menu.png
             ${{ runner.temp }}/helpmap-webkit-areas/*-area-results-fixture.png
+            ${{ runner.temp }}/helpmap-webkit-areas/*-blank-free-find.png
           if-no-files-found: error
           retention-days: 30
 
@@ -203,7 +220,7 @@ jobs:
     needs: [python, browser, webkit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/dot-review'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: staging
     steps:
       - name: Backup, deploy tested commit and verify staging
@@ -433,6 +450,20 @@ jobs:
             echo "Staging app venv dependency metadata: $package_summary"
           else
             echo "Staging app venv dependency metadata unavailable"
+          fi
+          # One-shot only when the dedicated audit script changes. Existing
+          # authorized SSH/loopback, no raw provider fields or credentials in output;
+          # diagnostics never roll back a healthy release.
+          if ! git diff --quiet "$old" "$sha" -- tests/staging_free_card_audit.py tests/staging_free_card_audit.cjs; then
+            if free_card_summary=$(timeout 270s python3 tests/staging_free_card_audit.py --staging-loopback-only --expected-head "$sha" 2>/dev/null); then
+              echo "Staging Free card audit: $free_card_summary"
+            else
+              if [[ -n "$free_card_summary" ]]; then
+                echo "Staging Free card audit: $free_card_summary"
+              else
+                echo 'Staging Free card audit: {"status":"INCOMPLETE","reason":"TIMEOUT_OR_EXECUTION_FAILURE"}'
+              fi
+            fi
           fi
           echo "STAGING DEPLOYED $sha"
           DEPLOY

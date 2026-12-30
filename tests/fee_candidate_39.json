@@ -2374,7 +2374,7 @@
       "source_record_id": "imls-pls-fy24:UT0049-003-job-support-appointment"
     },
     "before": "unknown",
-    "expected": "unknown",
+    "expected": "free",
     "newProfile": null
   },
   {
@@ -2387,7 +2387,7 @@
       "source_record_id": "imls-pls-fy24:UT0049-008-job-support-appointment"
     },
     "before": "unknown",
-    "expected": "unknown",
+    "expected": "free",
     "newProfile": null
   },
   {
@@ -2400,7 +2400,7 @@
       "source_record_id": "imls-pls-fy24:UT0049-011-job-support-appointment"
     },
     "before": "unknown",
-    "expected": "unknown",
+    "expected": "free",
     "newProfile": null
   },
   {
@@ -2413,7 +2413,7 @@
       "source_record_id": "imls-pls-fy24:UT0049-013-job-support-appointment"
     },
     "before": "unknown",
-    "expected": "unknown",
+    "expected": "free",
     "newProfile": null
   },
   {
@@ -2426,7 +2426,7 @@
       "source_record_id": "imls-pls-fy24:UT0049-016-job-support-appointment"
     },
     "before": "unknown",
-    "expected": "unknown",
+    "expected": "free",
     "newProfile": null
   },
   {
@@ -2439,7 +2439,7 @@
       "source_record_id": "imls-pls-fy24:UT0049-018-job-support-appointment"
     },
     "before": "unknown",
-    "expected": "unknown",
+    "expected": "free",
     "newProfile": null
   },
   {
@@ -2452,7 +2452,7 @@
       "source_record_id": "imls-pls-fy24:UT0049-019-job-support-appointment"
     },
     "before": "unknown",
-    "expected": "unknown",
+    "expected": "free",
     "newProfile": null
   },
   {
@@ -2465,7 +2465,7 @@
       "source_record_id": "imls-pls-fy24:UT0049-021-job-support-appointment"
     },
     "before": "unknown",
-    "expected": "unknown",
+    "expected": "free",
     "newProfile": null
   },
   {

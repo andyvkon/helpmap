@@ -126,6 +126,93 @@ class FavoritesMapTest(unittest.TestCase):
         with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
             self.assertEqual(self.lookup([],[41]).status_code,404)
 
+    def test_public_legal_favorite_exact_guard_and_protected_denial(self):
+        # Exact public listing from signed import, isolated fixture IDs only.
+        record=json.loads((Path(__file__).parent/"fixtures/public_legal_kokomo.json").read_text())
+        data={k:v for k,v in record.items() if k not in ("location_kind","preview_review")}
+        with db.get_conn() as c:
+            for i,mode in enumerate(("exact","wrong_kind","changed_address","protected","withdrawn","no_proof","private_title","malformed","other_public"),51):
+                row={**data,"id":i}
+                if mode=="private_title":row["title"]="Confidential legal office"
+                if mode!="exact":row["source_record_id"]+=f":fixture-{i}"
+                fields=tuple(row)
+                c.execute("INSERT INTO grants(status,"+",".join(fields)+") VALUES('draft',"+",".join("?" for _ in fields)+")",tuple(row.values()))
+                raw={**row,"location_kind":record["location_kind"],"preview_review":record["preview_review"]}
+                if mode=="wrong_kind":raw["location_kind"]="private_legal_office"
+                if mode=="changed_address":raw["address"]="221 N UNION ST"
+                if mode=="protected":raw["protected_address"]=True
+                if mode=="withdrawn":self.withdrawn.write_text(preview.identity(row)+"\n")
+                if mode=="no_proof":
+                    self.approved.write_text(preview.identity(row)+"\n")
+                    continue
+                c.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",(i,row["source_name"],row["source_record_id"],"{}" if mode=="malformed" else json.dumps(raw)))
+        before=self.path.read_bytes()
+        candidates=list(range(51,60))
+        got=self.lookup([],candidates)
+        self.assertEqual(self.ids(got),[51])
+        self.assertIs(got.json()["resources"][0]["favorite_public_office"],True)
+        self.assertNotIn("legacy_eoir_favorite",got.json()["resources"][0])
+        self.assertEqual(self.ids(self.lookup(candidates,[])),[])
+        for i in candidates:
+            direction=self.client.post("/api/v2/resources/staging-directions",json={"resource_id":i})
+            self.assertEqual(direction.status_code,200 if i in (51,59) else 404)
+            if i in (51,59):
+                self.assertEqual(direction.json().get("favorite_public_office"),True if i==51 else None)
+        with patch.object(intake,"STAGING_DB",self.path.with_name("absent")):
+            self.assertEqual(self.lookup([],[51]).status_code,404)
+        self.assertEqual(self.path.read_bytes(),before)
+
+    def test_all_eight_signed_free_legal_fingerprints(self):
+        records=json.loads((Path(__file__).parent/"fixtures/public_legal_favorites_eight.json").read_text())
+        self.assertEqual(len(records),8)
+        ids=[]
+        with db.get_conn() as c:
+            for i,entry in enumerate(records,61):
+                record=entry["record"]
+                data={k:v for k,v in record.items() if k not in ("location_kind","preview_review")}
+                fields=tuple(data)
+                c.execute("INSERT INTO grants(id,status,"+",".join(fields)+") VALUES(?,'draft',"+",".join("?" for _ in fields)+")",(i,*data.values()))
+                row=dict(c.execute("SELECT * FROM grants WHERE id=?",(i,)).fetchone())
+                self.assertEqual(preview.identity(row),entry["fingerprint"])
+                raw={**row,"location_kind":record["location_kind"],"preview_review":record["preview_review"]}
+                c.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",(i,row["source_name"],row["source_record_id"],json.dumps(raw)))
+                ids.append(i)
+        got=self.lookup([],ids)
+        self.assertEqual(self.ids(got),ids)
+        self.assertTrue(all(r["favorite_public_office"] for r in got.json()["resources"]))
+        for i in ids:
+            proof=self.client.post("/api/v2/resources/staging-directions",json={"resource_id":i})
+            self.assertEqual(proof.status_code,200)
+            self.assertIs(proof.json()["favorite_public_office"],True)
+        self.assertEqual(self.ids(self.lookup(ids,[])),[])
+
+    def test_exact_legal_favorite_still_requires_current_safe_ledger(self):
+        record=json.loads((Path(__file__).parent/"fixtures/public_legal_kokomo.json").read_text())
+        data={k:v for k,v in record.items() if k not in ("location_kind","preview_review")}
+        with db.get_conn() as c:
+            fields=tuple(data)
+            c.execute("INSERT INTO grants(id,status,"+",".join(fields)+") VALUES(91,'draft',"+",".join("?" for _ in fields)+")",tuple(data.values()))
+            row=dict(c.execute("SELECT * FROM grants WHERE id=91").fetchone())
+            raw={**row,"location_kind":record["location_kind"],"preview_review":record["preview_review"]}
+            original=json.dumps(raw)
+            c.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(91,?,?,?,1)",(row["source_name"],row["source_record_id"],original))
+        self.assertEqual(self.ids(self.lookup([],[91])),[91])
+        for reason,bad in (
+            ("wrong_kind",json.dumps({**raw,"location_kind":"private_legal_office"})),
+            ("protected",json.dumps({**raw,"protected_address":True})),
+            ("changed_raw_address",json.dumps({**raw,"address":"221 N UNION ST"})),
+            ("nonreview",json.dumps({**raw,"preview_review":"OTHER"})),
+            ("malformed","{}")):
+            with self.subTest(reason=reason):
+                with db.get_conn() as c:c.execute("UPDATE resource_source_records SET raw_data=? WHERE resource_id=91",(bad,))
+                self.assertEqual(self.ids(self.lookup([],[91])),[])
+                self.assertEqual(self.client.post("/api/v2/resources/staging-directions",json={"resource_id":91}).status_code,404)
+                with db.get_conn() as c:c.execute("UPDATE resource_source_records SET raw_data=? WHERE resource_id=91",(original,))
+                self.assertEqual(self.ids(self.lookup([],[91])),[91])
+        self.withdrawn.write_text(preview.identity(row)+"\n")
+        self.assertEqual(self.ids(self.lookup([],[91])),[])
+        self.assertEqual(self.client.post("/api/v2/resources/staging-directions",json={"resource_id":91}).status_code,404)
+
     def test_get_is_not_a_draft_endpoint(self):
         self.assertEqual(self.client.get("/api/v2/resources/favorites-map").status_code,405)
 

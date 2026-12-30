@@ -165,6 +165,8 @@ def main():
                 page.screenshot(path=opts.screenshots / "chromium-iphone14-substance-use-filter.png", animations="disabled", scale="css")
             assert not searches, "Changing language must not make a resource API request"
             page.locator("#zipSearchToggle").click()
+            # Empty geography now selects nationwide; localize malformed ZIP errors.
+            page.locator("#search").fill("6007")
             page.locator("#findResources").click()
             expect(page.locator("#searchHint")).to_contain_text("5-digit")
             choose_lang("es")

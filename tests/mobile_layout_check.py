@@ -1020,6 +1020,10 @@ def main():
                             expect(page.locator("#searchHint")).to_have_text("")
                             expect(page.locator("#searchModeNote")).to_have_text("")
                             assert_actions_visible()
+                            # Empty geography now intentionally searches nationwide.
+                            # Keep the invalid-input regression by entering a nonempty,
+                            # malformed ZIP before using the visible sticky Find action.
+                            page.locator("#search").fill("6007")
                             before_requests=len(nearby_calls)
                             grid.locator(".category-btn").nth(grid.locator(".category-btn").count()//2).scroll_into_view_if_needed()
                             assert scroll_surface.evaluate("e=>e.scrollTop>0")
@@ -1058,6 +1062,24 @@ def main():
                             assert len(nearby_calls)==before_requests+1
                             assert_actions_visible()
                             print("Sticky actions regression PASS",name,flush=True)
+
+                        if name=="iphone-14-portrait":
+                            # Both Chromium and WebKit: same card DOM, no extra
+                            # question inside CTA, preserve review help and hours.
+                            page.evaluate("""r=>showDetail(normalizeResource(r,0),drawerToggle)""",{
+                                "id":999999,"status":"draft","category":"benefits","title":"SSA qualification layout fixture",
+                                "address":"6745 NETWORK PL","city":"Indianapolis","state":"IN","zip":"46278",
+                                "source_name":"Social Security Administration","source_url":"https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+                                "source_record_id":"ssa-layout-fixture","working_hours":"Mon–Fri 9 am–4 pm","lat":39.87,"lng":-86.28})
+                            cta=page.locator("#housingProgramCard .hm-qualification a")
+                            expect(cta).to_have_text("See if you qualify")
+                            expect(cta).to_have_attribute("href","https://www.ssa.gov/prepare/check-eligibility-for-benefits")
+                            expect(cta.locator(".hm-question")).to_have_count(0)
+                            expect(page.locator(".hm-review-info .hm-question")).to_have_count(1)
+                            expect(page.locator("#detailAddress + #detailOpeningHours .hm-hours-text")).to_have_text("Mon–Fri 9 am–4 pm")
+                            assert cta.evaluate("e=>e.getBoundingClientRect().height>=44 && e.scrollWidth<=e.clientWidth+1")
+                            capture(page,opts.screenshots,f"{opts.engine}-{name}-ssa-qualification-fixture")
+                            activate(page.locator(".detail-back"))
 
                         print(json.dumps({"viewport":name,"stage":"after","dimensions":initial,
                                           "testedCategories":list(CATEGORIES), "scrollInput":scroll_mode,

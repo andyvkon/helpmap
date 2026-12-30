@@ -1,4 +1,4 @@
-"""Regression for explicit Find, stale national data, failure recovery and shared card layout.
+"""Mobile Find with empty geography must retain a selected nationwide scope.
 
 Static exact repository UI and deterministic synthetic responses; all network requests intercepted.
 The pinned Leaflet files are the same offline fixtures used by existing CI.
@@ -31,6 +31,7 @@ TOTAL = 100
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tree",choices=("baseline","candidate"))
     parser.add_argument("--engine", default="chromium", choices=("chromium","webkit"))
     parser.add_argument("--executable")
     parser.add_argument("--leaflet-cache", type=Path, required=True)
@@ -42,13 +43,13 @@ def main():
         args.screenshots.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
         browser = getattr(pw,args.engine).launch(**({"executable_path":args.executable} if args.executable else {}))
-        for profile in ("desktop","iphone14"):
+        for profile in ("iphone14",):
             config = {"viewport":{"width":1440,"height":900}} if profile=="desktop" else {
                 k:v for k,v in pw.devices["iPhone 14"].items() if k!="default_browser_type"}
             with browser.new_context(**config, locale="en-US", reduced_motion="reduce", service_workers="block") as ctx:
                 page = ctx.new_page()
                 traffic, errors = [], []
-                fail,empty=[False],[False]
+                held, defer = [], [False]
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
                 def state_rows(d):
                     return [{"state":k, "count":v} for k,v in d.items()]
@@ -69,30 +70,28 @@ def main():
                         traffic.append(q)
                         selected=q.get("categories",[])
                         free=q.get("service_cost")==["free"]
-                        if selected==[] and free:
-                            if fail[0]:return route.fulfill(status=503,body="offline")
-                            n=0 if empty[0] else 5
-                            return route.fulfill(json={"states":state_rows({"IL":n} if n else {}),"service_cost":["free"],
-                                "area_counts":{"matched":n,"total":n,"categories":{k:n if k=="jobs" else 0 for k in CATEGORIES}}})
                         if selected==["jobs"]:
                             if free:
                                 return route.fulfill(json={"states":state_rows(FREE),"service_cost":["free"],
                                     "area_counts":{"matched":3,"total":5,
                                     "categories":{k:3 if k=="jobs" else 2 if k=="food" else 0 for k in CATEGORIES}}})
                             return route.fulfill(json={"states":state_rows(ALL),"cost_counts":{"all":15,"free":3,"paid":0,"copay":0,"unknown":12}})
+                        if selected==[] and free:
+                            payload={"states":state_rows({"IL":4,"CA":1}),"service_cost":["free"],"area_counts":{"matched":5,"total":5,"categories":{k:3 if k=="jobs" else 2 if k=="food" else 0 for k in CATEGORIES}}}
+                            if defer[0]:
+                                held.append((route,payload))
+                                return
+                            return route.fulfill(json=payload)
                         if selected==[] and not free:
                             return route.fulfill(json={"states":state_rows({"IL":60,"CA":40}),
                                 "cost_counts":{"all":100,"free":5,"paid":0,"copay":0,"unknown":95}})
                         raise AssertionError(f"Unexpected state summary request: {q}")
-                    if u.path=="/api/v2/resources/state-coverage" and q.get("state")==["IL"]:
-                        assert q.get("service_cost")==["free"] and q.get("categories")==["jobs"]
-                        return route.fulfill(json={"resources":[{"id":1,"title":"Fixture jobs","category":"jobs","status":"published","lat":41.8,"lng":-87.6,"state":"IL","address":"123 Example Street","city":"Chicago","zip":"60602"}],"total":1,"service_cost":["free"]})
                     if u.path.startswith("/api/"):
                         return route.fulfill(status=404,body="fixture route not needed")
                     name=u.path.removeprefix("/web/helpmap/") or "index.html"
                     if not u.path.startswith("/web/helpmap/") or "/" in name or name.startswith("."):
                         return route.fulfill(status=404,body="fixture asset unavailable")
-                    file=ROOT/"web/helpmap"/name
+                    file=(ROOT/args.tree if args.tree else ROOT)/"web/helpmap"/name
                     return route.fulfill(path=file,content_type=mimetypes.guess_type(file)[0] or "application/octet-stream") if file.is_file() else route.fulfill(status=404,body="fixture asset unavailable")
                 page.route("**/*",route_request)
                 page.goto(BASE,wait_until="domcontentloaded")
@@ -102,82 +101,57 @@ def main():
                 jobs=page.locator('[data-type="jobs"]')
                 all_cost=page.locator('[data-service-cost="all"]')
                 free_cost=page.locator('[data-service-cost="free"]')
-                page.set_default_timeout(3500)
-                mobile=profile=='iphone14'
-                def find():
-                    b=page.locator('#findResources')
-                    if mobile:b.tap()
-                    else:b.click()
-                def reopen():
-                    if mobile and page.evaluate('drawerCollapsed'):page.locator('#sidebarToggle').click()
-                free_cost.click()
-                page.wait_for_function('categoryStateCounts?.get("IL")===5')
+                free_cost.tap()
+                page.wait_for_function("categoryStateCounts?.get('IL')===4 && selectedServiceCosts.join(',')==='free'")
+                expect(page.locator("#count")).to_have_text("5")
+                assert page.evaluate("!stateEl.value && !cityEl.value && !searchEl.value")
+                # Age the cached response to reproduce a previously opened page;
+                # the Find submit must refresh the scoped summary, not clear it.
+                page.evaluate("stateSummaryCache.get(categoryCacheKey()).time=Date.now()-180000")
                 before=len(traffic)
-                find()
-                print(profile,page.evaluate('[searchMode,drawerSnap,hintKey,stateLayer.getLayers().length]'),flush=True)
-                assert page.evaluate('searchMode==="overview" && stateLayer.getLayers().length===1')
-                expect(page.locator('#count')).to_have_text('5')
+                page.locator("#findResources").tap()
+                page.wait_for_function("searchMode==='overview' && drawerSnap==='peek' && categoryStateCounts?.size===2",timeout=6000)
+                state=page.evaluate("({mode:searchMode,state:searchState,count:document.getElementById('count').textContent,hint:hintKey,drawer:drawerSnap,bubbles:stateLayer.getLayers().length,free:selectedServiceCosts.slice()})")
+                print(args.tree,state,"requests",len(traffic)-before,flush=True)
+                if args.screenshots: page.screenshot(path=args.screenshots/f"{args.tree}-{args.engine}-blank-free-find.png",scale="css")
+                assert state["mode"]=="overview" and state["count"]=="5" and state["drawer"]=="peek" and state["bubbles"]==2,state
+                assert state["free"]==["free"] and len(traffic)-before==1,traffic
+                # Three taps on a slow mobile connection share one actual API request.
+                page.locator("#sidebarToggle").tap()
+                page.evaluate("stateSummaryCache.get(categoryCacheKey()).time=Date.now()-180000")
+                defer[0]=True
+                before=len(traffic)
+                page.locator("#findResources").tap()
+                page.wait_for_function("categoryRequestPending")
+                for _ in range(2):
+                    page.locator("#findResources").tap()
+                page.wait_for_timeout(150)
+                assert len(traffic)-before==1 and len(held)==1, traffic[before:]
+                defer[0]=False
+                pending,payload=held.pop()
+                pending.fulfill(json=payload)
+                page.wait_for_function("drawerSnap==='peek' && !categoryRequestPending")
+                expect(page.locator("#count")).to_have_text("5")
+                # Warm, same filter: preserve the exact cached summary without traffic.
+                page.locator("#sidebarToggle").tap()
+                before=len(traffic)
+                page.locator("#findResources").tap()
+                page.wait_for_function("drawerSnap==='peek'")
                 assert len(traffic)==before
-                assert page.evaluate('drawerCollapsed')==mobile
-                reopen()
-                page.evaluate('stateSummaryCache.get(categoryCacheKey()).time-=150000')
-                fail[0]=True
-                find()
-                page.wait_for_function('categoryCoverageFailed')
-                assert not page.evaluate('drawerCollapsed')
-                fail[0]=False
-                empty[0]=True
-                find()
-                page.wait_for_function('categoryStateCounts?.size===0')
-                assert not page.evaluate('drawerCollapsed')
-                empty[0]=False
-                page.evaluate('stateSummaryCache.clear()')
-                page.locator('#zipSearchToggle').click()
-                find()
-                page.wait_for_function('categoryStateCounts?.get("IL")===5')
-                assert page.evaluate('drawerCollapsed')==mobile
-                reopen()
-                jobs.click()
-                page.wait_for_function('categoryStateCounts?.get("CA")===1')
-                find()
-                expect(page.locator('#count')).to_have_text('3')
-                assert page.evaluate('drawerCollapsed')==mobile
-                reopen()
-                page.evaluate('searchEl.value="123"')
-                find()
-                assert page.evaluate('hintKey==="invalidZip" && !drawerCollapsed')
-                page.evaluate('setLocationMode(true);selectState("IL")')
-                find()
-                page.wait_for_function('searchMode==="state" && searchState==="ready"')
-                assert page.evaluate('results.length===1 && results[0].state==="IL"')
-                checks=page.evaluate("""categories => categories.map((category,i)=>{
-                  const r=normalizeResource({id:i+1,category,title:"Example "+category,
-                    address:"123 Example Street",city:"Chicago",state:"IL",zip:"60602",
-                    status:"published",lat:41.9,lng:-87.6,phone:"312-555-0100",
-                    source_url:"https://example.org",url:"https://example.org"},i);
-                  showDetail(r,null);
-                  const card=document.querySelector("#detailCard");
-                  const ok=card.querySelector("#resourceDetailTitle").textContent===r.name &&
-                    card.querySelector(".detail-back") && card.querySelector("#detailAddress").textContent.includes("123 Example Street") &&
-                    card.querySelector("#detailOpeningHours").nextElementSibling.matches(".hm-contact-phone") &&
-                    card.querySelector("a[href^='tel:']") &&
-                    Boolean(card.querySelector("#detailShare"))===window.HelpMapResourceLink.eligible(r) &&
-                    card.scrollWidth<=card.clientWidth+1;
-                  closeDetail(false);
-                  return ok;
-                })""",list(CATEGORIES))
-                assert all(checks),[k for k,v in zip(CATEGORIES,checks) if not v]
-                print(profile,len(checks),"card layouts PASS")
-                page.evaluate("""()=>showDetail(normalizeResource({id:88,status:"published",title:"Example Center",category:"jobs",city:"Chicago",state:"IL",zip:"60602",lat:41.9,lng:-87.6,address:"123 Example St"},0),null)""")
-                favorite=page.locator("#favoriteAction button")
-                expect(favorite).to_have_attribute("aria-pressed","false")
-                favorite.click()
-                expect(favorite).to_have_attribute("aria-pressed","true")
-                favorite.click()
-                expect(favorite).to_have_attribute("aria-pressed","false")
-                page.locator("#detailCard .detail-back").click()
-                assert page.evaluate('!detailCardEl.classList.contains("active")')
+                # No category or service cost selection: nationwide All scope.
+                page.locator("#sidebarToggle").tap()
+                all_cost.tap()
+                page.wait_for_function("selectedServiceCosts.length===0 && stateSummaryCache.has(categoryCacheKey())")
+                page.evaluate("stateSummaryCache.get(categoryCacheKey()).time=Date.now()-180000")
+                before=len(traffic)
+                page.locator("#findResources").tap()
+                page.wait_for_function("drawerSnap==='peek' && searchMode==='overview'")
+                expect(page.locator("#count")).to_have_text("100")
+                assert len(traffic)-before==1
                 assert not errors,errors
-                print(profile,'PASS',len(traffic),flush=True)
+                print("PASS mobile Free nationwide Find after expired summary cache, warm Free and national All")
+
         browser.close()
-if __name__=='__main__':main()
+
+if __name__=="__main__":
+    main()

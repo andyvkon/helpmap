@@ -89,7 +89,7 @@
     const eoirUrl=String(resource.sourceUrl||resource.source_url||"").trim();
     const eoirId=String(resource.source_record_id||"");
     const publicShelter=draft&&resource.favorite_public_office===true&&window.HelpMapResourceLink?.publicPadsIdentity?.(resource)===true;
-    const guardedOffice=publicShelter||resource.favorite_public_office===true && ["childcare","benefits","disability","medical","free-clinics","medical-financial-assistance","health-insurance-enrollment","dental","veterans","transportation"].includes(kind);
+    const guardedOffice=publicShelter||resource.favorite_public_office===true && ["childcare","benefits","disability","medical","free-clinics","medical-financial-assistance","health-insurance-enrollment","dental","veterans","transportation","legal"].includes(kind);
     const eoirOffice=kind==="legal"&&
       ["U.S. DOJ EOIR Recognized Organizations Roster","U.S. DOJ Executive Office for Immigration Review"].includes(eoirSource)&&
       /^https:\/\/www\.justice\.gov\/eoir\/media\/1398081\/dl\?inline(?:=|#page=[0-9]{1,4})$/.test(eoirUrl)&&
@@ -103,6 +103,7 @@
         resource.address_public === true || (resource.is_confidential === false && resource.protected_address === false))) return null;
     let name = safeName(resource.name);
     if (!name) return null;
+    if (draft && kind==="legal" && /\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?|private residence|home[- ]based|residential)\b/i.test(name) && !eoirOffice) return null;
     const address = String(resource.address || "").trim().toLowerCase();
     if (address.length > 3 && name.toLowerCase().includes(address)) {
       // The IDHS import uses an exact generated public-office label with a

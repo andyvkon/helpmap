@@ -1,0 +1,125 @@
+"""Offline public page locale QA using exact repository assets, no Staging or secrets."""
+from argparse import ArgumentParser
+from pathlib import Path
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+STRICT_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+              "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
+              "form-action 'none'; object-src 'none'")
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(ROOT), **kwargs)
+    def log_message(self, *_): pass
+    def end_headers(self):
+        if self.path.split("?")[0].endswith(".html"):
+            self.send_header("Content-Security-Policy", STRICT_CSP)
+        super().end_headers()
+
+EXPECTED = {
+    "impact.html": ["From Assistance to Independence", "De la asistencia a la independencia",
+                    "Від допомоги до самостійності", "От помощи к самостоятельности"],
+    "roadmap.html": ["Development roadmap", "Hoja de ruta de desarrollo", "План розвитку", "План развития"],
+    "services.html": ["National service directories", "Directorios nacionales de servicios",
+                      "Національні каталоги послуг", "Национальные каталоги услуг"],
+    "statistics.html": ["Resource coverage", "Cobertura de recursos", "Охоплення ресурсів", "Охват ресурсов"],
+}
+STATS = {
+    "scope": "public", "total_resources": 1234, "mapped_resources": 1234,
+    "states_and_dc_covered": 1, "cities_covered": 2, "counties_covered": 1,
+    "categories_covered": 1, "data_sources": 1, "unique_organizations": 1,
+    "distinct_resource_titles_proxy": 1, "verification_dates_recorded": 1,
+    "published_resources": 1, "records_requiring_review": 0, "duplicate_records_removed": None,
+    "last_recorded_import": None, "field_completeness_percent": 100, "coverage_fields": {"phone": 1},
+    "breakdown": {"state": [{"label": "IL", "count": 1234}], "source": [{"label": "Official source unchanged", "count": 1234}],
+                  "category": [{"label": "jobs", "count": 1234}]},
+    "mapped_breakdown": {"state": [{"label": "IL", "count": 1234}], "source": [{"label": "Official source unchanged", "count": 1234}],
+                         "category": [{"label": "jobs", "count": 1234}]},
+}
+def run(engine: str):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=server.serve_forever, daemon=True).start()
+    origin = f"http://127.0.0.1:{server.server_port}"
+    base = origin+"/web/helpmap/"
+    try:
+        with sync_playwright() as p:
+            browser = getattr(p, engine).launch()
+            context = browser.new_context(viewport={"width": 390, "height": 844}, locale="es-MX",
+                                          is_mobile=True, has_touch=True, service_workers="block")
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            requests = []
+            def receive(route):
+                requests.append(route.request.url)
+                if route.request.url.endswith("/summary"):
+                    route.fulfill(json={"state": "ok", "counts": {"received_help": 6, "found_training": 4,
+                                                               "reported_employment": None}})
+                else:
+                    route.fulfill(json=STATS)
+            page.route("**/api/v2/outcomes/summary", receive)
+            page.route("**/api/v2/statistics*", receive)
+            page.goto(base + "impact.html")
+            expect(page.locator("html")).to_have_attribute("lang", "en")
+            expect(page.locator("h1")).to_have_text(EXPECTED["impact.html"][0])
+            checks = 0
+            for index, lang in enumerate(("en", "es", "uk", "ru")):
+                page.goto(base + "impact.html")
+                page.locator("#outcome-help").select_option("true")
+                page.locator("#outcome-consent").check()
+                page.wait_for_function("!document.getElementById('outcome-summary').hasAttribute('data-page-text')")
+                request_count = len(requests)
+                page.locator("#helpmapLanguage").select_option(lang)
+                expect(page.locator("#outcome-help")).to_have_value("true")
+                expect(page.locator("#outcome-consent")).to_be_checked()
+                assert len(requests) == request_count, "language switch must not refetch outcomes"
+                for filename, headings in EXPECTED.items():
+                    if filename == "roadmap.html":
+                        page.locator("nav a[href='./roadmap.html']").click()
+                    else:
+                        page.goto(base+filename)
+                    expect(page.locator("html")).to_have_attribute("lang", lang)
+                    expect(page.locator("h1")).to_have_text(headings[index])
+                    expect(page.locator("#helpmapLanguage")).to_have_value(lang)
+                    assert page.evaluate("""Array.from(document.querySelectorAll('[data-page-text]')).every(
+                        el=>el.textContent===HelpMapPublicContent.t(el.dataset.pageText))""")
+                    if filename == "impact.html":
+                        page.wait_for_function("!document.getElementById('outcome-summary').hasAttribute('data-page-text')")
+                        assert ("anonymous affirmative reports" in page.locator("#outcome-summary").inner_text()) == (lang=="en")
+                        assert page.locator("#outcome-consent").count() == 1
+                        assert not page.get_by_text("Mission and evaluation notes are in English.",exact=False).count()
+                    elif filename == "roadmap.html":
+                        total = page.locator("#developmentMilestones>li").count()
+                        assert total >= 11
+                        page.locator('[data-phase-filter="completed"]').click()
+                        assert page.locator('#developmentMilestones>li:visible').count() == page.locator('#developmentMilestones>li[data-phase="completed"]').count()
+                        assert page.locator("#developmentMilestones a").count() >= 8
+                        first = page.locator("#developmentMilestones>li strong").first.inner_text()
+                        assert (first == "Match counts to the search area") == (lang == "en")
+                    elif filename == "services.html":
+                        expect(page.locator("#directory-links li").first).to_be_visible()
+                        assert page.locator("#directory-links a").first.get_attribute("href").startswith("https://")
+                        assert ("public directory links" in page.locator("#directory-status").inner_text()) == (lang == "en")
+                        page.locator("#directory-category").select_option("jobs")
+                        expect(page.locator("#directory-links li")).to_have_count(1)
+                    else:
+                        expect(page.locator("#metrics dt").first).to_be_visible()
+                        page.locator("#breakdown").select_option("source")
+                        expect(page.locator("#rows th")).to_have_text("Official source unchanged")
+                        page.locator("#breakdown").select_option("category")
+                        assert page.locator("#rows th").inner_text() != "jobs"
+                    checks += 1
+            assert not errors, errors
+            browser.close()
+            print(f"{engine}: {checks}/16 locale/page checks passed incl. true navigation, form state, no refetch, dynamic summaries, exact source names.")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+if __name__ == "__main__":
+    parser = ArgumentParser()
+    parser.add_argument("--engine", choices=("chromium", "webkit"), default="chromium")
+    run(parser.parse_args().engine)

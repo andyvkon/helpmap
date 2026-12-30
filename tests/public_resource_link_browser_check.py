@@ -58,6 +58,7 @@ def main():
                 expect(page.locator(".hm-contact-block #resourceContactFields a[href='tel:+18475550100']")).to_have_count(1)
                 expect(page.locator(".hm-status-summary .hm-public-published")).to_have_text("Published")
                 expect(page.locator(".hm-contact-block #resourceOpeningHours")).to_have_count(1)
+                expect(page.locator("#resourceAddress + #resourceOpeningHours")).to_have_count(1)
                 expect(page.locator("#resourcePublicLink")).to_have_value(base+f"/web/helpmap/resource.html?id={public}")
                 assert [u for u in calls if "/api/" in u]==[base+f"/api/v2/resources/public-detail/{public}"]
                 expect(page.locator("#resourceCost")).to_be_hidden()

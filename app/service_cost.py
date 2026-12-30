@@ -565,6 +565,21 @@ ADDITIONAL_FREE_SERVICES = ADDITIONAL_FREE_SERVICES | frozenset((
     ('financial', 'Louisiana SBDC Xavier University - small business financing guidance (appointment required)', 'LA', 'SBA Local Assistance (public domain); City of New Orleans CC0 Site Address Points', 'https://louisianasbdc.org/location/new-orleans/', 'nola-sba:87005122'),
 ))
 
+# 11 separately reviewed exact free service-only profiles from Dec29 signed Apply.
+ADDITIONAL_FREE_SERVICES = ADDITIONAL_FREE_SERVICES | frozenset((
+    ('jobs', 'Salt Lake County Library - Millcreek (job-search help by appointment)', 'UT', 'IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library', 'https://www.slcolibrary.org/information/forms/librarian-by-appointment', 'imls-pls-fy24:UT0049-003-job-support-appointment'),
+    ('jobs', 'Salt Lake County Library - Riverton (job-search help by appointment)', 'UT', 'IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library', 'https://www.slcolibrary.org/information/forms/librarian-by-appointment', 'imls-pls-fy24:UT0049-008-job-support-appointment'),
+    ('jobs', 'Salt Lake County Library - South Jordan (job-search help by appointment)', 'UT', 'IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library', 'https://www.slcolibrary.org/information/forms/librarian-by-appointment', 'imls-pls-fy24:UT0049-011-job-support-appointment'),
+    ('jobs', 'Salt Lake County Library - Ruth Vine Tyler (job-search help by appointment)', 'UT', 'IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library', 'https://www.slcolibrary.org/information/forms/librarian-by-appointment', 'imls-pls-fy24:UT0049-013-job-support-appointment'),
+    ('jobs', 'Salt Lake County Library - Whitmore (job-search help by appointment)', 'UT', 'IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library', 'https://www.slcolibrary.org/information/forms/librarian-by-appointment', 'imls-pls-fy24:UT0049-016-job-support-appointment'),
+    ('jobs', 'Salt Lake County Library - Draper (job-search help by appointment)', 'UT', 'IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library', 'https://www.slcolibrary.org/information/forms/librarian-by-appointment', 'imls-pls-fy24:UT0049-018-job-support-appointment'),
+    ('jobs', 'Salt Lake County Library - Hunter (job-search help by appointment)', 'UT', 'IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library', 'https://www.slcolibrary.org/information/forms/librarian-by-appointment', 'imls-pls-fy24:UT0049-019-job-support-appointment'),
+    ('jobs', 'Salt Lake County Library - Herriman (job-search help by appointment)', 'UT', 'IMLS Public Libraries Survey FY2024 (public-use data); Salt Lake County Library', 'https://www.slcolibrary.org/information/forms/librarian-by-appointment', 'imls-pls-fy24:UT0049-021-job-support-appointment'),
+    ('education', 'Siouxland Libraries - Downtown (free adult English classes; check class schedule)', 'SD', 'IMLS FY2024 Public Libraries Survey (public domain); Siouxland Libraries', 'https://siouxlandlib.events.mylibrary.digital/event?id=369809', 'imls-2024:SD0141-016:adult-esl'),
+    ('education', 'Siouxland Libraries - Caille (free adult English classes; check class schedule)', 'SD', 'IMLS FY2024 Public Libraries Survey (public domain); Siouxland Libraries', 'https://siouxlandlib.events.mylibrary.digital/event?id=426030', 'imls-2024:SD0141-013:adult-esl'),
+    ('education', 'West Fargo Adult Learning Center (free adult English classes; spring classes from February 1)', 'ND', 'USDOT National Address Database (public domain); West Fargo Public Schools', 'https://www.west-fargo.k12.nd.us/teaching-learning/adult-learning', 'nad:aa04d1ef-090e-4bcf-aac7-6e186183a406:adult-esl'),
+))
+
 COST_POLICY_CATEGORIES = frozenset(("snap", "utility", "benefits", "jobs", "wic", "childcare",
                                    "free-clinics", "health-insurance-enrollment")) | frozenset(
     row[0] for row in ADDITIONAL_FREE_SERVICES)

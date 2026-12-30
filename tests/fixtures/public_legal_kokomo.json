@@ -1,0 +1,16 @@
+{
+  "title": "Kokomo Howard County Public Library - weekly free legal intake clinic; call first",
+  "category": "legal",
+  "lat": 40.487647087157,
+  "lng": -86.129923414251,
+  "address": "220 N UNION ST",
+  "city": "Kokomo",
+  "state": "IN",
+  "zip": "46901",
+  "phone": "7654509524",
+  "source_name": "IMLS Public Libraries Survey FY24 (public domain); Indiana Legal Help recurring clinic",
+  "source_url": "https://indianalegalhelp.org/event/howard-county-legal-intake-clinic/",
+  "source_record_id": "imls-pls-fy24-library-legal:IN0128-002",
+  "location_kind": "public_intake_office",
+  "preview_review": "REVIEW_ONLY_RELEASE_PENDING"
+}

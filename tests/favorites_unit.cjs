@@ -79,3 +79,18 @@ for(const bad of [{...eoir,source:'Generic legal directory'},{...eoir,sourceUrl:
  const c=el();stage.mountAction(c,bad,true);assert.equal(c.children.length,0);
 }
 console.log('PASS exact EOIR staging roster legacy/office ID saves, public pending denial, protected/contact/source spoof exclusions.');
+
+
+// Non-EOIR public legal card is exposed only after a public-office flag from
+// the guarded directions response / favorites-map. No generic legal bypass.
+const publicLegal={...draft,id:91,type:'legal',name:'Kokomo Howard County Public Library - weekly free legal intake clinic; call first',
+ address:'220 N UNION ST',source:'IMLS Public Libraries Survey FY24 (public domain); Indiana Legal Help recurring clinic',
+ sourceUrl:'https://indianalegalhelp.org/event/howard-county-legal-intake-clinic/',source_record_id:'imls-pls-fy24-library-legal:IN0128-002',favorite_public_office:true};
+const legalHeader=el();stage.mountAction(legalHeader,publicLegal,true);assert.equal(legalHeader.children.length,3);
+legalHeader.children[0].click();assert.deepEqual(JSON.parse(storage.get(key)),[{id:91,name:publicLegal.name,scope:'staging'}]);
+legalHeader.children[0].click();assert.equal(storage.has(key),false);
+for(const bad of [{...publicLegal,favorite_public_office:false},{...publicLegal,protected_address:true},{...publicLegal,name:'Confidential legal office'},{...publicLegal,name:'Private residence legal clinic'},{...publicLegal,name:'Clinic 765-555-0111'},{...publicLegal,name:'220 N UNION ST'}]){
+ const container=el();stage.mountAction(container,bad,true);assert.equal(container.children.length,0);
+}
+const noPublic=el();f.mountAction(noPublic,publicLegal,true);assert.equal(noPublic.children.length,0);
+console.log('PASS public legal proof flag, staging-only storage, six protected or unproven negatives and production denial.');
