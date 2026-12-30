@@ -36,6 +36,10 @@
 
     .map-page { height: 100%; position:relative; overflow:hidden; overflow:clip; }
     #map { height: 100%; width: 100%; background: #161d2a; position:relative; z-index:0; }
+    #map[data-basemap="light"] { background: #f1ede4; }
+    .hm-basemap-choice { display:flex; gap:10px; align-items:center; justify-content:space-between; margin:8px 0; }
+    .hm-basemap-choice label { font-size:13px; color:var(--text); }
+    .hm-basemap-choice select { min-height:44px; max-width:55%; padding:6px 10px; border:1px solid #455a75; border-radius:10px; color:var(--text); background:#202c3d; font:600 13px system-ui,sans-serif; color-scheme:dark; }
 
     .visually-hidden,
     .skip-to-results:not(:focus) {
@@ -1215,7 +1219,7 @@
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261223-r27">
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
-  <link rel="stylesheet" href="./detail-blocks.css?v=20261229-card-actions">
+  <link rel="stylesheet" href="./detail-blocks.css?v=20261230-detail-focus">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1600,6 +1604,13 @@
       <details id="aboutHelpMap">
         <summary data-i18n="aboutHelpMap">About HelpMap</summary>
         <div class="hm-footer-panel">
+          <div class="hm-basemap-choice">
+            <label for="mapBasemap" data-i18n="mapBasemap">Map appearance</label>
+            <select id="mapBasemap">
+              <option value="dark" data-i18n="mapBasemapDark">Dark map</option>
+              <option value="light" data-i18n="mapBasemapLight">Light map</option>
+            </select>
+          </div>
           <p data-i18n="aboutHelpMapAuthor">HelpMap by Andrii Volivach</p>
           <p data-i18n="aboutHelpMapMission">Find nearby help, from food and shelter to job training, English classes and free tax preparation. You can search without an account.</p>
           <p data-i18n="aboutHelpMapAvailability">Coverage varies by area. Check with the provider before visiting: hours, availability and eligibility can change.</p>
@@ -1660,7 +1671,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261230-cost-label"></script>
+  <script src="./i18n.js?v=20261230-basemap"></script>
   <script src="./cost-guidance.js?v=20261229-free116"></script>
   <script src="./opening-hours.js?v=20261227-card-compact"></script>
   <script src="./resource-link.js?v=20261228-card-intake-return"></script>
@@ -1739,8 +1750,22 @@
     }
     i18n.updateText();
 
-    L.tileLayer(
-      "https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png",
+    const BASEMAP_DARK = "https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png";
+    const BASEMAP_LIGHT = "https://tiles.stadiamaps.com/tiles/alidade_bright/{z}/{x}/{y}{r}.png";
+    const BASEMAP_PREF = "helpmap-basemap-v1";
+    const basemapSelect = document.getElementById("mapBasemap");
+    const mapContainer = document.getElementById("map");
+    let savedBasemap = null;
+    try { savedBasemap = localStorage.getItem(BASEMAP_PREF); } catch (_) { /* browsing may block storage */ }
+    const requestedBasemap = new URLSearchParams(location.search).get("mapStyle");
+    const validBasemap = value => value === "dark" || value === "light";
+    let selectedBasemap = validBasemap(requestedBasemap) ? requestedBasemap : validBasemap(savedBasemap) ? savedBasemap : "dark";
+    const footprintStroke = kind => kind === "hm-search-radius-outline" ? (selectedBasemap === "light" ? "#1e579e" : "#b4d8ff") : (selectedBasemap === "light" ? "#123e79" : "#e3f0ff");
+    const basemapURL = value => value === "light" ? BASEMAP_LIGHT : BASEMAP_DARK;
+    mapContainer.dataset.basemap = selectedBasemap;
+    if (basemapSelect) basemapSelect.value = selectedBasemap;
+    const baseTiles = L.tileLayer(
+      basemapURL(selectedBasemap),
       {
         maxZoom: 18,
         updateWhenIdle: true,
@@ -1751,6 +1776,15 @@
         attribution: '&copy; <a href="https://stadiamaps.com/attribution/" target="_blank" rel="noopener">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' 
       }
     ).addTo(map);
+    basemapSelect?.addEventListener("change", () => {
+      const next = basemapSelect.value;
+      if (!validBasemap(next) || next === selectedBasemap) return;
+      selectedBasemap = next;
+      mapContainer.dataset.basemap = next;
+      baseTiles.setUrl(basemapURL(next));
+      searchFootprint?.eachLayer(layer => { const kind=layer.options.className; if (kind === "hm-search-radius-outline" || kind === "hm-search-center-point") layer.setStyle({color:footprintStroke(kind)}); });
+      try { localStorage.setItem(BASEMAP_PREF, next); } catch (_) { /* preference is session-only */ }
+    });
 
     // Keep clustering available for large future datasets, but show individual markers at our normal working zoom.
     const clusters = L.markerClusterGroup({
@@ -2096,10 +2130,10 @@
     function drawSearchFootprint(center,miles){
       clearSearchFootprint();
       searchFootprint=L.layerGroup();
-      L.circle([center.lat,center.lng],{radius:miles*1609.344,color:"#b4d8ff",
+      L.circle([center.lat,center.lng],{radius:miles*1609.344,color:footprintStroke("hm-search-radius-outline"),
         weight:2,opacity:.85,dashArray:"7 7",fillOpacity:.025,interactive:false,
         className:"hm-search-radius-outline"}).addTo(searchFootprint);
-      L.circleMarker([center.lat,center.lng],{radius:6,color:"#e3f0ff",weight:2,
+      L.circleMarker([center.lat,center.lng],{radius:6,color:footprintStroke("hm-search-center-point"),weight:2,
         fillColor:"#3b82f6",fillOpacity:1,interactive:false,className:"hm-search-center-point"}).addTo(searchFootprint);
       if(!favoritesMapMode) searchFootprint.addTo(map);
     }

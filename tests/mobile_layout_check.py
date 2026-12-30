@@ -48,6 +48,85 @@ VIEWPORTS = {
 }
 
 
+def assert_noninteractive_title_focus(page, selector):
+    """Preserve a real programmatic focus target without drawing a button box."""
+    title=page.locator(selector)
+    expect(title).to_be_focused()
+    assert title.evaluate("""e=>{const s=getComputedStyle(e);return /^H[1-6]$/.test(e.tagName) &&
+        e.tabIndex===-1 && !e.hasAttribute('role') && !e.hasAttribute('href') &&
+        (s.outlineStyle==='none'||parseFloat(s.outlineWidth)===0) && s.cursor!=='pointer'}"""), "noninteractive detail heading must keep focus but not an action outline"
+
+def assert_qualification_decoration(page, cta):
+    expect(cta).to_be_visible()
+    assert cta.evaluate(r"""e=>{
+      const before=getComputedStyle(e,'::before'),after=getComputedStyle(e,'::after'),r=e.getBoundingClientRect();
+      return e.tagName==='A' && e.href.startsWith('https://') && e.target==='_blank' &&
+        e.rel.split(/\s+/).includes('noopener') && e.rel.split(/\s+/).includes('noreferrer') &&
+        e.referrerPolicy==='no-referrer' && r.height>=44 && e.scrollWidth<=e.clientWidth+1 &&
+        !Array.from(e.querySelectorAll('.hm-question')).some(q=>getComputedStyle(q).display!=='none') &&
+        !before.content.includes('?') && !after.content.includes('?') &&
+        after.content!=='none' && after.content!=='normal' &&
+        parseFloat(after.borderTopWidth)>=1 && parseFloat(after.borderRightWidth)>=1 &&
+        after.transform!=='none';
+    }"""),"qualification CTA retains only decorative chevron and real link"
+    # Keyboard focus remains visually apparent on actual interactive elements.
+    page.keyboard.press("Tab")
+    cta.focus()
+    expect(cta).to_be_focused()
+    assert cta.evaluate("""e=>{const s=getComputedStyle(e);return e.matches(':focus-visible') &&
+      s.outlineStyle!=='none' && parseFloat(s.outlineWidth)>=2}"""),"interactive qualification link lost keyboard focus ring"
+
+def assert_map_style_toggle(page, activate):
+    """Exact offline fixture: state, layer identity and request contract."""
+    about=page.locator("#aboutHelpMap")
+    if about.get_attribute("open") is None:activate(about.locator("summary").first)
+    choose=page.locator("#mapBasemap")
+    expect(choose).to_be_visible();expect(choose).to_have_value("dark")
+    assert choose.evaluate("e=>Boolean(e.labels?.length||e.getAttribute('aria-label'))")
+    expect(choose.locator('option[value="dark"]')).to_have_text("Dark map")
+    expect(choose.locator('option[value="light"]')).to_have_text("Light map")
+    expect(page.locator("#map")).to_have_attribute("data-basemap","dark")
+    assert page.evaluate("localStorage.getItem('helpmap-basemap-v1')===null")
+    page.evaluate("""()=>{let layers=[];map.eachLayer(l=>{if(l instanceof L.TileLayer)layers.push(l)});
+        if(layers.length!==1)throw Error('exactly one initial base layer required');window.__fixtureBaseTile=layers[0];}""")
+    def state():
+        return page.evaluate("""()=>{
+            const c=map.getCenter(),tiles=[];map.eachLayer(l=>{if(l instanceof L.TileLayer)tiles.push(l)});
+            const colors=[];searchFootprint?.eachLayer(l=>colors.push(l.options.color));
+            return {lat:c.lat,lng:c.lng,zoom:map.getZoom(),state:selectedState,categories:[...selectedCategories],
+              costs:[...selectedServiceCosts],mode:searchMode,count:document.getElementById('count').textContent,
+              markers:clusters.getLayers().length,layerCount:tiles.length,sameLayer:tiles[0]===window.__fixtureBaseTile,
+              url:tiles[0]?._url,colors:colors.sort(),attribution:map.attributionControl.getContainer().textContent};
+        }""")
+    dark=state()
+    assert dark["layerCount"]==1 and dark["sameLayer"]
+    assert dark["url"]=="https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png"
+    assert dark["colors"]==sorted(["#b4d8ff","#e3f0ff"]),dark
+    assert all(x in dark["attribution"] for x in ("Stadia Maps","OpenMapTiles","OpenStreetMap"))
+    calls=[]
+    def observe(req):
+        path=urlparse(req.url).path
+        if path.startswith("/api/v2/resources/") or path=="/api/v2/statistics":calls.append(path)
+    page.on("request",observe)
+    try:
+        for style,url,colors in (("light","https://tiles.stadiamaps.com/tiles/alidade_bright/{z}/{x}/{y}{r}.png",["#1e579e","#123e79"]),
+                                 ("dark",dark["url"],dark["colors"])):
+            choose.select_option(style)
+            expect(page.locator("#map")).to_have_attribute("data-basemap",style)
+            expect(choose).to_have_value(style)
+            assert page.evaluate("localStorage.getItem('helpmap-basemap-v1')")==style
+            now=state()
+            assert now["url"]==url and now["colors"]==sorted(colors) and now["sameLayer"] and now["layerCount"]==1,now
+            for key in ("lat","lng","zoom","state","categories","costs","mode","count","markers","attribution"):
+                assert now[key]==dark[key],(style,key,dark[key],now[key])
+        page.wait_for_timeout(150)
+        assert not calls,("style-only toggle must not issue resource/statistics requests",calls)
+    finally:
+        page.remove_listener("request",observe)
+        if about.get_attribute("open") is not None:activate(about.locator("summary").first)
+    print("PASS map style toggle: one existing tile layer, exact dark/bright URL, radius colors, unchanged view/search/markers/attribution, no resource API",flush=True)
+
+
 def touch_scroll(context, page, panel):
     """Send browser-level touch input; do not set scrollTop to simulate a swipe."""
     cdp = context.new_cdp_session(page)
@@ -710,6 +789,8 @@ def main():
                             expect(page.locator("#count")).to_have_text("1")
                             result = page.locator(".resource-item")
                             expect(result).to_contain_text(f"{category.title()} QA Fixture")
+                        if name=="iphone-14-portrait":
+                            assert_map_style_toggle(page,activate)
                         expected_result = page.locator(".resource-item")
                         detail_profiles = ("iphone-se", "iphone-se-landscape", "iphone-14-portrait", "iphone-14-landscape")
                         check_compact_detail = compact and name in detail_profiles
@@ -728,6 +809,7 @@ def main():
                         expect(page.locator("#detailCard.active h2")).to_have_text("Wic QA Fixture")
                         expect(page.get_by_role("region", name="Wic QA Fixture")).to_be_visible()
                         expect(page.locator("#resourceDetailTitle")).to_be_focused()
+                        assert_noninteractive_title_focus(page,"#resourceDetailTitle")
                         expect(page.locator("#detailCard .detail-row a[href='https://example.com/source']")).to_have_text("QA fixture only")
                         expect(page.locator("#detailCard")).to_contain_text("2026-12-14")
                         expect(page.locator(".hm-review-info summary")).to_contain_text("Published")
@@ -1078,6 +1160,11 @@ def main():
                             expect(page.locator(".hm-review-info .hm-question")).to_have_count(1)
                             expect(page.locator("#detailAddress + #detailOpeningHours .hm-hours-text")).to_have_text("Mon–Fri 9 am–4 pm")
                             assert cta.evaluate("e=>e.getBoundingClientRect().height>=44 && e.scrollWidth<=e.clientWidth+1")
+                            for lang,label in (("es","Consulta si cumples los requisitos"),("uk","Перевірте, чи відповідаєте вимогам"),("ru","Проверьте, подходите ли вы"),("en","See if you qualify")):
+                                page.evaluate("lang=>HelpMapI18n.setLanguage(lang)",lang)
+                                expect(cta).to_have_text(label)
+                                expect(cta).to_have_attribute("href","https://www.ssa.gov/prepare/check-eligibility-for-benefits")
+                            assert_qualification_decoration(page,cta)
                             capture(page,opts.screenshots,f"{opts.engine}-{name}-ssa-qualification-fixture")
                             activate(page.locator(".detail-back"))
 

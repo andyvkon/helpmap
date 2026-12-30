@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect,sync_playwright
-from mobile_layout_check import start_local_app
+from mobile_layout_check import start_local_app,assert_noninteractive_title_focus,assert_qualification_decoration
 from app import db
 def main():
     with tempfile.TemporaryDirectory() as t,sync_playwright() as pw:
@@ -29,6 +29,8 @@ def main():
                                      (name,category,state,source,source_url,source_id)).lastrowid
                 food=seed_exact(food_row)
                 wioa=seed_exact(wioa_row)
+                ssa=seed_exact(("benefits","SSA qualification layout fixture","IN","Social Security Administration",
+                    "https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html","ssa-layout-fixture"))
                 c.execute("UPDATE grants SET working_hours=? WHERE id=?", ("Mon–Fri 9 am–5 pm; confirm holiday hours", food))
 
             browser=pw.chromium.launch()
@@ -48,6 +50,8 @@ def main():
                 page.goto(base+f"/web/helpmap/resource.html?id={public}&zip=PRIVATE_SYNTHETIC_QUERY#private")
                 expect(page.locator("#resourcePage")).to_be_visible()
                 expect(page.locator("#resourcePageTitle")).to_have_text(title)
+                page.locator("#resourcePageTitle").focus()
+                assert_noninteractive_title_focus(page,"#resourcePageTitle")
                 expect(page.locator("#resourcePageTitle img")).to_have_count(0)
                 expect(page.locator("#resourceFavoriteAction button")).to_have_count(0)
                 expect(page.locator("#resourcePage")).not_to_contain_text("PRIVATE_NOT_PROJECTED")
@@ -86,6 +90,17 @@ def main():
                     page.locator("#helpmapLanguage").select_option(lang)
                     expect(page.locator("#resourceCopy")).to_have_text(label)
                     expect(page.locator("#resourcePageTitle")).to_have_text(title)
+                # Standalone public detail uses the same title/qualification decoration contract.
+                page.goto(base+f"/web/helpmap/resource.html?id={ssa}")
+                expect(page.locator("#resourcePageTitle")).to_have_text("SSA qualification layout fixture")
+                page.locator("#resourcePageTitle").focus()
+                assert_noninteractive_title_focus(page,"#resourcePageTitle")
+                public_cta=page.locator("[data-public-qualification] a")
+                for lang,label in (("es","Consulta si cumples los requisitos"),("uk","Перевірте, чи відповідаєте вимогам"),("ru","Проверьте, подходите ли вы"),("en","See if you qualify")):
+                    page.locator("#helpmapLanguage").select_option(lang)
+                    expect(public_cta).to_have_text(label)
+                    expect(public_cta).to_have_attribute("href","https://www.ssa.gov/prepare/check-eligibility-for-benefits")
+                assert_qualification_decoration(page,public_cta)
                 # Exercise actual public detail rendering, not just program-profile functions.
                 for rid,row,is_food in ((food,food_row,True),(wioa,wioa_row,False)):
                     page.goto(base+f"/web/helpmap/resource.html?id={rid}")
