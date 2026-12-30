@@ -47,6 +47,16 @@ def rgb_css(values):return "rgb("+",".join(str(round(v)) for v in values)+")"
 def over(top,bottom):
     return tuple(top[i]*top[3]+bottom[i]*(1-top[3]) for i in range(3))
 TILE_COLORS=((0,0,0),(255,255,255),(197,218,193),(178,209,228),(112,116,126))
+def settle_paint(page):
+    # The existing reduced-motion CSS sets transition-duration:.01s on all
+    # elements, including controls whose transition-property defaults to all.
+    # Force actual control style once, then allow two rendering frames. Never
+    # retry until a desired color happens to appear; assert the exact paint below.
+    page.evaluate("""async()=>{
+      const selectors='#themeToggle,#locateBtn,#stagingHistoryBadge,#stagingHistoryToggle,#stagingHistoryDismiss,.leaflet-control-zoom a,#findResources,#searchCity,.category-btn';
+      for(const node of document.querySelectorAll(selectors))void getComputedStyle(node).backgroundColor;
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+    }""")
 def check_visual_pair(page,sel):
     data=page.locator(sel).first.evaluate("""node=>{
       const fg=getComputedStyle(node);let n=node;const layers=[];let opacity=1;
@@ -103,8 +113,11 @@ def check_map_refinement(page):
     enabled=button.is_enabled()
     try:
         button.evaluate("e=>e.disabled=true")
+        settle_paint(page)
         check_visual_pair(page,"#findResources")
-    finally:button.evaluate("(e,enabled)=>e.disabled=!enabled",enabled)
+    finally:
+        button.evaluate("(e,enabled)=>e.disabled=!enabled",enabled)
+        settle_paint(page)
     # Borders are intentional inset strokes (do not resize the tile grid).
     for sel in (".category-btn:not(.active)",".category-btn.active","#findResources"):
         paint=page.locator(sel).first.evaluate("""e=>[getComputedStyle(e).boxShadow,getComputedStyle(e).backgroundColor]""")
@@ -120,6 +133,8 @@ def check_map_overlay_refinement(page):
         data=page.locator(sel).first.evaluate("""(e,owner)=>({fg:getComputedStyle(e).color,
           bg:getComputedStyle(document.querySelector(owner)).backgroundColor,
           opacity:Number(getComputedStyle(e).opacity)})""",owner)
+        if sel=="#themeToggle":
+            assert rgba(data["fg"])==(38.,62.,80.,1.) and rgba(data["bg"])==(230.,238.,242.,.96),(sel,data)
         assert data["opacity"]==1 and .9<=rgba(data["bg"])[3]<1,(sel,data)
         ratios=[]
         for tile in TILE_COLORS:
@@ -130,16 +145,22 @@ def check_map_overlay_refinement(page):
     enabled=nearby.is_enabled()
     try:
         nearby.evaluate("e=>e.disabled=true")
+        settle_paint(page)
         data=nearby.evaluate("""e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor,Number(getComputedStyle(e).opacity)]""")
         assert data[2]==1 and min(contrast(data[0],rgb_css(over(rgba(data[1]),tile))) for tile in TILE_COLORS)>=4.5,data
-    finally:nearby.evaluate("(e,enabled)=>e.disabled=!enabled",enabled)
+    finally:
+        nearby.evaluate("(e,enabled)=>e.disabled=!enabled",enabled)
+        settle_paint(page)
     zoom=page.locator(".leaflet-control-zoom-in")
     was_disabled=zoom.evaluate("e=>e.classList.contains('leaflet-disabled')")
     try:
         zoom.evaluate("e=>e.classList.add('leaflet-disabled')")
+        settle_paint(page)
         data=zoom.evaluate("""e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor,Number(getComputedStyle(e).opacity)]""")
         assert data[2]==1 and min(contrast(data[0],rgb_css(over(rgba(data[1]),tile))) for tile in TILE_COLORS)>=4.5,data
-    finally:zoom.evaluate("(e,v)=>e.classList.toggle('leaflet-disabled',v)",was_disabled)
+    finally:
+        zoom.evaluate("(e,v)=>e.classList.toggle('leaflet-disabled',v)",was_disabled)
+        settle_paint(page)
 DARK_PALETTE_SELECTORS=("#stateFieldLabel","#cityFieldLabel","#stateDrop","#cityDrop","#stateInput","#searchCity",
     "#findResources",".category-btn.active",".category-btn:not(.active)",".cat-icon","#themeToggle","#locateBtn",
     "#stagingHistoryBadge","#stagingHistoryToggle",".leaflet-control-zoom-in")
@@ -154,6 +175,7 @@ def dark_palette(page):
 def check_theme(page,kind):
     expect(page.locator("html")).to_have_attribute("data-hm-theme",kind)
     assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")==kind
+    settle_paint(page)
 with sync_playwright() as pw:
     browser=getattr(pw,a.engine).launch()
     for profile in ("desktop","iphone14"):
@@ -215,6 +237,7 @@ with sync_playwright() as pw:
             page.screenshot(path=str(a.screenshots/f"{a.engine}-{profile}-search-refinement.png"))
         # Both captures precede the added acceptance assertions so the exact
         # unpatched baseline can be captured, then fail as expected.
+        settle_paint(page)
         check_map_overlay_refinement(page)
         check_map_refinement(page)
         for sel in ("#themeToggle","#locateBtn","#findResources","#resetFilters",".category-btn","#stateInput","#aboutHelpMap > summary"):
