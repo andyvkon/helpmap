@@ -57,10 +57,14 @@ def main():
                 # Explicit all-state selection and map browse; no nearby ZIP search.
                 page.locator("#resetFilters").click()
                 page.locator("#nationalOverview").click()
-                about=page.locator("#aboutHelpMap")
-                if about.get_attribute("open") is None:about.locator(":scope > summary").click()
-                coverage=page.locator("#coverageStates")
-                if coverage.get_attribute("open") is None:coverage.locator(":scope > summary").click()
+                # Nationwide coverage is now a normal drawer disclosure,
+                # opened by the actual results count link (not About).
+                page.wait_for_function("searchMode==='overview' && Boolean(coverageSnapshot) && !selectedCategories.length && !selectedServiceCosts.length")
+                expect(page.locator("#coverageDisclosure")).to_be_hidden()
+                page.locator("#resultsLink").click()
+                expect(page.locator("#coverageDisclosure")).to_be_visible()
+                expect(page.locator("#coverageStates")).to_have_js_property("open",True)
+                expect(page.locator("#coverageStates summary")).to_be_focused()
                 page.locator("#coverageStateList button").filter(has_text=re.compile("^IL$")).click()
                 # Actual state click arms browse, then put fixture points in view.
                 page.evaluate("map.setView([42.115,-88.016],12,{animate:false})")
