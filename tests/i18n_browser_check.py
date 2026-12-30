@@ -58,12 +58,28 @@ def assert_copy(page, language):
     expect(page.locator("#findResources")).to_have_text(find)
     expect(page.locator("[data-type=food] .category-label")).to_have_text(food)
     labels = {
-        "en": ("All categories", "All resources", "Free services"),
-        "es": ("Todas las categorías", "Todos los recursos", "Servicios gratuitos"),
-        "uk": ("Усі категорії", "Усі ресурси", "Безоплатні послуги"),
-        "ru": ("Все категории", "Все ресурсы", "Бесплатные услуги"),
+        "en": ("All categories", "All Resources", "Confirmed Free"),
+        "es": ("Todas las categorías", "Todos los recursos", "Gratis confirmado"),
+        "uk": ("Усі категорії", "Усі ресурси", "Підтверджено: безоплатно"),
+        "ru": ("Все категории", "Все ресурсы", "Подтверждено: бесплатно"),
     }
     category_all, cost_all, cost_free = labels[language]
+    note = {
+        "en": "Cost not yet confirmed does not mean paid.",
+        "es": "Un costo sin confirmar no significa que sea de pago.",
+        "uk": "Непідтверджена вартість не означає, що послуга платна.",
+        "ru": "Неподтверждённая стоимость не означает, что услуга платная.",
+    }[language]
+    expect(page.locator("#serviceFilterNote")).to_have_text(note)
+    expect(page.locator('[data-service-cost="free"]')).to_have_attribute("aria-describedby","serviceFreeScope")
+    scope = {
+        "en": "Only listed services with confirmed free cost are included.",
+        "es": "Solo se incluyen servicios cuya gratuidad está confirmada.",
+        "uk": "Лише послуги, безоплатність яких підтверджено.",
+        "ru": "Только услуги, бесплатность которых подтверждена.",
+    }[language]
+    expect(page.locator("#serviceFreeScope")).to_have_text(scope)
+    assert page.locator(".hm-service-filter-chips button").evaluate_all("(buttons)=>buttons.length===2 && buttons.every(b=>b.scrollWidth<=b.clientWidth+1 && b.getBoundingClientRect().height>=44)")
     expect(page.locator('[data-type="all"] .category-label')).to_have_text(category_all)
     expect(page.locator('[data-service-cost="all"] [data-i18n="serviceFilterAll"]')).to_have_text(cost_all)
     expect(page.locator('[data-service-cost="free"] [data-i18n="serviceFilterFree"]')).to_have_text(cost_free)
@@ -216,7 +232,7 @@ def main():
             expect(free_tab).to_have_attribute("aria-pressed","true")
             expect(page.locator('[data-service-cost="all"]')).to_have_attribute("aria-pressed","false")
             expect(page.locator('[data-type="all"] .category-label')).to_have_text("All categories")
-            expect(page.locator('[data-service-cost="free"] [data-i18n="serviceFilterFree"]')).to_have_text("Free services")
+            expect(page.locator('[data-service-cost="free"] [data-i18n="serviceFilterFree"]')).to_have_text("Confirmed Free")
             if opts.screenshots:
                 page.locator("#serviceFilterHeading").evaluate("(e)=>e.scrollIntoView({block:'start'})")
                 page.screenshot(path=opts.screenshots / f"{opts.engine}-iphone14-distinct-filter-labels-after.png",

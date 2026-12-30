@@ -58,10 +58,18 @@ def check_category_options(browser, base, profile, viewport):
         page.route("**/*",empty_review_feed)
         page.goto(base+"/community-reviews")
         expect(page.locator("#reviewHeading")).to_have_text(HEADINGS["en"][0])
+        active=page.locator("nav span.hm-nav-community[aria-current=page]")
+        expect(active).to_have_count(1)
+        assert active.get_attribute("href") is None
+        expect(page.locator("nav a.hm-nav-professional")).to_have_count(1)
         expect(page.locator("#more")).not_to_be_disabled()
         category=page.locator("#category")
         for lang_index,lang in enumerate(("en","es","uk","ru")):
             page.locator("#helpmapLanguage").select_option(lang)
+            expect(active.locator("small")).to_have_text(("Current page","Página actual","Поточна сторінка","Текущая страница")[lang_index])
+            before=(page.url,len(requests))
+            active.click()
+            assert (page.url,len(requests))==before
             for key,labels in CATEGORY_LABELS.items():
                 option=category.locator(f'option[value="{key}"]')
                 expect(option).to_have_count(1)
@@ -125,6 +133,8 @@ def main():
                     assert page.evaluate("document.documentElement.lang")== "en"
                     # A direct review link from map cards retains the resource context.
                     page.goto(base+"/web/helpmap/reviews.html?kind=community&resource_id=17")
+                    expect(page.locator("nav a.hm-nav-community")).to_have_count(1)
+                    expect(page.locator("nav [aria-current=page]")).to_have_count(0)
                     expect(page.locator("#resourceContext")).to_contain_text("17")
                     expect(page.locator("#filter")).to_be_hidden()
                     expect(page.locator("#results")).to_contain_text("Resource: #17")
@@ -169,6 +179,8 @@ def main():
                     assert posts[-1]==first,"language switch does not alter moderation payload or retry UUID"
 
                     page.goto(base+"/professional-reviews")
+                    expect(page.locator("nav span.hm-nav-professional[aria-current=page]")).to_have_count(1)
+                    expect(page.locator("nav a.hm-nav-community")).to_have_count(1)
                     expect(page.locator("#reviewHeading")).to_have_text(HEADINGS["es"][1])
                     expect(page.locator("#expertFields")).to_be_visible()
                     expect(page.locator("#results")).to_contain_text(ORGANIZATION)

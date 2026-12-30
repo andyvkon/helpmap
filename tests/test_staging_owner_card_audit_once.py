@@ -70,4 +70,56 @@ class Once(unittest.TestCase):
                 loader.exec_module(module);self.assertEqual(module.VALUE,"verified bytes")
                 with self.assertRaisesRegex(a.AuditError,"UNREVIEWED_APP_IMPORT"):loader.find_spec("app.other")
                 self.assertIsNone(loader.find_spec("json"))
+
+class ReasonBreakdown(unittest.TestCase):
+    def snapshot(self):
+        # Deliberate sentinel in raw ID/state/extra metadata. These are never copied.
+        def row(cat,status,fav,share,nav,hours):
+            vals=[fav,share,nav,nav,nav,hours]
+            return ["QA_SECRET_ID",cat,"QA_SECRET_STATE",status,*[x[0] for x in vals],*[x[1] for x in vals]]
+        fa=("Available","FAVORITE_POLICY_ALLOWED")
+        ff=("Fail","PUBLIC_FAVORITE_POLICY_MISMATCH")
+        fu=("Unknown","FAVORITE_UNPROVEN_CLIENT_SERVER")
+        sa=("Available","OFFICIAL_PROVIDER_POLICY")
+        su=("Unknown","HUD_RUNTIME_LOOKUP_REQUIRED")
+        na=("Available","EXACT_PUBLIC_POLICY")
+        nu=("Unknown","HUD_RUNTIME_LOOKUP_REQUIRED")
+        nf=("Fail","PUBLIC_ADDRESS_FORMAT")
+        ha=("Unknown","NO_CONFIRMED_HOURS")
+        hp=("Unknown","REPORTED_ONLY_NOT_CONFIRMED")
+        p=("Protected","PROTECTED_OR_SENSITIVE")
+        rows=[row("legal","draft",ff,sa,na,ha) for _ in range(6)] + [row("affordable-housing","draft",fu,su,nu,hp) for _ in range(8)] + [row("food","published",fa,("Available","PUBLIC_DETAIL_POLICY"),nf,ha),row("domestic-violence","draft",p,p,p,p)]
+        x=fixture();x.update(rows=rows,mapped=len(rows),explicitly_protected_ledger_rows=1)
+        x["counts"]={f:{o:sum(r[i+4]==o for r in rows) for o in a.OUTCOMES} for i,f in enumerate(a.FEATURES)}
+        x["backend_crosscheck"]={"rows":len(rows),"backend_favorites_map_allowed":1,"backend_directions_200":6,"backend_directions_404":9,"published_rows":1}
+        return x
+    def test_reason_exact_reconciliation_and_privacy(self):
+        x=self.snapshot();got=a.policy_reasons(x,a.aggregate(x,SHA));blob=json.dumps(got)
+        self.assertNotIn("QA_SECRET",blob);self.assertNotIn("domestic-violence",blob)
+        self.assertIn({"feature":"favorite","outcome":"Fail","reason":"PUBLIC_FAVORITE_POLICY_MISMATCH","status":"draft","category":"legal","count":6},got["actionable_categories"])
+        self.assertIn({"feature":"navigation","outcome":"Unknown","reason":"HUD_RUNTIME_LOOKUP_REQUIRED","status":"draft","category":"affordable-housing","count":8},got["actionable_categories"])
+        self.assertIn({"feature":"navigation","outcome":"Fail","reason":"PUBLIC_ADDRESS_FORMAT","status":"published","category":"SMALL_CELLS","count":1},got["actionable_categories"])
+    def test_reject_untrusted_labels_and_navigation_mismatch(self):
+        for index,value in [(1,"QA_SECRET_CATEGORY"),(3,"QA_SECRET_STATUS"),(10,"QA_SECRET_REASON"),(7,"Unknown"),(14,"QA_SECRET_REASON")]:
+            x=self.snapshot();x["rows"][0][index]=value
+            with self.assertRaises(a.AuditError):a.policy_reasons(x,a.aggregate(x,SHA))
+    def test_reason_totals_must_equal_prior_aggregate(self):
+        x=self.snapshot();x["rows"][0][4]="Available";x["rows"][0][10]="FAVORITE_POLICY_ALLOWED"
+        with self.assertRaises(a.AuditError):a.policy_reasons(x,a.aggregate(x,SHA))
+
+
+class LegalBreakdown(unittest.TestCase):
+    def test_legal_fixed_enum_and_no_commercial_inference(self):
+        x=ReasonBreakdown().snapshot()
+        x["legal_summary"]=[{"family":f,"status":s,"cost":c,"count":6 if (f,s,c)==("OTHER_OR_UNKNOWN","draft","unknown") else 0} for f in a.LEGAL_FAMILIES for s in a.LEGAL_STATUSES for c in a.LEGAL_COSTS]
+        got=a.legal_breakdown(x);self.assertEqual(got["mapped_legal"],6)
+        self.assertIsNone(got["commercial_only"]["proven_count"])
+        self.assertTrue(got["unknown_is_not_commercial"])
+        self.assertNotIn("QA_SECRET",json.dumps(got))
+        x["legal_summary"][0]["family"]="QA_SECRET"
+        with self.assertRaises(a.AuditError):a.legal_breakdown(x)
+    def test_legal_must_reconcile(self):
+        x=ReasonBreakdown().snapshot();x["legal_summary"]=[{"family":f,"status":s,"cost":c,"count":0} for f in a.LEGAL_FAMILIES for s in a.LEGAL_STATUSES for c in a.LEGAL_COSTS]
+        with self.assertRaises(a.AuditError):a.legal_breakdown(x)
+
 if __name__=="__main__":unittest.main()

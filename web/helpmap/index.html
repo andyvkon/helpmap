@@ -186,10 +186,11 @@
     .hm-service-filter-heading { color:#dbe6f6; font-size:13px; font-weight:600; margin:0 0 6px; }
     .hm-service-filter-chips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
     .hm-service-filter-chips button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; min-height:44px; border:1px solid #71809f; border-radius:10px; color:#dbe6f7; background:#202a3d; padding:7px 4px; font:inherit; font-size:13px; line-height:1.2; text-align:center; overflow-wrap:anywhere; cursor:pointer; }
+    .hm-service-filter-chips button > span:last-child { min-width:0; overflow-wrap:anywhere; }
     .hm-service-filter-chips button [aria-hidden="true"] { font-size:15px; line-height:1; flex-shrink:0; }
     .hm-service-filter-chips button[aria-pressed="true"] { background:#23473d; color:#bcebd3; border-color:#a8e3c2; font-weight:700; }
     .hm-service-filter-chips button:focus-visible { outline:2px solid #87dace; outline-offset:2px; }
-    .hm-service-filter-note { margin:5px 0 0; color:#bac5d8; font-size:11px; line-height:1.35; }
+    .hm-service-filter-note { margin:5px 0 0; color:#bac5d8; font-size:12px; line-height:1.35; }
     .hm-detail-status-line { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:5px 12px; }
     .hm-detail-status-line .hm-review-info { margin:0 0 0 auto; min-width:0; max-width:100%; }
     .hm-detail-status-line .hm-service-status { text-align:left; padding:8px 0; color:#c7d4e6; font-size:12px; line-height:1.4; }
@@ -1403,10 +1404,11 @@
     <section class="hm-service-filter" aria-labelledby="serviceFilterHeading">
       <p class="hm-service-filter-heading" id="serviceFilterHeading" data-i18n="serviceFilterHeading">Service cost</p>
       <div class="hm-service-filter-chips" role="group" aria-labelledby="serviceFilterHeading" aria-describedby="serviceFilterNote serviceUnknownCount">
-        <button type="button" data-service-cost="all" aria-pressed="true"><span aria-hidden="true">≡</span><span data-i18n="serviceFilterAll">All resources</span></button>
-        <button type="button" data-service-cost="free" aria-pressed="false"><span aria-hidden="true">✓</span><span data-i18n="serviceFilterFree">Free services</span></button>
+        <button type="button" data-service-cost="all" aria-pressed="true"><span aria-hidden="true">≡</span><span data-i18n="serviceFilterAll">All Resources</span></button>
+        <button type="button" data-service-cost="free" aria-pressed="false" aria-describedby="serviceFreeScope"><span aria-hidden="true">✓</span><span data-i18n="serviceFilterFree">Confirmed Free</span></button>
       </div>
-      <p class="hm-service-filter-note" id="serviceFilterNote" data-i18n="serviceFilterNote"></p>
+      <p class="hm-service-filter-note" id="serviceFilterNote" data-i18n="serviceFilterNote">Cost not yet confirmed does not mean paid.</p>
+      <span class="visually-hidden" id="serviceFreeScope" data-i18n="serviceFreeScope">Only listed services with confirmed free cost are included.</span>
       <p class="hm-service-filter-note" id="serviceUnknownCount" aria-live="polite" hidden></p>
     </section>
     <div class="category-controls">
@@ -1658,7 +1660,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261230-privacy"></script>
+  <script src="./i18n.js?v=20261230-cost-label"></script>
   <script src="./cost-guidance.js?v=20261229-free116"></script>
   <script src="./opening-hours.js?v=20261227-card-compact"></script>
   <script src="./resource-link.js?v=20261228-card-intake-return"></script>

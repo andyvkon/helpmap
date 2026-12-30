@@ -106,4 +106,25 @@ class AuditTest(unittest.TestCase):
   for i in range(1,10):
    self.assertEqual(self.client.post("/api/v2/resources/staging-directions",json={"resource_id":i}).status_code,200)
    self.assertEqual(r["rows"][i-1][6:9],[audit.A]*3)
+
+ def test_optional_legal_source_family_summary_and_reconciliation(self):
+  self.seed(1,category="legal",source_name="U.S. DOJ EOIR Recognized Organizations Roster",source_url="https://www.justice.gov/eoir/media/1398081/dl?inline=")
+  self.seed(2,category="legal",source_name="Legal Services Corporation",source_url="https://www.lsc.gov/themes/lsc/scripts/find-legal-aid-leaflet/Programs.json",title="603 Legal Aid",state="NH",source_record_id="lsc:NH-1")
+  self.seed(3,category="legal",source_name="Legal Aid of West Virginia",source_url="https://legalaidwv.org/about-us/our-locations/")
+  self.seed(4,category="legal",source_name="Legal Services Corporation",source_url="https://example.invalid")
+  self.seed(5,category="legal",status="published",source_name="QA_SECRET_COMMERCIAL")
+  self.seed(6,category="jobs")
+  before=self.path.read_bytes()
+  data=audit.scan(include_legal_summary=True)
+  self.assertEqual(len(data["legal_summary"]),32)
+  counts={(x["family"],x["status"],x["cost"]):x["count"] for x in data["legal_summary"]}
+  self.assertEqual(sum(counts.values()),5)
+  self.assertEqual(counts[("EOIR_RECOGNIZED_NONPROFIT_ROSTER","draft","unknown")],1)
+  self.assertEqual(counts[("LSC_PUBLIC_LEGAL_AID_DIRECTORY","draft","free")],1)
+  self.assertEqual(counts[("REGIONAL_LEGAL_AID","draft","unknown")],1)
+  self.assertEqual(counts[("OTHER_OR_UNKNOWN","draft","unknown")],1)
+  self.assertEqual(counts[("OTHER_OR_UNKNOWN","published","unknown")],1)
+  self.assertNotIn("QA_SECRET",json.dumps(data["legal_summary"]))
+  self.assertNotIn("legal_summary",audit.scan())
+  self.assertEqual(self.path.read_bytes(),before)
 if __name__=="__main__":unittest.main()

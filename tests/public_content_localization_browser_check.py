@@ -66,6 +66,8 @@ def run(engine: str):
             expect(page.locator("html")).to_have_attribute("lang", "en")
             expect(page.locator("h1")).to_have_text(EXPECTED["impact.html"][0])
             checks = 0
+            navigation_checks = 0
+            current_labels = ("Current page","Página actual","Поточна сторінка","Текущая страница")
             for index, lang in enumerate(("en", "es", "uk", "ru")):
                 page.goto(base + "impact.html")
                 page.locator("#outcome-help").select_option("true")
@@ -88,6 +90,19 @@ def run(engine: str):
                         el=>el.textContent===HelpMapPublicContent.t(el.dataset.pageText))""")
                     if filename == "impact.html":
                         page.wait_for_function("!document.getElementById('outcome-summary').hasAttribute('data-page-text')")
+                        page.locator("#outcome-help").select_option("true")
+                        page.locator("#outcome-consent").check()
+                        active = page.locator('nav [aria-current="page"]')
+                        expect(active).to_have_count(1)
+                        expect(active.locator("small")).to_have_text(current_labels[index])
+                        assert active.evaluate("(el)=>el.tagName==='SPAN' && !el.hasAttribute('href') && el.tabIndex===-1 && getComputedStyle(el).cursor==='default'")
+                        before = (page.url,page.evaluate("history.length"),len(requests))
+                        active.tap()
+                        assert (page.url,page.evaluate("history.length"),len(requests)) == before
+                        expect(page.locator("#outcome-help")).to_have_value("true")
+                        expect(page.locator("#outcome-consent")).to_be_checked()
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                        navigation_checks += 1
                         assert ("anonymous affirmative reports" in page.locator("#outcome-summary").inner_text()) == (lang=="en")
                         assert page.locator("#outcome-consent").count() == 1
                         assert not page.get_by_text("Mission and evaluation notes are in English.",exact=False).count()
@@ -99,6 +114,28 @@ def run(engine: str):
                         assert page.locator("#developmentMilestones a").count() >= 8
                         first = page.locator("#developmentMilestones>li strong").first.inner_text()
                         assert (first == "Match counts to the search area") == (lang == "en")
+                        active = page.locator('nav [aria-current="page"]')
+                        expect(active.locator("small")).to_have_text(current_labels[index])
+                        assert active.evaluate("(el)=>el.tagName==='SPAN' && !el.hasAttribute('href') && el.tabIndex===-1")
+                        before = (page.url,page.evaluate("history.length"))
+                        active.tap()
+                        assert (page.url,page.evaluate("history.length"))==before
+                        page.locator("nav a[href='./impact.html']").tap()
+                        expect(page.locator("h1")).to_have_text(EXPECTED["impact.html"][index])
+                        other_index=(index+1)%4
+                        other_lang=("en","es","uk","ru")[other_index]
+                        page.locator("#helpmapLanguage").select_option(other_lang)
+                        page.go_back()
+                        expect(page.locator("h1")).to_have_text(EXPECTED["roadmap.html"][other_index])
+                        expect(page.locator("#helpmapLanguage")).to_have_value(other_lang)
+                        page.locator("#helpmapLanguage").select_option(lang)
+                        page.go_forward()
+                        expect(page.locator("h1")).to_have_text(EXPECTED["impact.html"][index])
+                        expect(page.locator("#helpmapLanguage")).to_have_value(lang)
+                        page.go_back()
+                        expect(page.locator("h1")).to_have_text(EXPECTED["roadmap.html"][index])
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                        navigation_checks += 1
                     elif filename == "services.html":
                         expect(page.locator("#directory-links li").first).to_be_visible()
                         assert page.locator("#directory-links a").first.get_attribute("href").startswith("https://")
@@ -112,6 +149,7 @@ def run(engine: str):
                         page.locator("#breakdown").select_option("category")
                         assert page.locator("#rows th").inner_text() != "jobs"
                     checks += 1
+            assert navigation_checks == 8, navigation_checks
             assert not errors, errors
             browser.close()
             print(f"{engine}: {checks}/16 locale/page checks passed incl. true navigation, form state, no refetch, dynamic summaries, exact source names.")

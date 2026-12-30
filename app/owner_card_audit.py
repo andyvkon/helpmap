@@ -193,7 +193,25 @@ def revision():
 def input_hashes():
     return tuple(hashlib.sha256((staging_preview.DATA/name).read_bytes()).hexdigest() for name in ("approved_draft_fingerprints.txt","withdrawn_draft_fingerprints.txt"))
 
-def scan():
+LEGAL_FAMILIES=("EOIR_RECOGNIZED_NONPROFIT_ROSTER","LSC_PUBLIC_LEGAL_AID_DIRECTORY","REGIONAL_LEGAL_AID","OTHER_OR_UNKNOWN")
+LEGAL_COSTS=("free","paid","copay","unknown")
+LEGAL_STATUSES=("draft","published")
+REGIONAL_LEGAL_SOURCES=frozenset({
+    ("Legal Aid of West Virginia","https://legalaidwv.org/about-us/our-locations/"),
+    ("Nevada Legal Services","https://nevadalegalservices.org/contact/"),
+    ("Legal Aid Center of Southern Nevada","https://www.lacsn.org/what-we-do/direct-representation/immigration"),
+})
+def legal_family(row):
+    """Exact source family only; not a claim of current provider fee or affiliation."""
+    name,url=text(row,"source_name"),text(row,"source_url")
+    if name in {"U.S. DOJ EOIR Recognized Organizations Roster","U.S. DOJ Executive Office for Immigration Review"} and re.fullmatch(r"https://www\.justice\.gov/eoir/media/1398081/dl\?inline(?:=|#page=[0-9]{1,4})?",url):
+        return LEGAL_FAMILIES[0]
+    if name=="Legal Services Corporation" and url=="https://www.lsc.gov/themes/lsc/scripts/find-legal-aid-leaflet/Programs.json":
+        return LEGAL_FAMILIES[1]
+    if (name,url) in REGIONAL_LEGAL_SOURCES:return LEGAL_FAMILIES[2]
+    return LEGAL_FAMILIES[3]
+
+def scan(*,include_legal_summary=False):
     staging_review_import.staging_only()
     head=revision();before_files=input_hashes()
     approve=set((staging_preview.DATA/"approved_draft_fingerprints.txt").read_text().splitlines())
@@ -221,6 +239,7 @@ def scan():
         result=[];summaries={key:collections.Counter() for key in FEATURES}
         backend_counts=collections.Counter()
         free_counts=collections.Counter()
+        legal_counts=collections.Counter()
         ledger_bound_count=0
         explicitly_protected_count=0
         cur=conn.execute(sql)
@@ -241,7 +260,13 @@ def scan():
             for key,value in zip(FEATURES,item[4:10]):summaries[key][value]+=1
             backend_counts["rows"]+=1;backend_counts["backend_favorites_map_allowed"]+=bool(backend)
             backend_counts["backend_directions_200"]+=bool(direction);backend_counts["backend_directions_404"]+=bool(row["status"]=="draft" and not direction);backend_counts["published_rows"]+=bool(row["status"]=="published")
-            if text(row,"state").upper() in STATES_DC and service_cost(*(row[k] for k in ("category","title","state","source_name","source_url","source_record_id")))=="free":
+            cost=service_cost(*(row[k] for k in ("category","title","state","source_name","source_url","source_record_id")))
+            if include_legal_summary and lower_cat(row)=="legal":
+                # Fixed enums only. No name/title/URL, record identity, or raw ledger.
+                if cost not in LEGAL_COSTS or row["status"] not in LEGAL_STATUSES:
+                    raise HTTPException(503,"Legal summary contract mismatch")
+                legal_counts[(legal_family(row),row["status"],cost)]+=1
+            if text(row,"state").upper() in STATES_DC and cost=="free":
                 free_counts["rows"]+=1;free_counts["backend_favorites_map_allowed"]+=bool(backend)
                 free_counts["backend_directions_200"]+=bool(direction);free_counts["backend_directions_404"]+=bool(row["status"]=="draft" and not direction);free_counts["published_rows"]+=bool(row["status"]=="published")
         while batch:=cur.fetchmany(BATCH):
@@ -257,11 +282,15 @@ def scan():
         finish(row,ledger,ledger_unknown)
         if len(result)!=total:raise HTTPException(503,"Audit population reconciliation failed")
         if revision()!=head or input_hashes()!=before_files:raise HTTPException(503,"Audit code or scope changed during scan")
-        return {"schema_version":1,"revision":head,"sampled_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        snapshot={"schema_version":1,"revision":head,"sampled_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 "basis":"Read-only snapshot; deterministic policy assessment, not browser DOM or external navigation verification",
                 "quick_check":"ok","mapped":total,"features":list(FEATURES),"counts":{k:{s:v.get(s,0) for s in (A,F,P,U)} for k,v in summaries.items()},
                 "backend_crosscheck":dict(backend_counts),"free_backend_crosscheck":dict(free_counts),"ledger_bound_unknown_rows":ledger_bound_count,"explicitly_protected_ledger_rows":explicitly_protected_count,"rows":result,
                 "columns":["public_resource_id","category","state","status",*FEATURES,*[k+"_reason" for k in FEATURES]]}
+        if include_legal_summary:
+            snapshot["legal_summary"]=[{"family":f,"status":s,"cost":c,"count":legal_counts[(f,s,c)]}
+                for f in LEGAL_FAMILIES for s in LEGAL_STATUSES for c in LEGAL_COSTS]
+        return snapshot
     except sqlite3.Error:raise HTTPException(503,"Audit snapshot unavailable") from None
     finally:conn.close()
 

@@ -44,12 +44,18 @@
   background:#235342;
   color:#fff;
 }
-.hm-nav-link[aria-current="page"] {
-  border-color:#b9d0fb;
-  background:#395572;
-  color:#fff;
-  text-decoration:underline;
-  text-underline-offset:3px;
+.hm-nav-link[aria-current="page"], .hm-nav-link[aria-current="page"]:hover {
+  border:2px solid #8fd8b8;
+  background:#214b3b;
+  color:#f0fff7;
+  text-decoration:none;
+  cursor:default;
+}
+.hm-nav-current-label { display:flex; flex-direction:column; gap:2px; }
+.hm-nav-current-label > small { font-size:.73em; font-weight:500; color:#d7efe4; }
+@media (forced-colors:active) {
+  .hm-nav-link[aria-current="page"], .hm-nav-link[aria-current="page"]:hover { color:CanvasText; border-color:CanvasText; background:Canvas; }
+  .hm-nav-current-label > small { color:CanvasText; }
 }
 .hm-nav-link:focus-visible {
   outline:2px solid #f3ce7c;

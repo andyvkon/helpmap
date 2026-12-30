@@ -3,7 +3,7 @@
 No owner/admin credential is read, no public HTTP route is invoked, no raw row is
 written/logged. The same audited read-only snapshot function is called directly.
 """
-import hashlib,importlib.abc,importlib.util,json,os,pathlib,pwd,re,resource,secrets,subprocess,sys,time
+import collections,hashlib,importlib.abc,importlib.util,json,os,pathlib,pwd,re,resource,secrets,subprocess,sys,time
 APP=pathlib.Path("/srv/helpmap-staging/app")
 DATA=pathlib.Path("/srv/helpmap-staging/data/data.db")
 SCRIPT="tests/staging_owner_card_audit_once.py"
@@ -123,6 +123,93 @@ def aggregate(snapshot,expected):
             "ledger_bound_unknown_rows":bound,"explicitly_protected_ledger_rows":protected,
             "backend_counters_complete":bound==0,"owner_rows_emitted":False}
 
+# Fixed enums from app/owner_card_audit.py and canonical resource_categories.
+# Do not copy state, ID, source names, or arbitrary reason labels from rows.
+CATEGORIES=frozenset("""food shelter medical free-clinics medical-financial-assistance health-insurance-enrollment legal jobs clothing wic emergency-shelter affordable-housing rental-assistance mental-health substance-use dental refugee childcare snap utility transportation education financial tax-preparation veterans disability domestic-violence benefits OTHER""".split())
+REASON_CONTRACT={
+    "favorite":{
+        "Available":{"FAVORITE_POLICY_ALLOWED"},
+        "Fail":{"PUBLIC_FAVORITE_POLICY_MISMATCH"},
+        "Protected":{"PROTECTED_OR_SENSITIVE","PUBLIC_FAVORITE_PROOF_REQUIRED"},
+        "Unknown":{"LEDGER_BOUND_OR_UNAVAILABLE","FAVORITE_UNPROVEN_CLIENT_SERVER"}},
+    "share":{
+        "Available":{"PUBLIC_DETAIL_POLICY","OFFICIAL_PROVIDER_POLICY"},
+        "Fail":{"PUBLIC_PROVIDER_OR_ADDRESS_INVALID"},
+        "Protected":{"PROTECTED_OR_SENSITIVE","PUBLIC_DIRECTION_PROOF_REQUIRED"},
+        "Unknown":{"LEDGER_BOUND_OR_UNAVAILABLE","HUD_RUNTIME_LOOKUP_REQUIRED"}},
+    "navigation":{
+        "Available":{"EXACT_PUBLIC_POLICY"},
+        "Fail":{"PUBLIC_ADDRESS_FORMAT"},
+        "Protected":{"PROTECTED_OR_SENSITIVE","PUBLIC_DIRECTION_PROOF_REQUIRED"},
+        "Unknown":{"LEDGER_BOUND_OR_UNAVAILABLE","HUD_RUNTIME_LOOKUP_REQUIRED"}},
+    "confirmed_hours":{
+        "Available":set(),"Fail":set(),"Protected":{"PROTECTED_OR_SENSITIVE"},
+        "Unknown":{"REPORTED_ONLY_NOT_CONFIRMED","NO_CONFIRMED_HOURS"}},
+}
+def policy_reasons(snapshot,summary):
+    """Aggregate exact existing deterministic reason codes; no row or ID output.
+
+    Google/Apple/address use identical predicates, so aggregate once and reconcile
+    all three. Category-level counts are limited to Fail/Unknown for actionable
+    categories; no state, confidential/protected category, or source grouping.
+    Small category cells are combined (threshold five) to avoid singling out
+    rare resources. Totals retain all rows.
+    """
+    selected=(("favorite",4,10),("share",5,11),("navigation",6,12),("confirmed_hours",9,15))
+    all_reasons={key:collections.Counter() for key,_,_ in selected}
+    grouped=collections.Counter()
+    for row in snapshot["rows"]:
+        require(type(row) is list and len(row)==16,"REASON_ROW_SHAPE")
+        cat,status=row[1],row[3]
+        require(type(cat) is str and cat in CATEGORIES and status in ("draft","published"),"REASON_ROW_CONTRACT")
+        require(row[6]==row[7]==row[8] and row[12]==row[13]==row[14],"NAV_REASON_MISMATCH")
+        for key,vi,ri in selected:
+            outcome,reason=row[vi],row[ri]
+            require(type(outcome) is str and outcome in OUTCOMES and type(reason) is str and reason in REASON_CONTRACT[key][outcome],"REASON_ENUM_CONTRACT")
+            all_reasons[key][(outcome,reason)]+=1
+            # Do not group Protected rows, nor repeat huge hours-only category
+            # distribution (global confirmed-hours reason split is enough).
+            if outcome in ("Fail","Unknown") and key!="confirmed_hours":
+                grouped[(key,outcome,reason,status,cat)]+=1
+    for key,_,_ in selected:
+        comparable=("google","apple","address") if key=="navigation" else (key,)
+        for feature in comparable:
+            for outcome in OUTCOMES:
+                require(sum(v for (o,_),v in all_reasons[key].items() if o==outcome)==summary["counts"][feature][outcome],"REASON_COUNT_MISMATCH")
+    categories=collections.Counter()
+    for (key,outcome,reason,status,cat),count in grouped.items():
+        categories[(key,outcome,reason,status,cat if count>=5 else "SMALL_CELLS")]+=count
+    # Output bounded despite malicious rows. No arbitrary keys, all validated.
+    require(len(categories)<=400,"REASON_OUTPUT_BOUND")
+    return {"schema":1,"basis":"EXISTING_POLICY_REASON_CODES_NOT_DOM",
+        "reasons":{k:[{"outcome":o,"reason":r,"count":v} for (o,r),v in sorted(c.items())] for k,c in all_reasons.items()},
+        "actionable_categories":[{"feature":k,"outcome":o,"reason":r,"status":s,"category":cat,"count":v} for (k,o,r,s,cat),v in sorted(categories.items())],
+        "navigation_features":["google","apple","address"],"small_category_threshold":5,
+        "source_or_state_or_ids_emitted":False}
+
+LEGAL_FAMILIES=("EOIR_RECOGNIZED_NONPROFIT_ROSTER","LSC_PUBLIC_LEGAL_AID_DIRECTORY","REGIONAL_LEGAL_AID","OTHER_OR_UNKNOWN")
+LEGAL_COSTS=("free","paid","copay","unknown")
+LEGAL_STATUSES=("draft","published")
+def legal_breakdown(snapshot):
+    """Validate fixed 4 x 2 x 4 source-family/status/cost aggregate, never raw."""
+    rows=snapshot.get("legal_summary")
+    require(type(rows) is list and len(rows)==32,"LEGAL_SUMMARY_CONTRACT")
+    mapped=n(snapshot.get("mapped"))
+    received={}
+    for cell in rows:
+        require(type(cell) is dict and set(cell)=={"family","status","cost","count"},"LEGAL_SUMMARY_CONTRACT")
+        f,s,c=cell["family"],cell["status"],cell["cost"]
+        require(type(f) is str and f in LEGAL_FAMILIES and type(s) is str and s in LEGAL_STATUSES and type(c) is str and c in LEGAL_COSTS,"LEGAL_SUMMARY_ENUM")
+        require((f,s,c) not in received,"LEGAL_SUMMARY_DUPLICATE")
+        received[(f,s,c)]=n(cell["count"],mapped)
+    total=sum(received.values())
+    require(total==sum(r[1]=="legal" for r in snapshot["rows"]),"LEGAL_SUMMARY_RECONCILIATION")
+    return {"mapped_legal":total,
+            "by_family_status_cost":[{"family":f,"status":s,"cost":c,"count":received[(f,s,c)]} for f in LEGAL_FAMILIES for s in LEGAL_STATUSES for c in LEGAL_COSTS],
+            "cost_basis":"CURRENT_EXACT_SERVICE_COST_POLICY_NOT_INDEPENDENT_FEE_VERIFICATION",
+            "commercial_only":{"assessment":"NOT_SUPPORTED_BY_CURRENT_STRUCTURED_SCHEMA","proven_count":None},
+            "unknown_is_not_commercial":True,"raw_identifiers_emitted":False}
+
 def apply_limits():
     soft,hard=resource.getrlimit(resource.RLIMIT_AS)
     cap=LIMIT_AS if hard==resource.RLIM_INFINITY else min(hard,LIMIT_AS)
@@ -141,8 +228,10 @@ def main():
     sys.meta_path.insert(0,PinnedAppLoader(sources))
     from app import owner_card_audit
     start=time.monotonic()
-    snapshot=owner_card_audit.scan()
+    snapshot=owner_card_audit.scan(include_legal_summary=True)
     summary=aggregate(snapshot,expected)
+    summary["policy_reasons"]=policy_reasons(snapshot,summary)
+    summary["legal_breakdown"]=legal_breakdown(snapshot)
     del snapshot
     require(current_revision()==expected,"REVISION_CHANGED")
     verify_tracked(expected)

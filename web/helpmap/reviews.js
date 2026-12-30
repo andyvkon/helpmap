@@ -81,6 +81,21 @@ function applyRequestedKind() {
   renderHeading();
 }
 applyRequestedKind();
+// A scoped resource review is not the general Community section.
+if(!scopedResource&&(requestedKind==="community"||requestedKind==="expert")){
+  const link=document.querySelector?.(requestedKind==="community"?".hm-nav-community":".hm-nav-professional");
+  if(link&&link.tagName==="A"){
+    const current=document.createElement("span");current.className=link.className;
+    current.setAttribute("aria-current","page");
+    const label=link.querySelector("span[data-i18n]");
+    if(label){
+      const wrapped=document.createElement("span");wrapped.className="hm-nav-current-label";
+      const badge=document.createElement("small");badge.dataset.i18n="navCurrentPage";badge.textContent=t("navCurrentPage");
+      label.replaceWith(wrapped);wrapped.append(label,badge);
+    }
+    current.append(...link.childNodes);link.replaceWith(current);
+  }
+}
 for (const id of ["kind","publicConsent","identityConsent"]) $(id).addEventListener("change",sync);
 sync();
 

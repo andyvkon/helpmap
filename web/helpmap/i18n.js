@@ -124,6 +124,7 @@
     title: ["Community Aid Map", "Mapa de ayuda comunitaria", "Карта допомоги громадам", "Карта помощи сообществам"],
     subtitle: ["U.S. resource search · coverage varies by area", "Recursos en EE. UU. · la cobertura varía por zona", "Пошук допомоги в США · покриття залежить від місцевості", "Поиск помощи в США · охват зависит от района"],
     language: ["Language", "Idioma", "Мова", "Язык"],
+    navCurrentPage: ["Current page", "Página actual", "Поточна сторінка", "Текущая страница"],
     main: ["Community resource finder", "Buscador de recursos comunitarios", "Пошук допомоги та послуг", "Поиск помощи и услуг"],
     map: ["Community aid map", "Mapa de ayuda comunitaria", "Карта допомоги", "Карта помощи"],
     collapseMenu: ["Collapse menu", "Contraer menú", "Згорнути меню", "Свернуть меню"],
@@ -212,14 +213,15 @@
     mapApple: ["Apple Maps","Apple Maps","Карти Apple","Карты Apple"],
     websiteSource: ["Website / Source","Sitio web / Fuente","Вебсайт / Джерело","Сайт / Источник"],
     serviceFilterHeading: ["Service cost", "Costo del servicio", "Вартість послуги", "Стоимость услуги"],
-    serviceFilterAll: ["All resources", "Todos los recursos", "Усі ресурси", "Все ресурсы"],
-    serviceFilterFree: ["Free services", "Servicios gratuitos", "Безоплатні послуги", "Бесплатные услуги"],
+    serviceFilterAll: ["All Resources", "Todos los recursos", "Усі ресурси", "Все ресурсы"],
+    serviceFilterFree: ["Confirmed Free", "Gratis confirmado", "Підтверджено: безоплатно", "Подтверждено: бесплатно"],
     serviceFilterPaid: ["Paid", "De pago", "Платно", "Платно"],
     serviceFilterCopay: ["Co-pay", "Copago", "Доплата", "Доплата"],
     serviceFilterPaidLabel: ["Paid service", "Servicio de pago", "Платна послуга", "Платная услуга"],
     serviceFilterCopayLabel: ["Possible co-pay", "Posible copago", "Можлива доплата", "Возможна доплата"],
     serviceUnknownCount: ["? {count} with unconfirmed cost", "? {count} con costo sin confirmar", "? {count} з непідтвердженою вартістю", "? {count} с неподтверждённой стоимостью"],
-    serviceFilterNote: ["All includes unconfirmed costs.", "Todos incluye costos sin confirmar.", "Усі включає непідтверджену вартість.", "Все включает неподтверждённую стоимость."],
+    serviceFilterNote: ["Cost not yet confirmed does not mean paid.", "Un costo sin confirmar no significa que sea de pago.", "Непідтверджена вартість не означає, що послуга платна.", "Неподтверждённая стоимость не означает, что услуга платная."],
+    serviceFreeScope: ["Only listed services with confirmed free cost are included.", "Solo se incluyen servicios cuya gratuidad está confirmada.", "Лише послуги, безоплатність яких підтверджено.", "Только услуги, бесплатность которых подтверждена."],
     serviceUnknownDisclosure: ["HelpMap has not confirmed the price. Ask the provider about fees, eligibility, and availability before visiting.", "HelpMap no ha confirmado el precio. Consulta al proveedor sobre costos, requisitos y disponibilidad antes de ir.", "HelpMap не підтвердив вартість. Перед візитом уточніть оплату, умови та наявність послуги.", "HelpMap не подтвердил стоимость. Перед визитом уточните плату, условия и наличие услуги."],
     medicalCallGuideTitle: ["How to get low-cost care", "Cómo recibir atención de bajo costo", "Як отримати доступну медичну допомогу", "Как получить доступную медицинскую помощь"],
     medicalCallEnglishLabel: ["What to say when you call (English)", "Qué decir al llamar (inglés)", "Що сказати під час дзвінка (англійською)", "Что сказать при звонке (по-английски)"],
@@ -742,6 +744,14 @@
       if(picker.open&&!picker.contains(event.target))picker.open=false;
     });
   }
+  // A history-restored document can have an older locale than another page.
+  // Reapply only on actual bfcache restore and only if a valid saved locale changed.
+  window.addEventListener?.("pageshow",event=>{
+    if(!event.persisted)return;
+    try{const stored=supportedLanguage(window.localStorage.getItem(storageKey));
+      if(stored&&stored!==current)setLanguage(stored);
+    }catch{}
+  });
   window.HelpMapI18n = Object.freeze({t, number, resourceNoun, setLanguage, updateText, get language() { return current; }});
   apply();
 })();
