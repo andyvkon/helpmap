@@ -19,6 +19,14 @@ filters=between('    function renderMedicalEligibilityReferrals()','    multiCat
 def build_fixture():
     grid=between('    <div class="categories"','    <section id="categoryContext"')
     ctx='''<section id="categoryContext"><div id="categoryContextName"></div><div id="housingSubcategories"><p id="housingCategoryNote"></p></div><div id="medicalSubcategories"><section id="medicalIllinoisEmergencyReferral" hidden>Emergency medical fixture</section><a id="medicalMarketplaceIlApply" hidden>Illinois marketplace fixture</a><details id="medicalAccessModels"><summary>Access</summary><p id="medicalAccessScope"></p><button data-medical="free-clinics"></button><button data-medical="medical-financial-assistance"></button><button data-medical="health-insurance-enrollment"></button></details></div><p id="medicalCostCategoryNote" hidden></p><details id="categoryStatesDetails"></details><p id="lifeScenarioStatus"></p><p id="lifeScenarioNote"></p></section><p id="categoryScopeLabel"></p>'''
+    # Keep exact real referral disclosures alongside the minimal count fixture.
+    # These are used by renderFilterCount; missing markup must not silently pass.
+    referrals=[]
+    for ident in ("legalReferralLinks","employmentReferralLinks","financialReferralLinks"):
+        matches=re.findall(r'<details id="'+ident+r'"(?:\s[^>]*)?>[\s\S]*?</details>',src)
+        assert len(matches)==1,(ident,"missing or duplicate referral markup")
+        referrals.append(matches[0])
+    ctx=ctx.replace('<details id="categoryStatesDetails">',''.join(referrals)+'<details id="categoryStatesDetails">',1)
     return grid+ctx
 def counts(page):
     errors=[]
@@ -86,8 +94,29 @@ for(const c of categoryOrder){if(!categoryGrid.querySelector('[data-type="'+c+'"
     page.evaluate('selectedState="IN";drawCategoryBadges()')
     expect(page.locator('#medicalIllinoisEmergencyReferral')).to_be_hidden()
     expect(page.locator('#medicalMarketplaceIlApply')).to_be_hidden()
+    # Keep the new disclosures independent of one another and housing/medical counts.
+    ids=("legalReferralLinks","employmentReferralLinks","financialReferralLinks")
+    page.evaluate('setCategories(["legal","jobs","financial"])')
+    assert page.evaluate('selectedCategories')==["legal","jobs","financial"]
+    for ident in ids:
+        disclosure=page.locator("#"+ident)
+        expect(disclosure).to_have_count(1)
+        expect(disclosure).to_be_visible()
+        disclosure.locator("summary").click()
+        expect(disclosure).to_have_js_property("open",True)
+    page.evaluate('setCategories(["jobs"])')
+    for ident in ("legalReferralLinks","financialReferralLinks"):
+        expect(page.locator("#"+ident)).to_be_hidden()
+        expect(page.locator("#"+ident)).to_have_js_property("open",False)
+    expect(page.locator("#employmentReferralLinks")).to_be_visible()
+    expect(page.locator("#employmentReferralLinks")).to_have_js_property("open",True)
+    page.evaluate('setCategories([])')
+    for ident in ids:
+        expect(page.locator("#"+ident)).to_be_hidden()
+        expect(page.locator("#"+ident)).to_have_js_property("open",False)
+    assert page.evaluate('selectedCategories')==[]
     assert not errors, errors
-    print('PASS: independent housing counts plus distinct medical models, gated nationwide/local scope, legacy and child selection')
+    print('PASS: independent housing counts plus distinct medical models, gated nationwide/local scope, legacy and child selection, independent referral disclosures')
 def cache(browser):
     with tempfile.TemporaryDirectory() as temp:
         p=Path(temp);(p/'icons').mkdir()
