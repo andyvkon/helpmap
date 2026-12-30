@@ -1063,6 +1063,24 @@ def main():
                             assert_actions_visible()
                             print("Sticky actions regression PASS",name,flush=True)
 
+                        if name=="iphone-14-portrait":
+                            # Both Chromium and WebKit: same card DOM, no extra
+                            # question inside CTA, preserve review help and hours.
+                            page.evaluate("""r=>showDetail(normalizeResource(r,0),drawerToggle)""",{
+                                "id":999999,"status":"draft","category":"benefits","title":"SSA qualification layout fixture",
+                                "address":"6745 NETWORK PL","city":"Indianapolis","state":"IN","zip":"46278",
+                                "source_name":"Social Security Administration","source_url":"https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+                                "source_record_id":"ssa-layout-fixture","working_hours":"Mon–Fri 9 am–4 pm","lat":39.87,"lng":-86.28})
+                            cta=page.locator("#housingProgramCard .hm-qualification a")
+                            expect(cta).to_have_text("See if you qualify")
+                            expect(cta).to_have_attribute("href","https://www.ssa.gov/prepare/check-eligibility-for-benefits")
+                            expect(cta.locator(".hm-question")).to_have_count(0)
+                            expect(page.locator(".hm-review-info .hm-question")).to_have_count(1)
+                            expect(page.locator("#detailAddress + #detailOpeningHours .hm-hours-text")).to_have_text("Mon–Fri 9 am–4 pm")
+                            assert cta.evaluate("e=>e.getBoundingClientRect().height>=44 && e.scrollWidth<=e.clientWidth+1")
+                            capture(page,opts.screenshots,f"{opts.engine}-{name}-ssa-qualification-fixture")
+                            activate(page.locator(".detail-back"))
+
                         print(json.dumps({"viewport":name,"stage":"after","dimensions":initial,
                                           "testedCategories":list(CATEGORIES), "scrollInput":scroll_mode,
                                           "touchTap":mobile, "keyboardChecks":"skip, filter, detail focus, Escape"}))

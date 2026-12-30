@@ -736,6 +736,59 @@ def main():
                     expect(stage_page.locator("#resourceDetailTitle")).to_have_text(record["title"])
                     expect(stage_page.locator("#detailShare")).to_be_visible()
                 stage_page.locator(".detail-back").click()
+                # Owner-reported public legal clinic: exact signed source identity
+                # in an isolated fixture DB; actual standard map marker path.
+                kokomo=json.loads((Path(__file__).parent/"fixtures/public_legal_kokomo.json").read_text())
+                fields=tuple(k for k in kokomo if k not in ("location_kind","preview_review"))
+                with db.get_conn() as cx:
+                    rid=cx.execute("INSERT INTO grants(status,"+",".join(fields)+") VALUES('draft',"+",".join("?" for _ in fields)+")",tuple(kokomo[k] for k in fields)).lastrowid
+                    row=dict(cx.execute("SELECT * FROM grants WHERE id=?",(rid,)).fetchone())
+                    raw={**row,"location_kind":kokomo["location_kind"],"preview_review":kokomo["preview_review"]}
+                    cx.execute("INSERT INTO resource_source_records(resource_id,source_name,source_record_id,raw_data,needs_review) VALUES(?,?,?,?,1)",(rid,kokomo["source_name"],kokomo["source_record_id"],json.dumps(raw)))
+                stage_page.evaluate("()=>openStateResults('IN')")
+                stage_page.evaluate("()=>{setDrawerSnap('peek');map.setView([40.487647087157,-86.129923414251],14,{animate:false});}")
+                stage_page.locator(".leaflet-marker-icon[title='"+kokomo["title"]+" · Pending review']").click()
+                expect(stage_page.locator("#resourceDetailTitle")).to_have_text(kokomo["title"])
+                expect(stage_page.locator("#detailShare")).to_be_visible()
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("☆")
+                expect(stage_page.locator("#detailAddress button.hm-address-text")).to_be_visible()
+                expect(stage_page.locator("#detailAddress .hm-map-actions a")).to_have_count(2)
+                expect(stage_page.locator("#detailOpeningHours")).to_be_hidden()
+                assert stage_page.locator("#detailAddress + #detailOpeningHours").count()==1
+                stage_page.locator("#favoriteAction button").click()
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("★")
+                assert stage_page.evaluate("args=>JSON.parse(localStorage.getItem(args[0])).some(item=>item.id===args[1]&&item.scope==='staging')",[KEY,rid])
+                if os.getenv("HELPMAP_QA_SCREENSHOTS"):
+                    dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"]);dest.mkdir(parents=True,exist_ok=True)
+                    stage_page.screenshot(path=str(dest/"kokomo-public-legal-card-fixture.png"),animations="disabled",scale="css")
+                stage_page.locator(".detail-back").click()
+                if stage_page.locator("#sidebarContent").is_hidden():
+                    stage_page.locator("#sidebarToggle").click()
+                stage_page.locator("#helpmapFavoritesShortcut").click()
+                expect(stage_page.locator("#favoritesMapList button.resource-item").filter(has_text=kokomo["title"])).to_be_visible()
+                stage_page.locator("#favoritesMapList button.resource-item").filter(has_text=kokomo["title"]).click()
+                expect(stage_page.locator("#resourceDetailTitle")).to_have_text(kokomo["title"])
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("★")
+                stage_page.locator("#favoriteAction button").click()
+                expect(stage_page.locator("#favoriteAction button")).to_have_text("☆")
+                stage_page.locator(".detail-back").click()
+                # SSA CTA removes only its question glyph, not review/cost help.
+                stage_page.evaluate("""r=>showDetail(normalizeResource(r,0),drawerToggle)""",{
+                    "id":999999,"status":"draft","category":"benefits","title":"Social Security field office fixture",
+                    "address":"6745 NETWORK PL","city":"Indianapolis","state":"IN","zip":"46278",
+                    "source_name":"Social Security Administration","source_url":"https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
+                    "source_record_id":"ssa-fixture","working_hours":"Mon–Fri 9 am–4 pm","lat":39.87,"lng":-86.28})
+                qualify=stage_page.locator("#housingProgramCard .hm-qualification a")
+                expect(qualify).to_have_text("See if you qualify")
+                expect(qualify).to_have_attribute("href","https://www.ssa.gov/prepare/check-eligibility-for-benefits")
+                expect(qualify.locator(".hm-question")).to_have_count(0)
+                expect(stage_page.locator(".hm-review-info .hm-question")).to_have_count(1)
+                expect(stage_page.locator("#detailOpeningHours .hm-hours-text")).to_have_text("Mon–Fri 9 am–4 pm")
+                assert stage_page.locator("#detailAddress + #detailOpeningHours").count()==1
+                if os.getenv("HELPMAP_QA_SCREENSHOTS"):
+                    dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"]);dest.mkdir(parents=True,exist_ok=True)
+                    stage_page.screenshot(path=str(dest/"ssa-qualification-card-fixture.png"),animations="disabled",scale="css")
+                stage_page.locator(".detail-back").click()
                 stage_context.close()
 
             browser.close()

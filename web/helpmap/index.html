@@ -1214,7 +1214,7 @@
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261223-r27">
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
-  <link rel="stylesheet" href="./detail-blocks.css?v=20261227-card-return2">
+  <link rel="stylesheet" href="./detail-blocks.css?v=20261229-card-actions">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1662,7 +1662,7 @@
   <script src="./cost-guidance.js?v=20261229-free116"></script>
   <script src="./opening-hours.js?v=20261227-card-compact"></script>
   <script src="./resource-link.js?v=20261228-card-intake-return"></script>
-  <script src="./favorites.js?v=20261228-card-intake-return"></script>
+  <script src="./favorites.js?v=20261229-card-actions"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
   <script src="./housing-programs.js?v=20261226-compact"></script>
@@ -2421,7 +2421,7 @@
       const names = profile.names.map(key => '<span data-i18n="' + key + '"></span>').join(" · ");
       const wasOpen = target.querySelector("details")?.open;
       const qualification = window.HelpMapHousingPrograms?.qualification?.(r);
-      const qualificationLink = qualification ? '<div class="hm-qualification"><a href="' + escapeAttr(qualification.href) + '" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><span class="hm-question" aria-hidden="true">?</span><span data-i18n="' + qualification.label + '"></span></a></div>' : "";
+      const qualificationLink = qualification ? '<div class="hm-qualification"><a href="' + escapeAttr(qualification.href) + '" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><span data-i18n="' + qualification.label + '"></span></a></div>' : "";
       const row = (label,value,css="") => '<dt data-i18n="' + label + '"></dt><dd class="' + css + '" data-i18n="' + value + '"></dd>';
       const application = window.HelpMapResourceLink?.applicationHref?.(r,profile,entry,proof);
       const applicationRow = application ? '<dt data-i18n="programApply"></dt><dd class="hm-program-apply"><a href="'+escapeAttr(application)+'"'+(application.startsWith("tel:")?'':' target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"')+' data-i18n="'+profile.application+'"></a></dd>' : row("programApply",profile.application);
@@ -2530,8 +2530,8 @@
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
         <section class="hm-detail-block hm-contact-block">
           <section id="detailAddress" class="hm-address-block detail-row"><div class="hm-address-label" data-i18n="shareAddress">Address</div><span class="hm-address-text">${escapeHtml(window.HelpMapResourceLink?.addressText(r)||[r.address,r.city,r.state,r.zip].filter(Boolean).join(", "))}</span></section>
-          ${phone}
           <div id="detailOpeningHours"></div>
+          ${phone}
         </section>
         ${safeUrl && safeUrl===sourceUrl ? '<div class="detail-links-row hm-detail-block"><div class="detail-row"><div class="detail-label" data-i18n="websiteSource"></div><div class="detail-value">'+sourceValue+'</div></div></div>' : (website||source?'<div class="detail-links-row hm-detail-block">'+website+source+'</div>':'')}
         ${verified}
@@ -2569,7 +2569,8 @@
               providerProof=proof;
               $("detailShare")?.closest(".detail-share-action")?.removeAttribute("hidden");
             }
-            if(window.HelpMapResourceLink?.navigation?.(r,null,proof)&&!$("favoriteAction")?.querySelector("button")){
+            if((r.type!=="legal"&&r.category!=="legal" || proof.favorite_public_office===true) &&
+               window.HelpMapResourceLink?.navigation?.(r,null,proof)&&!$("favoriteAction")?.querySelector("button")){
               r.favorite_public_office=true;
               window.HelpMapFavorites?.mountAction($("favoriteAction"),r,true);
             }

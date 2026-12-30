@@ -145,6 +145,9 @@ jobs:
             ${{ runner.temp }}/helpmap-mobile-fixtures/analytics-context-synthetic-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/roadmap-*-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/cost-guidance-synthetic-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/kokomo-public-legal-card-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/ssa-qualification-card-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/*-ssa-qualification-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/public-resource-synthetic-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/food-free-synthetic-public-detail.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/wioa-funding-synthetic-public-detail.png
@@ -201,6 +204,7 @@ jobs:
           name: webkit-responsive-qa-fixtures
           path: |
             ${{ runner.temp }}/helpmap-webkit-fixtures/*-after.png
+            ${{ runner.temp }}/helpmap-webkit-fixtures/*-ssa-qualification-fixture.png
             ${{ runner.temp }}/helpmap-webkit-fixtures/*-landscape-collapsed-menu.png
             ${{ runner.temp }}/helpmap-webkit-areas/*-area-results-fixture.png
             ${{ runner.temp }}/helpmap-webkit-areas/*-blank-free-find.png

@@ -107,9 +107,9 @@
     article.querySelector("[data-public-qualification]")?.remove();
     const qualification=window.HelpMapHousingPrograms?.qualification?.(normalized);
     if(qualification){
-      const box=document.createElement("div"),link=document.createElement("a"),icon=document.createElement("span"),text=document.createElement("span");
+      const box=document.createElement("div"),link=document.createElement("a"),text=document.createElement("span");
       box.className="hm-qualification hm-detail-block";box.dataset.publicQualification="true";link.href=qualification.href;link.target="_blank";link.rel="noopener noreferrer";link.referrerPolicy="no-referrer";
-      icon.className="hm-question";icon.setAttribute("aria-hidden","true");icon.textContent="?";message(text,qualification.label);link.append(icon,text);box.append(link);$("resourceServiceCost").after(box);
+      message(text,qualification.label);link.append(text);box.append(link);$("resourceServiceCost").after(box);
     }
     // A single price indicator: its popup contains the program and provider links.
     // Keep the existing free-service evidence separately from unconfirmed price guidance.

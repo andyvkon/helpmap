@@ -1,0 +1,154 @@
+[
+  {
+    "record": {
+      "title": "Billings Public Library - MLSA monthly public benefits legal clinic (free; call first)",
+      "category": "legal",
+      "lat": 45.785586016699,
+      "lng": -108.509291606441,
+      "address": "510 N 28th St",
+      "city": "Billings",
+      "state": "MT",
+      "zip": "59101",
+      "phone": "4066578258",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Billings monthly MLSA clinic",
+      "source_url": "https://billings.librarycalendar.com/event/public-benefits-clinic-mlsa-37728",
+      "source_record_id": "imls-pls-fy24-library-legal:MT0006-002",
+      "location_kind": "public_intake_office",
+      "preview_review": "REVIEW_ONLY_RELEASE_PENDING"
+    },
+    "fingerprint": "e4e5638a7352943632d35ceab3506d7c75a3ece9388888c0b59f69b90e0a03b8"
+  },
+  {
+    "record": {
+      "title": "Kokomo Howard County Public Library - weekly free legal intake clinic; call first",
+      "category": "legal",
+      "lat": 40.487647087157,
+      "lng": -86.129923414251,
+      "address": "220 N UNION ST",
+      "city": "Kokomo",
+      "state": "IN",
+      "zip": "46901",
+      "phone": "7654509524",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Indiana Legal Help recurring clinic",
+      "source_url": "https://indianalegalhelp.org/event/howard-county-legal-intake-clinic/",
+      "source_record_id": "imls-pls-fy24-library-legal:IN0128-002",
+      "location_kind": "public_intake_office",
+      "preview_review": "REVIEW_ONLY_RELEASE_PENDING"
+    },
+    "fingerprint": "cad4ee5978fc42603611e3ce1210e00a3b1665a40e80e3ccb092d6a74f726627"
+  },
+  {
+    "record": {
+      "title": "Central Indianapolis Library - monthly free tax dispute legal consultations; call first",
+      "category": "legal",
+      "lat": 39.778039468307,
+      "lng": -86.156934421265,
+      "address": "40 E ST CLAIR ST",
+      "city": "Indianapolis",
+      "state": "IN",
+      "zip": "46204",
+      "phone": "3172754012",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Indiana Legal Help recurring clinic",
+      "source_url": "https://indianalegalhelp.org/event/free-legal-tax-consultations-indianapolis-in/?date=2027-01-18",
+      "source_record_id": "imls-pls-fy24-library-legal:IN0210-034",
+      "location_kind": "public_intake_office",
+      "preview_review": "REVIEW_ONLY_RELEASE_PENDING"
+    },
+    "fingerprint": "4e7eae874dc8752f58bd484929ad47fb1335ce0fc98a4894237624eb3262bc62"
+  },
+  {
+    "record": {
+      "title": "Maring Hunt Library - monthly Indiana Legal Services Ask a Lawyer clinic; call first",
+      "category": "legal",
+      "lat": 40.177333013897,
+      "lng": -85.387488089128,
+      "address": "2005 S HIGH ST",
+      "city": "Muncie",
+      "state": "IN",
+      "zip": "47302",
+      "phone": "7657478201",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Indiana Legal Help recurring clinic",
+      "source_url": "https://indianalegalhelp.org/event/delaware-county-ask-a-lawyer/",
+      "source_record_id": "imls-pls-fy24-library-legal:IN0138-010",
+      "location_kind": "public_intake_office",
+      "preview_review": "REVIEW_ONLY_RELEASE_PENDING"
+    },
+    "fingerprint": "3ef56851874392da1b57d7b98c1d9aeffcc6d576139313d9fc3ef272e1e3914a"
+  },
+  {
+    "record": {
+      "title": "Garden City Public Library - free monthly IVLP civil legal advice (appointment required)",
+      "category": "legal",
+      "lat": 43.6599961,
+      "lng": -116.2797242,
+      "address": "6015 GLENWOOD ST",
+      "city": "Garden City",
+      "state": "ID",
+      "zip": "83714",
+      "phone": "2084722942",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Idaho Volunteer Lawyers Program recurring legal clinic",
+      "source_url": "https://ilf.idaho.gov/series/lawyer-in-the-library-garden-city/",
+      "source_record_id": "imls-pls-fy24-library-legal:ID0033-002",
+      "location_kind": "public_intake_office",
+      "preview_review": "REVIEW_ONLY_RELEASE_PENDING"
+    },
+    "fingerprint": "a575e0263ecb6bac255a2e439965179cedba8c8b1fe7ac3c5ea604cde8ea6c5e"
+  },
+  {
+    "record": {
+      "title": "Nampa Public Library - free monthly IVLP civil legal advice (appointment required)",
+      "category": "legal",
+      "lat": 43.57743456,
+      "lng": -116.561554,
+      "address": "215 12TH AVE S",
+      "city": "Nampa",
+      "state": "ID",
+      "zip": "83651",
+      "phone": "2084685800",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Idaho Volunteer Lawyers Program recurring legal clinic",
+      "source_url": "https://ilf.idaho.gov/series/lawyer-in-the-library-nampa/",
+      "source_record_id": "imls-pls-fy24-library-legal:ID0069-002",
+      "location_kind": "public_intake_office",
+      "preview_review": "REVIEW_ONLY_RELEASE_PENDING"
+    },
+    "fingerprint": "ad461ce12bac331a0ee703b2ae2f846df83ec84e8dcc709019bbb677c75f2ab7"
+  },
+  {
+    "record": {
+      "title": "Payette Public Library - free monthly IVLP civil legal advice (appointment required)",
+      "category": "legal",
+      "lat": 44.07431022,
+      "lng": -116.9319916,
+      "address": "24 S 10TH ST",
+      "city": "Payette",
+      "state": "ID",
+      "zip": "83661",
+      "phone": "2086426029",
+      "source_name": "IMLS Public Libraries Survey FY24 (public domain); Idaho Volunteer Lawyers Program recurring legal clinic",
+      "source_url": "https://ilf.idaho.gov/series/ivlp-lawyer-in-the-library-payette/",
+      "source_record_id": "imls-pls-fy24-library-legal:ID0078-002",
+      "location_kind": "public_intake_office",
+      "preview_review": "REVIEW_ONLY_RELEASE_PENDING"
+    },
+    "fingerprint": "0b29a3d9ac3da292475b8e0ab278c903f5e7baae00f0dfb801a4577c112354cc"
+  },
+  {
+    "record": {
+      "title": "MC Law Veterans Legal Clinic",
+      "category": "legal",
+      "lat": 32.302908635754,
+      "lng": -90.187036379378,
+      "address": "151 James H. Meredith Drive",
+      "city": "Jackson",
+      "state": "MS",
+      "zip": "39201",
+      "phone": "6019257100",
+      "source_name": "U.S. VA December 2026 Medical Legal Partnerships and VA-Affiliated Legal Clinics",
+      "source_url": "https://department.va.gov/homeless/wp-content/uploads/sites/72/2026/12/MLP-LC-List-Dec2026-508c.pdf",
+      "source_record_id": "va-mlp:ms-mclaw-151",
+      "location_kind": "public_intake_office",
+      "preview_review": "REVIEW_ONLY_RELEASE_PENDING"
+    },
+    "fingerprint": "f4df08266b8ab5f1382b25aad9332c932f51ec42e50650955f0d25d9f92a1fd4"
+  }
+]

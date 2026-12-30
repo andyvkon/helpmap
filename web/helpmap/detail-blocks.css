@@ -78,8 +78,10 @@
 #detailCard .hm-contact-block .hm-opening-hours,#resourcePage .hm-contact-block .hm-opening-hours{
   border:0;border-top:1px solid #71809f;border-radius:0;margin:8px 0 0;padding:8px 0 0;
 }
-#detailCard .hm-contact-block .hm-address-block[hidden]+.hm-contact-phone,
-#resourcePage .hm-contact-block .hm-address-block[hidden]+.hm-contact-phone{border-top:0;margin:0;padding:0}
+#detailCard .hm-contact-block .hm-address-block[hidden]+.hm-opening-hours,
+#resourcePage .hm-contact-block .hm-address-block[hidden]+.hm-opening-hours,
+#detailCard .hm-contact-block .hm-address-block[hidden]+.hm-opening-hours[hidden]+.hm-contact-phone,
+#resourcePage .hm-contact-block .hm-address-block[hidden]+.hm-opening-hours[hidden]+.hm-contact-phone{border-top:0;margin:0;padding:0}
 
 
 /* Resource card refinement — one visual system, stable native controls.
@@ -117,7 +119,7 @@
 #detailCard .hm-program-card summary{justify-content:space-between}
 #detailCard .hm-qualification,#resourcePage .hm-qualification,#resourcePage .hm-status-summary .hm-qualification{display:block;min-width:0;margin:12px 0 0;padding:0;border:0;background:none}
 #detailCard .hm-qualification a,#resourcePage .hm-qualification a{
-  display:grid;grid-template-columns:30px minmax(0,1fr) 9px;gap:10px;align-items:center;
+  display:grid;grid-template-columns:minmax(0,1fr) 9px;gap:10px;align-items:center;
   width:100%;min-height:52px;padding:9px 12px;border:1px solid var(--hm-action-line);
   border-radius:12px;background:var(--hm-action-bg);color:var(--hm-card-accent);
   text-align:left;font-size:14px;font-weight:650;line-height:1.3;text-decoration:none;overflow-wrap:anywhere;
