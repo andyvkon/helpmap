@@ -965,8 +965,13 @@ def main():
                             def sticky_surface(theme,simulated):
                                 page.evaluate("t=>applyTheme(t,{persist:false})",theme)
                                 expect(page.locator("html")).to_have_attribute("data-hm-theme",theme)
+                                expected_surface="rgb(16, 21, 34)" if theme=="dark" else "rgb(255, 255, 255)"
                                 for position in (0,0.5):
                                     detail.evaluate("""(e,f)=>e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*f)""",position)
+                                    # The reduced-motion fixture gives otherwise unanimated elements a
+                                    # 10ms default-property transition. Measure after two real frames,
+                                    # not before the first sticky scrollport/theme paint. No color polling.
+                                    page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
                                     metrics=detail.evaluate("""e=>{
                                       const h=e.querySelector('.detail-toolbar'),r=e.getBoundingClientRect(),b=h.getBoundingClientRect();
                                       const hc=getComputedStyle(h),ec=getComputedStyle(e),t=e.querySelector('#resourceDetailTitle').getBoundingClientRect();
@@ -984,7 +989,7 @@ def main():
                                     capture(page,opts.screenshots,f"{opts.engine}-{name}-{theme}-sticky-{simulated}-{position}-fixture")
                                     assert abs(metrics["t"]-metrics["r"])<=1 and abs(metrics["l"]-metrics["rl"])<=1,(theme,simulated,metrics)
                                     assert abs(metrics["w"]-metrics["cw"])<=2 and metrics["position"]=="sticky" and metrics["cover"] and not metrics["overflow"],metrics
-                                    if metrics["background"]!=metrics["surface"]:
+                                    if metrics["background"]!=expected_surface or metrics["surface"]!=expected_surface:
                                         diagnostic=detail.evaluate("""e=>{
                                           const h=e.querySelector('.detail-toolbar'),root=document.documentElement;
                                           function paint(n){
@@ -1021,7 +1026,7 @@ def main():
                                             direct:h.parentElement===e,card:paint(e),toolbar:paint(h),matches};
                                         }""")
                                         print("STICKY CSSOM DIAGNOSTIC",json.dumps(diagnostic),flush=True)
-                                    assert metrics["background"]==metrics["surface"] and metrics["background"] in ("rgb(16, 21, 34)","rgb(255, 255, 255)"),metrics
+                                    assert metrics["background"]==metrics["surface"]==expected_surface,(theme,simulated,metrics)
                                     assert metrics["padding"]>=(54 if simulated else 18) and metrics["controls"] and all(metrics["controls"]),metrics
                                     if position==0:assert metrics["scroll"]==0 and metrics["title"]>=metrics["headerBottom"]-1,metrics
                                     else:assert metrics["scroll"]>0,metrics
