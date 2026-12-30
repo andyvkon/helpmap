@@ -404,7 +404,19 @@ def main():
                 page.evaluate("Object.defineProperty(navigator,'geolocation',{configurable:true,value:window.__qaGeoMock})")
                 page.locator("#nationalOverview").click()
                 page.locator("[data-type=all]").click()
-                page.locator("#aboutHelpMap > summary").click()
+                # Nationwide coverage now lives in the same drawer, not
+                # the standalone About document. Follow the actual count link.
+                page.wait_for_function("searchMode==='overview' && Boolean(coverageSnapshot)")
+                expect(page.locator("#coverageDisclosure")).to_be_hidden()
+                page.locator("#resultsLink").click()
+                expect(page.locator("#coverageDisclosure")).to_be_visible()
+                expect(page.locator("#coverageStates")).to_have_js_property("open",True)
+                expect(page.locator("#coverageStates summary")).to_be_focused()
+                # The count link opens the state disclosure already; close it
+                # via its visible control, then exercise the exact old closed,
+                # keyboard-open, arrow rotation and close behavior on both.
+                page.locator("#coverageStates summary").click()
+                expect(page.locator("#coverageStates")).to_have_js_property("open",False)
                 for disclosure,label in (("#coverageCategories","All category totals"),("#coverageStates","Map points by state")):
                     group=page.locator(disclosure)
                     heading=group.locator("summary")

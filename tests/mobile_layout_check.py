@@ -535,7 +535,7 @@ def main():
                                 grid=page.locator(".categories")
                                 def assert_single_scroll():
                                     assert grid.evaluate("""e=>{const c=getComputedStyle(e);return c.overflowY==='visible' && c.maxHeight==='none' && !e.style.height && !e.style.maxHeight && e.scrollHeight<=e.clientHeight+1 && e.scrollTop===0;}"""), "Compact category grid must flow without its own scrolling"
-                                    assert page.evaluate("""()=>['#drawerGrip','#sidebarToggle','#findResources','#resetFilters','#helpmapFooter summary'].every(sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(sel);})"""), "Grip, green toggle, persistent actions and footer must remain usable"
+                                    assert page.evaluate("""()=>['#drawerGrip','#sidebarToggle','#findResources','#resetFilters','#helpmapFooter #aboutHelpMap','#helpmapFooter #footerStatistics','#helpmapFooter #nationalOverview'].every(sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(sel);})"""), "Grip, green toggle, persistent actions and footer must remain usable"
                                 cdp=context.new_cdp_session(page)
                                 def category_swipe(index,dy):
                                     # Setup aligns the chosen card; the scrolling assertion uses real touch input only.
