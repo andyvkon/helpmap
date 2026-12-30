@@ -13,13 +13,30 @@ READY="""()=>currentQuery==='60074' && searchMode==='zip' && searchRadiusMiles==
 INIT="""()=>coverageSnapshot&&Number.isSafeInteger(coverageSnapshot.mapped_resources)&&
  document.querySelector('#map .leaflet-tile-loaded')?.naturalWidth>0 &&
  document.querySelector('#findResources')&&!document.querySelector('#findResources').disabled"""
-OBSERVER="""(()=>{window.__hmPerf={lcp:null,cls:null};try{
+OBSERVER="""(()=>{const buckets=['CATEGORY','SEARCH_ACTION','DETAIL','DRAWER','MAP_CONTROL','OTHER'];
+ const empty=()=>Object.fromEntries(buckets.map(k=>[k,{events:0,max_value:0}]));
+ window.__hmPerf={lcp:null,cls:null,startupEndMs:null,cls_sources:{startup:empty(),later:empty()}};
+ const bucket=node=>{
+   if(!node||typeof node.closest!=='function')return 'OTHER';
+   if(node.closest('.categories,[data-medical],[data-housing],#medicalAccessModels,#categoryStatesDetails'))return 'CATEGORY';
+   if(node.closest('#drawerSearchActions,#findResources,#resetFilters'))return 'SEARCH_ACTION';
+   if(node.closest('#detailCard,#resourcePage'))return 'DETAIL';
+   if(node.closest('#resourceSidebar'))return 'DRAWER';
+   if(node.closest('.hm-map-quick-controls,.leaflet-control,#stagingHistoryBadge,#stagingToast,#mapStatus'))return 'MAP_CONTROL';
+   return 'OTHER';
+ };try{
  if(PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint')){
  new PerformanceObserver(list=>{for(const e of list.getEntries())window.__hmPerf.lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})}
  if(PerformanceObserver.supportedEntryTypes.includes('layout-shift')){
  window.__hmPerf.cls=0;let windowStart=-1,last=-1,current=0;new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput){
  if(windowStart<0||e.startTime-last>=1000||e.startTime-windowStart>=5000){windowStart=e.startTime;current=0}
- current+=e.value;last=e.startTime;window.__hmPerf.cls=Math.max(window.__hmPerf.cls,current)
+ current+=e.value;last=e.startTime;window.__hmPerf.cls=Math.max(window.__hmPerf.cls,current);
+ // Per-entry attribution, not additive components of CLS: one shift may
+ // affect several semantic buckets. Never retain nodes, text, IDs or bounds.
+ const perf=window.__hmPerf,phase=perf.startupEndMs===null||e.startTime<=perf.startupEndMs?'startup':'later';
+ const seen=new Set((e.sources||[]).map(x=>bucket(x.node)));
+ if(!seen.size)seen.add('OTHER');
+ for(const k of seen){const row=perf.cls_sources[phase][k];row.events++;row.max_value=Math.max(row.max_value,e.value)}
  }}).observe({type:'layout-shift',buffered:true})}
  }catch{}})();"""
 def score(document):
@@ -53,7 +70,7 @@ def metric_values(page):
       return {headers_ttfb_ms:n&&n.responseStart>=n.requestStart?n.responseStart-n.requestStart:null,
         resource_requests:r.length,same_origin_requests:own.length,
         same_origin_transfer_bytes:own.reduce((s,e)=>s+e.transferSize,0),lcp_ms:perf.lcp??null,
-        cls:perf.cls??null,inp_ms:null};
+        cls:perf.cls??null,cls_sources:perf.cls===null?null:perf.cls_sources??null,inp_ms:null};
     }""")
 def measure(user,password,revision,route_read_only,expected_fixture=""):
     from playwright.sync_api import sync_playwright,expect
@@ -95,6 +112,7 @@ def measure(user,password,revision,route_read_only,expected_fixture=""):
                     if not response or response.status!=200:
                         report["blocker"]="AUTH_OR_NAVIGATION_NOT_200";break
                     page.wait_for_function(INIT,timeout=20000);finish()
+                    page.evaluate("()=>{window.__hmPerf.startupEndMs=performance.now()}")
                     mapped=page.evaluate("coverageSnapshot.mapped_resources")
                     if not page.locator("#sidebarContent").is_visible():page.locator("#sidebarToggle").tap()
                     page.locator("#zipSearchToggle").tap();page.locator("#search").fill(ZIP)

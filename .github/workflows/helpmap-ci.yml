@@ -97,6 +97,7 @@ jobs:
       - name: Test same-origin admin and mobile layouts
         run: |
           python tests/browser_admin_check.py
+          node tests/owner_card_audit_ui_unit.cjs
           python tests/owner_card_audit_browser_check.py --engine chromium --screenshot "${RUNNER_TEMP}/helpmap-mobile-fixtures/owner-card-audit-chromium-fixture.png"
           python tests/map_asset_integrity_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/legacy_viewer_security_browser_check.py
@@ -114,6 +115,9 @@ jobs:
           node tests/assistant_local_unit.cjs
           node tests/public_footer_locale_unit.cjs
           node tests/about_page_unit.cjs
+          node tests/employment_access_contract_unit.cjs
+          node tests/financial_referral_contract_unit.cjs
+          node tests/legal_access_contract_unit.cjs
           node tests/opening_hours_placeholder_unit.cjs
           python tests/assistant_local_browser_check.py --engine chromium
           node tests/full_theme_unit.cjs

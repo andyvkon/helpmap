@@ -6,7 +6,7 @@
   <title data-i18n="title">Community Aid Map</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <script src="/web/helpmap/i18n.js?v=20261230-public-about-hours1"></script>
+  <script src="/web/helpmap/i18n.js?v=20261230-public-about-hours-referrals1"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="anonymous" />
 
@@ -712,6 +712,32 @@
     #medicalReferralLinks a { display:flex; align-items:center; min-height:44px;
       color:#a9dcd8; text-decoration:underline; overflow-wrap:anywhere; }
     #medicalReferralLinks p { color:#bac5d8; line-height:1.4; }
+    #legalReferralLinks {border:1px solid #375373;border-radius:9px;margin:8px 0;min-width:0;color:var(--text)}
+    #legalReferralLinks[hidden] {display:none!important}
+    #legalReferralLinks summary {min-height:44px;padding:10px 9px;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+    #legalReferralLinks ul {list-style:none;margin:0;padding:0 9px 7px}
+    #legalReferralLinks li {border-top:1px solid #375373;padding:5px 0 8px;min-width:0}
+    #legalReferralLinks p {margin:3px 9px 8px;font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+    #legalReferralLinks li p {margin:0}
+    #legalReferralLinks a {display:flex;align-items:center;min-height:44px;color:#a9dcd8;text-decoration:underline;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+    #legalReferralLinks :is(summary,a):focus-visible {outline:2px solid #87dace;outline-offset:2px;border-radius:4px}
+    html[data-hm-theme="light"] #legalReferralLinks,html[data-hm-theme="light"] #legalReferralLinks li {border-color:#b8cbd4}
+    html[data-hm-theme="light"] #legalReferralLinks a {color:#155f45}
+    html[data-hm-theme="light"] #legalReferralLinks :is(summary,a):focus-visible {outline-color:#155f45}
+    .hm-financial-notice {padding:8px 9px;margin-top:8px;border:1px solid #ba9143;border-inline-start:3px solid #ba9143;border-radius:8px;background:rgba(186,145,67,.10);overflow-wrap:anywhere}
+    .hm-financial-notice h3,.hm-financial-notice p {color:var(--text);margin:4px 0 6px}
+    #employmentReferralLinks {border:1px solid #375373;border-radius:9px;margin:8px 0;min-width:0;color:var(--text)}
+    #employmentReferralLinks[hidden] {display:none!important}
+    #employmentReferralLinks summary {min-height:44px;padding:10px 9px;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+    #employmentReferralLinks ul {list-style:none;margin:0;padding:0 9px 7px}
+    #employmentReferralLinks li {border-top:1px solid #375373;padding:5px 0 8px;min-width:0}
+    #employmentReferralLinks p {margin:3px 9px 8px;font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+    #employmentReferralLinks li p {margin:0}
+    #employmentReferralLinks a {display:flex;align-items:center;min-height:44px;color:#a9dcd8;text-decoration:underline;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+    #employmentReferralLinks :is(summary,a):focus-visible {outline:2px solid #87dace;outline-offset:2px;border-radius:4px}
+    html[data-hm-theme="light"] #employmentReferralLinks,html[data-hm-theme="light"] #employmentReferralLinks li {border-color:#b8cbd4}
+    html[data-hm-theme="light"] #employmentReferralLinks a {color:#155f45}
+    html[data-hm-theme="light"] #employmentReferralLinks :is(summary,a):focus-visible {outline-color:#155f45}
     .hm-utility-referrals {border:1px solid #375373;border-radius:8px;margin:8px 0}
     .hm-utility-referrals[hidden],.hm-utility-referrals li[hidden]{display:none!important}
     .hm-utility-referrals summary {display:list-item;min-height:44px;padding:11px 9px;cursor:pointer;color:var(--text)}
@@ -1554,6 +1580,81 @@
             <p data-i18n="utilityLifelineNote"></p>
             <a href="https://www.lifelinesupport.org/how-to-apply/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="utilityLifelineApply">Eligibility and application</a>
           </li>
+        </ul>
+      </details>
+      <details id="legalReferralLinks" hidden>
+        <summary data-i18n="legalAccessHeading">Legal help options</summary>
+        <p data-i18n="legalAccessScope">Official directories, separate from map results. Confirm eligibility, costs and availability with the provider.</p>
+        <ul>
+          <li>
+            <a href="https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="legalAccessCivil">Civil legal aid (LSC)</a>
+            <p data-i18n="legalAccessCivilNote">Free civil legal help may be available for eligible people. Representation is not guaranteed.</p>
+          </li>
+          <li>
+            <a href="https://www.justice.gov/eoir/recognition-accreditation-roster-reports" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="legalAccessImmigration">Recognized nonprofit immigration help</a>
+            <p data-i18n="legalAccessImmigrationNote">Fees may apply. Ask about reduced fees or waivers; confirm whether the provider can help with your type of case.</p>
+          </li>
+          <li>
+            <a href="https://www.justice.gov/eoir/list-pro-bono-legal-service-providers" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="legalAccessProBono">Immigration court pro bono help</a>
+            <p data-i18n="legalAccessProBonoNote">Free representation may be available if your case is accepted. Filing or other expenses may still apply.</p>
+          </li>
+        </ul>
+      </details>
+      <details id="financialReferralLinks" class="hm-utility-referrals hm-financial-referrals" hidden>
+        <summary data-i18n="financialReferralHeading">Types of financial help</summary>
+        <p data-i18n="financialReferralNote">Official links, not additional map locations. Check individual eligibility, availability and costs.</p>
+        <ul>
+          <li><h3 data-i18n="financialTanfTitle">TANF — temporary cash assistance</h3>
+            <p data-i18n="financialTanfNote"></p>
+            <div class="hm-utility-referral-actions">
+              <a href="https://www.usa.gov/welfare-benefits" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="financialTanfApply">Find your TANF program</a>
+              <a href="https://odphp.health.gov/foodismedicine/federal-resource-hub/acf-temporary-assistance-needy-families-tanf" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="financialTanfOverview">HHS / ACF program information</a>
+            </div>
+            <aside class="hm-financial-notice" aria-labelledby="financialPublicChargeHeading">
+              <h3 id="financialPublicChargeHeading" data-i18n="financialPublicChargeTitle">Immigration and benefits</h3>
+              <p data-i18n="financialPublicChargeNote"></p>
+              <div class="hm-utility-referral-actions">
+                <a href="https://www.uscis.gov/policy-manual/volume-8-part-g" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="financialPublicChargeOfficial">USCIS public charge guidance</a>
+                <a href="https://www.uscis.gov/scams-fraud-and-misconduct/avoid-scams/find-legal-services" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="financialPublicChargeLegal">Find qualified immigration legal help</a>
+              </div>
+            </aside>
+          </li>
+          <li><h3 data-i18n="financialCrisisTitle">Emergency and one-time assistance</h3>
+            <p data-i18n="financialCrisisNote"></p>
+            <div class="hm-utility-referral-actions">
+              <a href="https://www.usa.gov/benefit-finder" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="financialCrisisFind">Find local and government benefits</a>
+              <a href="https://www.usa.gov/emergency-pay-rent" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="financialCrisisRent">Emergency rent help</a>
+            </div>
+          </li>
+          <li><h3 data-i18n="financialCoachingTitle">Financial coaching and debt guidance</h3>
+            <p data-i18n="financialCoachingNote"></p>
+            <div class="hm-utility-referral-actions">
+              <a href="https://www.consumerfinance.gov/ask-cfpb/what-is-credit-counseling-en-1451/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="financialCoachingFind">Understand credit counseling</a>
+              <a href="https://www.sba.gov/counseling/local-assistance/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="financialBusinessHelp">Small-business advising</a>
+            </div>
+          </li>
+          <li><h3 data-i18n="financialWorkTitle">Employment and longer-term stability</h3>
+            <p data-i18n="financialWorkNote"></p>
+            <div class="hm-utility-referral-actions">
+              <a href="https://cloudfront.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="financialWorkHelp">Find employment assistance</a>
+            </div>
+          </li>
+        </ul>
+      </details>
+      <details id="employmentReferralLinks" hidden>
+        <summary data-i18n="employmentAccessHeading"></summary>
+        <p data-i18n="employmentAccessNote"></p>
+        <ul>
+          <li><a href="https://www.dol.gov/general/topic/training/onestop" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="employmentAccessJobSearch"></a>
+            <p data-i18n="employmentAccessJobSearchNote"></p></li>
+          <li><a href="https://www.dol.gov/agencies/eta/workforce-investment/adult" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="employmentAccessTraining"></a>
+            <p data-i18n="employmentAccessTrainingNote"></p></li>
+          <li><a href="https://www.jobcorps.gov/i-am-a/student" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="employmentAccessYouth"></a>
+            <p data-i18n="employmentAccessYouthNote"></p></li>
+          <li><a href="https://www.apprenticeship.gov/apprenticeship-job-finder" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="employmentAccessApprentice"></a>
+            <p data-i18n="employmentAccessApprenticeNote"></p></li>
+          <li><a href="https://cloudfront.careeronestop.org/JobSearch/FindJobs/get-local-help-with-your-job-search.aspx" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="employmentAccessEvents"></a>
+            <p data-i18n="employmentAccessEventsNote"></p></li>
         </ul>
       </details>
       <section class="hm-category-states" id="categoryStates" hidden aria-labelledby="categoryStatesHeading">
@@ -2767,6 +2868,8 @@
       const utility=$("utilityReferralLinks"),utilityIl=$("utilityIllinoisPrograms");
       if(utility)utility.hidden=!selectedCategories.includes("utility");
       if(utilityIl)utilityIl.hidden=!illinois;
+      const financial = $("financialReferralLinks");
+      if(financial){financial.hidden=!selectedCategories.includes("financial");if(financial.hidden)financial.open=false;}
     }
     function renderFilterCount() {
       const selected = selectedCategories.length === 1 ? selectedCategories[0] : null;
@@ -2781,6 +2884,12 @@
       $("housingSubcategories").hidden = !housing;
       $("housingCategoryNote").textContent = housing ? t(HOUSING_NOTES[selected]) : "";
       $("medicalSubcategories").hidden = !medical;
+      const legalAccess = $("legalReferralLinks");
+      legalAccess.hidden = !selectedCategories.includes("legal");
+      if (legalAccess.hidden) legalAccess.open = false;
+      const employmentAccess = $("employmentReferralLinks");
+      employmentAccess.hidden = !selectedCategories.includes("jobs");
+      if (employmentAccess.hidden) employmentAccess.open = false;
       renderMedicalEligibilityReferrals();
       document.querySelectorAll("[data-housing], [data-medical]").forEach(button => {
         button.setAttribute("aria-pressed", String((button.dataset.housing || button.dataset.medical) === selected));

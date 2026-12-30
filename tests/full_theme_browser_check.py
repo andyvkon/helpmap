@@ -261,6 +261,48 @@ with sync_playwright() as pw:
         settle_paint(page)
         check_map_overlay_refinement(page)
         check_map_refinement(page)
+        # Actual native disclosures; no additional map locations.
+        prior_selection=page.evaluate("[...selectedCategories]")
+        for category,panel_id,key_count,link_count in (
+            ("legal","legalReferralLinks",8,3),
+            ("financial","financialReferralLinks",21,9),
+            ("jobs","employmentReferralLinks",12,5)):
+            referral=page.locator("#"+panel_id)
+            page.evaluate("setCategories([], {deferCoverage:true})")
+            expect(referral).to_be_hidden()
+            page.evaluate("category=>setCategories([category], {deferCoverage:true})",category)
+            expect(referral).to_be_visible()
+            assert not referral.evaluate("e=>e.open")
+            summary=referral.locator("summary")
+            summary.click()
+            expect(referral).to_have_attribute("open","")
+            assert referral.locator("a").count()==link_count
+            if category=="financial":
+                expect(referral.locator(".hm-financial-notice")).to_be_visible()
+            localized={}
+            for locale in ("en","es","uk","ru"):
+                page.evaluate("loc=>HelpMapI18n.setLanguage(loc)",locale)
+                expect(referral).to_have_attribute("open","")
+                localized[locale]=referral.locator("[data-i18n]").all_text_contents()
+                assert len(localized[locale])==key_count and all(x.strip() for x in localized[locale]),(category,locale)
+                assert referral.locator("[data-i18n]").evaluate_all("es=>es.every(e=>e.textContent.trim()===HelpMapI18n.t(e.dataset.i18n))")
+                assert referral.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),(category,locale)
+            assert len({tuple(strings) for strings in localized.values()})==4
+            assert referral.locator("a").evaluate_all("links=>links.every(a=>a.target==='_blank' && a.rel.includes('noopener') && a.rel.includes('noreferrer') && a.referrerPolicy==='no-referrer')")
+            assert page.evaluate("[...selectedCategories]")==[category]
+            summary.click()
+            assert not referral.evaluate("e=>e.open")
+            summary.click()
+            expect(referral).to_have_attribute("open","")
+            page.evaluate("setCategories([], {deferCoverage:true})")
+            expect(referral).to_be_hidden()
+            assert not referral.evaluate("e=>e.open")
+            page.evaluate("category=>setCategories([category], {deferCoverage:true})",category)
+            expect(referral).to_be_visible()
+            assert not referral.evaluate("e=>e.open")
+        page.evaluate("HelpMapI18n.setLanguage('en')")
+        page.evaluate("sel=>setCategories(sel,{deferCoverage:true})",prior_selection)
+        print(f"REFERRAL_BROWSER {a.engine} {profile}: 41 localized keys, 17 links, native selection and collapse passed")
         for sel in ("#themeToggle","#locateBtn","#findResources","#resetFilters",".category-btn","#stateInput","#aboutHelpMap"):
             check_pair(page,sel)
         settings=page.locator("#mapSettings")
