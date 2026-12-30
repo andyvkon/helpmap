@@ -21,6 +21,7 @@
     ["financial",["Financial help","Ayuda financiera","Фінансова допомога","Финансовая помощь"],["financial","money","financiera","dinero","фінансов","грош","финансов","деньг"]],
     ["dental",["Dental","Dental","Стоматологія","Стоматология"],["dental","dentist","diente","стоматолог","зуб"]],
     ["medical",["Medical help","Ayuda médica","Медична допомога","Медицинская помощь"],["medical","doctor","clinic","médic","clínic","лікар","медич","врач","медицин"]],
+    ["benefits",["Public benefits / Social Security","Beneficios públicos / Seguro Social","Державна допомога / Social Security","Государственные пособия / Social Security"],["social security","ssa","ssi","ssdi","benefit application","government benefits","seguro social","seguridad social","prestaciones públicas","соціальне забезпечення","державна допомога","социальное обеспечение","государственные пособия"]],
     ["health-insurance-enrollment",["Health insurance","Seguro médico","Медичне страхування","Медицинская страховка"],["insurance","obamacare","marketplace","seguro","страхуван","страхов"]],
     ["childcare",["Childcare","Cuidado infantil","Догляд за дітьми","Уход за детьми"],["childcare","daycare","cuidado infantil","садоч","детсад"]],
     ["transportation",["Transportation","Transporte","Транспорт","Транспорт"],["transport","bus fare","transporte","автобус","транспорт"]],
@@ -46,7 +47,7 @@
     function position(w){
       for(let i=v.indexOf(w);i>=0;i=v.indexOf(w,i+1)){
         if(i>0&&wordChar(v[i-1]))continue;
-        if(["tax","snap","wic","vita","esl"].includes(w)&&wordChar(v[i+w.length]))continue;
+        if(["tax","snap","wic","vita","esl","ssa","ssi","ssdi"].includes(w)&&wordChar(v[i+w.length]))continue;
         return i;
       }
       return -1;

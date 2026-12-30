@@ -14,7 +14,7 @@ end=index.index(end_marker)
 assert start<end,"Assistant loader boundary order changed"
 loader=index[start:end]
 assert loader.strip().endswith("});") and "</script>" not in loader,"Assistant loader contains unrelated script markup"
-fixture='<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><button id="helpmapAssistantOpen" hidden>Help assistant</button><script>const $=id=>document.getElementById(id);const CATEGORY_KEYS={jobs:"jobs",food:"food"};let favoritesMapMode=false;function exitFavoritesMap(){};function setCategories(c){window.chosen=c;}'+loader+'</script></body></html>'
+fixture='<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><button id="helpmapAssistantOpen" hidden>Help assistant</button><script>const $=id=>document.getElementById(id);const CATEGORY_KEYS={jobs:"jobs",food:"food",benefits:"benefits"};let favoritesMapMode=false;function exitFavoritesMap(){};function setCategories(c){window.chosen=c;}'+loader+'</script></body></html>'
 p=argparse.ArgumentParser();p.add_argument("--engine",choices=("chromium","webkit"),default="chromium");p.add_argument("--executable-path");p.add_argument("--screenshots",type=Path);args=p.parse_args()
 with sync_playwright() as pw:
     opts={"executable_path":args.executable_path} if args.executable_path else {}
@@ -47,6 +47,12 @@ with sync_playwright() as pw:
     page.locator("#hmAssistantInput").fill("I lost my job");submit.click();expect(dialog.locator(".hm-assistant-results").get_by_role("button",name="Jobs",exact=True)).to_be_visible()
     if args.screenshots:args.screenshots.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(args.screenshots/"assistant-mobile.png"))
     dialog.locator(".hm-assistant-results").get_by_role("button",name="Jobs",exact=True).click();expect(page.get_by_role("dialog")).to_have_count(0);assert page.evaluate("window.chosen")==["jobs"]
+    expect(page.locator("#helpmapAssistantOpen")).to_be_focused()
+    page.locator("#helpmapAssistantOpen").click();expect(dialog).to_be_visible()
+    page.locator("#hmAssistantInput").fill("I need Social Security assistance");submit.click()
+    action=dialog.locator(".hm-assistant-results").get_by_role("button",name="Public benefits / Social Security",exact=True)
+    expect(action).to_be_visible();expect(page.locator("#hmAssistantInput")).to_have_value("")
+    action.click();expect(dialog).to_have_count(0);assert page.evaluate("window.chosen")==["benefits"]
     expect(page.locator("#helpmapAssistantOpen")).to_be_focused()
     page.evaluate("document.documentElement.lang='es';document.dispatchEvent(new Event('helpmap:languagechange'));")
     page.locator("#helpmapAssistantOpen").click();expect(page.get_by_role("dialog")).to_contain_text("Asistente de ayuda")

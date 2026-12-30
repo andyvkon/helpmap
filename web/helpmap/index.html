@@ -4663,7 +4663,7 @@
     function loadAssistant(){
       if(assistantAssets)return assistantAssets;
       assistantAssets=Promise.all([
-        new Promise((resolve,reject)=>{assistantScript=document.createElement("script");assistantScript.src="/web/helpmap/assistant.js?v=20261230-local";assistantScript.onload=resolve;assistantScript.onerror=reject;document.head.append(assistantScript);}),
+        new Promise((resolve,reject)=>{assistantScript=document.createElement("script");assistantScript.src="/web/helpmap/assistant.js?v=20261230-local-benefits1";assistantScript.onload=resolve;assistantScript.onerror=reject;document.head.append(assistantScript);}),
         new Promise((resolve,reject)=>{assistantStyle=document.createElement("link");assistantStyle.rel="stylesheet";assistantStyle.href="/web/helpmap/assistant.css?v=20261230-local";assistantStyle.onload=resolve;assistantStyle.onerror=reject;document.head.append(assistantStyle);})
       ]).catch(()=>{assistantScript?.remove();assistantStyle?.remove();assistantAssets=null;throw new Error("assistant unavailable");});
       return assistantAssets;
