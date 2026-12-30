@@ -834,7 +834,11 @@ def main():
                                 const surfaceHits=[.15,.5,.85].map(f=>document.elementFromPoint(a.left+a.width/2,a.top+a.height*f));
                                 const centerHit=(element,rect)=>{const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);return !!hit&&element.contains(hit);};
                                 const rgb=style.backgroundColor.match(/[0-9.]+/g).map(Number);
-                                const rightPadding=parseFloat(style.paddingRight);
+                                // Scrollport now has zero padding; the sticky toolbar
+                                // owns the real safe-area inset. Account for WebKit's
+                                // classic scrollbar, not the border-box width.
+                                const h=header.getBoundingClientRect();
+                                const rightPadding=parseFloat(getComputedStyle(header).paddingRight);
                                 const viewport=Math.min(innerHeight,window.visualViewport?.height||innerHeight);
                                 const checks={
                                   fullPage:Math.abs(a.top-p.top)<=1 && Math.abs(a.bottom-p.bottom)<=1 &&
@@ -844,12 +848,14 @@ def main():
                                   surfaceHits:surfaceHits.every(hit=>!!hit&&e.contains(hit)),
                                   touchSize:b.height>=44 && b.width>=44 && star.height>=44 && star.width>=44,
                                   sameRow:b.right<=star.left && Math.abs(b.top-star.top)<=2,
-                                  rightAligned:star.right>=a.right-rightPadding-12 && star.right<=a.right-rightPadding+2,
+                                  rightAligned:rightPadding>=18 &&
+                                    Math.abs(h.right-(a.left+e.clientWidth))<=2 &&
+                                    Math.abs(star.right-(h.right-rightPadding))<=2,
                                   realHitTargets:centerHit(back,b)&&centerHit(favorite,star)
                                 };
                                 return {checks,detail:a.toJSON(),parent:p.toJSON(),back:b.toJSON(),star:star.toJSON(),
                                   background:style.backgroundColor,overflow:style.overflowY,scrollWidth:e.scrollWidth,
-                                  clientWidth:e.clientWidth,rightPadding,viewport,surfaceHits:surfaceHits.map(hit=>hit?.id||hit?.className||hit?.tagName||null)};
+                                  clientWidth:e.clientWidth,rightPadding,toolbar:h.toJSON(),viewport,surfaceHits:surfaceHits.map(hit=>hit?.id||hit?.className||hit?.tagName||null)};
                             }""")
                             print(json.dumps({"profile":name,"stage":"detail-geometry","metrics":dimensions,
                                               "openingScroll":opening_scroll}), flush=True)
