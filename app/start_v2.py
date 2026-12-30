@@ -7,6 +7,7 @@ from app.routes import router as api_router
 from app.nearby_resources import router as nearby_router
 from app.statistics import router as statistics_router
 from app.control_center import router as control_center_router
+from app.owner_card_audit import router as owner_card_audit_router
 from app.aggregate_analytics import router as aggregate_analytics_router
 from app.resource_feedback import router as feedback_router
 from app.community_reviews import router as reviews_router, init_reviews
@@ -39,6 +40,7 @@ def mount_static_and_routes(app: FastAPI):
     app.include_router(nearby_router, prefix="/api")
     app.include_router(statistics_router, prefix="/api")
     app.include_router(control_center_router, prefix="/api")
+    app.include_router(owner_card_audit_router, prefix="/api")
     app.include_router(aggregate_analytics_router, prefix="/api")
     app.include_router(feedback_router, prefix="/api")
     app.include_router(review_quarantine_router, prefix="/api")

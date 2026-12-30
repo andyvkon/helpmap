@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HelpMap Control Center — Operational Monitoring</title>
   <link rel="stylesheet" href="/web/control-center.css">
-  <script src="/web/control-center.js?v=20261223-process-health" defer></script>
+  <script src="/web/control-center.js?v=20261230-privacy-analytics" defer></script>
+  <script src="/web/security-events.js?v=20261230-privacy" defer></script>
 </head>
 <body>
 <main>
   <header>
     <h1>HelpMap Control Center</h1>
     <p>Private operational monitoring · Initial implementation</p>
-    <nav><a href="/web/admin.html">Admin panel</a> · <a href="/statistics">Public statistics</a></nav>
+    <nav><a href="/web/admin.html">Admin panel</a> · <a href="/web/card-audit.html">Owner card audit (Staging)</a> · <a href="/statistics">Public statistics</a></nav>
   </header>
   <section aria-labelledby="auth-heading">
     <h2 id="auth-heading">Authorization</h2>
@@ -51,12 +52,25 @@
       <h3>Comparison with preceding equal period</h3><dl id="comparison-counts" class="cards"></dl><p id="comparison-note"></p>
       <button id="analytics-export" type="button" disabled>Download aggregate CSV</button>
     </div>
+    <h3>Optional opt-in sessions and page actions</h3><p id="visit-metrics-note"></p><dl id="visit-metrics" class="cards"></dl>
     <h3>Security signals (passive, aggregate)</h3><p>Patterns may be legitimate input; counts are not verified attacks or people. No IP address or request contents retained; no automatic block.</p><dl id="security-signals" class="cards"></dl>
     <h3>Current application worker and data volume</h3>
     <p id="worker-health-note"></p><dl class="cards" id="worker-health"></dl>
     <h3>Staging host monitor</h3><p id="host-status"></p><dl class="cards" id="host-metrics"></dl>
     <h3>Current boundaries</h3>
     <ul id="limitations"></ul>
+  </section>
+  <section aria-labelledby="security-control-heading">
+    <h2 id="security-control-heading">Restricted security events and temporary blocks</h2>
+    <p>Owner admin token required. Separate 24-hour sampled security log, never linked to analytics. Exact-IP public search blocks expire automatically. Enabled only after trusted proxy review; admin access and protected owner addresses are exempt.</p>
+    <form id="security-control">
+      <label for="security-token">Owner admin token</label><input id="security-token" type="password" autocomplete="off" required>
+      <label for="security-op">Action</label><select id="security-op"><option value="read">Read security events</option><option value="block">Block exact IP</option><option value="unblock">Unblock exact IP</option></select>
+      <label for="security-ip">Exact IP (block/unblock only)</label><input id="security-ip" autocomplete="off" maxlength="45">
+      <label for="security-minutes">Minutes (1–1440)</label><input id="security-minutes" type="number" min="1" max="1440" value="60">
+      <label for="security-reason">Reason</label><select id="security-reason"><option value="operator_review">Operator review</option><option value="abuse">Abuse</option><option value="credential_attack">Credential attack</option><option value="rate_limit_abuse">Rate limit abuse</option></select>
+      <button type="submit">Apply selected action</button>
+    </form><p id="security-result" role="status"></p><dl id="security-event-list" class="cards"></dl>
   </section>
 </main>
 </body>

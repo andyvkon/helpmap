@@ -34,6 +34,7 @@ jobs:
         run: |
           python -m pip check
           python -m unittest discover -s tests -v
+          python tests/privacy_metrics_mvp_check.py
           python -m unittest discover -s documentation/architecture/proposals/service-offerings -p test_rehearse.py -v
           python -m unittest discover -s scripts/sources -v
           python -m unittest discover -s scripts -p test_county_coverage.py -v
@@ -77,6 +78,7 @@ jobs:
       - name: Test same-origin admin and mobile layouts
         run: |
           python tests/browser_admin_check.py
+          python tests/owner_card_audit_browser_check.py --engine chromium --screenshot "${RUNNER_TEMP}/helpmap-mobile-fixtures/owner-card-audit-chromium-fixture.png"
           python tests/map_asset_integrity_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/legacy_viewer_security_browser_check.py
           python tests/mobile_layout_check.py --engine chromium --offline --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --axe-core "${RUNNER_TEMP}/helpmap-assets/axe-core.min.js" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
@@ -109,6 +111,7 @@ jobs:
           node tests/public_roadmap_unit.cjs
           node tests/public_content_localization_unit.cjs
           python tests/public_content_localization_browser_check.py --engine chromium
+          python tests/visit_metrics_browser_check.py --engine chromium
           python tests/public_roadmap_paths_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/map_capacity_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           node tests/map_category_recovery_unit.js
@@ -147,6 +150,7 @@ jobs:
             ${{ runner.temp }}/helpmap-mobile-fixtures/analytics-context-synthetic-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/roadmap-*-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/cost-guidance-synthetic-fixture.png
+            ${{ runner.temp }}/helpmap-mobile-fixtures/owner-card-audit-*-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/kokomo-public-legal-card-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/ssa-qualification-card-fixture.png
             ${{ runner.temp }}/helpmap-mobile-fixtures/*-ssa-qualification-fixture.png
@@ -200,6 +204,8 @@ jobs:
           python tests/map_area_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
           python tests/national_overview_cost_cache_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/public_content_localization_browser_check.py --engine webkit
+          python tests/visit_metrics_browser_check.py --engine webkit
+          python tests/owner_card_audit_browser_check.py --engine webkit --screenshot "${RUNNER_TEMP}/helpmap-webkit-fixtures/owner-card-audit-webkit-fixture.png"
           python tests/mobile_free_find_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
       - name: Save WebKit synthetic responsive screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -207,6 +213,7 @@ jobs:
           name: webkit-responsive-qa-fixtures
           path: |
             ${{ runner.temp }}/helpmap-webkit-fixtures/*-after.png
+            ${{ runner.temp }}/helpmap-webkit-fixtures/owner-card-audit-*-fixture.png
             ${{ runner.temp }}/helpmap-webkit-fixtures/*-ssa-qualification-fixture.png
             ${{ runner.temp }}/helpmap-webkit-fixtures/*-landscape-collapsed-menu.png
             ${{ runner.temp }}/helpmap-webkit-areas/*-area-results-fixture.png

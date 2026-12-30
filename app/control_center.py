@@ -10,7 +10,7 @@ from time import monotonic
 
 from fastapi import APIRouter, Depends, Request, Query
 
-from app import db, aggregate_analytics, process_health
+from app import db, aggregate_analytics, process_health, privacy_metrics
 from app.security import require_control_center
 from app.host_metrics_snapshot import current_host_snapshot, staging_host_lifespan
 from app.security_signals import KEYS, query_indicators, outcome_indicators
@@ -198,7 +198,8 @@ def control_center_summary(request: Request, window_hours: int = Query(aggregate
         **result,
         "resource_database_main_file_bytes": db_size,
         "resource_database_size_note": "Main SQLite file only; excludes WAL, backups and other files.",
-        "visitor_analytics": "not_enabled",  # Unique visitors/sessions deliberately not tracked.
+        "visitor_analytics": "optional_distinct_tab_sessions_not_people",
+        "visit_metrics": privacy_metrics.summary(window_hours),
         "anonymous_event_analytics": event_summary,
         "threat_detection": "passive_indicators_only",
         "host_monitoring": host_snapshot["status"],

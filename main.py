@@ -9,6 +9,8 @@ from app.start_v2 import mount_static_and_routes
 from app.security import configure_scoped_credentials, AdminCredentialHeaderGuard
 from app.control_center import ApiMetrics, ApiMetricsMiddleware, SUMMARY_PATH
 from app.map_read_capacity import MapReadCapacity
+from app.privacy_metrics import router as visit_metrics_router
+from app.security_enforcement import router as security_events_router, SecurityControlMiddleware
 
 
 def allowed_public_origins(config: str) -> tuple[str, ...]:
@@ -55,6 +57,7 @@ class PublicApiCors(CORSMiddleware):
         if (
             scope["type"] == "http"
             and scope["path"].startswith("/api/")
+            and not scope["path"].startswith("/api/v2/control-center/")
             and scope["path"].rstrip("/") != SUMMARY_PATH
             and not scope["path"].startswith("/api/v2/admin/")
             and scope["method"] in {"GET", "HEAD", "OPTIONS"}
@@ -92,7 +95,7 @@ class ResponsePrivacy:
                 headers.setdefault("X-Frame-Options", "DENY")
                 headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
                 headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
-                if path == "/api" or path.startswith("/api/") or path in {"/web/admin.html", "/web/control-center.html", "/control-center", "/web/review-moderation.html", "/web/partnership-inbox.html"}:
+                if path == "/api" or path.startswith("/api/") or path in {"/web/admin.html", "/web/control-center.html", "/web/card-audit.html", "/control-center", "/web/review-moderation.html", "/web/partnership-inbox.html"}:
                     headers["Cache-Control"] = "no-store"
                     headers["Referrer-Policy"] = "no-referrer"
                 if path in STRICT_PUBLIC_SHELLS:
@@ -100,7 +103,7 @@ class ResponsePrivacy:
                     headers["Content-Security-Policy"] = STRICT_PUBLIC_CSP
                     headers["Referrer-Policy"] = "no-referrer"
                     headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
-                if path in {"/web/admin.html", "/web/control-center.html", "/web/review-moderation.html", "/web/partnership-inbox.html"}:
+                if path in {"/web/admin.html", "/web/control-center.html", "/web/card-audit.html", "/web/review-moderation.html", "/web/partnership-inbox.html"}:
                     headers["Content-Security-Policy"] = (
                         "default-src 'none'; script-src 'self'; style-src 'self'; "
                         "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
@@ -126,9 +129,12 @@ def create_app() -> FastAPI:
     app.add_middleware(MapReadCapacity)
     app.add_middleware(AdminCredentialHeaderGuard)
     app.add_middleware(ResponsePrivacy)
+    app.add_middleware(SecurityControlMiddleware)
     app.state.api_metrics = ApiMetrics()
     app.add_middleware(ApiMetricsMiddleware, metrics=app.state.api_metrics)
 
+    app.include_router(visit_metrics_router)
+    app.include_router(security_events_router)
     mount_static_and_routes(app)
     return app
 

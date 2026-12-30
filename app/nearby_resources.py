@@ -614,16 +614,18 @@ def _pinned_direction_fingerprints(feed):
 from app.historical_public_intake_directions import HISTORICAL_PUBLIC_INTAKE_DIRECTIONS
 
 
-def guarded_direction_identity(conn, row):
+def guarded_direction_identity(conn, row, *, ledger_rows=None, approved_fingerprints=None):
     # No inference from an arbitrary "public_" prefix or from mappability.
     # Reject changed source/address/title/coordinates and malformed raw data.
     fingerprint = staging_identity(row)
     if not fingerprint or not public_direction_identity(row):
         return False
     has_ledger = False
-    for item in conn.execute("""SELECT raw_data FROM resource_source_records
-        WHERE resource_id=? AND source_name=? AND source_record_id=? AND needs_review=1""",
-        (row["id"],row["source_name"],row["source_record_id"])):
+    if ledger_rows is None:
+        ledger_rows = conn.execute("""SELECT raw_data FROM resource_source_records
+            WHERE resource_id=? AND source_name=? AND source_record_id=? AND needs_review=1""",
+            (row["id"],row["source_name"],row["source_record_id"]))
+    for item in ledger_rows:
         has_ledger = True
         try:
             raw = json.loads(item["raw_data"])
@@ -649,7 +651,9 @@ def guarded_direction_identity(conn, row):
     # Staging scope has already checked the current withdrawal list.
     if has_ledger:
         return False
-    if fingerprint not in (staging_preview.DATA / "approved_draft_fingerprints.txt").read_text().splitlines():
+    if approved_fingerprints is None:
+        approved_fingerprints = (staging_preview.DATA / "approved_draft_fingerprints.txt").read_text().splitlines()
+    if fingerprint not in approved_fingerprints:
         return False
     return eoir_public_roster(row) or confirmed_public_pads_elgin(row) or pinned_public_feed_identity(row, fingerprint)
 
@@ -714,6 +718,29 @@ FAVORITE_DRAFT_CATEGORIES = frozenset((
 GUARDED_FAVORITE_CATEGORIES = frozenset(DIRECTION_LOCATION_KINDS) - FAVORITE_DRAFT_CATEGORIES
 
 
+LEGACY_EOIR_FAVORITE_SQL = """(lower(trim(category))='legal'
+              AND source_name IN ('U.S. DOJ EOIR Recognized Organizations Roster',
+                                  'U.S. DOJ Executive Office for Immigration Review')
+              AND (source_url='https://www.justice.gov/eoir/media/1398081/dl?inline='
+                OR (substr(source_url,1, length('https://www.justice.gov/eoir/media/1398081/dl?inline#page=')) =
+                     'https://www.justice.gov/eoir/media/1398081/dl?inline#page='
+                    AND length(substr(source_url,length('https://www.justice.gov/eoir/media/1398081/dl?inline#page=')+1)) BETWEEN 1 AND 4
+                    AND substr(source_url,length('https://www.justice.gov/eoir/media/1398081/dl?inline#page=')+1) NOT GLOB '*[^0-9]*'))
+              AND lower(title) NOT LIKE '%confidential%' AND lower(title) NOT LIKE '%safe house%'
+              AND lower(title) NOT LIKE '%domestic violence%' AND lower(title) NOT LIKE '%shelter%'
+              AND lower(title) NOT LIKE '%battered%' AND lower(title) NOT LIKE '%survivor%'
+              AND instr(lower(title),lower(trim(address)))=0 AND instr(title,'@')=0
+              AND ((length(source_record_id)=29 AND substr(source_record_id,1,5)='eoir:'
+                    AND substr(source_record_id,6) NOT GLOB '*[^0-9a-f]*')
+                OR (length(source_record_id)=31 AND substr(source_record_id,1,7)='office:'
+                    AND substr(source_record_id,8) NOT GLOB '*[^0-9a-f]*'
+                    AND EXISTS(SELECT 1 FROM resource_source_records AS s
+                        WHERE s.resource_id=grants.id AND s.source_name=grants.source_name
+                        AND s.source_record_id=grants.source_record_id AND s.needs_review=1
+                        AND CASE WHEN json_valid(s.raw_data) THEN json_extract(s.raw_data,'$.location_kind') END
+                            ='public_nonprofit_immigration_legal_office_pending_renewal'))))"""
+
+
 class FavoritesMapLookup(BaseModel):
     ids: list[StrictInt] = Field(max_length=40)
     pending_ids: list[StrictInt] = Field(default_factory=list, max_length=40)
@@ -763,27 +790,7 @@ def favorites_map(lookup: FavoritesMapLookup, response: Response):
             # New office IDs must also have the guarded public-office ledger
             # location_kind. Legacy roster IDs must satisfy the same closed
             # staging_scope (approved fingerprint or guarded ledger).
-            eoir = """(lower(trim(category))='legal'
-              AND source_name IN ('U.S. DOJ EOIR Recognized Organizations Roster',
-                                  'U.S. DOJ Executive Office for Immigration Review')
-              AND (source_url='https://www.justice.gov/eoir/media/1398081/dl?inline='
-                OR (substr(source_url,1, length('https://www.justice.gov/eoir/media/1398081/dl?inline#page=')) =
-                     'https://www.justice.gov/eoir/media/1398081/dl?inline#page='
-                    AND length(substr(source_url,length('https://www.justice.gov/eoir/media/1398081/dl?inline#page=')+1)) BETWEEN 1 AND 4
-                    AND substr(source_url,length('https://www.justice.gov/eoir/media/1398081/dl?inline#page=')+1) NOT GLOB '*[^0-9]*'))
-              AND lower(title) NOT LIKE '%confidential%' AND lower(title) NOT LIKE '%safe house%'
-              AND lower(title) NOT LIKE '%domestic violence%' AND lower(title) NOT LIKE '%shelter%'
-              AND lower(title) NOT LIKE '%battered%' AND lower(title) NOT LIKE '%survivor%'
-              AND instr(lower(title),lower(trim(address)))=0 AND instr(title,'@')=0
-              AND ((length(source_record_id)=29 AND substr(source_record_id,1,5)='eoir:'
-                    AND substr(source_record_id,6) NOT GLOB '*[^0-9a-f]*')
-                OR (length(source_record_id)=31 AND substr(source_record_id,1,7)='office:'
-                    AND substr(source_record_id,8) NOT GLOB '*[^0-9a-f]*'
-                    AND EXISTS(SELECT 1 FROM resource_source_records AS s
-                        WHERE s.resource_id=grants.id AND s.source_name=grants.source_name
-                        AND s.source_record_id=grants.source_record_id AND s.needs_review=1
-                        AND CASE WHEN json_valid(s.raw_data) THEN json_extract(s.raw_data,'$.location_kind') END
-                            ='public_nonprofit_immigration_legal_office_pending_renewal'))))"""
+            eoir = LEGACY_EOIR_FAVORITE_SQL
             legacy_eoir_favorite = eoir
             where += f" OR (status='draft' AND id IN ({slots(lookup.pending_ids)}) AND (lower(trim(category)) IN ({slots(draft_categories)}) OR {eoir} OR lower(trim(category))='disability') AND {guarded})"
             args.extend((*lookup.pending_ids, *draft_categories))

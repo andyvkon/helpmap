@@ -66,12 +66,20 @@ function render(data) {
   for (const text of [
     ...Object.values(data.definitions),
     data.resource_database_size_note,
-    "Visitor identification: not enabled. Threat signals: passive aggregate only; no attack attribution or blocking. Host snapshot: "+(data.host_monitoring||"not enabled")+". MFA: not verified."
+    "Visitor identification: not enabled. Security indicators are passive; exact-IP controls are separate and owner-restricted. Host snapshot: "+(data.host_monitoring||"not enabled")+". MFA: not verified."
   ]) {
     const item = document.createElement("li");
     item.textContent = text;
     list.append(item);
   }
+  const visit=data.visit_metrics;
+  document.getElementById("visit-metrics-note").textContent=visit?.definition||"Not available";
+  cards("visit-metrics",visit?.status==="enabled"?[
+    ["Opt-in sessions",visit.sessions===null?"Suppressed":number(visit.sessions)],
+    ["Estimated active minutes",visit.active_minutes===null?"Suppressed":number(visit.active_minutes)],
+    ["Visitor region","Unknown (not inferred)"],
+    ...(visit.page_action_device||[]).map(r=>[r.event.replaceAll("_"," ")+" · "+r.bucket,number(r.count)])
+  ]:[["Status",visit?.status||"Not available"]]);
   const analytics = data.anonymous_event_analytics;
   const available = analytics && analytics.enabled;
   const heading = document.createElement("li");
@@ -103,11 +111,12 @@ function render(data) {
 
 function clearMetrics() {
   result.hidden = true;
-  for (const id of ["summary-metrics", "status-classes", "response-indicators", "map-read-metrics", "limitations", "event-counts", "category-counts", "language-counts", "viewport-counts", "arrival-counts", "selected-state-counts", "daily-counts", "comparison-counts", "host-metrics", "worker-health", "security-signals"]) {
+  for (const id of ["summary-metrics", "status-classes", "response-indicators", "map-read-metrics", "limitations", "event-counts", "category-counts", "language-counts", "viewport-counts", "arrival-counts", "selected-state-counts", "daily-counts", "comparison-counts", "host-metrics", "worker-health", "security-signals", "visit-metrics"]) {
     document.getElementById(id).replaceChildren();
   }
   document.getElementById("window-note").textContent = "";
   document.getElementById("analytics-metrics").hidden = true;
+  document.getElementById("visit-metrics-note").textContent="";
   document.getElementById("analytics-suppressed").textContent = "";
   document.getElementById("worker-health-note").textContent="";document.getElementById("host-status").textContent="";document.getElementById("comparison-note").textContent="";exportData=null;document.getElementById("analytics-export").disabled=true;
 }
