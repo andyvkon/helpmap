@@ -66,3 +66,6 @@
   .hm-nav-link { border-color:ButtonText; color:LinkText; background:Canvas; }
   .hm-nav-link:focus-visible { outline-color:Highlight; box-shadow:none; }
 }
+
+/* Nested flex labels must shrink within their navigation card on narrow screens. */
+.hm-nav-current-label,.hm-nav-current-label > *{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}

@@ -6,3 +6,13 @@
 #outcome-form :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 #outcome-form .outcome-consent{display:flex;align-items:flex-start;gap:.6rem;margin:.5rem 0}
 #outcome-form .outcome-consent input{width:1.3rem;height:1.3rem;flex:none;margin-top:.2rem}
+
+/* Native select/legend and grid min-content sizing must not widen iOS Safari. */
+nav > *{max-inline-size:100%;min-inline-size:0}
+nav select{max-inline-size:100%;min-inline-size:0}
+.cards > .card{min-inline-size:0;overflow-wrap:anywhere}
+#outcome-form fieldset{grid-template-columns:minmax(0,1fr)}
+#outcome-form fieldset > *{min-inline-size:0;max-inline-size:100%}
+#outcome-form legend{max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+#outcome-form select,#outcome-form button{min-inline-size:0;inline-size:100%}
+#outcome-form .outcome-consent span{min-inline-size:0;overflow-wrap:anywhere}

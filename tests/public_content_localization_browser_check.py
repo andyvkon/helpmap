@@ -39,6 +39,14 @@ STATS = {
     "mapped_breakdown": {"state": [{"label": "IL", "count": 1234}], "source": [{"label": "Official source unchanged", "count": 1234}],
                          "category": [{"label": "jobs", "count": 1234}]},
 }
+def assert_no_horizontal_overflow(page, filename, lang):
+    measured=page.evaluate("""() => ({scrollWidth:document.documentElement.scrollWidth,
+      innerWidth:innerWidth, offenders:Array.from(document.querySelectorAll('body *')).filter(el=>{
+        const r=el.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left < -1)
+      }).slice(0,8).map(el=>({tag:el.tagName,id:el.id,cls:typeof el.className==='string'?el.className:'svg',
+        right:Math.round(el.getBoundingClientRect().right)}))})""")
+    assert measured["scrollWidth"]<=measured["innerWidth"]+1, (filename,lang,measured)
+
 def run(engine: str):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     Thread(target=server.serve_forever, daemon=True).start()
@@ -101,7 +109,7 @@ def run(engine: str):
                         assert (page.url,page.evaluate("history.length"),len(requests)) == before
                         expect(page.locator("#outcome-help")).to_have_value("true")
                         expect(page.locator("#outcome-consent")).to_be_checked()
-                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                        assert_no_horizontal_overflow(page,filename,lang)
                         navigation_checks += 1
                         assert ("anonymous affirmative reports" in page.locator("#outcome-summary").inner_text()) == (lang=="en")
                         assert page.locator("#outcome-consent").count() == 1
@@ -134,7 +142,7 @@ def run(engine: str):
                         expect(page.locator("#helpmapLanguage")).to_have_value(lang)
                         page.go_back()
                         expect(page.locator("h1")).to_have_text(EXPECTED["roadmap.html"][index])
-                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                        assert_no_horizontal_overflow(page,filename,lang)
                         navigation_checks += 1
                     elif filename == "services.html":
                         expect(page.locator("#directory-links li").first).to_be_visible()

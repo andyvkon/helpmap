@@ -703,8 +703,7 @@
     }
   }
 
-  function apply() {
-    document.documentElement.lang = current;
+  function syncLanguageControl() {
     const selector = document.getElementById("helpmapLanguage");
     if (selector) selector.value = current;
     const picker=document.getElementById("languagePicker");
@@ -714,12 +713,17 @@
       picker.querySelectorAll("[data-language-option]").forEach(button=>
         button.setAttribute("aria-pressed",String(button.dataset.languageOption===current)));
     }
+  }
+
+  function apply() {
+    document.documentElement.lang = current;
+    syncLanguageControl();
     updateText();
   }
 
   function setLanguage(lang) {
     const next = supportedLanguage(lang) ?? "en";
-    if (next === current) { try { window.localStorage.setItem(storageKey,next); } catch {} return; }
+    if (next === current) { try { window.localStorage.setItem(storageKey,next); } catch {} syncLanguageControl(); return; }
     current = next;
     try { window.localStorage.setItem(storageKey, current); } catch { /* Still change in this tab. */ }
     apply();
@@ -744,13 +748,27 @@
       if(picker.open&&!picker.contains(event.target))picker.open=false;
     });
   }
-  // A history-restored document can have an older locale than another page.
-  // Reapply only on actual bfcache restore and only if a valid saved locale changed.
-  window.addEventListener?.("pageshow",event=>{
-    if(!event.persisted)return;
-    try{const stored=supportedLanguage(window.localStorage.getItem(storageKey));
-      if(stored&&stored!==current)setLanguage(stored);
-    }catch{}
+  // History traversal can restore the browser's old native <select> value
+  // after scripts/pageshow, even on a recreated document (persisted=false).
+  // Read latest storage but never rewrite it during passive navigation.
+  // Refresh just the control if locale text already matches; listeners fire
+  // only for a real locale change, preserving input and avoiding refetches.
+  function syncHistoryLanguage() {
+    let stored = null;
+    try { stored = supportedLanguage(window.localStorage.getItem(storageKey)); } catch {}
+    if (stored && stored !== current) {
+      current = stored;
+      apply();
+      document.dispatchEvent(new CustomEvent("helpmap:languagechange", {detail:{language:current}}));
+    } else {
+      syncLanguageControl();
+    }
+  }
+  window.addEventListener?.("pageshow",()=>{
+    syncHistoryLanguage();
+    // Persisted user form state can be applied after pageshow. Run again on
+    // the following task; read storage again so a fresher user choice wins.
+    window.setTimeout?.(syncHistoryLanguage,0);
   });
   window.HelpMapI18n = Object.freeze({t, number, resourceNoun, setLanguage, updateText, get language() { return current; }});
   apply();
