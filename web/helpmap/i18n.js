@@ -2,6 +2,26 @@
  * Provider fields and URL destinations are not translated or modified here. */
 (() => {
   "use strict";
+  // Public appearance uses the existing basemap preference. Self-hosted,
+  // CSP-compatible early bootstrap; no inline scripts or additional assets.
+  const appearancePage = document.documentElement?.dataset?.hmPage;
+  const appearancePages = new Set(["map","resource","favorites","services","statistics","reviews","partnership","impact","roadmap"]);
+  if (appearancePages.has(appearancePage)) {
+    const themeKey = "helpmap-basemap-v1";
+    const validTheme = value => value === "dark" || value === "light";
+    const requested = new URLSearchParams(window.location?.search || "").get("mapStyle");
+    const readAppearance = () => {
+      let saved=null;
+      try { saved=window.localStorage.getItem(themeKey); } catch {}
+      document.documentElement.dataset.hmTheme=validTheme(requested)?requested:validTheme(saved)?saved:"dark";
+    };
+    readAppearance();
+    if(appearancePage!=="map"){
+      window.addEventListener?.("storage",e=>{if(e.key===themeKey&&!validTheme(requested))readAppearance();});
+      window.addEventListener?.("pageshow",e=>{if(e.persisted&&!validTheme(requested))readAppearance();});
+    }
+  }
+
   const supported = Object.freeze(["en", "es", "uk", "ru"]);
   const storageKey = "helpmap.language";
   const strings = {
@@ -735,23 +755,25 @@
     document.dispatchEvent(new CustomEvent("helpmap:languagechange", {detail: {language: current}}));
   }
 
-  const selector = document.getElementById("helpmapLanguage");
-  selector?.addEventListener("change", () => setLanguage(selector.value));
-  const picker=document.getElementById("languagePicker");
-  if(picker && selector){
-    selector.hidden=true;picker.hidden=false;
-    const summary=picker.querySelector("summary");
-    picker.querySelectorAll("[data-language-option]").forEach(button=>button.addEventListener("click",()=>{
-      setLanguage(button.dataset.languageOption);picker.open=false;summary.focus({preventScroll:true});
-    }));
-    picker.addEventListener("keydown",event=>{
-      if(event.key==="Escape"&&picker.open){
-        event.preventDefault();event.stopPropagation();picker.open=false;summary.focus({preventScroll:true});
-      }
-    });
-    document.addEventListener("pointerdown",event=>{
-      if(picker.open&&!picker.contains(event.target))picker.open=false;
-    });
+  function bindLanguageControls() {
+    const selector = document.getElementById("helpmapLanguage");
+    selector?.addEventListener("change", () => setLanguage(selector.value));
+    const picker=document.getElementById("languagePicker");
+    if(picker && selector){
+      selector.hidden=true;picker.hidden=false;
+      const summary=picker.querySelector("summary");
+      picker.querySelectorAll("[data-language-option]").forEach(button=>button.addEventListener("click",()=>{
+        setLanguage(button.dataset.languageOption);picker.open=false;summary.focus({preventScroll:true});
+      }));
+      picker.addEventListener("keydown",event=>{
+        if(event.key==="Escape"&&picker.open){
+          event.preventDefault();event.stopPropagation();picker.open=false;summary.focus({preventScroll:true});
+        }
+      });
+      document.addEventListener("pointerdown",event=>{
+        if(picker.open&&!picker.contains(event.target))picker.open=false;
+      });
+    }
   }
   // History traversal can restore the browser's old native <select> value
   // after scripts/pageshow, even on a recreated document (persisted=false).
@@ -776,7 +798,21 @@
     window.setTimeout?.(syncHistoryLanguage,0);
   });
   window.HelpMapI18n = Object.freeze({t, number, resourceNoun, setLanguage, updateText, get language() { return current; }});
-  apply();
+  // Theme-bearing pages load this same file in the head. Expose the locale
+  // API immediately for dependent scripts, bind the controls once after parse.
+  // Map initialization already calls updateText explicitly; avoid a late
+  // global rewrite of dynamic counters or area labels.
+  if (appearancePages.has(appearancePage) && document.readyState==="loading" && !document.getElementById("helpmapLanguage")) {
+    document.documentElement.lang=current;
+    document.addEventListener("DOMContentLoaded",()=>{
+      bindLanguageControls();
+      if(appearancePage==="map")syncLanguageControl();
+      else apply();
+    },{once:true});
+  } else {
+    bindLanguageControls();
+    apply();
+  }
 })();
 
 

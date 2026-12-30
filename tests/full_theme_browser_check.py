@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import expect,sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 BASE="https://helpmap-browser-fixture.invalid"
+STRICT_CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'"
 PINNED={
 "leaflet.css":"a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
 "leaflet.js":"db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a",
@@ -42,6 +43,7 @@ with sync_playwright() as pw:
         errors=[]; tiles=[]
         page=ctx.new_page()
         page.on("pageerror",lambda e:errors.append(str(e)))
+        page.add_init_script("""(()=>{window.__themeScriptCspErrors=0;document.addEventListener('securitypolicyviolation',e=>{if(e.effectiveDirective.startsWith('script-src'))window.__themeScriptCspErrors++;});})();""")
         def route(r):
             u=urlparse(r.request.url);name=u.path.rsplit("/",1)[-1]
             if u.netloc=="unpkg.com" and name in PINNED:
@@ -54,15 +56,19 @@ with sync_playwright() as pw:
             if u.path=="/api/v2/resources/state-coverage":
                 return r.fulfill(json={"states":[{"state":"IL","count":2}],"cost_counts":{"all":2,"free":0,"paid":0,"copay":0,"unknown":2}})
             if u.path.endswith("/analytics/config"):return r.fulfill(json={"enabled":False})
+            if u.path=="/api/v2/resources/public-detail/123":
+                return r.fulfill(json={"id":123,"title":"Synthetic office","category":"jobs","status":"published","address":"100 Fixture Road","city":"Fixture","state":"IL","zip":"60074","phone":"847-555-0100","lat":42.1,"lng":-88,"source_name":"Fixture","source_url":"https://example.invalid/source","source_record_id":"qa-fixture","url":"https://example.invalid"})
             if u.path.startswith("/api/"):return r.fulfill(status=404,body="not required by this fixture")
             if u.path=="/":return r.fulfill(status=302,headers={"Location":BASE+"/web/helpmap/index.html"})
             aliases={"/community-reviews":"reviews.html","/professional-reviews":"reviews.html","/statistics":"statistics.html"}
             f=ROOT/"web/helpmap"/aliases.get(u.path,u.path.removeprefix("/web/helpmap/").lstrip("/"))
-            return r.fulfill(path=f,content_type=mimetypes.guess_type(f)[0] or "application/octet-stream") if f.is_file() else r.fulfill(status=404,body="fixture asset unavailable")
+            headers={"Content-Security-Policy":STRICT_CSP} if f.suffix==".html" and f.name!="index.html" else {}
+            return r.fulfill(path=f,content_type=mimetypes.guess_type(f)[0] or "application/octet-stream",headers=headers) if f.is_file() else r.fulfill(status=404,body="fixture asset unavailable")
         ctx.route("**/*",route)
         page.goto(BASE+"/",wait_until="domcontentloaded")
         check_theme(page,"dark")
         expect(page.locator("#themeToggle")).to_have_accessible_name("Switch to light theme")
+        page.wait_for_function("baseTiles._url.includes('alidade_smooth_dark')")
         # Both controls reachable, relative order, no overlap with Nearby.
         near=page.locator("#locateBtn").bounding_box();theme=page.locator("#themeToggle").bounding_box()
         assert theme and near and theme["y"]>=near["y"]+near["height"] and theme["height"]>=44,(near,theme)
@@ -73,7 +79,7 @@ with sync_playwright() as pw:
         expect(page.locator("#themeToggle")).to_have_text("Dark");expect(page.locator("#map")).to_have_attribute("data-basemap","light")
         assert page.evaluate("localStorage.getItem('helpmap-basemap-v1')")=="light"
         assert page.evaluate("(k)=>localStorage.getItem(k)",fav_key)==before
-        assert any("alidade_smooth_dark" in t for t in tiles) and any("alidade_bright" in t for t in tiles),tiles
+        page.wait_for_function("baseTiles._url.includes('alidade_bright')")
         if page.locator("#resourceSidebar").get_attribute("data-drawer-position")=="peek":page.locator("#sidebarToggle").click()
         for sel in ("#themeToggle","#locateBtn","#findResources","#resetFilters",".category-btn","#stateInput","#aboutHelpMap > summary"):
             check_pair(page,sel)
@@ -85,7 +91,7 @@ with sync_playwright() as pw:
         expect(page.locator("#aboutHelpMap")).to_have_attribute("open","")
         page.locator("#mapBasemap").select_option("light");check_theme(page,"light")
         # Real outside click in the main drawer should dismiss without cancelling it.
-        page.locator(".title-row h1").click()
+        (page.locator(".title-row h1").tap() if profile=="iphone14" else page.locator(".title-row h1").click())
         expect(page.locator("#aboutHelpMap")).not_to_have_attribute("open","")
         if page.locator("#resourceSidebar").get_attribute("data-drawer-position")=="peek":page.locator("#sidebarToggle").click()
         page.locator("#aboutHelpMap > summary").click()
@@ -107,6 +113,11 @@ with sync_playwright() as pw:
         for f in public:
             page.goto(BASE+"/web/helpmap/"+f,wait_until="domcontentloaded");check_theme(page,"light")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(profile,f)
+            assert page.evaluate("window.__themeScriptCspErrors===0"),(profile,f,"CSP script error")
+            if f.startswith("resource.html"):
+                expect(page.locator("#resourcePageTitle")).to_have_text("Synthetic office")
+                check_pair(page,"#resourcePageTitle")
+                check_pair(page,"#resourceAddress .hm-address-text")
         page.goto(BASE+"/",wait_until="domcontentloaded");check_theme(page,"light")
         page.locator("#themeToggle").click();check_theme(page,"dark")
         page.reload();check_theme(page,"dark")

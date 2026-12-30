@@ -2,7 +2,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.join(__dirname,'../web/helpmap');
 const pages=['index','resource','favorites','services','statistics','reviews','partnership','impact','roadmap'];
 const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const boot=index.match(/<script>\/\* Single existing HelpMap appearance preference;[\s\S]*?<\/script>/)[0].slice(8,-9);
+const i18nSrc=fs.readFileSync(path.join(root,'i18n.js'),'utf8');
+const boot="(()=>{"+i18nSrc.slice(i18nSrc.indexOf("  // Public appearance uses"),i18nSrc.indexOf("  const supported = Object.freeze"))+"})();";
 const preference='helpmap-basemap-v1',values=new Map(),events={},docEvents={},writes=[],tiles=[],colors=[];
 const doc={documentElement:{dataset:{hmPage:'map'}},getElementById:id=>nodes[id],querySelector:()=>themeColor,
  addEventListener:(type,cb)=>docEvents[type]=cb};
@@ -11,21 +12,24 @@ const nodes={themeToggle:on('themeToggle'),themeToggleText:on('themeToggleText')
 const themeColor={content:''},storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>{values.set(k,v);writes.push([k,v]);}};
 const ctx={document:doc,localStorage:storage,URL,URLSearchParams,location:{search:'',href:'https://fixture.invalid/?scenario=keep&mapStyle=light#spot'},
  history:{state:{keep:true},replaceState(state,_,url){assert.equal(state.keep,true);ctx.location.href=String(url);ctx.location.search=new URL(url).search;}},
- window:{addEventListener:(type,cb)=>events[type]=cb},
+ window:{addEventListener:(type,cb)=>events[type]=cb,localStorage:storage},
  map:{},t:k=>k,L:{tileLayer:(url)=>({addTo(){tiles.push(url);return this},setUrl(url){tiles.push(url);}})},
  searchFootprint:{eachLayer(cb){cb({options:{className:'hm-search-radius-outline'},setStyle(v){colors.push(v.color)}});}}
 };
-vm.createContext(ctx);
+ctx.window.location=ctx.location;vm.createContext(ctx);
 for(const name of pages){
  const source=fs.readFileSync(path.join(root,name+'.html'),'utf8');
  assert(source.includes('data-hm-page="'+(name==='index'?'map':name)+'"'));
  assert.equal(source.match(/public-nav\.css/g).length,1);
  assert(source.split('</head>')[0].match(/<link[^>]+rel="stylesheet"[^>]*>/g).at(-1).includes('public-nav.css')); // last head stylesheet
- const b=source.match(/<script>\/\* Single existing HelpMap appearance preference;[\s\S]*?<\/script>/)[0].slice(8,-9);assert.equal(b,boot);
+ const head=source.split("</head>")[0];
+ assert.equal((source.match(/\/i18n\.js\?/g)||[]).length,1);
+ assert(head.indexOf('/i18n.js?')<head.indexOf('rel="stylesheet"'));
+ if(name!=='index')assert(!/<script(?![^>]*\bsrc=)[^>]*>\s*[^<]/i.test(source),'No inline public bootstrap');
  for(const [stored,query,expected] of [[null,'','dark'],['light','','light'],['dark','?mapStyle=light','light'],['light','?mapStyle=bad','light'],['bad','','dark']]){
   doc.documentElement.dataset.hmPage=name==='index'?'map':name; ctx.location.search=query;
   if(stored===null)values.delete(preference);else values.set(preference,stored);
-  vm.runInContext(b,ctx);assert.equal(doc.documentElement.dataset.hmTheme,expected);
+  vm.runInContext(boot,ctx);assert.equal(doc.documentElement.dataset.hmTheme,expected);
  }
 }
 values.set(preference,'light');values.set('helpmap.favorites.jobcorps.v1','[{"id":1,"name":"Example"}]');values.set('test-language','es');
@@ -42,7 +46,7 @@ events.storage({key:preference,newValue:'dark'});assert.equal(doc.documentElemen
 events.storage({key:'test-language',newValue:'fr'});assert.equal(tiles.length,4);
 assert.equal(values.get('helpmap.favorites.jobcorps.v1'),'[{"id":1,"name":"Example"}]');assert.equal(values.get('test-language'),'es');
 assert.deepEqual(writes,[[preference,'dark'],[preference,'light']]);
-const i18n=fs.readFileSync(path.join(root,'i18n.js'),'utf8');
+const i18n=i18nSrc;
 for(const key of ['mapBasemap','mapBasemapDark','mapBasemapLight','switchThemeDark','switchThemeLight'])assert.equal(JSON.parse(i18n.match(new RegExp(key+': (\\[[^\\n]+\\])'))[1]).length,4);
 const aboutHook=index.slice(index.indexOf('    $("resourceSidebar").addEventListener("click",event=>{\n      const about='),index.indexOf('    $("aboutHelpMap").addEventListener("keydown"'));
 assert(aboutHook.includes('about.contains(event.target)'));assert(!aboutHook.includes('preventDefault'));assert(!aboutHook.includes('stopPropagation'));

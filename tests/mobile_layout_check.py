@@ -1241,9 +1241,16 @@ def main():
                             assert page.locator("#sidebarContent").evaluate("e=>e.scrollTop>0")
                             assert page.locator("#stateChoices").evaluate("e=>e.scrollTop===0")
                             expect(state).to_be_focused()
-                            state.fill("Illinois")
-                            page.locator("#stateChoices [role=option]",has_text="Illinois").tap()
+                            state.fill("Illin")
+                            # Partial text must not select the hidden canonical
+                            # state until a real tap activates the exact option.
+                            expect(page.locator("#searchState")).to_have_value("")
+                            option=page.get_by_role("option",name="Illinois",exact=True)
+                            expect(option).to_be_visible()
+                            page.wait_for_function("""()=>document.querySelector('#sidebarContent').scrollTop===0""")
+                            option.tap()
                             expect(state).to_have_value("Illinois")
+                            expect(page.locator("#searchState")).to_have_value("IL")
                             expect(state).to_have_attribute("aria-expanded","false")
                             expect(sidebar).not_to_have_class(re.compile("hm-keyboard-picker"))
                             expect(page.locator("#drawerSearchActions")).to_be_visible()
@@ -1251,9 +1258,14 @@ def main():
                             expect(city).to_have_attribute("aria-expanded","true")
                             expect(page.locator("#cityChoicesList")).to_contain_text("Palatine",timeout=12000)
                             assert simulated_height(352,3,"searchCity","cityChoicesList")["visible"]>=3
-                            city.fill("Palatine")
-                            page.locator("#cityChoicesList [role=option]",has_text="Palatine").tap()
-                            expect(city).to_have_value("Palatine")
+                            city.fill("Palat")
+                            # Census place names carry a legal designation in
+                            # the real fixture data. Assert the exact selected
+                            # option, not the typed display-name prefix.
+                            option=page.get_by_role("option",name="Palatine village",exact=True)
+                            expect(option).to_be_visible()
+                            option.tap()
+                            expect(city).to_have_value("Palatine village")
                             expect(city).to_have_attribute("aria-expanded","false")
                             expect(sidebar).not_to_have_class(re.compile("hm-keyboard-picker"))
                             # Pinch and keyboard closing are independent, and
