@@ -4,7 +4,16 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
 index=(root/"web/helpmap/index.html").read_text()
-loader=index.split("    // Local assistant: flag off by default. Staging-only preview, lazy assets.",1)[1].split('    $("coverageAdminLink").hidden',1)[0]
+# Extract only the actual assistant loader from the map, never other startup scripts.
+# Both boundaries are mandatory: a moved/removed marker must fail the fixture.
+start_marker="    // Local assistant: flag off by default. Staging-only preview, lazy assets."
+end_marker='    document.addEventListener("helpmap:languagechange", () => { renderLifeScenario(); renderFilterCount(); drawCategoryBadges(); drawCoverage(); drawCategoryStates(); });'
+assert index.count(start_marker)==index.count(end_marker)==1,"Assistant loader boundaries changed"
+start=index.index(start_marker)+len(start_marker)
+end=index.index(end_marker)
+assert start<end,"Assistant loader boundary order changed"
+loader=index[start:end]
+assert loader.strip().endswith("});") and "</script>" not in loader,"Assistant loader contains unrelated script markup"
 fixture='<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><button id="helpmapAssistantOpen" hidden>Help assistant</button><script>const $=id=>document.getElementById(id);const CATEGORY_KEYS={jobs:"jobs",food:"food"};let favoritesMapMode=false;function exitFavoritesMap(){};function setCategories(c){window.chosen=c;}'+loader+'</script></body></html>'
 p=argparse.ArgumentParser();p.add_argument("--engine",choices=("chromium","webkit"),default="chromium");p.add_argument("--executable-path");p.add_argument("--screenshots",type=Path);args=p.parse_args()
 with sync_playwright() as pw:
