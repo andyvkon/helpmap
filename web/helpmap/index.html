@@ -2525,6 +2525,9 @@
         // Keep the current snap, scroll and map intact while removing covered
         // controls from keyboard and assistive-technology navigation.
         const background = [...detailCardEl.parentElement.children,
+          // The quick-controls wrapper is inert as a direct map child.
+          // Preserve explicit per-control inert/restore, including the new theme toggle.
+          $("locateBtn"), $("themeToggle"),
           $("skipToResults"), $("stagingHistoryBadge"), $("stagingToast"),
           document.querySelector(".hm-vv-recovery")];
         for (const node of background) {

@@ -819,6 +819,8 @@ def main():
                             expect(sidebar).to_have_attribute("inert", "")
                             expect(page.locator("#map")).to_have_attribute("inert", "")
                             expect(page.locator("#locateBtn")).to_have_attribute("inert", "")
+                            expect(page.locator("#themeToggle")).to_have_attribute("inert", "")
+                            expect(page.locator(".hm-map-quick-controls")).to_have_attribute("inert", "")
                             expect(page.locator("#skipToResults")).to_have_attribute("inert", "")
                             expect(page.locator("#resourceDetailTitle")).to_be_focused()
                             page.wait_for_function("getComputedStyle(document.getElementById('detailCard')).opacity==='1'")
@@ -903,6 +905,8 @@ def main():
                             assert not sidebar.evaluate("e=>e.inert")
                             assert not page.locator("#map").evaluate("e=>e.inert")
                             assert not page.locator("#locateBtn").evaluate("e=>e.inert")
+                            assert not page.locator("#themeToggle").evaluate("e=>e.inert")
+                            assert not page.locator(".hm-map-quick-controls").evaluate("e=>e.inert")
                             expect(sidebar).to_have_attribute("data-drawer-position",before_detail_snap)
                             page.wait_for_function("""expected=>{
                               const content=document.getElementById('sidebarContent'),outer=document.getElementById('resourceSidebar');
