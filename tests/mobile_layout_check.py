@@ -78,7 +78,7 @@ def assert_qualification_decoration(page, cta):
 
 def assert_map_style_toggle(page, activate):
     """Exact offline fixture: state, layer identity and request contract."""
-    about=page.locator("#aboutHelpMap")
+    about=page.locator("#mapSettings")
     if about.get_attribute("open") is None:activate(about.locator("summary").first)
     choose=page.locator("#mapBasemap")
     expect(choose).to_be_visible();expect(choose).to_have_value("dark")

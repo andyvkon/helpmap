@@ -733,7 +733,7 @@ def main():
                     expect(page.locator("[data-program-eligibility] a")).to_have_attribute("href","https://bphc.hrsa.gov/compliance/compliance-manual/chapter9")
                     expect(page.locator("#detailOpeningHours .hm-hours-status")).to_have_text("Reported hours · confirm")
                     expect(page.locator("#detailOpeningHours .hm-hours-text")).to_contain_text("Holiday notice: Closed: December 25")
-                    expect(page.locator("#detailOpeningHours .hm-hours-note")).to_contain_text("Holiday hours may differ")
+                    expect(page.locator("#detailOpeningHours .hm-hours-note")).to_have_text("Weekend and holiday hours may differ. Confirm before visiting.")
                     assert page.locator("#detailOpeningHours").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
                     if args.screenshots:
                         page.screenshot(path=args.screenshots/f"{args.engine}-{profile}-reported-hours-fixture.png",animations="disabled",scale="css")
@@ -781,13 +781,14 @@ def main():
                     expect(address_button).to_be_focused()
                     expect(public_page.locator("#resourceOpeningHours .hm-hours-status")).to_have_text("Reported hours · confirm")
                     expect(public_page.locator("#resourceOpeningHours .hm-hours-text")).to_have_text("Mon 9am-noon; call before visiting.")
-                    expect(public_page.locator("#resourceOpeningHours .hm-hours-note")).to_contain_text("Holiday hours may differ")
+                    expect(public_page.locator("#resourceOpeningHours .hm-hours-note")).to_have_text("Weekend and holiday hours may differ. Confirm before visiting.")
                     public_page.evaluate("HelpMapI18n.setLanguage('es')")
                     expect(public_page.locator("#publicServiceStatus")).to_have_text("Gratis si cumples los requisitos")
                     expect(public_page.locator("#resourceAddress .hm-address-label")).to_have_text("Dirección")
                     expect(public_page.locator("#resourceServiceCost p")).to_contain_text("formación laboral")
                     expect(public_page.locator("#resourceOpeningHours .hm-hours-status")).to_have_text("Horario informado · confirmar")
                     expect(public_page.locator("#resourceOpeningHours .hm-hours-text")).to_have_text("Mon 9am-noon; call before visiting.")
+                    expect(public_page.locator("#resourceOpeningHours .hm-hours-note")).to_have_text("El horario de fines de semana y festivos puede variar. Confírmalo antes de ir.")
                     public_page.evaluate("HelpMapI18n.setLanguage('en')")
                     public_page.goto(base+f"/web/helpmap/resource.html?id={unknown_id}")
                     expect(public_page.locator("#resourcePage")).to_be_visible()
@@ -796,6 +797,16 @@ def main():
                     expect(public_page.locator("#publicServiceStatus")).to_be_visible()
                     expect(public_page.locator("#resourceServiceCost")).to_be_hidden()
                     expect(public_page.locator("#publicServiceStatus .service-price-question")).to_be_visible()
+                    expect(public_page.locator("#resourceOpeningHours")).to_be_hidden()
+                    expect(public_page.locator("#resourceOpeningHours .hm-hours-text")).to_have_count(0)
+                    # Existing local synthetic published card: actual API returns a
+                    # literal unavailable-hours placeholder, not a reported schedule.
+                    with db.get_conn() as conn:
+                        conn.execute("UPDATE grants SET working_hours=? WHERE id=?",("Hours not confirmed",unknown_id))
+                    with public_page.expect_response(lambda response:response.url.endswith(f"/api/v2/resources/public-detail/{unknown_id}")) as observed_hours:
+                        public_page.reload()
+                    assert observed_hours.value.status==200 and observed_hours.value.json().get("working_hours")=="Hours not confirmed"
+                    expect(public_page.locator("#resourcePage")).to_be_visible()
                     expect(public_page.locator("#resourceOpeningHours")).to_be_hidden()
                     expect(public_page.locator("#resourceOpeningHours .hm-hours-text")).to_have_count(0)
                     public_page.locator("#publicServiceStatus summary").click()

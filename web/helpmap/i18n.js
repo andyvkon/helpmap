@@ -5,7 +5,7 @@
   // Public appearance uses the existing basemap preference. Self-hosted,
   // CSP-compatible early bootstrap; no inline scripts or additional assets.
   const appearancePage = document.documentElement?.dataset?.hmPage;
-  const appearancePages = new Set(["map","resource","favorites","services","statistics","reviews","partnership","impact","roadmap"]);
+  const appearancePages = new Set(["map","resource","favorites","services","statistics","reviews","partnership","impact","roadmap","about"]);
   if (appearancePages.has(appearancePage)) {
     const themeKey = "helpmap-basemap-v1";
     const validTheme = value => value === "dark" || value === "light";
@@ -151,6 +151,8 @@
     expandMenu: ["Expand menu", "Expandir menú", "Розгорнути меню", "Развернуть меню"],
     panel: ["Find community resources", "Buscar recursos comunitarios", "Знайти допомогу", "Найти помощь"],
     mapInstructions: ["Use the search results to explore resources without the map. With the map focused, use arrow keys to pan and the plus or minus keys to zoom.", "Usa los resultados de búsqueda para explorar recursos sin el mapa. En el mapa, usa las flechas para moverte y las teclas más o menos para cambiar el zoom.", "Переглядайте результати пошуку без карти. Коли карта у фокусі, стрілки пересувають її, а клавіші плюс і мінус змінюють масштаб.", "Просматривайте результаты поиска без карты. Когда карта в фокусе, стрелки перемещают её, а клавиши плюс и минус меняют масштаб."],
+    mapSettings: ["Map settings","Ajustes del mapa","Налаштування карти","Настройки карты"],
+    aboutSettings: ["Manage map settings and privacy","Administrar ajustes y privacidad del mapa","Налаштування карти та конфіденційності","Настройки карты и конфиденциальности"],
     aboutHelpMap: ["About HelpMap", "Acerca de HelpMap", "Про HelpMap", "О HelpMap"],
     aboutHelpMapAuthor: ["HelpMap by Andrii Volivach", "HelpMap por Andrii Volivach", "HelpMap — проєкт Andrii Volivach", "HelpMap — проект Andrii Volivach"],
     aboutHelpMapMission: ["Find nearby help, from food and shelter to job training, English classes and free tax preparation. You can search without an account.", "Encuentra ayuda cerca de ti: alimentos, refugio, capacitación laboral, clases de inglés y preparación gratuita de impuestos. Puedes buscar sin una cuenta.", "Знайдіть допомогу поблизу: від їжі та прихистку до професійного навчання, курсів англійської та безкоштовної підготовки податкових декларацій. Для пошуку не потрібен обліковий запис.", "Найдите помощь рядом: от еды и жилья до профессионального обучения, курсов английского и бесплатной подготовки налоговых деклараций. Для поиска не нужен аккаунт."],
@@ -694,7 +696,7 @@
     hoursSourceReported: ["Reported by the source", "Según la fuente", "За даними джерела", "По данным источника"],
     hoursOpenScheduled: ["Open by schedule", "Abierto según horario", "Відчинено за розкладом", "Открыто по расписанию"],
     hoursClosedScheduled: ["Closed by schedule", "Cerrado según horario", "Зачинено за розкладом", "Закрыто по расписанию"],
-    hoursHolidayNote: ["Holiday hours may differ. Confirm before visiting.", "El horario festivo puede variar. Confírmalo antes de ir.", "У свята графік може відрізнятися. Уточніть перед візитом.", "В праздники график может отличаться. Уточните перед посещением."]
+    hoursHolidayNote: ["Weekend and holiday hours may differ. Confirm before visiting.", "El horario de fines de semana y festivos puede variar. Confírmalo antes de ir.", "У вихідні та свята графік може відрізнятися. Уточніть перед візитом.", "В выходные и праздники график может отличаться. Уточните перед посещением."]
   };
 
   const supportedLanguage = value => {

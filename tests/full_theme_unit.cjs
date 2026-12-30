@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'../web/helpmap');
-const pages=['index','resource','favorites','services','statistics','reviews','partnership','impact','roadmap'];
+const pages=['index','resource','favorites','services','statistics','reviews','partnership','impact','roadmap','about'];
 const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const i18nSrc=fs.readFileSync(path.join(root,'i18n.js'),'utf8');
 const boot="(()=>{"+i18nSrc.slice(i18nSrc.indexOf("  // Public appearance uses"),i18nSrc.indexOf("  const supported = Object.freeze"))+"})();";
@@ -48,11 +48,19 @@ assert.equal(values.get('helpmap.favorites.jobcorps.v1'),'[{"id":1,"name":"Examp
 assert.deepEqual(writes,[[preference,'dark'],[preference,'light']]);
 const i18n=i18nSrc;
 for(const key of ['mapBasemap','mapBasemapDark','mapBasemapLight','switchThemeDark','switchThemeLight'])assert.equal(JSON.parse(i18n.match(new RegExp(key+': (\\[[^\\n]+\\])'))[1]).length,4);
-const aboutHook=index.slice(index.indexOf('    $("resourceSidebar").addEventListener("click",event=>{\n      const about='),index.indexOf('    $("aboutHelpMap").addEventListener("keydown"'));
-assert(aboutHook.includes('about.contains(event.target)'));assert(!aboutHook.includes('preventDefault'));assert(!aboutHook.includes('stopPropagation'));
-let open=true,focused='inside',focusCount=0,cb;
-const about={get open(){return open},set open(v){open=v},contains:x=>x==='inside',querySelector:()=>({focus:()=>focusCount++})};
-vm.runInNewContext(aboutHook,{$:id=>id==='resourceSidebar'?{addEventListener:(event,fn,capture)=>{assert.equal(event,'click');assert(capture);cb=fn;}}:about,document:{get activeElement(){return focused;}}});
-cb({target:'inside'});assert(open);cb({target:'outside'});assert(!open);assert.equal(focusCount,1);
-open=true;focused='outside';cb({target:'outside'});assert(!open);assert.equal(focusCount,1);
-console.log('PASS: 9 page bootstraps × 5 preference/query cases; exact map controls toggle/select/locale/storage, two preference-only writes, tile updates, search URL retention, 4-language keys, and About outside/inside/focus fixture.');
+// Standalone About link replaces the overlay. Consent/appearance live in
+// the normal map scroll flow; opening the exact settings anchor is explicit.
+assert(index.includes('id="aboutHelpMap" href="./about.html"'));
+assert(!index.includes('<details id="aboutHelpMap">'));
+const anchorHook=index.slice(index.indexOf('    function openMapSettingsFromAnchor(){'),index.indexOf('    window.addEventListener("hashchange",openMapSettingsFromAnchor)'));
+assert(anchorHook.includes('location.hash!=="#mapSettings"'));
+let collapsed=0,focusCount=0,scrollCount=0;
+const settings={open:false,querySelector:()=>({focus:()=>focusCount++}),scrollIntoView:()=>scrollCount++};
+const privacy={open:false};
+const anchorContext={location:{hash:"#other"},drawerCollapsed:true,setDrawerCollapsed:v=>{assert.equal(v,false);collapsed++;},$:id=>id==="mapSettings"?settings:privacy};
+vm.createContext(anchorContext);vm.runInContext(anchorHook,anchorContext);
+vm.runInContext('openMapSettingsFromAnchor()',anchorContext);assert(!settings.open&&!privacy.open);assert.equal(collapsed,0);
+anchorContext.location.hash="#mapSettings";vm.runInContext('openMapSettingsFromAnchor()',anchorContext);
+assert(settings.open&&privacy.open);assert.equal(collapsed,1);assert.equal(focusCount,1);assert.equal(scrollCount,1);
+anchorContext.drawerCollapsed=false;vm.runInContext('openMapSettingsFromAnchor()',anchorContext);assert.equal(collapsed,1);
+console.log('PASS: 10 page bootstraps × 5 preference/query cases; exact map controls toggle/select/locale/storage, two preference-only writes, tile updates, search URL retention, 4-language keys, and standalone About and explicit normal-flow settings anchor/focus fixture.');

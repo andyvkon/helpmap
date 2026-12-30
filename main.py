@@ -71,7 +71,7 @@ class PublicApiCors(CORSMiddleware):
 # from broadening policy for information, review and public-link pages.
 STRICT_PUBLIC_SHELLS = frozenset(
     "/web/helpmap/" + name + ".html"
-    for name in ("resource","roadmap","impact","reviews","services","statistics","favorites","partnership")
+    for name in ("resource","roadmap","impact","reviews","services","statistics","favorites","partnership","about")
 )
 STRICT_PUBLIC_CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "

@@ -154,7 +154,7 @@
   }
   html[data-hm-theme="light"] :is(.hm-basemap-choice select,.hm-language select,.hm-language-picker summary,
       .hm-language-options,.category-controls button,.hm-service-filter-chips button,#resetFilters,.hm-retry,
-      #aboutHelpMap > summary,#footerStatistics,.hm-footer #nationalOverview,.life-scenario-list button,
+      #aboutHelpMap,#footerStatistics,.hm-footer #nationalOverview,.life-scenario-list button,
       #analytics-consent-actions button,.hm-category-states > button,.hm-state-pagination button,.detail-share-btn,.detail-share-manual input,
       .detail-share-status:not(:empty),#favoritesMapCount,.hm-favorite-button,.hm-detail-favorite-star,.hm-favorite-star) {
     background:var(--hm-surface);color:var(--hm-ink);border-color:var(--hm-control);color-scheme:light;
@@ -162,7 +162,7 @@
   html[data-hm-theme="light"] :is(.hm-language-options button:hover,.hm-language-options button[aria-pressed="true"],
       .search-modes button:hover,.geo-options button:hover,.geo-options button[aria-selected="true"],
       .category-btn.active,.category-controls button[aria-pressed="true"],.housing-subcategories button[aria-pressed="true"],
-      #aboutHelpMap[open] > summary,#aboutHelpMap > summary:hover,#footerStatistics:hover,.hm-footer #nationalOverview:hover) {
+      #aboutHelpMap:hover,#footerStatistics:hover,.hm-footer #nationalOverview:hover) {
     color:var(--hm-link);background:var(--hm-blue-bg);border-color:#507da7;
     box-shadow:none;
   }
@@ -411,4 +411,29 @@
   .hm-theme-toggle{color:ButtonText!important;background:ButtonFace!important;border-color:ButtonText!important;box-shadow:none!important;}
   html[data-hm-theme] .hm-nav-link{color:LinkText!important;background:Canvas!important;border-color:ButtonText!important;}
   html[data-hm-theme] :is(.hm-nav-link,.hm-theme-toggle):focus-visible{outline-color:Highlight!important;box-shadow:none;}
+}
+
+/* Public-page navigation only: give wrapped controls breathing room without
+   changing map drawer density, form fields, colors, or desktop geometry. */
+@media screen and (max-width:680px) {
+  html:not([data-hm-page="map"]) #helpmapLanguage {
+    box-sizing:border-box;min-block-size:44px;max-inline-size:100%;
+  }
+  html:is([data-hm-page="statistics"],[data-hm-page="services"]) main > .hm-nav-back {
+    display:flex;inline-size:fit-content;max-inline-size:100%;
+  }
+  html:is([data-hm-page="statistics"],[data-hm-page="services"]) main > .hm-nav-back + div {
+    display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;
+    margin-block-start:10px;
+  }
+  html:is([data-hm-page="impact"],[data-hm-page="roadmap"]) header nav,
+  html[data-hm-page="partnership"] main > nav,
+  html[data-hm-page="resource"] body > header,
+  html[data-hm-page="reviews"] header nav {
+    display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+  }
+  html[data-hm-page="reviews"] header .review-language {
+    margin-block-start:10px;display:grid;gap:8px;
+  }
+  html[data-hm-page="reviews"] header .review-language label {margin:0;}
 }

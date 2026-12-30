@@ -89,13 +89,10 @@ def assert_copy(page, language):
     expect(page.locator("#languageName")).to_have_attribute("lang",language)
     expect(page.locator(f'[data-language-option="{language}"]')).to_have_attribute("aria-pressed","true")
     expect(page.locator(".category-btn[data-type=substance-use] .category-label")).to_have_text(SUD_LABEL[language])
-    expect(page.locator(".hm-related-pages a[href='/services']")).to_have_text(NAV[language][0])
     expect(page.locator("#footerStatistics")).to_have_text(NAV[language][1])
 
     about, mission, favorites = ABOUT[language]
-    expect(page.locator("#aboutHelpMap > summary")).to_have_text(about)
-    expect(page.locator("[data-i18n=aboutHelpMapMission]")).to_contain_text(mission)
-    expect(page.locator("#helpmapFavoritesLink")).to_have_text(favorites)
+    expect(page.locator("#aboutHelpMap")).to_have_text(about)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -138,9 +135,7 @@ def main():
             page.goto(base + "/web/helpmap/index.html")
             assert_copy(page, "en")
             about = page.locator("#aboutHelpMap")
-            disclosure = about.locator(":scope > summary")
-            favorites = page.locator("#helpmapFavoritesLink")
-            expect(favorites).to_be_hidden()
+            expect(page.locator("#helpmapFavoritesLink")).to_have_count(0)
             expect(page.locator("#footerStatistics")).to_be_visible()
             expect(page.locator(".hm-coverage")).to_be_hidden()
             footer = page.locator("#helpmapFooter")
@@ -148,19 +143,26 @@ def main():
             page.locator("#sidebarContent").evaluate("e => e.scrollTop = e.scrollHeight")
             assert abs(footer.bounding_box()["y"] - y_before) <= 1
             page.locator("#sidebarContent").evaluate("e => e.scrollTop = 0")
-            disclosure.focus()
-            expect(disclosure).to_be_focused()
-            disclosure.press("Enter")
-            expect(about).to_have_attribute("open", "")
-            expect(favorites).to_be_visible()
+            about.focus()
+            expect(about).to_be_focused()
+            about.press("Enter")
+            expect(page.locator("#helpmapFavoritesLink")).to_be_visible()
+            for language in ("es","uk","ru","en"):
+                page.locator("#helpmapLanguage").select_option(language)
+                heading,mission,favorites=ABOUT[language]
+                expect(page.locator("h1")).to_have_text(heading)
+                expect(page.locator("[data-i18n=aboutHelpMapMission]")).to_contain_text(mission)
+                expect(page.locator("#helpmapFavoritesLink")).to_have_text(favorites)
+                expect(page.locator(".hm-related-pages a[href='/services']")).to_have_text(NAV[language][0])
+                expect(page.locator("html")).to_have_attribute("lang",language)
             if opts.screenshots:
-                favorites.scroll_into_view_if_needed()
-                page.screenshot(path=opts.screenshots / "chromium-iphone14-about-expanded.png", scale="css")
-            disclosure.press("Space")
-            expect(favorites).to_be_hidden()
+                page.screenshot(path=opts.screenshots / "chromium-iphone14-about-standalone.png", scale="css")
+            page.locator("#aboutBack").focus()
+            page.locator("#aboutBack").press("Enter")
+            expect(page.locator("#aboutHelpMap")).to_be_visible()
+            assert_copy(page,"en")
             if opts.screenshots:
-                disclosure.scroll_into_view_if_needed()
-                page.screenshot(path=opts.screenshots / "chromium-iphone14-about-collapsed.png", scale="css")
+                page.screenshot(path=opts.screenshots / "chromium-iphone14-about-map-return.png", scale="css")
             expect(page.locator("#resourceList")).to_contain_text("Choose a state")
             def choose_lang(language):
                 page.locator("#languagePicker summary").click()

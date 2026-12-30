@@ -1,7 +1,7 @@
 """Offline full map entry + public pages theme smoke in Chromium/WebKit.
 Only local static repository assets + pinned Leaflet + synthetic responses.
 No live site, credentials, real resource or telemetry access."""
-import argparse,hashlib,mimetypes
+import argparse,hashlib,mimetypes,re
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import expect,sync_playwright
@@ -176,6 +176,27 @@ def check_theme(page,kind):
     expect(page.locator("html")).to_have_attribute("data-hm-theme",kind)
     assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")==kind
     settle_paint(page)
+def check_public_nav_spacing(page,profile,name):
+    if profile!="iphone14":return
+    result=page.evaluate("""()=>{
+      const page=document.documentElement.dataset.hmPage;
+      const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
+      const controls=[...document.querySelectorAll('.hm-nav-back,#helpmapLanguage')].filter(e=>e.getClientRects().length).map(rect);
+      const b=document.querySelector('.hm-nav-back'),s=document.getElementById('helpmapLanguage');
+      const br=b&&rect(b),sr=s&&rect(s);
+      const row=(page==='statistics'||page==='services')&&b.nextElementSibling;
+      const adjacent=row?row.getBoundingClientRect().top-br.bottom:null;
+      const navs=[...document.querySelectorAll('header nav,main > nav')].map(n=>[...n.children].filter(x=>x.matches('.hm-nav-link,#helpmapLanguage,label[for=helpmapLanguage]')).map(rect));
+      const gap=(a,b)=>Math.max(b.x-a.right,a.x-b.right,b.y-a.bottom,a.y-b.bottom);
+      const pair=br&&sr?gap(br,sr):null;
+      return {page,controls,adjacent,pair,navs:navs.map(group=>group.slice(1).map((r,i)=>gap(group[i],r))),overflow:document.documentElement.scrollWidth>innerWidth+1};
+    }""")
+    assert result["controls"] and all(r["height"]>=44 and r["width"]>=44 for r in result["controls"]),(name,result)
+    assert not result["overflow"],(name,result)
+    if result["adjacent"] is not None:assert 8<=result["adjacent"]<=12,(name,result)
+    if result["pair"] is not None:assert result["pair"]>=8,(name,result)
+    assert all(g>=8 for row in result["navs"] for g in row),(name,result)
+
 with sync_playwright() as pw:
     browser=getattr(pw,a.engine).launch()
     for profile in ("desktop","iphone14"):
@@ -240,25 +261,64 @@ with sync_playwright() as pw:
         settle_paint(page)
         check_map_overlay_refinement(page)
         check_map_refinement(page)
-        for sel in ("#themeToggle","#locateBtn","#findResources","#resetFilters",".category-btn","#stateInput","#aboutHelpMap > summary"):
+        for sel in ("#themeToggle","#locateBtn","#findResources","#resetFilters",".category-btn","#stateInput","#aboutHelpMap"):
             check_pair(page,sel)
-        page.locator("#aboutHelpMap > summary").click()
-        expect(page.locator("#aboutHelpMap")).to_have_attribute("open","")
-        check_pair(page,".hm-footer-panel p")
+        settings=page.locator("#mapSettings")
+        settings.locator("summary").first.click()
+        expect(settings).to_have_attribute("open","")
         expect(page.locator("#mapBasemap")).to_have_value("light")
         page.locator("#mapBasemap").select_option("dark");check_theme(page,"dark")
-        expect(page.locator("#aboutHelpMap")).to_have_attribute("open","")
+        expect(settings).to_have_attribute("open","")
         page.locator("#mapBasemap").select_option("light");check_theme(page,"light")
-        # Real outside click in the main drawer should dismiss without cancelling it.
-        (page.locator(".title-row h1").tap() if profile=="iphone14" else page.locator(".title-row h1").click())
-        expect(page.locator("#aboutHelpMap")).not_to_have_attribute("open","")
-        if page.locator("#resourceSidebar").get_attribute("data-drawer-position")=="peek":page.locator("#sidebarToggle").click()
-        page.locator("#aboutHelpMap > summary").click()
-        expect(page.locator("#aboutHelpMap a[href='/community-reviews']")).to_be_visible()
-        page.locator("#aboutHelpMap a[href='/community-reviews']").click()
+        settings.locator("summary").first.click()
+        expect(settings).not_to_have_attribute("open","")
+        # Actual standalone link, no in-drawer overlay or unnecessary map boot.
+        page.evaluate("""()=>{window.__aboutBefore={view:[map.getCenter().lat,map.getCenter().lng,map.getZoom()],mode:searchMode,
+          state:selectedState,categories:[...selectedCategories],costs:[...selectedServiceCosts],count:document.getElementById('count').textContent};}""")
+        about_calls=[]
+        def observe_about(req):about_calls.append(urlparse(req.url).path)
+        page.on("request",observe_about)
+        page.locator("#aboutHelpMap").click()
+        expect(page).to_have_url(re.compile(r"/web/helpmap/about\.html$"))
+        check_theme(page,"light")
+        expect(page.locator("h1")).to_have_text("About HelpMap")
+        expect(page.locator("#aboutTotal")).to_have_text("2")
+        expect(page.locator("#aboutSettings")).to_have_attribute("href","./index.html#mapSettings")
+        expect(page.locator("#map")).to_have_count(0)
+        assert not any("leaflet" in x or x.startswith("/api/v2/resources/") for x in about_calls),about_calls
+        assert about_calls.count("/api/v2/statistics")==1,about_calls
+        page.remove_listener("request",observe_about)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        check_pair(page,"#aboutPrivacyTitle")
+        for locale,label in (("es","Acerca de HelpMap"),("uk","Про HelpMap"),("ru","О HelpMap"),("en","About HelpMap")):
+            page.locator("#helpmapLanguage").select_option(locale)
+            expect(page.locator("h1")).to_have_text(label)
+            expect(page.locator("html")).to_have_attribute("lang",locale)
+            expect(page.locator("#aboutTotal")).to_have_text("2")
+        page.locator("#aboutBack").click()
+        expect(page).to_have_url(re.compile(r"/web/helpmap/index\.html(?:#mapSettings)?$"))
+        check_theme(page,"light")
+        # Browser back preserves the live map when BFCache is available; the safe
+        # no-referrer/evicted-page fallback loads a fresh map, no saved search data.
+        assert page.evaluate("""()=>{if(!window.__aboutBefore)return true;
+          const b=window.__aboutBefore,c=map.getCenter();
+          return JSON.stringify(b.view)===JSON.stringify([c.lat,c.lng,map.getZoom()])&&b.mode===searchMode&&b.state===selectedState&&JSON.stringify(b.categories)===JSON.stringify(selectedCategories)&&JSON.stringify(b.costs)===JSON.stringify(selectedServiceCosts)&&b.count===document.getElementById('count').textContent;}""")
+        page.locator("#aboutHelpMap").click()
+        page.locator("#aboutSettings").click()
+        expect(page.locator("#mapSettings")).to_have_attribute("open","")
+        expect(page.locator("#analytics-privacy")).to_have_attribute("open","")
+        expect(page.locator("#analytics-consent-yes")).to_be_visible()
+        expect(page.locator("#analytics-consent-no")).to_be_visible()
+        expect(page.locator("#analytics-consent-status")).to_be_visible()
+        page.locator("#aboutHelpMap").click()
+        expect(page.locator("nav a[href='/community-reviews']")).to_be_visible()
+        page.locator("nav a[href='/community-reviews']").click()
         check_theme(page,"light");check_pair(page,"header h1")
         assert page.url.endswith("/community-reviews")
         page.go_back();check_theme(page,"light")
+        expect(page.locator("#aboutBack")).to_be_visible()
+        page.locator("#aboutBack").click()
+        expect(page).to_have_url(re.compile(r"/web/helpmap/index\.html(?:#mapSettings)?$"))
         page.reload();check_theme(page,"light")
         # Existing map entry with exact detail renderer; synthetic listing only.
         page.evaluate("""()=>showDetail({id:123,name:"Synthetic office",type:"jobs",category:"jobs",status:"published",address:"100 Fixture Road",city:"Fixture",state:"IL",zip:"60074",lat:42.1,lng:-88,phone:"847-555-0100",website:"https://example.invalid",source:"Fixture",sourceUrl:"https://example.invalid/source"})""")
@@ -268,7 +328,7 @@ with sync_playwright() as pw:
         page.locator("#detailCard .detail-back").click()
         if a.screenshots:
             a.screenshots.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(a.screenshots/f"{a.engine}-{profile}-light-map.png"))
-        public=("resource.html?id=123","favorites.html","services.html","statistics.html","reviews.html","partnership.html","impact.html","roadmap.html")
+        public=("about.html","resource.html?id=123","favorites.html","services.html","statistics.html","reviews.html","partnership.html","impact.html","roadmap.html")
         for f in public:
             page.goto(BASE+"/web/helpmap/"+f,wait_until="domcontentloaded");check_theme(page,"light")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(profile,f)
@@ -277,6 +337,15 @@ with sync_playwright() as pw:
                 expect(page.locator("#resourcePageTitle")).to_have_text("Synthetic office")
                 check_pair(page,"#resourcePageTitle")
                 check_pair(page,"#resourceAddress .hm-address-text")
+            check_public_nav_spacing(page,profile,f+" light")
+            if profile=="iphone14":
+                try:
+                    page.evaluate("document.documentElement.dataset.hmTheme='dark'")
+                    check_theme(page,"dark")
+                    check_public_nav_spacing(page,profile,f+" dark")
+                finally:
+                    page.evaluate("document.documentElement.dataset.hmTheme='light'")
+                    check_theme(page,"light")
         page.goto(MAP_ENTRY,wait_until="domcontentloaded");check_theme(page,"light")
         page.locator("#themeToggle").click();check_theme(page,"dark")
         page.reload();check_theme(page,"dark")

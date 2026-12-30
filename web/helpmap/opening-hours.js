@@ -69,12 +69,26 @@
   function protectedHours(r){
     return !r||["shelter","emergency-shelter","emergency_shelter","domestic-violence","domestic_violence"].includes(String(r.category||r.type||"").trim().toLowerCase())||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k])||/\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?)\b/i.test([r.name,r.title].filter(Boolean).join(" "));
   }
+  // Whole-string placeholders only. Keep real reported hours and actionable
+  // notes (including "call for hours", holidays, weekends and mixed text).
+  const unavailableHours=new Set([
+    "unknown","not confirmed","not available","not listed","not provided","not specified","unconfirmed","n/a","na","tbd","—","-",
+    "hours unknown","hours not confirmed","hours not available","hours not listed","hours not provided","hours not specified",
+    "horario no confirmado","horario desconocido","horario no disponible",
+    "години не підтверджено","години невідомі","графік не підтверджено",
+    "часы не подтверждены","часы неизвестны","график не подтвержден"
+  ]);
+  function isUnavailableHours(value){
+    const key=value.normalize("NFC").replace(/\s+/g," ").trim().toLowerCase().replace(/\.$/,"");
+    return unavailableHours.has(key);
+  }
   function rawHours(r){
     // No unstructured detail for protected categories. Source text can include
     // side notes on intake locations. Existing scope guards are unchanged.
     if(protectedHours(r))return "";
     const v=r.working_hours??r.hours;
-    return typeof v==="string"&&v.length<=1000?v.trim():"";
+    const text=typeof v==="string"&&v.length<=1000?v.trim():"";
+    return text&&!isUnavailableHours(text)?text:"";
   }
   function profile(r,now=new Date()){
     const raw=rawHours(r);

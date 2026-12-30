@@ -113,9 +113,12 @@ jobs:
           node tests/mobile_free_find_browse_regression.cjs
           node tests/assistant_local_unit.cjs
           node tests/public_footer_locale_unit.cjs
+          node tests/about_page_unit.cjs
+          node tests/opening_hours_placeholder_unit.cjs
           python tests/assistant_local_browser_check.py --engine chromium
           node tests/full_theme_unit.cjs
           python tests/full_theme_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/public_surface_matrix_browser_check.py --engine chromium --require-about --profiles iphone14 small desktop
           python tests/mobile_free_find_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
@@ -233,6 +236,7 @@ jobs:
           python tests/public_content_localization_browser_check.py --engine webkit
           python tests/assistant_local_browser_check.py --engine webkit
           python tests/full_theme_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/public_surface_matrix_browser_check.py --engine webkit --require-about --profiles iphone14 small desktop
           python tests/staging_public_card_auth_browser_check.py --engine webkit
           python tests/visit_metrics_browser_check.py --engine webkit
           python tests/owner_card_audit_browser_check.py --engine webkit --screenshot "${RUNNER_TEMP}/helpmap-webkit-fixtures/owner-card-audit-webkit-fixture.png"

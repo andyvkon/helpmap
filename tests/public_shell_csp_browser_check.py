@@ -2,11 +2,12 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
+import re
 from playwright.sync_api import sync_playwright,expect
 from mobile_layout_check import start_local_app
 from app import db
 
-PAGES=("resource","roadmap","impact","reviews","services","statistics","favorites")
+PAGES=("resource","roadmap","impact","reviews","services","statistics","favorites","about")
 def main():
     with TemporaryDirectory() as temp,sync_playwright() as pw:
         server,thread,base=start_local_app(Path(temp)/"isolated.sqlite")
@@ -32,6 +33,8 @@ def main():
                     resp=page.goto(base+"/web/helpmap/"+name+".html"+query,wait_until="load")
                     assert resp.status==200 and "frame-ancestors 'none'" in resp.headers["content-security-policy"]
                     assert resp.headers["referrer-policy"]=="no-referrer"
+                    assert resp.headers["permissions-policy"]=="geolocation=(), camera=(), microphone=()"
+                    assert resp.headers["cache-control"]=="no-store"
                     expect(page.locator("body")).to_be_visible()
                     # Wait for each actual UI's readiness contract instead of a
                     # generic network-idle signal (potentially long-lived fetch).
@@ -42,8 +45,12 @@ def main():
                     elif name=="services":expect(page.locator("#directory-status")).to_contain_text("public directory links")
                     elif name=="statistics":expect(page.locator("#status")).to_contain_text("Public view: published records only")
                     elif name=="favorites":expect(page.locator("#favoritesEmpty")).to_contain_text("No favorites saved yet")
+                    elif name=="about":
+                        expect(page.locator("h1")).to_have_text("About HelpMap")
+                        expect(page.locator("#aboutTotal")).to_have_text(re.compile(r"^[0-9,]+$"))
+                        expect(page.locator("#map")).to_have_count(0)
                     # Back links are consistently recognizable and keyboard-accessible.
-                    expected_items=3 if name=="reviews" else 4 if name in ("roadmap","impact") else 1
+                    expected_items=3 if name in ("reviews","about") else 4 if name in ("roadmap","impact") else 1
                     current_count=1 if name in ("roadmap","impact") else 0
                     expected_links=expected_items-current_count
                     all_nav=page.locator(".hm-nav-link")
@@ -66,7 +73,17 @@ def main():
                     back=page.locator("a.hm-nav-back").first
                     expect(back).to_be_visible()
                     # Flex children are blockified even when declared inline-flex.
-                    assert nav_links.evaluate_all("""links=>links.every(a=>{
+                    # About has one standard icon Back link plus two textual content
+                    # actions (Statistics and settings). Check those separately,
+                    # retaining the exact existing icon contract on other shells.
+                    icon_links=nav_links
+                    if name=="about":
+                        icon_links=nav_links.filter(has=page.locator("svg.hm-nav-icon"))
+                        expect(icon_links).to_have_count(1)
+                        for action,href in ((page.locator("a.hm-nav-link[href='/statistics']"),"/statistics"),(page.locator("#aboutSettings"),"./index.html#mapSettings")):
+                            expect(action).to_have_count(1);expect(action).to_have_attribute("href",href)
+                            assert action.evaluate("""a=>{const r=a.getBoundingClientRect();return a.tagName==='A'&&a.textContent.trim()&&r.width>=44&&r.height>=44&&a.tabIndex>=0;}""")
+                    assert icon_links.evaluate_all("""links=>links.every(a=>{
                         const icon=a.querySelector('svg.hm-nav-icon'),text=a.querySelector('span'),r=a.getBoundingClientRect(),style=getComputedStyle(a);
                         return a.href && icon && icon.getAttribute('aria-hidden')==='true' && icon.getAttribute('focusable')==='false' &&
                           text?.textContent.trim() && r.height>=44 && r.width>=44 && ['inline-flex','flex'].includes(style.display);
@@ -93,12 +110,12 @@ def main():
                     page.wait_for_function("window.__qaViolations.some(v=>v.startsWith('script-src'))")
                     assert not page.evaluate("window.__qaInlineExecuted===true"),name
                     # Actual keyboard navigation on different standalone shells.
-                    if name in ("favorites","resource","roadmap"):
+                    if name in ("favorites","resource","roadmap","about"):
                         back.focus()
                         page.keyboard.press("Enter")
                         page.wait_for_url(lambda u:urlparse(u).path in ("/","/web/helpmap/index.html"))
                     page.close()
-                print("PASS seven actual public shells: headers, successful same-origin assets, no unexpected CSP violations, blocked inline marker")
+                print("PASS eight actual public shells: headers, successful same-origin assets, no unexpected CSP violations, blocked inline marker")
             finally:browser.close()
         finally:server.should_exit=True;thread.join(10)
 if __name__=="__main__":main()
