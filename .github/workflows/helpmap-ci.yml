@@ -582,6 +582,26 @@ jobs:
           STAGING_QA_PASSWORD: ${{ secrets.STAGING_QA_PASSWORD }}
         run: python tests/staging_live_smoke.py --expected-revision "$GITHUB_SHA" --performance-only
 
+      - name: Observe owner-dark vector entitlement once (read-only)
+        if: ${{ github.repository == 'andyvkon/helpmap' && github.run_attempt == 1 && steps.live_smoke.outputs.authenticated == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          BEFORE: ${{ github.event.before }}
+          STAGING_QA_USERNAME: ${{ secrets.STAGING_QA_USERNAME }}
+          STAGING_QA_PASSWORD: ${{ secrets.STAGING_QA_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Introduction only; no repeated live requests on ordinary pushes/reruns.
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$BEFORE" != 0000000000000000000000000000000000000000 ]] &&
+             git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+             git cat-file -e "$GITHUB_SHA:tests/staging_owner_dark_entitlement.py" 2>/dev/null &&
+             ! git cat-file -e "$BEFORE:tests/staging_owner_dark_entitlement.py" 2>/dev/null; then
+            python tests/staging_owner_dark_entitlement.py --expected-revision "$GITHUB_SHA"
+          else
+            echo "Owner-dark diagnostic already introduced or prior revision unavailable; no measurement requested."
+          fi
+
   staging-live-qa-manual:
     name: Manual authorized Staging QA (read-only, repo credentials)
     if: github.repository == 'andyvkon/helpmap' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dot-review' && inputs.live_staging_qa_only == true
