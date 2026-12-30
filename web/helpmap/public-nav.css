@@ -197,6 +197,13 @@
       .hm-utility-referrals,.hm-utility-referrals li,.hm-program-eligibility,.hm-service-status-explanation,
       .hm-medical-call-guide > summary,.hm-question) {border-color:var(--hm-line);}
   html[data-hm-theme="light"] #analytics-consent-actions button:disabled {color:var(--hm-muted);background:var(--hm-subtle);border-color:var(--hm-line);}
+  /* Map search fields change background and text as one contrast pair.
+     A running background transition takes precedence even over !important,
+     leaving dark-on-dark text for the first WebKit frame after theme switch.
+     Keep focus border/shadow motion; never interpolate the field background. */
+  html[data-hm-page="map"] :is(#search,#searchCity,#stateInput) {
+    transition-property:border-color,box-shadow;
+  }
   html[data-hm-theme="light"] :is(#search,#searchCity,#stateInput,.geo-field input,.geo-options,.hm-feedback textarea) {
     background:var(--hm-surface)!important;border-color:var(--hm-control)!important;color:var(--hm-ink);
   }
