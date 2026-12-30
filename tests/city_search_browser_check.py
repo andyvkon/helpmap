@@ -105,6 +105,9 @@ def main():
                 expect(toggle).to_have_attribute("aria-pressed", "true")
                 expect(hint).to_have_text("")
                 assert "Choose a state" in (state.get_attribute("placeholder") or "")
+                # Empty geographic fields deliberately select nationwide coverage.
+                # Verify invalid typed geography instead of the old blank-submit rule.
+                state.fill("Not a state")
                 page.locator("#findResources").click()
                 expect(hint).to_contain_text("Enter a city or place and choose its state or territory")
                 assert not (partitions or nearby or zips)
