@@ -1865,8 +1865,27 @@
         attribution: '&copy; <a href="https://stadiamaps.com/attribution/" target="_blank" rel="noopener">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' 
       }
     ).addTo(map);
+    // Owner preview is explicit, Staging-only and never part of normal map loading.
+    let ownerDarkPreview=null,ownerDarkPreviewDisarmed=false;
+    const ownerDarkPreviewEligible=()=>{
+      const q=new URLSearchParams(location.search);
+      return STAGING_PREVIEW&&location.protocol==="https:"&&selectedBasemap==="dark"&&
+        q.getAll("owner-dark-preview").length===1&&q.get("owner-dark-preview")==="1"&&
+        q.getAll("mapStyle").length===1&&q.get("mapStyle")==="dark";
+    };
+    if(ownerDarkPreviewEligible()){
+      const optional=document.createElement("script");
+      optional.src="./owner-dark-preview.js?v=20261230-owner-dark1";
+      optional.onload=()=>{
+        if(ownerDarkPreviewDisarmed||!ownerDarkPreviewEligible()||!window.HelpMapOwnerDarkPreview)return;
+        ownerDarkPreview=window.HelpMapOwnerDarkPreview.create({map,raster:baseTiles,mapElement:mapContainer,theme:()=>selectedBasemap});
+        ownerDarkPreview.start();
+      };
+      document.head.appendChild(optional);
+    }
     function applyTheme(next,{persist=false}={}){
       if(!validBasemap(next))return;
+      if(persist||next!=="dark"){ownerDarkPreviewDisarmed=true;ownerDarkPreview?.stop();}
       if(next!==selectedBasemap){
         selectedBasemap=next;
         syncThemeControls();
