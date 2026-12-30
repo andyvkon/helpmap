@@ -36,6 +36,121 @@ def check_pair(page,sel,min_ratio=4.5):
     ratio=contrast(*data)
     assert ratio>=min_ratio,(sel,data,ratio)
     return ratio
+# CSS background alpha composited over extreme/representative map tiles (not
+# assumed opaque). Disabled UI remains legible rather than relying on opacity.
+def rgba(value):
+    import re
+    nums=[float(v) for v in re.findall(r'[0-9]+(?:\.[0-9]+)?',value)]
+    assert len(nums) in (3,4),(value,nums)
+    return (*nums[:3],nums[3] if len(nums)==4 else 1.)
+def rgb_css(values):return "rgb("+",".join(str(round(v)) for v in values)+")"
+def over(top,bottom):
+    return tuple(top[i]*top[3]+bottom[i]*(1-top[3]) for i in range(3))
+TILE_COLORS=((0,0,0),(255,255,255),(197,218,193),(178,209,228),(112,116,126))
+def check_visual_pair(page,sel):
+    data=page.locator(sel).first.evaluate("""node=>{
+      const fg=getComputedStyle(node);let n=node;const layers=[];let opacity=1;
+      while(n){const s=getComputedStyle(n);opacity*=Number(s.opacity);
+      if(layers.length===0||rgbaNonzero(s.backgroundColor))layers.push(s.backgroundColor);
+      if(s.backgroundColor.startsWith('rgb('))break;n=n.parentElement;}
+      function rgbaNonzero(x){return x!=='rgba(0, 0, 0, 0)'&&x!=='transparent';}
+      return {fg:fg.color,layers,opacity,stroke:fg.borderColor};
+    }""")
+    assert data["opacity"]==1,(sel,data)
+    ratios=[]
+    for tile in TILE_COLORS:
+        bg=tile
+        for layer in reversed(data["layers"]):bg=over(rgba(layer),bg)
+        fg=over(rgba(data["fg"]),bg)
+        ratios.append(contrast(rgb_css(fg),rgb_css(bg)))
+    assert min(ratios)>=4.5,(sel,ratios,data)
+    return min(ratios)
+def check_map_refinement(page):
+    # Real initial state: city input/arrow are disabled until a state is chosen.
+    expect(page.locator("#searchCity")).to_be_disabled()
+    expect(page.locator("#cityDrop")).to_be_disabled()
+    for sel in ("#stateFieldLabel","#cityFieldLabel","#cityFieldLabel span:last-child",
+                "#stateDrop","#cityDrop","#searchCity","#findResources",
+                ".category-btn:not(.active) .category-label",".category-btn.active .category-label"):
+        check_visual_pair(page,sel)
+    # The arrow is positioned over its sibling input; use the real painted
+    # input fill, not its transparent button's parent background.
+    for arrow,field in (("#stateDrop","#stateInput"),("#cityDrop","#searchCity")):
+        pair=page.locator(arrow).evaluate("""(e,field)=>[getComputedStyle(e).color,
+            getComputedStyle(document.querySelector(field)).backgroundColor]""",field)
+        assert contrast(*pair)>=4.5,(arrow,pair)
+    # Actual rendered count and icon paint, not just the category text.
+    expect(page.locator(".category-btn[data-type='jobs'] .hm-category-count")).to_have_text("2")
+    check_visual_pair(page,".category-btn[data-type='jobs'] .hm-category-count")
+    check_visual_pair(page,".category-btn[data-type='food'] .hm-category-count")
+    for sel in (".category-btn.active",".category-btn:not(.active)"):
+        icon=page.locator(sel).first.evaluate("""e=>[getComputedStyle(e.querySelector('.cat-icon svg path')).fill,
+          getComputedStyle(e.querySelector('.cat-icon')).backgroundColor]""")
+        assert contrast(*icon)>=3,(sel,icon)
+    selected=page.locator(".category-btn.active").first
+    ordinary=page.locator(".category-btn:not(.active)").first
+    expect(selected).to_have_attribute("aria-pressed","true")
+    expect(ordinary).to_have_attribute("aria-pressed","false")
+    # A 3px extra inset stroke marks selection, independent of fill color.
+    assert selected.evaluate("e=>getComputedStyle(e).boxShadow.split('inset').length===3")
+    assert ordinary.evaluate("e=>getComputedStyle(e).boxShadow.split('inset').length===2")
+    # Native disabled input placeholder has its own actual computed paint.
+    placeholder=page.locator("#searchCity").evaluate("""e=>[getComputedStyle(e,'::placeholder').color,
+        getComputedStyle(e,'::placeholder').opacity,getComputedStyle(e).backgroundColor]""")
+    assert float(placeholder[1])==1 and contrast(placeholder[0],placeholder[2])>=4.5,placeholder
+    assert page.locator("#searchCity").evaluate("""e=>getComputedStyle(e).webkitTextFillColor===getComputedStyle(e).color""")
+    button=page.locator("#findResources")
+    enabled=button.is_enabled()
+    try:
+        button.evaluate("e=>e.disabled=true")
+        check_visual_pair(page,"#findResources")
+    finally:button.evaluate("(e,enabled)=>e.disabled=!enabled",enabled)
+    # Borders are intentional inset strokes (do not resize the tile grid).
+    for sel in (".category-btn:not(.active)",".category-btn.active","#findResources"):
+        paint=page.locator(sel).first.evaluate("""e=>[getComputedStyle(e).boxShadow,getComputedStyle(e).backgroundColor]""")
+        import re
+        match=re.search(r'rgba?\([^)]*\)',paint[0])
+        assert "inset" in paint[0] and match and contrast(match.group(),paint[1])>=3,(sel,paint)
+def check_map_overlay_refinement(page):
+    # Standalone overlays are translucent; explicitly compose only their own
+    # painted layers over five underlying tile colors, not document paper.
+    for sel,owner in (("#themeToggle","#themeToggle"),("#locateBtn","#locateBtn"),
+                      ("#stagingHistoryToggle","#stagingHistoryBadge"),("#stagingHistoryDismiss","#stagingHistoryBadge"),
+                      (".leaflet-control-zoom-in",".leaflet-control-zoom-in"),(".leaflet-control-zoom-out",".leaflet-control-zoom-out")):
+        data=page.locator(sel).first.evaluate("""(e,owner)=>({fg:getComputedStyle(e).color,
+          bg:getComputedStyle(document.querySelector(owner)).backgroundColor,
+          opacity:Number(getComputedStyle(e).opacity)})""",owner)
+        assert data["opacity"]==1 and .9<=rgba(data["bg"])[3]<1,(sel,data)
+        ratios=[]
+        for tile in TILE_COLORS:
+            bg=over(rgba(data["bg"]),tile)
+            ratios.append(contrast(rgb_css(over(rgba(data["fg"]),bg)),rgb_css(bg)))
+        assert min(ratios)>=4.5,(sel,ratios,data)
+    nearby=page.locator("#locateBtn")
+    enabled=nearby.is_enabled()
+    try:
+        nearby.evaluate("e=>e.disabled=true")
+        data=nearby.evaluate("""e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor,Number(getComputedStyle(e).opacity)]""")
+        assert data[2]==1 and min(contrast(data[0],rgb_css(over(rgba(data[1]),tile))) for tile in TILE_COLORS)>=4.5,data
+    finally:nearby.evaluate("(e,enabled)=>e.disabled=!enabled",enabled)
+    zoom=page.locator(".leaflet-control-zoom-in")
+    was_disabled=zoom.evaluate("e=>e.classList.contains('leaflet-disabled')")
+    try:
+        zoom.evaluate("e=>e.classList.add('leaflet-disabled')")
+        data=zoom.evaluate("""e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor,Number(getComputedStyle(e).opacity)]""")
+        assert data[2]==1 and min(contrast(data[0],rgb_css(over(rgba(data[1]),tile))) for tile in TILE_COLORS)>=4.5,data
+    finally:zoom.evaluate("(e,v)=>e.classList.toggle('leaflet-disabled',v)",was_disabled)
+DARK_PALETTE_SELECTORS=("#stateFieldLabel","#cityFieldLabel","#stateDrop","#cityDrop","#stateInput","#searchCity",
+    "#findResources",".category-btn.active",".category-btn:not(.active)",".cat-icon","#themeToggle","#locateBtn",
+    "#stagingHistoryBadge","#stagingHistoryToggle",".leaflet-control-zoom-in")
+def dark_palette(page):
+    # Compare actual computed styles in the original theme, including disabled
+    # input and selected tile, across a real light→dark reload. Ignore geometry
+    # or dynamic counts; every listed paint value should be unchanged.
+    return page.evaluate("""selectors=>Object.fromEntries(selectors.map(sel=>{
+      const n=document.querySelector(sel);if(!n)throw Error('Missing palette control '+sel);
+      const s=getComputedStyle(n);return [sel,[s.color,s.backgroundColor,s.backgroundImage,s.borderColor,s.boxShadow,s.opacity,s.fontWeight,s.webkitTextFillColor]];
+    }))""",DARK_PALETTE_SELECTORS)
 def check_theme(page,kind):
     expect(page.locator("html")).to_have_attribute("data-hm-theme",kind)
     assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")==kind
@@ -72,6 +187,9 @@ with sync_playwright() as pw:
         check_theme(page,"dark")
         expect(page.locator("#themeToggle")).to_have_accessible_name("Switch to light theme")
         page.wait_for_function("baseTiles._url.includes('alidade_smooth_dark')")
+        expect(page.locator(".category-btn[data-type='jobs'] .hm-category-count")).to_have_text("2")
+        page.mouse.move(1,1)
+        original_dark=dark_palette(page)
         # Both controls reachable, relative order, no overlap with Nearby.
         near=page.locator("#locateBtn").bounding_box();theme=page.locator("#themeToggle").bounding_box()
         assert theme and near and theme["y"]>=near["y"]+near["height"] and theme["height"]>=44,(near,theme)
@@ -83,7 +201,22 @@ with sync_playwright() as pw:
         assert page.evaluate("localStorage.getItem('helpmap-basemap-v1')")=="light"
         assert page.evaluate("(k)=>localStorage.getItem(k)",fav_key)==before
         page.wait_for_function("baseTiles._url.includes('alidade_bright')")
+        # A staging-only badge is normally hidden on the synthetic origin;
+        # show its existing UI for this fixture capture, then restore its state.
+        badge=page.locator("#stagingHistoryBadge")
+        badge_hidden=badge.evaluate("e=>e.hidden")
+        badge.evaluate("e=>e.hidden=false")
+        if a.screenshots:
+            a.screenshots.mkdir(parents=True,exist_ok=True)
+            page.screenshot(path=str(a.screenshots/f"{a.engine}-{profile}-map-controls.png"))
+        badge.evaluate("(e,v)=>e.hidden=v",badge_hidden)
         if page.locator("#resourceSidebar").get_attribute("data-drawer-position")=="peek":page.locator("#sidebarToggle").click()
+        if a.screenshots:
+            page.screenshot(path=str(a.screenshots/f"{a.engine}-{profile}-search-refinement.png"))
+        # Both captures precede the added acceptance assertions so the exact
+        # unpatched baseline can be captured, then fail as expected.
+        check_map_overlay_refinement(page)
+        check_map_refinement(page)
         for sel in ("#themeToggle","#locateBtn","#findResources","#resetFilters",".category-btn","#stateInput","#aboutHelpMap > summary"):
             check_pair(page,sel)
         page.locator("#aboutHelpMap > summary").click()
@@ -124,6 +257,10 @@ with sync_playwright() as pw:
         page.goto(MAP_ENTRY,wait_until="domcontentloaded");check_theme(page,"light")
         page.locator("#themeToggle").click();check_theme(page,"dark")
         page.reload();check_theme(page,"dark")
+        expect(page.locator(".category-btn[data-type='jobs'] .hm-category-count")).to_have_text("2")
+        page.mouse.move(1,1)
+        roundtrip_dark=dark_palette(page)
+        assert roundtrip_dark==original_dark,(profile,original_dark,roundtrip_dark)
         assert not errors,errors
         ctx.close()
         print("PASS",a.engine,profile,"map entry, theme geometry, contrast, About click, navigation, eight public pages, map detail and persistence")

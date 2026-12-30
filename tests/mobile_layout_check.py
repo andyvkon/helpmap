@@ -957,6 +957,53 @@ def main():
                                 });
                             }""")
                             capture(page, opts.screenshots, f"{opts.engine}-{name}-drawer-detail-scrolled-fixture")
+                            # User-reported bleed: the real compact toolbar must
+                            # begin at scrollport top and cover both inset gutters
+                            # before and after scrolling. Check both themes, then
+                            # restore the original dark, positioning and state.
+                            old_detail_scroll=detail.evaluate("e=>e.scrollTop")
+                            def sticky_surface(theme,simulated):
+                                page.evaluate("t=>applyTheme(t,{persist:false})",theme)
+                                expect(page.locator("html")).to_have_attribute("data-hm-theme",theme)
+                                for position in (0,0.5):
+                                    detail.evaluate("""(e,f)=>e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*f)""",position)
+                                    metrics=detail.evaluate("""e=>{
+                                      const h=e.querySelector('.detail-toolbar'),r=e.getBoundingClientRect(),b=h.getBoundingClientRect();
+                                      const hc=getComputedStyle(h),ec=getComputedStyle(e),t=e.querySelector('#resourceDetailTitle').getBoundingClientRect();
+                                      const x=[b.left+4,b.left+b.width/2,b.right-4],y=b.top+3;
+                                      const controls=[...h.querySelectorAll('button')].filter(n=>n.getClientRects().length).map(n=>{
+                                        const a=n.getBoundingClientRect(),hit=document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);
+                                        return a.width>=44&&a.height>=44&&a.top>=b.top+parseFloat(hc.paddingTop)-1&&
+                                          a.bottom<=b.bottom&&!!hit&&n.contains(hit)&&parseFloat(getComputedStyle(n).borderRadius)>=12;
+                                      });
+                                      return {scroll:e.scrollTop,t:b.top,r:r.top,l:b.left,rl:r.left,w:b.width,cw:e.clientWidth,
+                                        position:hc.position,background:hc.backgroundColor,surface:ec.backgroundColor,padding:parseFloat(hc.paddingTop),
+                                        title:t.top,headerBottom:b.bottom,cover:x.every(x=>{const hit=document.elementFromPoint(x,y);return !!hit&&h.contains(hit);}),
+                                        controls,overflow:e.scrollWidth>e.clientWidth+1};
+                                    }""")
+                                    capture(page,opts.screenshots,f"{opts.engine}-{name}-{theme}-sticky-{simulated}-{position}-fixture")
+                                    assert abs(metrics["t"]-metrics["r"])<=1 and abs(metrics["l"]-metrics["rl"])<=1,(theme,simulated,metrics)
+                                    assert abs(metrics["w"]-metrics["cw"])<=2 and metrics["position"]=="sticky" and metrics["cover"] and not metrics["overflow"],metrics
+                                    assert metrics["background"]==metrics["surface"] and metrics["background"] in ("rgb(16, 21, 34)","rgb(255, 255, 255)"),metrics
+                                    assert metrics["padding"]>=(54 if simulated else 18) and metrics["controls"] and all(metrics["controls"]),metrics
+                                    if position==0:assert metrics["scroll"]==0 and metrics["title"]>=metrics["headerBottom"]-1,metrics
+                                    else:assert metrics["scroll"]>0,metrics
+                            try:
+                                for current_theme in ("dark","light"):
+                                    sticky_surface(current_theme,False)
+                                # Native emulators expose zero safe-area insets;
+                                # exercise the same CSS custom properties with a
+                                # synthetic 54px top and unequal side insets.
+                                if name=="iphone-14-portrait":
+                                    detail.evaluate("""e=>{e.style.setProperty('--hm-detail-safe-top','54px');
+                                        e.style.setProperty('--hm-detail-safe-left','28px');e.style.setProperty('--hm-detail-safe-right','30px');}""")
+                                    for current_theme in ("dark","light"):
+                                        sticky_surface(current_theme,True)
+                            finally:
+                                detail.evaluate("""e=>{for(const x of ['top','left','right'])e.style.removeProperty('--hm-detail-safe-'+x);}""")
+                                page.evaluate("()=>applyTheme('dark',{persist:false})")
+                                detail.evaluate("(e,v)=>e.scrollTop=v",old_detail_scroll)
+
                         activate(page.get_by_role("button", name="Back to map"))
                         expect(page.locator("#detailCard.active")).to_have_count(0)
                         if check_compact_detail:

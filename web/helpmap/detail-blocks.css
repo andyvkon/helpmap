@@ -203,3 +203,38 @@
 /* Match cost and review labels in the same summary, no nested badge border. */
 #detailCard .hm-status-summary .hm-service-status-info > summary.hm-service-status,
 #resourcePage .hm-status-summary .service-price-disclosure > summary{border:0;border-radius:0;background:transparent;padding-inline:0;box-shadow:none}
+
+/* Sticky resource actions must cover the whole compact scrollport. Move the
+   existing safe-area top padding from the scrollport to the toolbar itself:
+   top:0 then keeps an opaque surface above the controls while notes scroll.
+   Negative inline margins fill the inset gutters without changing hit targets. */
+#detailCard .detail-toolbar {padding-bottom:12px}
+#detailCard .detail-toolbar .detail-back,
+#detailCard .detail-toolbar .detail-share-btn,
+#detailCard .detail-toolbar #favoriteAction button,
+#resourcePage .public-resource-share,
+#resourcePage #resourceFavoriteAction button {border-radius:14px}
+#detailCard a.hm-map-action,#resourcePage a.hm-map-action {border-radius:14px}
+html[data-hm-page="resource"] header .hm-nav-back {border-radius:14px}
+#resourcePage .public-resource-toolbar {padding-bottom:4px}
+@media screen and (max-width:820px), screen and (max-width:950px) and (max-height:500px) and (orientation:landscape) {
+  #detailCard {
+    --hm-detail-safe-top:max(18px,calc(env(safe-area-inset-top,0px) + 12px));
+    --hm-detail-safe-left:max(18px,calc(env(safe-area-inset-left,0px) + 12px));
+    --hm-detail-safe-right:max(18px,calc(env(safe-area-inset-right,0px) + 12px));
+    padding-top:0;
+    padding-left:var(--hm-detail-safe-left);
+    padding-right:var(--hm-detail-safe-right);
+    scroll-padding-top:calc(var(--hm-detail-safe-top) + 58px);
+  }
+  #detailCard .detail-toolbar {
+    position:sticky;top:0;z-index:12;
+    margin-left:calc(-1 * var(--hm-detail-safe-left));
+    margin-right:calc(-1 * var(--hm-detail-safe-right));
+    padding-top:var(--hm-detail-safe-top);
+    padding-left:var(--hm-detail-safe-left);
+    padding-right:var(--hm-detail-safe-right);
+    background:#101522;
+  }
+  html[data-hm-theme="light"] #detailCard .detail-toolbar {background:var(--hm-surface,#fff);}
+}
