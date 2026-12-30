@@ -1,0 +1,19 @@
+.hm-assistant-dialog{box-sizing:border-box;width:min(92vw,480px);max-height:85vh;max-height:85dvh;padding:20px;border:1px solid #c7d4df;background:#fff;color:#162c40;border-radius:18px;overflow:auto;overscroll-behavior:contain;font:inherit}
+.hm-assistant-dialog::backdrop{background:rgba(0,0,0,.45)}
+.hm-assistant-dialog *{box-sizing:border-box}
+.hm-assistant-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hm-assistant-header h2{font-size:18px;margin:0}
+.hm-assistant-dialog button,.hm-assistant-dialog textarea,.hm-assistant-dialog select{font:inherit;border:1px solid #7890a1;border-radius:10px;min-height:44px;background:#fff;color:#162c40;padding:8px 12px}
+.hm-assistant-dialog label{display:block;font-weight:600;margin-top:10px}
+.hm-assistant-dialog textarea,.hm-assistant-dialog select{display:block;width:100%;margin:5px 0 10px}
+.hm-assistant-dialog .hm-assistant-primary{background:#006a42;color:white;border-color:#006a42;width:100%}
+.hm-assistant-dialog button:focus-visible,.hm-assistant-dialog textarea:focus-visible,.hm-assistant-dialog select:focus-visible,.hm-assistant-dialog a:focus-visible{outline:3px solid #007dff;outline-offset:2px}
+.hm-assistant-dialog .hm-assistant-results{display:grid;gap:8px;margin-top:12px}
+.hm-assistant-dialog .hm-assistant-results a{display:block;color:#005eaa;padding:8px 0;overflow-wrap:anywhere}
+.hm-assistant-dialog .hm-assistant-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hm-assistant-note{font-size:.9em;line-height:1.45;margin-bottom:0}
+@media(prefers-color-scheme:dark){.hm-assistant-dialog{background:#172536;color:#e8f2fa;border-color:#526b7e}.hm-assistant-dialog button,.hm-assistant-dialog textarea,.hm-assistant-dialog select{background:#22394d;color:#eef6ff;border-color:#7691a8}.hm-assistant-dialog .hm-assistant-primary{background:#008151;color:white}.hm-assistant-dialog .hm-assistant-results a{color:#a2d4ff}}
+.hm-assistant-dialog{max-height:88vh;max-height:88dvh;overflow-y:auto}
+.hm-assistant-dialog h3{font-size:15px;margin:18px 0 8px}
+.hm-assistant-faq{border:1px solid #7890a1;border-radius:10px;padding:10px;line-height:1.45}
+.hm-assistant-faq p{margin:6px 0}

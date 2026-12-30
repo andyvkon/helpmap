@@ -127,8 +127,8 @@ def main():
                             map_page.goto(base+'/web/helpmap/index.html')
                             expect(map_page.locator('#helpmapFavoritesShortcut')).to_contain_text('(1)')
                         finally: map_page.close()
-                        star.click();expect(star).to_have_attribute('aria-pressed','false')
-                        page.reload();expect(star).to_have_attribute('aria-pressed','false')
+                        # Keep this exact resource saved while exercising external
+                        # directions and browser Back; the old test removed it first.
                         for kind in ('google','apple'):
                             link=page.locator('#resourceAddress .hm-map-actions .hm-map-'+kind)
                             target=link.get_attribute('href');assert target
@@ -142,7 +142,16 @@ def main():
                                 page.go_back(wait_until='domcontentloaded');expect(page).to_have_url(origin)
                                 expect(page.locator('#resourcePageTitle')).to_have_text(row[1])
                                 expect(page.locator('#resourceAddress .hm-map-actions a')).to_have_count(2)
+                                expect(page.locator('#resourcePublicLink')).to_have_value(origin)
+                                expect(star).to_have_attribute('aria-pressed','true')
+                                assert page.evaluate("JSON.parse(localStorage.getItem('helpmap.favorites.jobcorps.v1'))")==[{'id':food,'name':row[1]}]
                             finally: page.unroute(pattern,handler)
+                        # Returning via either real anchor's mocked destination must
+                        # preserve share-copy identity and the independently stored favorite.
+                        page.reload();expect(star).to_have_attribute('aria-pressed','true')
+                        star.click();expect(star).to_have_attribute('aria-pressed','false')
+                        page.reload();expect(star).to_have_attribute('aria-pressed','false')
+                        assert page.evaluate("JSON.parse(localStorage.getItem('helpmap.favorites.jobcorps.v1') || '[]')")==[]
                         expect(page.locator("#resourceOpeningHours .hm-hours-text")).to_have_text("Mon–Fri 9 am–5 pm; confirm holiday hours")
                         expect(page.locator("#resourceOpeningHours .hm-hours-status")).to_have_text("Reported hours · confirm")
                         expect(page.locator("#publicServiceStatus")).to_contain_text("Free")

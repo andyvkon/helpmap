@@ -19,7 +19,7 @@
     const doc=root.document,v=root.visualViewport;
     if(!doc||!v||!drawer||!content||!root.requestAnimationFrame)return null;
     let closedHeight=Math.max(root.innerHeight,v.height),width=root.innerWidth;
-    let frame=0,docked=false,lastInput=null,pointer=null,holdUntil=0,holdTimer=0;
+    let frame=0,docked=false,lastInput=null,lastHeight=null,pointer=null,holdUntil=0,holdTimer=0;
     const now=()=>root.performance.now();
     function unhold(){
       holdUntil=0;pointer=null;
@@ -39,7 +39,7 @@
     }
     function undock(){
       if(!docked)return;
-      docked=false;lastInput=null;
+      docked=false;lastInput=null;lastHeight=null;
       drawer.classList.remove("hm-keyboard-docked");
       drawer.classList.remove("hm-keyboard-short");
       drawer.style.removeProperty("--hm-keyboard-top");
@@ -66,13 +66,17 @@
         if(docked&&allowed&&now()<holdUntil)return;
         undock();return;
       }
+      // Keyboard opening is often an animation with successive viewport
+      // shrink events. An unchanged focused input can be clipped at a
+      // later step even if it was already visible at the first dock.
       const changed=!docked||lastInput!==active;
-      docked=true;lastInput=active;
+      const shrank=lastHeight!==null&&g.height<lastHeight;
+      docked=true;lastInput=active;lastHeight=g.height;
       drawer.style.setProperty("--hm-keyboard-top",g.top+"px");
       drawer.style.setProperty("--hm-keyboard-height",g.height+"px");
       drawer.classList.add("hm-keyboard-docked");
       drawer.classList.toggle("hm-keyboard-short",g.height<260);
-      if(changed)ensureVisible(active);
+      if(changed||shrank)ensureVisible(active);
     }
     function schedule(){if(!frame)frame=root.requestAnimationFrame(update);}
     function down(event){

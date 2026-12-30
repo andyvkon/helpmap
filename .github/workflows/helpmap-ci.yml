@@ -5,6 +5,23 @@ on:
     branches: [main, dot-review]
   pull_request:
   workflow_dispatch:
+    inputs:
+      live_staging_qa_only:
+        description: "Authorized read-only live Staging QA; skip build/deploy"
+        type: boolean
+        default: false
+      measure_performance:
+        description: "Run only bounded HM-UX-v1 live iPhone benchmark"
+        type: boolean
+        default: false
+      performance_fixture:
+        description: "Optional pinned 64-hex fixture key from first valid benchmark"
+        type: string
+        default: ""
+      expected_staging_revision:
+        description: "Optional exact deployed Staging commit SHA"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -15,6 +32,7 @@ concurrency:
 
 jobs:
   python:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.live_staging_qa_only == true) }}
     name: Offline Python tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -40,6 +58,7 @@ jobs:
           python -m unittest discover -s scripts -p test_county_coverage.py -v
 
   browser:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.live_staging_qa_only == true) }}
     name: Offline Chromium QA
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -92,6 +111,9 @@ jobs:
           node tests/mobile_free_find_race_regression.cjs
           node tests/mobile_free_find_zero_regression.cjs
           node tests/mobile_free_find_browse_regression.cjs
+          node tests/assistant_local_unit.cjs
+          node tests/public_footer_locale_unit.cjs
+          python tests/assistant_local_browser_check.py --engine chromium
           python tests/mobile_free_find_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
@@ -163,6 +185,7 @@ jobs:
           retention-days: 30
 
   webkit:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.live_staging_qa_only == true) }}
     name: Offline WebKit responsive QA
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -204,6 +227,7 @@ jobs:
           python tests/map_area_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
           python tests/national_overview_cost_cache_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/public_content_localization_browser_check.py --engine webkit
+          python tests/assistant_local_browser_check.py --engine webkit
           python tests/visit_metrics_browser_check.py --engine webkit
           python tests/owner_card_audit_browser_check.py --engine webkit --screenshot "${RUNNER_TEMP}/helpmap-webkit-fixtures/owner-card-audit-webkit-fixture.png"
           python tests/mobile_free_find_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
@@ -494,6 +518,9 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
         with:
           python-version: '3.12'
@@ -501,8 +528,65 @@ jobs:
         run: |
           python -m pip install playwright==1.62.0
           python -m playwright install --with-deps chromium
+      - name: Detect one-shot performance introduction
+        id: performance_once
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ "$BEFORE" != 0000000000000000000000000000000000000000 ]] &&
+             git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+             git cat-file -e "$GITHUB_SHA:tests/staging_live_performance.py" 2>/dev/null &&
+             ! git cat-file -e "$BEFORE:tests/staging_live_performance.py" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "One-shot performance already introduced or prior revision unavailable; no measurement requested."
+          fi
       - name: Check authenticated Staging map without writing data
+        id: live_smoke
         env:
           STAGING_QA_USERNAME: ${{ secrets.STAGING_QA_USERNAME }}
           STAGING_QA_PASSWORD: ${{ secrets.STAGING_QA_PASSWORD }}
-        run: python tests/staging_live_smoke.py
+        run: python tests/staging_live_smoke.py --expected-revision "$GITHUB_SHA"
+      - name: One-shot real browser performance baseline (separate from functional QA)
+        if: ${{ !cancelled() && steps.performance_once.outputs.run == 'true' && steps.live_smoke.outputs.authenticated == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          STAGING_QA_USERNAME: ${{ secrets.STAGING_QA_USERNAME }}
+          STAGING_QA_PASSWORD: ${{ secrets.STAGING_QA_PASSWORD }}
+        run: python tests/staging_live_smoke.py --expected-revision "$GITHUB_SHA" --performance-only
+
+  staging-live-qa-manual:
+    name: Manual authorized Staging QA (read-only, repo credentials)
+    if: github.repository == 'andyvkon/helpmap' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dot-review' && inputs.live_staging_qa_only == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Independent owner-provided repository QA secrets only. No deploy SSH,
+    # owner/admin token, environment deployment, DB access or artifacts.
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.12'
+      - name: Install browser dependency
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Check authenticated Staging map (read-only)
+        env:
+          STAGING_QA_USERNAME: ${{ secrets.STAGING_QA_USERNAME }}
+          STAGING_QA_PASSWORD: ${{ secrets.STAGING_QA_PASSWORD }}
+          EXPECTED_STAGING_REVISION: ${{ inputs.expected_staging_revision }}
+          MEASURE_PERFORMANCE: ${{ inputs.measure_performance }}
+          PERFORMANCE_FIXTURE: ${{ inputs.performance_fixture }}
+        run: |
+          set -euo pipefail
+          args=(--expected-revision "$EXPECTED_STAGING_REVISION")
+          if [[ "$MEASURE_PERFORMANCE" == "true" ]]; then
+            args+=(--performance-only --performance-fixture "$PERFORMANCE_FIXTURE")
+          fi
+          python tests/staging_live_smoke.py "${args[@]}"

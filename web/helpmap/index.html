@@ -391,6 +391,7 @@
     .staging-updates details { margin-top: 4px; }
     .staging-updates summary { cursor: pointer; min-height: 28px; }
 
+    #helpmapAssistantOpen[hidden]{display:none!important}
     .hm-language {
       display: flex;
       align-items: center;
@@ -1264,6 +1265,7 @@
         <button type="button" id="helpmapFavoritesShortcut" class="hm-favorite-shortcut" aria-controls="favoritesMapPanel" aria-expanded="false">☆ Favorites (0)</button>
       </div>
       <div class="subtitle" data-i18n="subtitle">U.S. resource search · coverage varies by area</div>
+      <button type="button" id="helpmapAssistantOpen" class="hm-favorite-shortcut" hidden aria-haspopup="dialog">Help assistant</button>
 
       
 
@@ -1635,11 +1637,11 @@
       </section>
           <nav class="hm-related-pages" aria-label="More from HelpMap" data-i18n-label="more">
             <a href="/services" data-i18n="servicesPage">Service directories</a>
-            <a href="/community-reviews">Community feedback</a>
-            <a href="/professional-reviews">Independent expert evaluation</a>
-            <a href="/web/helpmap/impact.html">Our mission and public impact</a>
+            <a href="/community-reviews" data-i18n="reviewsCommunityNav">Community reviews</a>
+            <a href="/professional-reviews" data-i18n="reviewsTypeExpert">Independent professional evaluation</a>
+            <a href="/web/helpmap/impact.html" data-i18n="roadmapMission">Our mission</a>
             <a href="/partner" data-i18n="partnershipLink">Partner with HelpMap</a>
-            <a href="/web/helpmap/roadmap.html">Public roadmap</a>
+            <a href="/web/helpmap/roadmap.html" data-i18n="roadmapTitle">Development roadmap</a>
             <a href="/docs" id="swaggerLink" hidden data-i18n="swaggerDocs">Swagger API</a>
             <a href="/web/admin.html" id="coverageAdminLink" data-i18n="coverageAdmin" hidden>Admin panel</a>
             <a href="./favorites.html" id="helpmapFavoritesLink" data-i18n="favoritesLink">Favorites</a>
@@ -1681,7 +1683,7 @@
   <script src="./housing-programs.js?v=20261226-compact"></script>
   <script src="./drawer-snap.js?v=20261223-drawer-favorites"></script>
   <script src="./map-viewport-recovery.js?v=20261223-vv-recovery"></script>
-  <script src="./map-keyboard-dock.js?v=20261223-keyboard-dock"></script>
+  <script src="./map-keyboard-dock.js?v=20261230-keyboard-resize2"></script>
   <script>
     const i18n = window.HelpMapI18n;
     const t = i18n.t;
@@ -4478,6 +4480,38 @@
     });
     document.addEventListener("helpmap:languagechange",renderFavoritesMap);
 
+    // Local assistant: flag off by default. Staging-only preview, lazy assets.
+    const assistantReleaseEnabled=false;
+    const assistantPreview=location.hostname==="staging.myhelpmap.com"&&new URLSearchParams(location.search).get("assistant-preview")==="1";
+    const assistantButton=$("helpmapAssistantOpen");
+    const assistantLabels={en:"Help assistant",es:"Asistente de ayuda",uk:"Помічник",ru:"Помощник"};
+    const assistantUnavailable={en:"Help assistant unavailable",es:"Asistente no disponible",uk:"Помічник недоступний",ru:"Помощник недоступен"};
+    assistantButton.hidden=!(assistantReleaseEnabled||assistantPreview);
+    function localizeAssistant(){assistantButton.textContent=assistantLabels[document.documentElement.lang]||assistantLabels.en;}
+    localizeAssistant();document.addEventListener("helpmap:languagechange",localizeAssistant);
+    let assistantAssets;
+    let assistantScript,assistantStyle;
+    function loadAssistant(){
+      if(assistantAssets)return assistantAssets;
+      assistantAssets=Promise.all([
+        new Promise((resolve,reject)=>{assistantScript=document.createElement("script");assistantScript.src="/web/helpmap/assistant.js?v=20261230-local";assistantScript.onload=resolve;assistantScript.onerror=reject;document.head.append(assistantScript);}),
+        new Promise((resolve,reject)=>{assistantStyle=document.createElement("link");assistantStyle.rel="stylesheet";assistantStyle.href="/web/helpmap/assistant.css?v=20261230-local";assistantStyle.onload=resolve;assistantStyle.onerror=reject;document.head.append(assistantStyle);})
+      ]).catch(()=>{assistantScript?.remove();assistantStyle?.remove();assistantAssets=null;throw new Error("assistant unavailable");});
+      return assistantAssets;
+    }
+    assistantButton.addEventListener("click",async()=>{
+      if(assistantButton.hidden||assistantButton.disabled)return;
+      assistantButton.disabled=true;assistantButton.setAttribute("aria-busy","true");
+      try{
+        await loadAssistant();
+        window.HelpMapAssistant.open(category=>{
+          if(!Object.hasOwn(CATEGORY_KEYS,category)||category==="shelter")return;
+          if(favoritesMapMode)exitFavoritesMap();
+          setCategories([category]); // Explicit category click; normal map filters may refresh existing geography.
+        },assistantButton);
+      }catch{assistantButton.textContent=assistantUnavailable[document.documentElement.lang]||assistantUnavailable.en;}
+      finally{assistantButton.disabled=false;assistantButton.removeAttribute("aria-busy");}
+    });
     $("coverageAdminLink").hidden = location.hostname !== "staging.myhelpmap.com";
     document.addEventListener("helpmap:languagechange", () => { renderLifeScenario(); renderFilterCount(); drawCategoryBadges(); drawCoverage(); drawCategoryStates(); });
     drawCoverage();
