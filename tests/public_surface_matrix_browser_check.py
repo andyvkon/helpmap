@@ -98,7 +98,7 @@ def run(args):
    ctx=browser.new_context(viewport=PROFILES[profile],locale="en-US",reduced_motion="reduce",service_workers="block")
    ctx.route("**/*",route_request)
    page=ctx.new_page()
-   page.add_init_script("""()=>{window.__surfaceCsp=0;document.addEventListener('securitypolicyviolation',e=>{if(e.effectiveDirective.startsWith('script-src'))window.__surfaceCsp++;})}""")
+   page.add_init_script("""(()=>{window.__surfaceCsp=0;document.addEventListener('securitypolicyviolation',e=>{if(e.effectiveDirective.startsWith('script-src'))window.__surfaceCsp++;})})()""")
    page_errors=[];page.on("pageerror",lambda e:page_errors.append(type(e).__name__))
    for theme in ("dark","light"):
     for path in pages:
@@ -129,6 +129,7 @@ def run(args):
      for key in list(CATEGORIES)[1:]:
       page.goto(BASE+f"/web/helpmap/resource.html?id={key}&mapStyle={theme}",wait_until="domcontentloaded")
       check_card(page,(profile,theme,CATEGORIES[key]))
+      assert page.evaluate("window.__surfaceCsp===0"),(profile,theme,CATEGORIES[key],"CSP violation")
      with page.expect_response(lambda response:response.url==BASE+"/api/v2/resources/public-detail/130") as guarded:
       page.goto(BASE+f"/web/helpmap/resource.html?id=130&mapStyle={theme}",wait_until="domcontentloaded")
      assert guarded.value.status==200 and guarded.value.json().get("confidential") is True
@@ -137,7 +138,14 @@ def run(args):
      expect(page.locator("#resourcePageStatus")).to_be_visible()
      expect(page.locator("#resourceFavoriteAction button")).to_have_count(0)
      expect(page.locator("#resourceAddress .hm-map-actions a")).to_have_count(0)
+     assert page.evaluate("window.__surfaceCsp===0"),(profile,theme,"protected CSP violation")
    assert not page_errors,(profile,page_errors)
+   # Final harmless offline mutation proves the monitor and the fixture policy
+   # actually reject inline scripts. Never lower the earlier zero-violation gate.
+   assert page.evaluate("window.__surfaceCsp===0"),(profile,"pre-probe violation")
+   page.evaluate("""()=>{const marker=document.createElement('script');marker.textContent='window.__surfaceCspProbe=true';document.head.append(marker);marker.remove();}""")
+   page.wait_for_function("window.__surfaceCsp>0",timeout=5000)
+   assert page.evaluate("window.__surfaceCspProbe===undefined"),(profile,"inline script executed")
    ctx.close()
   browser.close()
  print(json.dumps({"engine":args.engine,"surface_locale_theme_checks":completed,"profiles":args.profiles,"about_included":about,"privacy":"synthetic only"},separators=(",",":")))
