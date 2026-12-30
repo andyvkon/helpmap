@@ -16,3 +16,10 @@ nav select{max-inline-size:100%;min-inline-size:0}
 #outcome-form legend{max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
 #outcome-form select,#outcome-form button{min-inline-size:0;inline-size:100%}
 #outcome-form .outcome-consent span{min-inline-size:0;overflow-wrap:anywhere}
+
+/* Long localized words are text overflow, not necessarily overflowing boxes.
+   Keep headings readable at phone widths and allow break opportunities rather
+   than clipping or creating a horizontal scrolling document. */
+main,header,footer{overflow-wrap:anywhere}
+h1,h2,h3{max-inline-size:100%;overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:42rem){h1{font-size:clamp(1.55rem,7vw,2rem)}}

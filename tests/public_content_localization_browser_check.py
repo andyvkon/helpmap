@@ -40,11 +40,23 @@ STATS = {
                          "category": [{"label": "jobs", "count": 1234}]},
 }
 def assert_no_horizontal_overflow(page, filename, lang):
-    measured=page.evaluate("""() => ({scrollWidth:document.documentElement.scrollWidth,
-      innerWidth:innerWidth, offenders:Array.from(document.querySelectorAll('body *')).filter(el=>{
-        const r=el.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left < -1)
-      }).slice(0,8).map(el=>({tag:el.tagName,id:el.id,cls:typeof el.className==='string'?el.className:'svg',
-        right:Math.round(el.getBoundingClientRect().right)}))})""")
+    measured=page.evaluate("""() => {
+      const elems=Array.from(document.querySelectorAll('body *'));
+      const describe=el=>({tag:el.tagName,id:el.id,cls:typeof el.className==='string'?el.className:'svg',
+        right:Math.round(el.getBoundingClientRect().right),clientWidth:el.clientWidth,scrollWidth:el.scrollWidth});
+      const offenders=elems.filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left < -1)}).slice(0,8).map(describe);
+      const innerOverflow=elems.filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&el.clientWidth>0&&el.scrollWidth>el.clientWidth+1}).slice(0,12).map(describe);
+      const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+      const textOverflow=[];
+      while(walker.nextNode()&&textOverflow.length<12){
+        const node=walker.currentNode;if(!node.textContent.trim())continue;
+        const range=document.createRange();range.selectNodeContents(node);
+        for(const r of range.getClientRects())if(r.width>0&&(r.right>innerWidth+1||r.left < -1)){
+          const el=node.parentElement;textOverflow.push({...describe(el),textRight:Math.round(r.right),font:getComputedStyle(el).fontSize});break;
+        }
+      }
+      return {scrollWidth:document.documentElement.scrollWidth,innerWidth:innerWidth,offenders,innerOverflow,textOverflow,scrollX,visualWidth:visualViewport?.width};
+    }""")
     assert measured["scrollWidth"]<=measured["innerWidth"]+1, (filename,lang,measured)
 
 def run(engine: str):

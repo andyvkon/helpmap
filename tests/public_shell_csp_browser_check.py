@@ -43,9 +43,26 @@ def main():
                     elif name=="statistics":expect(page.locator("#status")).to_contain_text("Public view: published records only")
                     elif name=="favorites":expect(page.locator("#favoritesEmpty")).to_contain_text("No favorites saved yet")
                     # Back links are consistently recognizable and keyboard-accessible.
-                    expected_links=3 if name in ("reviews",) else 4 if name in ("roadmap","impact") else 1
+                    expected_items=3 if name=="reviews" else 4 if name in ("roadmap","impact") else 1
+                    current_count=1 if name in ("roadmap","impact") else 0
+                    expected_links=expected_items-current_count
+                    all_nav=page.locator(".hm-nav-link")
                     nav_links=page.locator("a.hm-nav-link")
+                    expect(all_nav).to_have_count(expected_items)
                     expect(nav_links).to_have_count(expected_links)
+                    # The current page is a noninteractive status card, not a
+                    # link that navigates to itself and discards form state.
+                    current=all_nav.filter(has=page.locator("small[data-i18n='navCurrentPage']"))
+                    expect(current).to_have_count(current_count)
+                    if current_count:
+                        expect(current).to_have_attribute("aria-current","page")
+                        expect(current.locator("small")).to_have_text("Current page")
+                        assert current.evaluate("""el=>{
+                          const r=el.getBoundingClientRect(),icon=el.querySelector('svg.hm-nav-icon');
+                          return el.tagName==='SPAN' && !el.hasAttribute('href') && el.tabIndex===-1 &&
+                            icon?.getAttribute('aria-hidden')==='true' && icon?.getAttribute('focusable')==='false' &&
+                            r.width>=44 && r.height>=44 && getComputedStyle(el).cursor==='default';
+                        }"""),(name,"current-page card must preserve noninteractive semantics and 44px visual target")
                     back=page.locator("a.hm-nav-back").first
                     expect(back).to_be_visible()
                     # Flex children are blockified even when declared inline-flex.
@@ -64,7 +81,7 @@ def main():
                         language=page.locator("#helpmapLanguage")
                         language.select_option("es")
                         expect(back.locator("span")).to_have_text("Mapa de recursos")
-                        expect(nav_links.locator("svg.hm-nav-icon")).to_have_count(expected_links)
+                        expect(all_nav.locator("svg.hm-nav-icon")).to_have_count(expected_items)
                         language.select_option("en")
                         expect(back.locator("span")).to_have_text("Resource map")
                     assets=page.evaluate("""()=>Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"]'),e=>e.src||e.href)""")
