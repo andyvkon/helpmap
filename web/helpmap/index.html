@@ -1869,7 +1869,7 @@
     let ownerDarkPreview=null,ownerDarkPreviewDisarmed=false;
     const ownerDarkPreviewEligible=()=>{
       const q=new URLSearchParams(location.search);
-      return STAGING_PREVIEW&&location.protocol==="https:"&&selectedBasemap==="dark"&&
+      return location.hostname==="staging.myhelpmap.com"&&location.protocol==="https:"&&selectedBasemap==="dark"&&
         q.getAll("owner-dark-preview").length===1&&q.get("owner-dark-preview")==="1"&&
         q.getAll("mapStyle").length===1&&q.get("mapStyle")==="dark";
     };
