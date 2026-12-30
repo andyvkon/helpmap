@@ -78,6 +78,7 @@
   html[data-hm-theme="light"] {
     color-scheme:light;
     --hm-paper:#f4f6f8; --hm-surface:#fff; --hm-subtle:#edf2f6;
+    --hm-detail-surface:var(--hm-surface);
     --hm-ink:#172838; --hm-muted:#42586b; --hm-link:#174e8a;
     --hm-line:#a8b8c6; --hm-control:#6a8196; --hm-green:#14583e;
     --hm-green-bg:#e4f3ea; --hm-blue-bg:#e5effa; --hm-gold:#805500;
@@ -144,8 +145,12 @@
   }
   html[data-hm-page="map"][data-hm-theme="light"] :is(.map-page,body){background:var(--hm-paper);color:var(--hm-ink);}
   html[data-hm-theme="light"] :is(.sidebar,.detail-card,.hm-footer-panel) {box-shadow:0 10px 32px #142e4429;color:var(--hm-ink);}
-  html[data-hm-theme="light"] :is(.sidebar > .title-row,.hm-footer,.hm-search-action,.hm-footer-panel,.detail-card,.detail-card .detail-toolbar) {
+  html[data-hm-theme="light"] :is(.sidebar > .title-row,.hm-footer,.hm-search-action,.hm-footer-panel) {
     background:var(--hm-surface);border-color:var(--hm-line);
+  }
+  /* Both compact surfaces share one theme token; retain the light desktop card. */
+  html[data-hm-theme="light"] :is(.detail-card,.detail-card > .detail-toolbar) {
+    background:var(--hm-detail-surface);border-color:var(--hm-line);
   }
   html[data-hm-theme="light"] :is(.hm-basemap-choice select,.hm-language select,.hm-language-picker summary,
       .hm-language-options,.category-controls button,.hm-service-filter-chips button,#resetFilters,.hm-retry,

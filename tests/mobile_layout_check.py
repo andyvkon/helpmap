@@ -984,6 +984,43 @@ def main():
                                     capture(page,opts.screenshots,f"{opts.engine}-{name}-{theme}-sticky-{simulated}-{position}-fixture")
                                     assert abs(metrics["t"]-metrics["r"])<=1 and abs(metrics["l"]-metrics["rl"])<=1,(theme,simulated,metrics)
                                     assert abs(metrics["w"]-metrics["cw"])<=2 and metrics["position"]=="sticky" and metrics["cover"] and not metrics["overflow"],metrics
+                                    if metrics["background"]!=metrics["surface"]:
+                                        diagnostic=detail.evaluate("""e=>{
+                                          const h=e.querySelector('.detail-toolbar'),root=document.documentElement;
+                                          function paint(n){
+                                            const c=getComputedStyle(n);
+                                            return {bg:c.backgroundColor,transition:c.transitionProperty,animation:c.animationName,
+                                              surface:c.getPropertyValue('--hm-surface'),inline:n.getAttribute('style'),
+                                              animations:n.getAnimations().map(a=>({state:a.playState,property:a.transitionProperty}))};
+                                          }
+                                          const matches=[];
+                                          function collect(rules,source,context=[]){
+                                            for(const rule of rules){
+                                              if(rule.selectorText && rule.style){
+                                                for(const [label,n] of [['card',e],['toolbar',h]]){
+                                                  let hit=false;try{hit=n.matches(rule.selectorText)}catch{}
+                                                  if(hit && (rule.style.background||rule.style.backgroundColor||rule.style.transition||rule.style.animation)){
+                                                    matches.push({label,source,context,selector:rule.selectorText,
+                                                      bg:rule.style.background,color:rule.style.backgroundColor,
+                                                      important:rule.style.getPropertyPriority('background-color'),
+                                                      transition:rule.style.transition,animation:rule.style.animation});
+                                                  }
+                                                }
+                                              } else if(rule.cssRules){
+                                                let active=true;
+                                                if(rule instanceof CSSMediaRule)active=matchMedia(rule.conditionText).matches;
+                                                else if(rule instanceof CSSSupportsRule)active=CSS.supports(rule.conditionText);
+                                                if(active)collect(rule.cssRules,source,[...context,rule.conditionText||rule.name||'group']);
+                                              }
+                                            }
+                                          }
+                                          for(const sheet of document.styleSheets){
+                                            try{collect(sheet.cssRules,sheet.href||'inline')}catch(err){matches.push({sheet:sheet.href,error:String(err)})}
+                                          }
+                                          return {theme:root.dataset.hmTheme,parent:h.parentElement.id,
+                                            direct:h.parentElement===e,card:paint(e),toolbar:paint(h),matches};
+                                        }""")
+                                        print("STICKY CSSOM DIAGNOSTIC",json.dumps(diagnostic),flush=True)
                                     assert metrics["background"]==metrics["surface"] and metrics["background"] in ("rgb(16, 21, 34)","rgb(255, 255, 255)"),metrics
                                     assert metrics["padding"]>=(54 if simulated else 18) and metrics["controls"] and all(metrics["controls"]),metrics
                                     if position==0:assert metrics["scroll"]==0 and metrics["title"]>=metrics["headerBottom"]-1,metrics

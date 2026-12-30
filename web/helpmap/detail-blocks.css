@@ -234,7 +234,6 @@ html[data-hm-page="resource"] header .hm-nav-back {border-radius:14px}
     padding-top:var(--hm-detail-safe-top);
     padding-left:var(--hm-detail-safe-left);
     padding-right:var(--hm-detail-safe-right);
-    /* Match the direct, already-opaque scrollport regardless of theme. */
-    background-color:inherit;background-image:none;
+    /* Paint comes from the same semantic surface token as #detailCard. */
   }
 }
