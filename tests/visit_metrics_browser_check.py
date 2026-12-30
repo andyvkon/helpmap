@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright,expect
 BASE="https://staging.myhelpmap.com"
 SRC=Path(__file__).resolve().parents[1]/"web/helpmap/visit-metrics.js"
 I18N=SRC.with_name("i18n.js")
-HTML="""<main><details id="analytics-privacy" open><summary>Privacy</summary><button id="analytics-consent-no">Stop old analytics</button></details><form id="resourceSearch"><input id="text" value="SECRET ZIP 12345"><button type="submit">Go</button></form><button data-service-cost="free">Free</button><script src="/web/helpmap/i18n.js"></script><script src="/web/helpmap/visit-metrics.js" defer></script><script>document.getElementById("resourceSearch").addEventListener("submit",e=>e.preventDefault());</script></main>"""
+HTML="""<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body><main><details id="analytics-privacy" open><summary>Privacy</summary><button id="analytics-consent-no">Stop old analytics</button></details><form id="resourceSearch"><input id="text" value="SECRET ZIP 12345"><button type="submit">Go</button></form><button data-service-cost="free">Free</button><script src="/web/helpmap/i18n.js"></script><script src="/web/helpmap/visit-metrics.js" defer></script><script>document.getElementById("resourceSearch").addEventListener("submit",e=>e.preventDefault());</script></main></body></html>"""
 parser=argparse.ArgumentParser()
 parser.add_argument("--engine",choices=("chromium","webkit"),default="chromium")
 args=parser.parse_args()
@@ -18,11 +18,11 @@ with sync_playwright() as pw:
     def intercept(route):
         req=route.request
         if req.url==BASE+"/web/helpmap/index.html":
-            route.fulfill(body=HTML,content_type="text/html")
+            route.fulfill(body=HTML,content_type="text/html; charset=utf-8")
         elif req.url==BASE+"/web/helpmap/i18n.js":
-            route.fulfill(path=I18N,content_type="application/javascript")
+            route.fulfill(path=I18N,content_type="application/javascript; charset=utf-8")
         elif req.url==BASE+"/web/helpmap/visit-metrics.js":
-            route.fulfill(path=SRC,content_type="application/javascript")
+            route.fulfill(path=SRC,content_type="application/javascript; charset=utf-8")
         elif req.url==BASE+"/api/v2/visit-metrics/config":
             route.fulfill(json={"enabled":True})
         elif req.url.startswith(BASE+"/api/v2/visit-metrics/") and req.method=="POST":
@@ -30,6 +30,7 @@ with sync_playwright() as pw:
         else:route.abort()
     ctx.route("**/*",intercept)
     page.goto(BASE+"/web/helpmap/index.html")
+    assert page.evaluate("document.characterSet")== "UTF-8"
     opt=page.get_by_role("button",name="Allow optional session counting")
     expect(opt).to_be_enabled()
     assert not post

@@ -471,6 +471,17 @@ jobs:
               fi
             fi
           fi
+          # One-shot aggregate-only owner audit, after rollback trap is released.
+          # Same fixed Staging SSH context and read-only SQLite snapshot; no
+          # owner token, rows, resource identifiers or provider fields emitted.
+          if ! git diff --quiet "$old" "$sha" -- tests/staging_owner_card_audit_once.py; then
+            if [[ -d "$app/.venv" && ! -L "$app/.venv" && -x "$app/.venv/bin/python" ]] && owner_card_summary=$(timeout --kill-after=5s 55s env -i PATH=/usr/bin:/bin nice -n 10 "$app/.venv/bin/python" -I -B tests/staging_owner_card_audit_once.py --staging-check-only --expected-head "$sha" 2>/dev/null); then
+              echo "Staging all-card aggregate policy audit: $owner_card_summary"
+            else
+              # Never echo a partially captured output on timeout/failure.
+              echo 'Staging all-card aggregate policy audit: {"status":"INCOMPLETE","reason":"UNAVAILABLE_OR_TIMEOUT","owner_rows_emitted":false}'
+            fi
+          fi
           echo "STAGING DEPLOYED $sha"
           DEPLOY
 
