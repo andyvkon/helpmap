@@ -138,22 +138,66 @@ def select_safe_public_fixture(page):
       !/confidential|shelter|private residence|domestic violence|safe house|@/i.test(r.name+' '+r.address));
       return r?{id:Number(r.id),name:r.name}:null}""")
 
+class PublicCardCheckFailure(Exception):
+    def __init__(self,code):self.code=code
+
+def card_check(code,fn):
+    """Fixed reason only. Never include actual locator text, URL/query or API."""
+    try:
+        value=fn()
+        if value is False:raise AssertionError()
+        return value
+    except Exception:raise PublicCardCheckFailure(code) from None
+
 def check_public_detail(page,expect,fixture):
-    response=page.goto(BASE+'/web/helpmap/resource.html?id='+str(fixture["id"]),wait_until='domcontentloaded')
-    assert response and response.status==200 and same_origin(page.url)
-    expect(page.locator("#resourcePage")).to_be_visible()
-    expect(page.locator("#resourcePageTitle")).to_have_text(fixture["name"])
-    page.locator("#resourcePageTitle").focus()
-    expect(page.locator("#resourcePageTitle")).to_be_focused()
-    assert page.locator("#resourcePageTitle").evaluate("e=>e.tabIndex===-1 && (getComputedStyle(e).outlineStyle==='none'||parseFloat(getComputedStyle(e).outlineWidth)===0)")
-    expect(page.locator("#resourceCopy")).to_be_visible()
-    expect(page.locator("#resourceFavoriteAction button")).to_have_count(1)
-    expect(page.locator("#resourceAddress .hm-map-actions a")).to_have_count(2)
-    # Never click Copy, Share, Favorite, or maps in live QA.
+    # Read the exact existing public-detail request made by the page itself.
+    # No added API request, raw response logging, or new permission.
+    route=BASE+'/web/helpmap/resource.html?id='+str(fixture["id"])
+    api=BASE+'/api/v2/resources/public-detail/'+str(fixture["id"])
+    def load():
+        with page.expect_response(lambda r:r.url==api,timeout=20000) as received:
+            response=page.goto(route,wait_until='domcontentloaded')
+            if not response or response.status!=200 or not same_origin(page.url) or page.url!=route:
+                raise PublicCardCheckFailure("PUBLIC_CARD_ROUTE")
+        return received.value
+    api_response=card_check("PUBLIC_CARD_ROUTE_OR_API_UNAVAILABLE",load)
+    card_check("PUBLIC_CARD_API_STATUS",lambda:api_response.status==200)
+    record=card_check("PUBLIC_CARD_API_SHAPE",api_response.json)
+    card_check("PUBLIC_CARD_EXACT_ID_STATUS",lambda:isinstance(record,dict) and record.get("id")==fixture["id"] and record.get("status")=="published")
+    card_check("PUBLIC_CARD_VISIBLE",lambda:expect(page.locator("#resourcePage")).to_be_visible())
+    card_check("PUBLIC_CARD_EXACT_TITLE",lambda:expect(page.locator("#resourcePageTitle")).to_have_text(fixture["name"]))
+    # Evaluate the actual existing client policy using only this exact public
+    # projection; only booleans/counts leave browser memory.
+    def policy():
+        return page.evaluate("""r=>{
+          const normalized={...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url,website:r.url};
+          return {favorite_allowed:window.HelpMapFavorites.isMatch({id:r.id,name:r.title},normalized)===true,
+            navigation_allowed:!!window.HelpMapResourceLink.navigation(normalized),
+            public_link_allowed:!!window.HelpMapResourceLink.publicUrl(normalized,location.origin),
+            favorite_dom:document.querySelectorAll('#resourceFavoriteAction button').length,
+            map_dom:document.querySelectorAll('#resourceAddress .hm-map-actions a').length};
+        }""",record)
+    diagnostic=card_check("PUBLIC_CARD_POLICY_UNAVAILABLE",policy)
+    card_check("PUBLIC_CARD_POLICY_SHAPE",lambda:isinstance(diagnostic,dict) and set(diagnostic)=={"favorite_allowed","navigation_allowed","public_link_allowed","favorite_dom","map_dom"} and
+               all(type(diagnostic[k]) is bool for k in ("favorite_allowed","navigation_allowed","public_link_allowed")) and
+               all(type(diagnostic[k]) is int and 0<=diagnostic[k]<=10 for k in ("favorite_dom","map_dom")))
+    print("Standalone public card policy: "+json.dumps(diagnostic,separators=(",",":")),flush=True)
+    card_check("PUBLIC_CARD_TITLE_FOCUS",lambda:page.locator("#resourcePageTitle").focus())
+    card_check("PUBLIC_CARD_TITLE_FOCUSED",lambda:expect(page.locator("#resourcePageTitle")).to_be_focused())
+    card_check("PUBLIC_CARD_TITLE_OUTLINE",lambda:page.locator("#resourcePageTitle").evaluate("e=>e.tabIndex===-1 && (getComputedStyle(e).outlineStyle==='none'||parseFloat(getComputedStyle(e).outlineWidth)===0)"))
+    card_check("PUBLIC_CARD_COPY_CONTROL",lambda:expect(page.locator("#resourceCopy")).to_be_visible())
+    # Explicit policy-denied fixture remains an incomplete/failing QA gate,
+    # not silently changed to another resource or a pass.
+    card_check("PUBLIC_CARD_FAVORITE_POLICY_WITHHELD",lambda:diagnostic["favorite_allowed"])
+    card_check("PUBLIC_CARD_NAVIGATION_POLICY_WITHHELD",lambda:diagnostic["navigation_allowed"])
+    card_check("PUBLIC_CARD_LINK_POLICY_WITHHELD",lambda:diagnostic["public_link_allowed"])
+    card_check("PUBLIC_CARD_FAVORITE_CONTROL",lambda:expect(page.locator("#resourceFavoriteAction button")).to_have_count(1))
+    card_check("PUBLIC_CARD_MAP_CONTROLS",lambda:expect(page.locator("#resourceAddress .hm-map-actions a")).to_have_count(2))
+    # No Share/Copy/Favorite/maps clicks in live QA.
     for locale in ("es","uk","ru","en"):
-        page.locator("#helpmapLanguage").select_option(locale)
-        expect(page.locator("#resourcePageTitle")).to_have_text(fixture["name"])
-        expect(page.locator("html")).to_have_attribute("lang",locale)
+        card_check("PUBLIC_CARD_LANGUAGE_SELECT",lambda:page.locator("#helpmapLanguage").select_option(locale))
+        card_check("PUBLIC_CARD_TRANSLATED_TITLE",lambda:expect(page.locator("#resourcePageTitle")).to_have_text(fixture["name"]))
+        card_check("PUBLIC_CARD_TRANSLATED_LOCALE",lambda:expect(page.locator("html")).to_have_attribute("lang",locale))
 
 def check_public_pages(page,expect):
     # Fixed same-origin navigation only; no forms submitted, no links clicked.
@@ -325,7 +369,8 @@ def main():
             finally:browser.close()
     except Exception as exc:
         # Deliberately avoid exceptions/traces containing authenticated page data.
-        print('FAIL: '+stage+'; exception type='+type(exc).__name__+' (sanitized; no authenticated DOM or credentials logged)')
+        reason=("; reason="+exc.code) if isinstance(exc,PublicCardCheckFailure) else ""
+        print('FAIL: '+stage+'; exception type='+type(exc).__name__+reason+' (sanitized; no authenticated DOM or credentials logged)')
         return 1
     return 5 if fixture_blocked else 0
 if __name__=='__main__':sys.exit(main())

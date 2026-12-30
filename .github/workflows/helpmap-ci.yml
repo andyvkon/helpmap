@@ -114,6 +114,8 @@ jobs:
           node tests/assistant_local_unit.cjs
           node tests/public_footer_locale_unit.cjs
           python tests/assistant_local_browser_check.py --engine chromium
+          node tests/full_theme_unit.cjs
+          python tests/full_theme_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/mobile_free_find_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
@@ -228,6 +230,7 @@ jobs:
           python tests/national_overview_cost_cache_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/public_content_localization_browser_check.py --engine webkit
           python tests/assistant_local_browser_check.py --engine webkit
+          python tests/full_theme_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/visit_metrics_browser_check.py --engine webkit
           python tests/owner_card_audit_browser_check.py --engine webkit --screenshot "${RUNNER_TEMP}/helpmap-webkit-fixtures/owner-card-audit-webkit-fixture.png"
           python tests/mobile_free_find_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"

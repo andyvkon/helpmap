@@ -19,7 +19,7 @@
     const doc=root.document,v=root.visualViewport;
     if(!doc||!v||!drawer||!content||!root.requestAnimationFrame)return null;
     let closedHeight=Math.max(root.innerHeight,v.height),width=root.innerWidth;
-    let frame=0,docked=false,lastInput=null,lastHeight=null,pointer=null,holdUntil=0,holdTimer=0;
+    let frame=0,docked=false,lastInput=null,lastHeight=null,pickerMode="",pointer=null,holdUntil=0,holdTimer=0;
     const now=()=>root.performance.now();
     function unhold(){
       holdUntil=0;pointer=null;
@@ -37,9 +37,26 @@
       if(r.bottom>c.bottom-8)content.scrollTop+=r.bottom-c.bottom+8;
       else if(r.top<c.top+8)content.scrollTop+=r.top-c.top-8;
     }
+    // A geo autocomplete is a temporary, single-scroll keyboard task.
+    // Do not move/clone the input or alter its normal picker listeners.
+    function pickerFor(input){
+      if(input?.getAttribute?.("aria-expanded")!=="true")return "";
+      return input.id==="stateInput"?"state":input.id==="searchCity"?"city":"";
+    }
+    function setPicker(mode){
+      if(mode===pickerMode)return false;
+      pickerMode=mode;
+      if(mode)drawer.dataset.keyboardPicker=mode;
+      else delete drawer.dataset.keyboardPicker;
+      drawer.classList.toggle("hm-keyboard-picker",!!mode);
+      // Flow changes may leave the old scrollTop in an unrelated list.
+      // Only reset on entering/changing the picker, not on each resize.
+      if(mode)content.scrollTop=0;
+      return true;
+    }
     function undock(){
       if(!docked)return;
-      docked=false;lastInput=null;lastHeight=null;
+      docked=false;lastInput=null;lastHeight=null;setPicker("");
       drawer.classList.remove("hm-keyboard-docked");
       drawer.classList.remove("hm-keyboard-short");
       drawer.style.removeProperty("--hm-keyboard-top");
@@ -76,7 +93,8 @@
       drawer.style.setProperty("--hm-keyboard-height",g.height+"px");
       drawer.classList.add("hm-keyboard-docked");
       drawer.classList.toggle("hm-keyboard-short",g.height<260);
-      if(changed||shrank)ensureVisible(active);
+      const pickerChanged=setPicker(pickerFor(active));
+      if(changed||shrank||pickerChanged)ensureVisible(active);
     }
     function schedule(){if(!frame)frame=root.requestAnimationFrame(update);}
     function down(event){
@@ -109,14 +127,22 @@
     doc.addEventListener("pointerup",up,true);
     doc.addEventListener("pointercancel",unhold,true);
     doc.addEventListener("click",click,true);
+    // A newly typed query is a new list. Start at its first matches; ordinary
+    // viewport events must never override intentional list scrolling.
+    doc.addEventListener("input",event=>{
+      if(pickerMode&&pickerFor(event.target)===pickerMode)content.scrollTop=0;
+    });
     doc.addEventListener("focusin",schedule);
     doc.addEventListener("focusout",schedule);
     v.addEventListener("resize",schedule,{passive:true});
     v.addEventListener("scroll",schedule,{passive:true});
     root.addEventListener("resize",schedule,{passive:true});
     root.addEventListener("orientationchange",schedule,{passive:true});
-    const observer=typeof root.MutationObserver==="function"?new root.MutationObserver(schedule):null;
-    observer?.observe(drawer,{attributes:true,attributeFilter:["data-drawer-position"]});
+    const observer=typeof root.MutationObserver==="function"?new root.MutationObserver(records=>{
+      if(records.some(record=>record.target===drawer||
+        ["stateInput","searchCity"].includes(record.target.id)))schedule();
+    }):null;
+    observer?.observe(drawer,{subtree:true,attributes:true,attributeFilter:["data-drawer-position","aria-expanded"]});
     update();
     return {refresh:schedule};
   }

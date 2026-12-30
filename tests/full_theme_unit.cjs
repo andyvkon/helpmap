@@ -1,0 +1,54 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.join(__dirname,'../web/helpmap');
+const pages=['index','resource','favorites','services','statistics','reviews','partnership','impact','roadmap'];
+const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const boot=index.match(/<script>\/\* Single existing HelpMap appearance preference;[\s\S]*?<\/script>/)[0].slice(8,-9);
+const preference='helpmap-basemap-v1',values=new Map(),events={},docEvents={},writes=[],tiles=[],colors=[];
+const doc={documentElement:{dataset:{hmPage:'map'}},getElementById:id=>nodes[id],querySelector:()=>themeColor,
+ addEventListener:(type,cb)=>docEvents[type]=cb};
+const on=(id)=>({value:'',addEventListener(type,cb){this[type]=cb},setAttribute(k,v){this[k]=v}});
+const nodes={themeToggle:on('themeToggle'),themeToggleText:on('themeToggleText'),mapBasemap:on('mapBasemap'),map:{dataset:{}}};
+const themeColor={content:''},storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>{values.set(k,v);writes.push([k,v]);}};
+const ctx={document:doc,localStorage:storage,URL,URLSearchParams,location:{search:'',href:'https://fixture.invalid/?scenario=keep&mapStyle=light#spot'},
+ history:{state:{keep:true},replaceState(state,_,url){assert.equal(state.keep,true);ctx.location.href=String(url);ctx.location.search=new URL(url).search;}},
+ window:{addEventListener:(type,cb)=>events[type]=cb},
+ map:{},t:k=>k,L:{tileLayer:(url)=>({addTo(){tiles.push(url);return this},setUrl(url){tiles.push(url);}})},
+ searchFootprint:{eachLayer(cb){cb({options:{className:'hm-search-radius-outline'},setStyle(v){colors.push(v.color)}});}}
+};
+vm.createContext(ctx);
+for(const name of pages){
+ const source=fs.readFileSync(path.join(root,name+'.html'),'utf8');
+ assert(source.includes('data-hm-page="'+(name==='index'?'map':name)+'"'));
+ assert.equal(source.match(/public-nav\.css/g).length,1);
+ assert(source.split('</head>')[0].match(/<link[^>]+rel="stylesheet"[^>]*>/g).at(-1).includes('public-nav.css')); // last head stylesheet
+ const b=source.match(/<script>\/\* Single existing HelpMap appearance preference;[\s\S]*?<\/script>/)[0].slice(8,-9);assert.equal(b,boot);
+ for(const [stored,query,expected] of [[null,'','dark'],['light','','light'],['dark','?mapStyle=light','light'],['light','?mapStyle=bad','light'],['bad','','dark']]){
+  doc.documentElement.dataset.hmPage=name==='index'?'map':name; ctx.location.search=query;
+  if(stored===null)values.delete(preference);else values.set(preference,stored);
+  vm.runInContext(b,ctx);assert.equal(doc.documentElement.dataset.hmTheme,expected);
+ }
+}
+values.set(preference,'light');values.set('helpmap.favorites.jobcorps.v1','[{"id":1,"name":"Example"}]');values.set('test-language','es');
+ctx.location.search='?mapStyle=light&scenario=keep';
+vm.runInContext(boot,ctx);
+const basemap=index.slice(index.indexOf('    const BASEMAP_DARK ='),index.indexOf('    // Keep clustering available'));
+vm.runInContext(basemap,ctx);
+assert.equal(doc.documentElement.dataset.hmTheme,'light');assert.equal(nodes.mapBasemap.value,'light');assert.equal(nodes.themeToggleText.textContent,'mapBasemapDark');assert.equal(tiles.length,1);
+nodes.themeToggle.click();assert.equal(doc.documentElement.dataset.hmTheme,'dark');assert.equal(nodes.mapBasemap.value,'dark');assert.equal(nodes.themeToggle['aria-label'],'switchThemeLight');assert.equal(tiles.length,2);assert.equal(colors.length,1);assert.equal(values.get(preference),'dark');
+assert.equal(new URL(ctx.location.href).searchParams.get('scenario'),'keep');assert.equal(new URL(ctx.location.href).hash,'#spot');assert.equal(new URL(ctx.location.href).searchParams.has('mapStyle'),false);
+nodes.mapBasemap.value='light';nodes.mapBasemap.change();assert.equal(doc.documentElement.dataset.hmTheme,'light');assert.equal(tiles.length,3);
+docEvents['helpmap:languagechange']();assert.equal(tiles.length,3);
+events.storage({key:preference,newValue:'dark'});assert.equal(doc.documentElement.dataset.hmTheme,'dark');assert.equal(tiles.length,4);
+events.storage({key:'test-language',newValue:'fr'});assert.equal(tiles.length,4);
+assert.equal(values.get('helpmap.favorites.jobcorps.v1'),'[{"id":1,"name":"Example"}]');assert.equal(values.get('test-language'),'es');
+assert.deepEqual(writes,[[preference,'dark'],[preference,'light']]);
+const i18n=fs.readFileSync(path.join(root,'i18n.js'),'utf8');
+for(const key of ['mapBasemap','mapBasemapDark','mapBasemapLight','switchThemeDark','switchThemeLight'])assert.equal(JSON.parse(i18n.match(new RegExp(key+': (\\[[^\\n]+\\])'))[1]).length,4);
+const aboutHook=index.slice(index.indexOf('    $("resourceSidebar").addEventListener("click",event=>{\n      const about='),index.indexOf('    $("aboutHelpMap").addEventListener("keydown"'));
+assert(aboutHook.includes('about.contains(event.target)'));assert(!aboutHook.includes('preventDefault'));assert(!aboutHook.includes('stopPropagation'));
+let open=true,focused='inside',focusCount=0,cb;
+const about={get open(){return open},set open(v){open=v},contains:x=>x==='inside',querySelector:()=>({focus:()=>focusCount++})};
+vm.runInNewContext(aboutHook,{$:id=>id==='resourceSidebar'?{addEventListener:(event,fn,capture)=>{assert.equal(event,'click');assert(capture);cb=fn;}}:about,document:{get activeElement(){return focused;}}});
+cb({target:'inside'});assert(open);cb({target:'outside'});assert(!open);assert.equal(focusCount,1);
+open=true;focused='outside';cb({target:'outside'});assert(!open);assert.equal(focusCount,1);
+console.log('PASS: 9 page bootstraps × 5 preference/query cases; exact map controls toggle/select/locale/storage, two preference-only writes, tile updates, search URL retention, 4-language keys, and About outside/inside/focus fixture.');

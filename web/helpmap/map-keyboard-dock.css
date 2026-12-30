@@ -17,3 +17,47 @@
 .sidebar.hm-keyboard-short > .drawer-grip { flex-basis:20px;height:20px; }
 .sidebar.hm-keyboard-short > .title-row { min-height:44px;padding-block:2px; }
 .sidebar.hm-keyboard-short > .hm-search-action { padding-block:3px; }
+
+/* State/city selection is a temporary task while the keyboard is open.
+   Keep the real focused input and one scroll surface, rather than stacking
+   the 220px inner list under a sticky header and two search action rows. */
+.sidebar.hm-keyboard-picker > .drawer-grip,
+.sidebar.hm-keyboard-picker > .hm-search-action,
+.sidebar.hm-keyboard-picker > .sidebar-content > :not(#resourceSearch),
+.sidebar.hm-keyboard-picker #resourceSearch > :not(#citySearchFields),
+.sidebar[data-keyboard-picker="state"] #citySearchFields > :not(#statePicker):not(#stateFieldLabel),
+.sidebar[data-keyboard-picker="city"] #citySearchFields > :not(#cityPicker):not(#cityFieldLabel) {
+  display:none!important;
+}
+.sidebar.hm-keyboard-picker > .title-row {
+  min-height:44px;
+  padding-block:0;
+}
+.sidebar.hm-keyboard-picker #citySearchFields {
+  padding-block:4px;
+  gap:4px;
+}
+.sidebar.hm-keyboard-picker #citySearchFields label { margin-top:0; }
+.sidebar.hm-keyboard-picker > .sidebar-content { scroll-padding-block-start:58px; }
+.sidebar.hm-keyboard-picker .geo-field {
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:var(--glass);
+  padding-block:3px;
+}
+.sidebar.hm-keyboard-picker .geo-options {
+  max-height:none;
+  overflow:visible;
+  overscroll-behavior:auto;
+  touch-action:pan-y;
+  margin-top:2px;
+  box-shadow:none;
+}
+.sidebar.hm-keyboard-picker .geo-options button {
+  min-height:44px;
+  touch-action:pan-y;
+}
+/* Even at very small landscape/keyboard heights, keep the existing picker
+   arrow and input usable. When picker closes, the normal title/actions return. */
+.sidebar.hm-keyboard-picker.hm-keyboard-short > .title-row { display:none; }

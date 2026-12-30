@@ -69,3 +69,274 @@
 
 /* Nested flex labels must shrink within their navigation card on narrow screens. */
 .hm-nav-current-label,.hm-nav-current-label > *{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+
+/* Shared appearance: one stored helpmap-basemap-v1 preference. Screen only so
+ * printing public details keeps its original high contrast black-on-white.
+ * The original dark map styles remain untouched; no map tile prefetch. */
+@media screen {
+  html[data-hm-theme="dark"] { color-scheme:dark; }
+  html[data-hm-theme="light"] {
+    color-scheme:light;
+    --hm-paper:#f4f6f8; --hm-surface:#fff; --hm-subtle:#edf2f6;
+    --hm-ink:#172838; --hm-muted:#42586b; --hm-link:#174e8a;
+    --hm-line:#a8b8c6; --hm-control:#6a8196; --hm-green:#14583e;
+    --hm-green-bg:#e4f3ea; --hm-blue-bg:#e5effa; --hm-gold:#805500;
+    --hm-gold-bg:#fff4d4; --hm-focus:#2162a7; --hm-alert:#912f29;
+  }
+  /* Navigation links are shared by all public views and both map modes. */
+  html[data-hm-theme="light"] .hm-nav-link {
+    color:var(--hm-ink);background:var(--hm-surface);border-color:var(--hm-control);
+  }
+  html[data-hm-theme="light"] .hm-nav-link.hm-nav-back,
+  html[data-hm-theme="light"] .hm-nav-link[aria-current="page"] {
+    color:var(--hm-green);background:var(--hm-green-bg);border-color:#408467;
+  }
+  html[data-hm-theme="light"] .hm-nav-link:hover { color:var(--hm-link);background:var(--hm-blue-bg); }
+  html[data-hm-theme="light"] .hm-nav-link.hm-nav-back:hover,
+  html[data-hm-theme="light"] .hm-nav-link[aria-current="page"]:hover {color:var(--hm-green);background:#d8eee2;}
+  html[data-hm-theme="light"] .hm-nav-current-label > small {color:var(--hm-green);}
+  html[data-hm-theme="light"] :is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible {
+    outline:3px solid var(--hm-focus);outline-offset:2px;
+  }
+  html[data-hm-theme="light"] .hm-nav-link:focus-visible {box-shadow:none;}
+
+  /* Keep Nearby in its existing desktop map corner (sidebar owns the right).
+     Phones: directly below Nearby on the upper right. One actual button. */
+  .hm-map-quick-controls {
+    position:absolute;z-index:900;left:18px;bottom:22px;display:flex;flex-direction:column;
+    align-items:flex-start;gap:6px;max-width:min(160px,46vw);pointer-events:none;
+  }
+  .hm-map-quick-controls > .locate-btn {position:static;pointer-events:auto;}
+  .hm-theme-toggle {
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;
+    max-width:100%;padding:5px 12px;border:1px solid #92a6c0;border-radius:24px;
+    color:#f3f7ff;background:#18283a;box-shadow:0 5px 14px #0003;
+    font:650 13px/1.2 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
+    pointer-events:auto;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere;
+  }
+  .hm-theme-toggle svg {width:18px;height:18px;flex:none;}
+  .hm-theme-toggle .hm-theme-moon {display:none;}
+  html[data-hm-theme="light"] .hm-theme-toggle .hm-theme-sun {display:none;}
+  html[data-hm-theme="light"] .hm-theme-toggle .hm-theme-moon {display:block;}
+  html[data-hm-theme="light"] .hm-theme-toggle {background:var(--hm-surface);color:var(--hm-ink);border-color:var(--hm-control);}
+  .hm-theme-toggle:hover {border-color:#8fd8b8;}
+  .hm-near-me-recovery {bottom:126px;}
+  @media (max-width:820px) {
+    .hm-map-quick-controls {left:auto;right:10px;top:max(10px,env(safe-area-inset-top));bottom:auto;align-items:flex-end;}
+  }
+  @media(max-width:820px) and (orientation:portrait){
+    .hm-near-me-recovery {top:max(112px,calc(env(safe-area-inset-top) + 106px));bottom:auto;}
+    .sidebar.is-expanded ~ .hm-near-me-recovery {top:max(126px,calc(env(safe-area-inset-top) + 116px));}
+  }
+  @media(max-width:950px) and (max-height:500px) and (orientation:landscape){
+    .hm-map-quick-controls {left:10px;right:auto;top:auto;bottom:22px;align-items:flex-start;}
+    .hm-near-me-recovery {bottom:126px;}
+  }
+  body.hm-compact-detail-open .hm-map-quick-controls {visibility:hidden;pointer-events:none;}
+  body.hm-compact-detail-open .hm-map-quick-controls > * {pointer-events:none;}
+  body.hm-favorites-map-mode .hm-map-quick-controls #themeToggle {align-self:inherit;}
+
+  /* Map and drawer: opaque pale glass for predictable contrast over tiles. */
+  html[data-hm-page="map"][data-hm-theme="light"] {
+    --glass:#f8fafb;--glass-strong:#f8fafb;--text:var(--hm-ink);--muted:var(--hm-muted);
+    --border:var(--hm-line);--control-border:var(--hm-control);
+    --accent:var(--hm-link);--accent-2:#3265bd;--success:#16814e;
+  }
+  html[data-hm-page="map"][data-hm-theme="light"] :is(.map-page,body){background:var(--hm-paper);color:var(--hm-ink);}
+  html[data-hm-theme="light"] :is(.sidebar,.detail-card,.hm-footer-panel) {box-shadow:0 10px 32px #142e4429;color:var(--hm-ink);}
+  html[data-hm-theme="light"] :is(.sidebar > .title-row,.hm-footer,.hm-search-action,.hm-footer-panel,.detail-card,.detail-card .detail-toolbar) {
+    background:var(--hm-surface);border-color:var(--hm-line);
+  }
+  html[data-hm-theme="light"] :is(.hm-basemap-choice select,.hm-language select,.hm-language-picker summary,
+      .hm-language-options,.category-controls button,.hm-service-filter-chips button,#resetFilters,.hm-retry,
+      #aboutHelpMap > summary,#footerStatistics,.hm-footer #nationalOverview,.life-scenario-list button,
+      #analytics-consent-actions button,.hm-category-states > button,.hm-state-pagination button,.detail-share-btn,.detail-share-manual input,
+      .detail-share-status:not(:empty),#favoritesMapCount,.hm-favorite-button,.hm-detail-favorite-star,.hm-favorite-star) {
+    background:var(--hm-surface);color:var(--hm-ink);border-color:var(--hm-control);color-scheme:light;
+  }
+  html[data-hm-theme="light"] :is(.hm-language-options button:hover,.hm-language-options button[aria-pressed="true"],
+      .search-modes button:hover,.geo-options button:hover,.geo-options button[aria-selected="true"],
+      .category-btn.active,.category-controls button[aria-pressed="true"],.housing-subcategories button[aria-pressed="true"],
+      #aboutHelpMap[open] > summary,#aboutHelpMap > summary:hover,#footerStatistics:hover,.hm-footer #nationalOverview:hover) {
+    color:var(--hm-link);background:var(--hm-blue-bg);border-color:#507da7;
+    box-shadow:none;
+  }
+  html[data-hm-theme="light"] :is(.sidebar-toggle,.sidebar-reopen,.hm-vv-recovery-button,.hm-service-filter-chips button[aria-pressed="true"],
+      .life-scenario-list button[aria-pressed="true"],.hm-near-me-actions #nearMeChooseLocation) {
+    color:var(--hm-green);background:var(--hm-green-bg);border-color:#408467;
+  }
+  html[data-hm-theme="light"] :is(.hm-language-picker summary::after,.hm-search-disclosure-chevron) {
+    color:var(--hm-link);border-color:var(--hm-link);
+  }
+  html[data-hm-theme="light"] :is(.hm-footer p,.hm-cost-badge,.hm-service-filter-note,.hm-medical-referral-card p,.hm-utility-referrals p,
+      .hm-service-cost,.hm-review-info,.hm-review-label,.hm-cost-inline,.hm-cost-inline small,.hm-category-scope,.hm-search-mode-note,
+      .hm-category-states p,.hm-coverage-meta,.stats .result-scope,#searchHint,.detail-label,.hm-address-label,
+      #favoritesMapCategories,.hm-favorite-note,#favoritesMapCount:disabled,.hm-medical-cost-note,.hm-medical-referral-card p,
+      .geo-options .geo-message,.life-scenario-content p,.hm-service-status-explanation,.hm-detail-status-line .hm-service-status,
+      .hm-review-info .hm-question,.hm-service-status-info > summary .hm-question,.hm-program-card .hm-question,
+      .hm-program-eligibility,.hm-medical-call-guide,.hm-service-filter-heading) {color:var(--hm-muted);}
+  html[data-hm-theme="light"] :is(.detail-card a,.hm-service-cost a,.hm-service-status-explanation a,.hm-medical-call-guide a,
+      .hm-cost-guidance a,.hm-program-eligibility a,.hm-state-rows button,.hm-coverage-links a,.hm-coverage details summary,
+      .hm-related-pages a,.empty-results a,.search-results-link,.detail-back,#nationalOverview,.hm-category-states summary,
+      #medicalReferralLinks a,.hm-utility-referrals a,#analytics-privacy > summary,.hm-utility-referrals a,
+      .hm-medical-referral-actions a,.stats .search-results-link:hover) {color:var(--hm-link);}
+  html[data-hm-theme="light"] :is(.hm-coverage-main strong,.hm-coverage-list li strong,.hm-review-label.is-verified,
+      .hm-cost-badge.is-free,.hm-cost-guidance > summary .is-free,.hm-detail-status-line .hm-service-status.is-free) {color:var(--hm-green);}
+  html[data-hm-theme="light"] :is(.hm-coverage-main span,.hm-category-states h3,.hm-program-card summary,
+      .hm-cost-badge.is-program,.hm-program-card .hm-cost-guidance > summary,.hm-cost-guidance > summary,
+      .life-scenarios > summary,.hm-service-filter-heading,.hm-medical-call-script,.hm-vv-recovery-note,
+      #viewportCountRetryBox,.hm-near-me-recovery,.hm-feedback h3) {color:var(--hm-ink);}
+  html[data-hm-theme="light"] :is(.stats[data-empty="true"] .search-results-link,#searchHint[data-empty="true"],
+      .hm-category-count.is-empty,.hm-coverage-list li.is-empty strong) {color:var(--hm-alert);}
+  html[data-hm-theme="light"] :is(.hm-coverage,.hm-category-states,.housing-subcategories,.hm-medical-referral-card,
+      .hm-feedback,.life-scenarios,.hm-review-info .hm-review-explanation,.hm-medical-call-script,
+      .hm-favorite-summary,.hm-program-card) {background:var(--hm-subtle);border-color:var(--hm-line);}
+  html[data-hm-theme="light"] :is(.hm-category-count) {color:var(--hm-green);background:var(--hm-green-bg);}
+  html[data-hm-theme="light"] .hm-category-count.is-empty {background:#f8e5e3;}
+  html[data-hm-theme="light"] :is(.hm-coverage-list li,#analytics-privacy,#medicalReferralLinks,#medicalReferralLinks li,
+      .hm-utility-referrals,.hm-utility-referrals li,.hm-program-eligibility,.hm-service-status-explanation,
+      .hm-medical-call-guide > summary,.hm-question) {border-color:var(--hm-line);}
+  html[data-hm-theme="light"] #analytics-consent-actions button:disabled {color:var(--hm-muted);background:var(--hm-subtle);border-color:var(--hm-line);}
+  html[data-hm-theme="light"] :is(#search,#searchCity,#stateInput,.geo-field input,.geo-options,.hm-feedback textarea) {
+    background:var(--hm-surface)!important;border-color:var(--hm-control)!important;color:var(--hm-ink);
+  }
+  html[data-hm-theme="light"] :is(#search,#searchCity,#stateInput,.geo-field input)::placeholder {color:var(--hm-muted)!important;opacity:1;}
+  html[data-hm-theme="light"] :is(.geo-field button,#clearSearch,.search-modes button,.geo-options button) {color:var(--hm-ink);}
+  html[data-hm-theme="light"] :is(.geo-field button:hover:not(:disabled),#clearSearch:hover,.category-btn:hover,.resource-item:hover,
+      .hm-feedback button:hover,.hm-feedback button[aria-expanded="true"]) {background:var(--hm-blue-bg);}
+  html[data-hm-theme="light"] :is(.search-modes,.category-btn,.housing-subcategories button,#medicalAccessModels summary,.hm-vv-recovery-note) {
+    background:var(--hm-subtle);border-color:var(--hm-line);
+  }
+  html[data-hm-theme="light"] .search-modes button[aria-pressed="true"] {background:#d8e9fa;color:var(--hm-link);border-color:#507da7;box-shadow:none;}
+  html[data-hm-theme="light"] .category-btn.active {background:#d8e9fa;border-color:#507da7;box-shadow:inset 0 0 0 1px #507da7;}
+  html[data-hm-theme="light"] .hm-radius-wrap select {background-color:var(--hm-surface);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23172838' stroke-width='2' d='m4 6 4 4 4-4'/%3E%3C/svg%3E");color:var(--hm-ink);color-scheme:light;}
+  html[data-hm-theme="light"] .cat-icon {background:#d5e4f0;}
+  html[data-hm-theme="light"] .cat-icon svg {fill:#174e8a;}
+  html[data-hm-theme="light"] .drawer-grip {color:#61788c;}
+  html[data-hm-theme="light"] :is(.map-status,.locate-btn,.hm-near-me-recovery) {background:var(--hm-surface);color:var(--hm-ink);border-color:var(--hm-control);}
+  html[data-hm-theme="light"] .hm-near-me-actions button {background:var(--hm-blue-bg);color:var(--hm-link);border-color:var(--hm-control);}
+  html[data-hm-theme="light"] .leaflet-control-zoom a {background:#fff!important;color:var(--hm-ink)!important;border-color:var(--hm-line)!important;}
+  html[data-hm-theme="light"] .leaflet-control-attribution {background:#fff!important;color:#344b5e!important;}
+  html[data-hm-theme="light"] .leaflet-control-attribution a {color:#344b5e;}
+  html[data-hm-theme="light"] .hm-state-bubble span {background:#fff;color:var(--hm-link);border-color:#507da7;}
+  html[data-hm-theme="light"] .hm-state-bubble b {color:var(--hm-link);}
+  html[data-hm-theme="light"] .hm-map-loading {background:var(--hm-surface);}
+  html[data-hm-theme="light"] :is(.hm-map-loading,.hm-drawer-loading)::after{border-color:#8094a4;border-top-color:#174e8a;}
+  html[data-hm-theme="light"] #findResources {background:#265cab;color:#fff;}
+  html[data-hm-theme="light"] #findResources:hover {background:#184c91;}
+  html[data-hm-theme="light"] :is(.staging-history-badge,.staging-toast,.staging-updates) {background:#eff9f2;color:var(--hm-green);border-color:#408467;}
+  html[data-hm-theme="light"] :is(.staging-history-toggle-count,.staging-history-entry h3,.staging-history-metrics,.staging-history-body-title,
+      .staging-toast-icon,.staging-toast-heading strong,.staging-toast time,.staging-toast-close,.staging-toast-count,.staging-toast-reopen,
+      .staging-updates strong,.staging-updates time) {color:var(--hm-green);}
+  html[data-hm-theme="light"] .staging-toast-chevron {border-color:var(--hm-green);}
+  html[data-hm-theme="light"] .hm-feedback button {color:var(--hm-ink);border-color:var(--hm-control);}
+  html[data-hm-theme="light"] :is(.hm-feedback button.hm-feedback-yes,.hm-feedback .hm-feedback-message,
+      .hm-feedback.hm-feedback-complete .hm-feedback-message) {color:var(--hm-green);}
+  html[data-hm-theme="light"] .hm-feedback .hm-feedback-submit {color:white;background:#265cab;border-color:#265cab;}
+  html[data-hm-theme="light"] .hm-feedback.hm-feedback-complete {background:none;}
+  html[data-hm-theme="light"] #detailCard {
+    --hm-card-bg:#f4f7fa;--hm-card-line:#a8b8c6;--hm-card-divider:#c4d1dc;
+    --hm-card-text:var(--hm-ink);--hm-card-muted:var(--hm-muted);--hm-card-accent:var(--hm-green);
+    --hm-action-bg:var(--hm-green-bg);--hm-action-line:#6c9d87;--hm-icon-bg:#cce9d9;
+  }
+  html[data-hm-theme="light"] #detailCard :is(button.hm-address-text,.hm-address-text){color:var(--hm-link);}
+  html[data-hm-theme="light"] #detailCard .hm-navigation-choice {background:var(--hm-surface);color:var(--hm-ink);}
+  html[data-hm-theme="light"] #detailCard :is(a.hm-map-google,.hm-navigation-option:not(.hm-map-apple)){background:#eef6fb;color:#085080;}
+  html[data-hm-theme="light"] #detailCard :is(a.hm-map-apple,.hm-navigation-option.hm-map-apple){background:#edf8f3;color:#156348;}
+  html[data-hm-theme="light"] #detailCard .hm-qualification a{color:var(--hm-green);background:var(--hm-green-bg);}
+  html[data-hm-theme="light"] :is(#medicalReferralLinks .hm-medical-referral-actions a,.hm-utility-referrals .hm-utility-referral-actions a){
+    color:var(--hm-link);background:var(--hm-blue-bg);border-color:var(--hm-control);
+  }
+  html[data-hm-theme="light"] :is(#medicalReferralLinks .hm-medical-referral-actions a:first-child,.hm-utility-referrals .hm-utility-referral-actions a:first-child){
+    color:var(--hm-green);background:var(--hm-green-bg);border-color:#408467;
+  }
+  html[data-hm-theme="light"] .detail-card .hm-hours-status.is-open {color:var(--hm-green);}
+  html[data-hm-theme="light"] .detail-card .hm-hours-status.is-closed {color:var(--hm-alert);}
+  html[data-hm-theme="light"] :is(#helpmapFavoritesShortcut,.hm-favorite-shortcut,.hm-detail-favorite-star[aria-pressed="true"],
+      .hm-favorite-star[aria-pressed="true"],.hm-favorite-detail[aria-pressed="true"],#favoritesMapList .hm-favorite-star) {
+    color:var(--hm-gold);border-color:#a58638;background:var(--hm-gold-bg);
+  }
+  html[data-hm-theme="light"] #favoritesMapList .hm-favorite-star {background:transparent;border-color:transparent;}
+  html[data-hm-theme="light"] #favoritesMapList .hm-favorite-card-retained .hm-favorite-star[aria-pressed="false"]{color:var(--hm-muted);}
+  html[data-hm-theme="light"] #favoritesMapList .hm-favorite-map-pin {color:var(--hm-green);}
+  html[data-hm-theme="light"] #favoritesMapList .hm-favorite-card-retained {border-color:var(--hm-line);}
+  html[data-hm-theme="light"] #favoritesMapList .hm-resource-row {background:var(--hm-surface);}
+  html[data-hm-theme="light"] .hm-favorite-back {color:var(--hm-green);border-color:#408467;}
+  html[data-hm-theme="light"] .hm-detail-favorite-toast:not(:empty) {color:var(--hm-ink);background:var(--hm-gold-bg);border-color:#a58638;}
+  html[data-hm-theme="light"] .hm-detail-favorite-toast[data-outcome="addedToFavorites"] {color:var(--hm-gold);}
+  html[data-hm-theme="light"] .hm-detail-favorite-toast[data-outcome="removed"] {color:var(--hm-muted);}
+  html[data-hm-theme="light"] .hm-favorite-button[aria-pressed="true"] {color:var(--hm-gold);background:var(--hm-gold-bg);}
+  html[data-hm-theme="light"] :is(.sidebar,.sidebar-content,.categories,.detail-card,.hm-footer-panel,.geo-options) {scrollbar-color:#7c91a3 transparent;}
+  html[data-hm-theme="light"] .skip-to-results:focus {background:#fff;color:#174e8a;}
+  /* Existing on-demand FAQ dialog stays visually coherent if enabled later. */
+  html[data-hm-theme="light"] .hm-assistant-dialog {background:var(--hm-surface);color:var(--hm-ink);border-color:var(--hm-line);}
+  html[data-hm-theme="light"] .hm-assistant-dialog :is(textarea,button,.hm-assistant-faq){color:var(--hm-ink);background:var(--hm-subtle);border-color:var(--hm-control);}
+  html[data-hm-theme="light"] .hm-assistant-dialog a{color:var(--hm-link);}
+  html[data-hm-theme="light"] .hm-assistant-dialog .hm-assistant-note{color:var(--hm-muted);}
+
+  /* Public pages: resource and reviews were already light; preserve their
+     established layout, add consistent dark variants. Existing dark pages
+     gain the same pale palette; remove OS-only impact/roadmap palette split. */
+  html[data-hm-theme="light"]:not([data-hm-page="map"]) {background:var(--hm-paper);color:var(--hm-ink);}
+  html[data-hm-theme="light"] :is(.hm-favorites-body) {background:var(--hm-paper);color:var(--hm-ink);}
+  html[data-hm-theme="light"] :is(.hm-favorites-body a,#selected-state) {color:var(--hm-link);}
+  html[data-hm-theme="light"]:is([data-hm-page="statistics"],[data-hm-page="services"],[data-hm-page="partnership"]) :is(a,.eyebrow) {color:var(--hm-link);}
+  html[data-hm-theme="light"]:is([data-hm-page="statistics"],[data-hm-page="services"]) :is(.block,.metrics div,.tile),
+  html[data-hm-theme="light"] #favoritesList li,
+  html[data-hm-theme="light"][data-hm-page="partnership"] article {background:var(--hm-surface);color:var(--hm-ink);border-color:var(--hm-line);}
+  html[data-hm-theme="light"]:is([data-hm-page="statistics"],[data-hm-page="services"]) :is(dt,footer) {color:var(--hm-muted);}
+  html[data-hm-theme="light"]:is([data-hm-page="statistics"],[data-hm-page="services"]) :is(td,th) {border-color:var(--hm-line);}
+  html[data-hm-theme="light"]:is([data-hm-page="statistics"],[data-hm-page="services"],[data-hm-page="partnership"]) :is(button,input:not([type="checkbox"]),textarea,select){
+    background:var(--hm-surface);color:var(--hm-ink);border-color:var(--hm-control);
+  }
+  html[data-hm-theme="light"] .tile[data-density="1"]{background:#e4f3ea;color:#14583e;}
+  html[data-hm-theme="light"] .tile[data-density="2"]{background:#bfe5d0;color:#164830;}
+  html[data-hm-theme="light"] .tile[data-density="3"]{background:#286f55;color:#fff;font-weight:800;}
+  html[data-hm-theme="light"] .tile[aria-pressed="true"] {outline-color:var(--hm-focus);box-shadow:inset 0 0 0 2px #fff;}
+  html[data-hm-theme="light"]:is([data-hm-page="impact"],[data-hm-page="roadmap"]){
+    --paper:#f4f6f8;--ink:#172838;--accent:#14583e;--line:#92aca0;--control-line:#6a8196;
+  }
+  html[data-hm-theme="light"]:is([data-hm-page="impact"],[data-hm-page="roadmap"]) :is(.card,.timeline details,#outcome-form fieldset,.timeline-toolbar){background:#fff;}
+  html[data-hm-theme="dark"]:is([data-hm-page="impact"],[data-hm-page="roadmap"]){
+    --paper:#10221a;--ink:#effbf3;--accent:#a4ebcb;--line:#60937c;--control-line:#60937c;
+  }
+  html[data-hm-theme="dark"]:is([data-hm-page="resource"],[data-hm-page="reviews"]) {background:#0d1624;color:#eef5ff;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] #resourcePage {
+    --hm-card-bg:#182333;--hm-card-line:#546b83;--hm-card-divider:#40536a;
+    --hm-card-text:#e8f0fa;--hm-card-muted:#b2c1d4;--hm-card-accent:#a9e8cb;
+    --hm-action-bg:#203d36;--hm-action-line:#70a88e;--hm-icon-bg:#2d5145;
+    background:#152235;border-color:#546b83;color:#eef5ff;
+  }
+  html[data-hm-theme="dark"][data-hm-page="resource"] :is(a,#resourcePage button.hm-address-text,#resourcePage .hm-address-text){color:#b8d1ff;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] :is(.muted,.service-cost p,.resource-meta-status .service-cost-status,
+      .service-price-disclosure>summary,.medical-call-guide,.medical-call-guide>summary,#resourcePage .hm-public-published,
+      #resourcePage .hm-status-summary .hm-published-notice){color:#c2d1e2;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] :is(.service-cost-status.is-free,.service-cost){color:#a9e8cb;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] :is(button,input,select,.actions a,.medical-call-script,.hm-navigation-choice){
+    color:#eef5ff;background:#243750;border-color:#91b4e5;
+  }
+  html[data-hm-theme="dark"][data-hm-page="resource"] #resourcePage .hm-qualification a {color:#a9e8cb;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] :is(.hm-hours-status.is-open){color:#98e7b8;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] :is(.hm-hours-status.is-closed){color:#ffc6c2;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] #resourcePage :is(.hm-map-google,.hm-navigation-option:not(.hm-map-apple)){background:#eef6fb;color:#085080;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] #resourcePage :is(.hm-map-apple){background:#edf8f3;color:#156348;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] .public-resource-toolbar .hm-detail-favorite-toast[data-outcome="removed"]{color:#c2d1e2;}
+  html[data-hm-theme="dark"][data-hm-page="resource"] .public-resource-toolbar .hm-detail-favorite-toast[data-outcome="addedToFavorites"]{color:#ffe39a;}
+  html[data-hm-theme="dark"][data-hm-page="reviews"] :is(header,section){background:#152235;border-color:#546b83;}
+  html[data-hm-theme="dark"][data-hm-page="reviews"] :is(input:not([type="checkbox"]),select,textarea){
+    color:#eef5ff;background:#243750;border-color:#91b4e5;
+  }
+  html[data-hm-theme="dark"][data-hm-page="reviews"] :is(small,.canonical-note){color:#c2d1e2;}
+  html[data-hm-theme="dark"][data-hm-page="reviews"] :is(a,.canonical-copy summary){color:#a9e8cb;}
+  html[data-hm-theme="dark"][data-hm-page="reviews"] :is(fieldset,article,.canonical-copy){border-color:#546b83;}
+  html[data-hm-theme="dark"][data-hm-page="reviews"] button{background:#1c604a;color:#fff;}
+  /* Keep navigation colors above the page-level anchor colors. */
+  html[data-hm-theme="dark"]:is([data-hm-page="reviews"],[data-hm-page="resource"]) a.hm-nav-link{color:#edf4ff;}
+  html[data-hm-theme="dark"]:is([data-hm-page="reviews"],[data-hm-page="resource"]) a.hm-nav-back{color:#dcffed;}
+  html[data-hm-theme="dark"]:is([data-hm-page="reviews"],[data-hm-page="resource"]) :focus-visible{outline:3px solid #f3ce7c;outline-offset:2px;}
+}
+@media screen and (forced-colors:active){
+  .hm-theme-toggle{color:ButtonText!important;background:ButtonFace!important;border-color:ButtonText!important;box-shadow:none!important;}
+  html[data-hm-theme] .hm-nav-link{color:LinkText!important;background:Canvas!important;border-color:ButtonText!important;}
+  html[data-hm-theme] :is(.hm-nav-link,.hm-theme-toggle):focus-visible{outline-color:Highlight!important;box-shadow:none;}
+}

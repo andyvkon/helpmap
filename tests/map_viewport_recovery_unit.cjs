@@ -64,3 +64,45 @@ visualViewport.scale=1.3;vListeners.resize();flush();assert(!classes.has("hm-key
 console.log("PASS staged keyboard shrink, duplicate-geometry no-scroll, pinch undock");
 
 }
+
+// Autocomplete with keyboard: the active field and list get one scroll
+// surface; normal ZIP search and navigation retain their existing layout.
+{
+const vm=require("node:vm"),fs=require("node:fs");
+const script=fs.readFileSync(require("node:path").join(__dirname,"../web/helpmap/map-keyboard-dock.js"),"utf8");
+let frames=[],id=1,scroll=0,writes=[],classes=new Set(),styles=new Map(),listeners={},docEvents={},observe;
+const make=(id)=>({id,expanded:true,disabled:false,readOnly:false,matches:()=>true,
+ getAttribute:key=>key==="aria-expanded"?String(id==="search"?false:inputs[id].expanded):null,
+ getBoundingClientRect:()=>({top:classes.has("hm-keyboard-picker")?54-scroll:420-scroll,bottom:classes.has("hm-keyboard-picker")?98-scroll:464-scroll})});
+const inputs={};for(const id of ["stateInput","searchCity","search"])inputs[id]=make(id);
+const doc={activeElement:null,addEventListener:(n,f)=>docEvents[n]=f};
+const v={height:844,width:390,offsetTop:0,offsetLeft:0,scale:1,addEventListener:(n,f)=>listeners[n]=f};
+const style={setProperty:(k,v)=>styles.set(k,v),removeProperty:k=>styles.delete(k)};
+const classList={add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)};
+const drawer={dataset:{drawerPosition:"full"},classList,style,contains:e=>Object.values(inputs).includes(e)};
+const content={contains:drawer.contains,getBoundingClientRect:()=>({top:classes.has("hm-keyboard-picker")?50:100,bottom:Math.max(0,parseFloat(styles.get("--hm-keyboard-height")||"844")-(classes.has("hm-keyboard-picker")?0:80))}),
+ get scrollTop(){return scroll;},set scrollTop(v){scroll=Math.max(0,v);writes.push(scroll);}};
+const w={document:doc,visualViewport:v,innerHeight:844,innerWidth:390,performance:{now:()=>1000},requestAnimationFrame:f=>(frames.push(f),id++),addEventListener:()=>{},setTimeout:()=>0,clearTimeout:()=>{},MutationObserver:class{constructor(fn){observe=fn;}observe(){}}};
+const context={window:w,module:{exports:{}},globalThis:w};vm.runInNewContext(script,context);
+context.module.exports.install({drawer,content,compact:()=>true});
+const flush=()=>{while(frames.length)frames.shift()();};
+function resize(h){v.height=h;listeners.resize();flush();}
+function focus(el){doc.activeElement=el;docEvents.focusin();flush();}
+function expanded(el,open){el.expanded=open;observe([{target:el}]);flush();}
+focus(inputs.stateInput);assert(!classes.has("hm-keyboard-picker"),"no keyboard: usual layout");
+resize(620);assert.equal(drawer.dataset.keyboardPicker,"state");
+resize(352);assert(classes.has("hm-keyboard-picker"));assert(!classes.has("hm-keyboard-short"));
+resize(240);assert(classes.has("hm-keyboard-short"));assert.equal(drawer.dataset.keyboardPicker,"state");
+let n=writes.length;listeners.scroll();flush();assert.equal(writes.length,n,"same geometry must not steal user scrolling");
+content.scrollTop=80;
+docEvents.input({target:inputs.stateInput});assert.equal(content.scrollTop,0,"new query begins at first matches");
+expanded(inputs.stateInput,false);assert(!classes.has("hm-keyboard-picker"),"picker selection/close restores actions");
+assert.equal(drawer.dataset.keyboardPicker,undefined);
+focus(inputs.searchCity);assert.equal(drawer.dataset.keyboardPicker,"city");
+expanded(inputs.searchCity,false);assert(!classes.has("hm-keyboard-picker"));
+focus(inputs.search);assert(!classes.has("hm-keyboard-picker"),"ZIP layout must not be altered");
+focus(inputs.stateInput);expanded(inputs.stateInput,true);assert.equal(drawer.dataset.keyboardPicker,"state");
+v.scale=1.3;listeners.resize();flush();assert(!classes.has("hm-keyboard-docked"));assert.equal(drawer.dataset.keyboardPicker,undefined);
+v.scale=1;resize(844);assert(!classes.has("hm-keyboard-picker"),"zoom/keyboard closure restores usual drawer");
+console.log("PASS keyboard state/city task, repeated shrink incl short viewport, normal selection close/ZIP, pinch and keyboard-close restoration");
+}

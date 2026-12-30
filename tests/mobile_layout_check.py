@@ -1168,6 +1168,103 @@ def main():
                             capture(page,opts.screenshots,f"{opts.engine}-{name}-ssa-qualification-fixture")
                             activate(page.locator(".detail-back"))
 
+                        if name=="iphone-14-portrait":
+                            # Isolate this final fixture in a new document. A
+                            # mocked VisualViewport drives the real keyboard
+                            # docking sensors in either engine; not a claim of
+                            # a physical iOS keyboard or Safari chrome test.
+                            page.add_init_script("""(()=>{
+                                const native=window.visualViewport;
+                                if(!native)return;
+                                const v=new EventTarget();
+                                let simulated=null;
+                                for(const key of ['width','height','scale','offsetTop','offsetLeft','pageTop','pageLeft'])
+                                    Object.defineProperty(v,key,{get:()=>simulated&&key in simulated?simulated[key]:native[key]});
+                                Object.defineProperty(window,'visualViewport',{configurable:true,value:v});
+                                window.fixtureKeyboard=(height,scale=1)=>{
+                                    simulated={height,scale,offsetTop:0,offsetLeft:0};
+                                    v.dispatchEvent(new Event('resize'));
+                                };
+                            })();""")
+                            page.goto(base,wait_until="domcontentloaded")
+                            expect(page.locator("#resourceList")).to_contain_text("Choose a state",timeout=12000)
+                            state=page.locator("#stateInput");city=page.locator("#searchCity")
+                            state.focus()
+                            expect(state).to_have_attribute("aria-expanded","true")
+                            expect(sidebar).not_to_have_class(re.compile("hm-keyboard-picker"))
+                            def simulated_height(height, minimum, field, list_id):
+                                page.evaluate("height=>window.fixtureKeyboard(height)",height)
+                                expect(sidebar).to_have_class(re.compile("hm-keyboard-picker"))
+                                expect(page.locator("#drawerSearchActions")).to_be_hidden()
+                                page.wait_for_function("""h=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-(h-10))<2""",height)
+                                metrics=page.evaluate("""([fieldId,listId])=>{
+                                  const input=document.getElementById(fieldId),list=document.getElementById(listId),
+                                    surface=document.getElementById('sidebarContent'),pane=surface.getBoundingClientRect(),
+                                    field=input.getBoundingClientRect(),css=getComputedStyle(list);
+                                  const visible=[...list.querySelectorAll('[role=option]')].filter(e=>{
+                                    const r=e.getBoundingClientRect();
+                                    return r.top>=Math.max(field.bottom,pane.top)-1 && r.bottom<=pane.bottom+1 &&
+                                      e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                                  }).length;
+                                  return {visible,fieldTop:field.top,fieldBottom:field.bottom,paneTop:pane.top,paneBottom:pane.bottom,
+                                    listMax:css.maxHeight,listOverflow:css.overflowY,scroll:getComputedStyle(surface).overflowY};
+                                }""",[field,list_id])
+                                assert metrics["visible"]>=minimum,metrics
+                                assert metrics["fieldTop"]>=metrics["paneTop"]-1 and metrics["fieldBottom"]<=metrics["paneBottom"]+1,metrics
+                                assert metrics["listMax"]=="none" and metrics["listOverflow"]=="visible" and metrics["scroll"]=="auto",metrics
+                                return metrics
+                            for h,n in ((620,5),(352,3),(240,2)):
+                                print("Keyboard picker fixture",opts.engine,h,simulated_height(h,n,"stateInput","stateChoices"),flush=True)
+                            # Native Chromium touch input; WebKit's portable
+                            # Playwright API has no touch-move gesture, so its
+                            # fixture exercises real tap and keyboard traversal.
+                            if opts.engine=="chromium":
+                                touch=context.new_cdp_session(page)
+                                surface=page.locator("#sidebarContent")
+                                box=surface.bounding_box()
+                                x=box["x"]+box["width"]/2; start_y=box["y"]+box["height"]-25
+                                touch.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":start_y}]})
+                                for dy in range(15,106,15):
+                                    touch.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":start_y-dy}]})
+                                    page.wait_for_timeout(25)
+                                touch.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                                page.wait_for_function("()=>document.querySelector('#sidebarContent').scrollTop>0")
+                                assert page.locator("#stateChoices").evaluate("e=>e.scrollTop===0")
+                                touch.detach()
+                            # Arrow navigation must use the same scroll surface,
+                            # not a trapped nested list; field remains sticky.
+                            for _ in range(12): state.press("ArrowDown")
+                            assert page.locator("#sidebarContent").evaluate("e=>e.scrollTop>0")
+                            assert page.locator("#stateChoices").evaluate("e=>e.scrollTop===0")
+                            expect(state).to_be_focused()
+                            state.fill("Illinois")
+                            page.locator("#stateChoices [role=option]",has_text="Illinois").tap()
+                            expect(state).to_have_value("Illinois")
+                            expect(state).to_have_attribute("aria-expanded","false")
+                            expect(sidebar).not_to_have_class(re.compile("hm-keyboard-picker"))
+                            expect(page.locator("#drawerSearchActions")).to_be_visible()
+                            city.focus()
+                            expect(city).to_have_attribute("aria-expanded","true")
+                            expect(page.locator("#cityChoicesList")).to_contain_text("Palatine",timeout=12000)
+                            assert simulated_height(352,3,"searchCity","cityChoicesList")["visible"]>=3
+                            city.fill("Palatine")
+                            page.locator("#cityChoicesList [role=option]",has_text="Palatine").tap()
+                            expect(city).to_have_value("Palatine")
+                            expect(city).to_have_attribute("aria-expanded","false")
+                            expect(sidebar).not_to_have_class(re.compile("hm-keyboard-picker"))
+                            # Pinch and keyboard closing are independent, and
+                            # normal controls must reappear without page reload.
+                            state.focus()
+                            expect(sidebar).to_have_class(re.compile("hm-keyboard-picker"))
+                            page.evaluate("window.fixtureKeyboard(352,1.3)")
+                            expect(sidebar).not_to_have_class(re.compile("hm-keyboard-docked"))
+                            expect(sidebar).not_to_have_class(re.compile("hm-keyboard-picker"))
+                            state.blur()
+                            page.evaluate("window.fixtureKeyboard(844,1)")
+                            expect(sidebar).not_to_have_class(re.compile("hm-keyboard-docked"))
+                            expect(page.locator("#drawerSearchActions")).to_be_visible()
+                            print("Keyboard picker state/city selection and restore PASS",opts.engine,flush=True)
+
                         print(json.dumps({"viewport":name,"stage":"after","dimensions":initial,
                                           "testedCategories":list(CATEGORIES), "scrollInput":scroll_mode,
                                           "touchTap":mobile, "keyboardChecks":"skip, filter, detail focus, Escape"}))
