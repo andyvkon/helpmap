@@ -1200,7 +1200,7 @@ def main():
                                 page.evaluate("height=>window.fixtureKeyboard(height)",height)
                                 expect(sidebar).to_have_class(re.compile("hm-keyboard-picker"))
                                 expect(page.locator("#drawerSearchActions")).to_be_hidden()
-                                page.wait_for_function("""h=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-(h-10))<2""",height)
+                                page.wait_for_function("""h=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().height-(h-10))<2""",arg=height)
                                 metrics=page.evaluate("""([fieldId,listId])=>{
                                   const input=document.getElementById(fieldId),list=document.getElementById(listId),
                                     surface=document.getElementById('sidebarContent'),pane=surface.getBoundingClientRect(),
