@@ -83,8 +83,8 @@ def assert_map_style_toggle(page, activate):
     choose=page.locator("#mapBasemap")
     expect(choose).to_be_visible();expect(choose).to_have_value("dark")
     assert choose.evaluate("e=>Boolean(e.labels?.length||e.getAttribute('aria-label'))")
-    expect(choose.locator('option[value="dark"]')).to_have_text("Dark map")
-    expect(choose.locator('option[value="light"]')).to_have_text("Light map")
+    expect(choose.locator('option[value="dark"]')).to_have_text("Dark")
+    expect(choose.locator('option[value="light"]')).to_have_text("Light")
     expect(page.locator("#map")).to_have_attribute("data-basemap","dark")
     assert page.evaluate("localStorage.getItem('helpmap-basemap-v1')===null")
     page.evaluate("""()=>{let layers=[];map.eachLayer(l=>{if(l instanceof L.TileLayer)layers.push(l)});
