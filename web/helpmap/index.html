@@ -849,6 +849,9 @@
       font:inherit; color:#edf4ff; border:1px solid #8b9cbb; border-radius:8px; background:#243750; }
     .detail-share-manual p { margin:6px 0; }
     .detail-card h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
+    #detailCard #resourceDetailTitle { margin-top:4px; line-height:1.23; text-wrap:balance; }
+    #detailCard .hm-contact-block { overflow-wrap:anywhere; }
+    #detailCard .detail-toolbar-actions button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
     .detail-card p { color: var(--muted); line-height: 1.45; font-size: 13px; }
     .detail-row { margin-top: 14px; }
     .detail-label { color: #aab7ce; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
@@ -1658,7 +1661,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 
-  <script src="./i18n.js?v=20261229-free116"></script>
+  <script src="./i18n.js?v=20261229-hours-weekends"></script>
   <script src="./cost-guidance.js?v=20261229-free116"></script>
   <script src="./opening-hours.js?v=20261227-card-compact"></script>
   <script src="./resource-link.js?v=20261228-card-intake-return"></script>
@@ -3409,8 +3412,13 @@
         const nationwideReady = submittedMode==="overview" && searchMode==="overview" && !browseInteracted &&
           submittedCoverageSeq===categoryCoverageSeq && !categoryRequestPending && !categoryCoverageFailed &&
           (selectedServiceCosts.length ? nationalCostCounts?.matched > 0 : categoryStateCounts?.size > 0);
-        if (!favoritesMapMode && touchSubmit && requestSeq===zipRequestId && searchMode===submittedMode && drawerSnap===initialSnap &&
-            submittedFilters===categoryCacheKey() && (submittedMode==="overview" ? nationwideReady : searchState==="ready")) {
+        const sameSubmission=!favoritesMapMode && requestSeq===zipRequestId && searchMode===submittedMode &&
+          drawerSnap===initialSnap && submittedFilters===categoryCacheKey();
+        if (sameSubmission && submittedMode==="overview" && !browseInteracted &&
+            submittedCoverageSeq===categoryCoverageSeq && categoryCoverageFailed) {
+          setHint(categoryCoverageBusy?"mapBusy":"coverageUnavailable");
+        }
+        if (sameSubmission && touchSubmit && (submittedMode==="overview" ? nationwideReady : searchState==="ready")) {
           setDrawerSnap("peek");
         }
       });
@@ -3566,11 +3574,22 @@
       return addServiceCostParams(params);
     }
     async function loadCategoryCoverage(forcePrice=false) {
+      const key=categoryCacheKey(),version=coverageVersion;
+      // A second Find or a filter event can request the same in-flight summary.
+      // Join only the identical filter and dataset generation; a new scope cancels it.
+      if(categoryRequestPending && summaryPending?.key===key && summaryPending.version===version) {
+        return summaryPending.promise;
+      }
+      const promise=requestCategoryCoverage(forcePrice,key,version);
+      summaryPending=categoryRequestPending?{key,version,promise}:null;
+      return promise;
+    }
+    async function requestCategoryCoverage(forcePrice,key,version) {
       const seq = ++categoryCoverageSeq;
       categoryCoverageController?.abort();
       categoryStateCounts = null; nationalCostCounts=null; categoryCoverageFailed = false; categoryCoverageBusy = false;
       categoryRequestPending=false;updateLoadingIndicator();
-      const key = categoryCacheKey(),requestedCosts=[...selectedServiceCosts];
+      const requestedCosts=[...selectedServiceCosts];
       const cached = stateSummaryCache.get(key);
       if (key && cached && cached.version === coverageVersion && Date.now()-cached.time < STATE_SUMMARY_TTL) {
         categoryStateCounts = cached.counts;nationalCostCounts=cached.areaCounts||null;
@@ -3580,32 +3599,38 @@
       drawCategoryStates(); drawStateTotals();
       if (!selectedCategories.length && !requestedCosts.length && !forcePrice) return;
       categoryRequestPending=true;updateLoadingIndicator();
-      categoryCoverageController = new AbortController();
+      const controller=categoryCoverageController=new AbortController();
+      // The user must be able to retry after an indefinitely stalled network request.
+      const deadline=setTimeout(()=>controller.abort(),12000);
       try {
-        const response = await fetch("/api/v2/resources/state-coverage?" + stateQuery(), {cache:"no-store", signal:categoryCoverageController.signal});
+        const response=await fetch("/api/v2/resources/state-coverage?" + stateQuery(), {cache:"no-store",signal:controller.signal});
         if (response.status===429) throw new Error("map-busy");
         if (!response.ok) throw new Error("Coverage unavailable");
         const data = await response.json();
         validateCostEcho(data,requestedCosts);
         if (!Array.isArray(data.states) || (requestedCosts.length&&!validAreaCounts(data.area_counts))) throw new Error("Invalid state coverage");
-        if (seq !== categoryCoverageSeq) return;
+        if(seq!==categoryCoverageSeq || version!==coverageVersion) return;
         const nextCounts = new Map(data.states.filter(r => Object.hasOwn(STATE_ANCHORS,r.state) && Number.isSafeInteger(r.count) && r.count>0).map(r => [r.state,r.count]));
         if(requestedCosts.length && [...nextCounts.values()].reduce((sum,n)=>sum+n,0)!==data.area_counts.matched) throw new Error("Inconsistent state coverage");
         categoryStateCounts = nextCounts;
         nationalCostCounts=requestedCosts.length?data.area_counts:
           {cost_counts:validCostPartition(data.cost_counts,[...categoryStateCounts.values()].reduce((sum,n)=>sum+n,0))?data.cost_counts:null};
         stateSummaryCache.delete(key);
-        stateSummaryCache.set(key,{counts:categoryStateCounts,areaCounts:nationalCostCounts,version:coverageVersion,time:Date.now()});
+        stateSummaryCache.set(key,{counts:categoryStateCounts,areaCounts:nationalCostCounts,version,time:Date.now()});
         if (stateSummaryCache.size > STATE_SUMMARY_LIMIT) stateSummaryCache.delete(stateSummaryCache.keys().next().value);
       } catch (error) {
         if (seq !== categoryCoverageSeq) return;
         categoryCoverageFailed = true;
         categoryCoverageBusy = error?.message==="map-busy";
       } finally {
-        if(seq===categoryCoverageSeq){categoryRequestPending=false;updateLoadingIndicator();}
+        clearTimeout(deadline);
+        if(seq===categoryCoverageSeq){
+          categoryRequestPending=false;summaryPending=null;updateLoadingIndicator();
+        }
       }
       drawCategoryStates(); drawStateTotals();drawCategoryBadges();
     }
+    let summaryPending=null;
     function drawCategoryStates() {
       const panel = $("categoryStates"), list = $("categoryStateList"), meta = $("categoryStatesMeta");
       panel.hidden = !selectedCategories.length && !selectedServiceCosts.length;

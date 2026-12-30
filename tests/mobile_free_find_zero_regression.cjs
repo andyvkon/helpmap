@@ -11,7 +11,7 @@ let issued=[],count,callbacks={},hint;
 const makeEl=()=>({value:"",open:false,addEventListener(e,fn){callbacks[e]=fn},classList:{add(){}},setAttribute(){}});
 const elements={"aboutHelpMap":makeEl(),"nationalOverview":makeEl(),"findResources":makeEl()};
 const c=vm.createContext({
- AbortController,URLSearchParams,Date,categoryCoverageSeq:0,categoryCoverageController:null,categoryCoverageFailed:false,categoryCoverageBusy:false,categoryRequestPending:false,coverageVersion:1,
+ AbortController,URLSearchParams,Date,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout,categoryCoverageSeq:0,categoryCoverageController:null,categoryCoverageFailed:false,categoryCoverageBusy:false,categoryRequestPending:false,coverageVersion:1,
  categoryStateCounts:new Map([["IL",4],["CA",1]]),nationalCostCounts:{matched:5,total:5,categories:{}},
  selectedServiceCosts:["free"],selectedCategories:[],searchMode:"overview",searchState:"idle",searchActivated:false,selectedState:null,results:[],localCountsActive:false,
  coverageSnapshot:{mapped_resources:100},STATE_ANCHORS:{IL:[],CA:[]},stateSummaryCache:new Map([['[[],["free"]]',{counts:new Map([["IL",4],["CA",1]]),areaCounts:{matched:5,total:5},version:1,time:Date.now()-180000}]]),STATE_SUMMARY_TTL:120000,STATE_SUMMARY_LIMIT:12,

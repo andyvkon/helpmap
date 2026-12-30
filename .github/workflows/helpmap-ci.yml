@@ -90,6 +90,7 @@ jobs:
           node tests/mobile_free_find_race_regression.cjs
           node tests/mobile_free_find_zero_regression.cjs
           node tests/mobile_free_find_browse_regression.cjs
+          node tests/national_summary_request_regression.cjs
           python tests/mobile_free_find_browser_check.py --engine chromium --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-mobile-fixtures"
           python tests/city_search_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
           python tests/pwa_browser_check.py --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"

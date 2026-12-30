@@ -663,7 +663,7 @@
     hoursSourceReported: ["Reported by the source", "Según la fuente", "За даними джерела", "По данным источника"],
     hoursOpenScheduled: ["Open by schedule", "Abierto según horario", "Відчинено за розкладом", "Открыто по расписанию"],
     hoursClosedScheduled: ["Closed by schedule", "Cerrado según horario", "Зачинено за розкладом", "Закрыто по расписанию"],
-    hoursHolidayNote: ["Holiday hours may differ. Confirm before visiting.", "El horario festivo puede variar. Confírmalo antes de ir.", "У свята графік може відрізнятися. Уточніть перед візитом.", "В праздники график может отличаться. Уточните перед посещением."]
+    hoursHolidayNote: ["Weekend and holiday hours may differ. Confirm before visiting.", "El horario de fines de semana y festivos puede variar. Confírmalo antes de ir.", "У вихідні та свята графік може відрізнятися. Уточніть перед візитом.", "В выходные и праздники график может отличаться. Уточните перед посещением."]
   };
 
   const supportedLanguage = value => {

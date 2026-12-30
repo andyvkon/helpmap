@@ -49,6 +49,7 @@ def main():
             with browser.new_context(**config, locale="en-US", reduced_motion="reduce", service_workers="block") as ctx:
                 page = ctx.new_page()
                 traffic, errors = [], []
+                held, defer = [], [False]
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
                 def state_rows(d):
                     return [{"state":k, "count":v} for k,v in d.items()]
@@ -76,7 +77,11 @@ def main():
                                     "categories":{k:3 if k=="jobs" else 2 if k=="food" else 0 for k in CATEGORIES}}})
                             return route.fulfill(json={"states":state_rows(ALL),"cost_counts":{"all":15,"free":3,"paid":0,"copay":0,"unknown":12}})
                         if selected==[] and free:
-                            return route.fulfill(json={"states":state_rows({"IL":4,"CA":1}),"service_cost":["free"],"area_counts":{"matched":5,"total":5,"categories":{k:3 if k=="jobs" else 2 if k=="food" else 0 for k in CATEGORIES}}})
+                            payload={"states":state_rows({"IL":4,"CA":1}),"service_cost":["free"],"area_counts":{"matched":5,"total":5,"categories":{k:3 if k=="jobs" else 2 if k=="food" else 0 for k in CATEGORIES}}}
+                            if defer[0]:
+                                held.append((route,payload))
+                                return
+                            return route.fulfill(json=payload)
                         if selected==[] and not free:
                             return route.fulfill(json={"states":state_rows({"IL":60,"CA":40}),
                                 "cost_counts":{"all":100,"free":5,"paid":0,"copay":0,"unknown":95}})
@@ -111,6 +116,22 @@ def main():
                 if args.screenshots: page.screenshot(path=args.screenshots/f"{args.tree}-{args.engine}-blank-free-find.png",scale="css")
                 assert state["mode"]=="overview" and state["count"]=="5" and state["drawer"]=="peek" and state["bubbles"]==2,state
                 assert state["free"]==["free"] and len(traffic)-before==1,traffic
+                # Three taps on a slow mobile connection share one actual API request.
+                page.locator("#sidebarToggle").tap()
+                page.evaluate("stateSummaryCache.get(categoryCacheKey()).time=Date.now()-180000")
+                defer[0]=True
+                before=len(traffic)
+                page.locator("#findResources").tap()
+                page.wait_for_function("categoryRequestPending")
+                for _ in range(2):
+                    page.locator("#findResources").tap()
+                page.wait_for_timeout(150)
+                assert len(traffic)-before==1 and len(held)==1, traffic[before:]
+                defer[0]=False
+                pending,payload=held.pop()
+                pending.fulfill(json=payload)
+                page.wait_for_function("drawerSnap==='peek' && !categoryRequestPending")
+                expect(page.locator("#count")).to_have_text("5")
                 # Warm, same filter: preserve the exact cached summary without traffic.
                 page.locator("#sidebarToggle").tap()
                 before=len(traffic)
