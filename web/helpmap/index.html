@@ -4510,7 +4510,6 @@
       updateLoadingIndicator();
     }
     $("helpmapFavoritesShortcut").addEventListener("click",enterFavoritesMap);
-    $("helpmapFavoritesLink").addEventListener("click",event=>{event.preventDefault();enterFavoritesMap();});
     $("favoritesMapBack").addEventListener("click",exitFavoritesMap);
     $("favoritesMapCount").addEventListener("click",()=>fitFavoritesMap(true));
     $("favoritesMapRetry").addEventListener("click",loadFavoritesMap);

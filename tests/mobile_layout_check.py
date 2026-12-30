@@ -321,7 +321,11 @@ def main():
                                     route.abort()
                             context.route("**/*", block_external)
                         page = context.new_page()
-                        page.on("pageerror", lambda exc: print("Browser JS error:", exc, flush=True))
+                        startup_errors=[]
+                        def observe_js_error(exc):
+                            startup_errors.append(str(exc))
+                            print("Browser JS error:", exc, flush=True)
+                        page.on("pageerror",observe_js_error)
                         nearby_calls, legacy_calls, zip_calls = [], [], []
 
                         def track_resources(request):
@@ -367,6 +371,11 @@ def main():
                             expect(page.locator("#stateInput")).to_be_visible()
                             expect(page.locator("#search")).to_be_hidden()
                             assert not (nearby_calls or legacy_calls or zip_calls), "Network fetch on map startup"
+                            # Aggregate API readiness is a startup invariant: a
+                            # detached DOM binding must not silently abort it.
+                            expect(page.locator('.category-btn[data-type="jobs"] .hm-category-count')).to_have_text("1")
+                            assert page.evaluate("Boolean(coverageSnapshot)&&coverageSnapshot.mapped_resources>0")
+                            assert not startup_errors,("Map startup JavaScript errors",startup_errors)
                         sidebar = page.locator(".sidebar")
                         compact = width <= 820 or (width <= 950 and height <= 500 and width > height)
                         side_drawer = width <= 950 and height <= 500 and width > height

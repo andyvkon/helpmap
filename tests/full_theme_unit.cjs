@@ -52,6 +52,15 @@ for(const key of ['mapBasemap','mapBasemapDark','mapBasemapLight','switchThemeDa
 // the normal map scroll flow; opening the exact settings anchor is explicit.
 assert(index.includes('id="aboutHelpMap" href="./about.html"'));
 assert(!index.includes('<details id="aboutHelpMap">'));
+// Every literal map $() binding must refer to a real template ID. Catch
+// detached controls before their startup exception can prevent loadCoverage.
+const declaredIds=new Set([...index.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
+const referencedIds=[...new Set([...index.matchAll(/\$\(["']([^"']+)["']\)/g)].map(m=>m[1]))];
+assert.deepEqual(referencedIds.filter(id=>!declaredIds.has(id)),[]);
+assert(index.includes('$("helpmapFavoritesShortcut").addEventListener("click",enterFavoritesMap);'));
+assert(!index.includes('$("helpmapFavoritesLink")'));
+const aboutSource=fs.readFileSync(path.join(root,'about.html'),'utf8');
+assert(aboutSource.includes('href="/web/helpmap/favorites.html" id="helpmapFavoritesLink"'));
 const anchorHook=index.slice(index.indexOf('    function openMapSettingsFromAnchor(){'),index.indexOf('    window.addEventListener("hashchange",openMapSettingsFromAnchor)'));
 assert(anchorHook.includes('location.hash!=="#mapSettings"'));
 let collapsed=0,focusCount=0,scrollCount=0;

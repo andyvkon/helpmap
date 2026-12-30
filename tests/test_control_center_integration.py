@@ -1,6 +1,7 @@
 """Combined release wiring/privacy tests. No live server or user data."""
 import os
 from pathlib import Path
+from urllib.parse import urljoin
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -22,13 +23,27 @@ class IntegratedReleaseTests(unittest.TestCase):
 
     def test_navigation_and_private_shell_headers(self):
         public=self.client.get("/")
+        self.assertEqual(public.status_code,200)
+        self.assertIn('id="aboutHelpMap" href="./about.html"',public.text)
+        about=self.client.get(urljoin(str(public.url),"./about.html"))
+        self.assertEqual(about.status_code,200)
+        self.assertIn('data-hm-page="about"',about.text)
+        # Same public destinations, now reachable through the standalone
+        # About navigation. Verify actual HTTP route, not just static markup.
         for route in ("/community-reviews","/professional-reviews","/web/helpmap/impact.html","/web/helpmap/roadmap.html"):
-            self.assertIn('href="'+route+'"',public.text)
+            self.assertIn('href="'+route+'"',about.text)
             self.assertEqual(self.client.get(route).status_code,200)
+        self.assertIn('href="/web/helpmap/favorites.html" id="helpmapFavoritesLink"',about.text)
+        self.assertEqual(self.client.get("/web/helpmap/favorites.html").status_code,200)
+        self.assertEqual(about.headers["cache-control"],"no-store")
+        self.assertEqual(about.headers["referrer-policy"],"no-referrer")
+        self.assertEqual(about.headers["permissions-policy"],"geolocation=(), camera=(), microphone=()")
+        self.assertIn("frame-ancestors 'none'",about.headers["content-security-policy"])
         self.assertEqual(self.client.get("/reviews").status_code,200)
         self.assertIn("?kind=community",str(self.client.get("/community-reviews").url))
         self.assertIn("?kind=expert",str(self.client.get("/professional-reviews").url))
         self.assertNotIn('href="/control-center"',public.text)
+        self.assertNotIn('href="/control-center"',about.text)
         self.assertIn('href="/control-center"',self.client.get("/web/admin.html").text)
         for path in ("/web/review-moderation.html","/control-center","/web/admin.html"):
             response=self.client.get(path)
