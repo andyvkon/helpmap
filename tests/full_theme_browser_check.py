@@ -7,6 +7,10 @@ from urllib.parse import urlparse
 from playwright.sync_api import expect,sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 BASE="https://helpmap-browser-fixture.invalid"
+# Playwright intercepts only the first request of a fulfilled redirect.
+# Start at the final map document rather than following a synthetic 302 to
+# this deliberately non-resolving fixture host.
+MAP_ENTRY=BASE+"/web/helpmap/index.html"
 STRICT_CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'"
 PINNED={
 "leaflet.css":"a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6",
@@ -59,13 +63,12 @@ with sync_playwright() as pw:
             if u.path=="/api/v2/resources/public-detail/123":
                 return r.fulfill(json={"id":123,"title":"Synthetic office","category":"jobs","status":"published","address":"100 Fixture Road","city":"Fixture","state":"IL","zip":"60074","phone":"847-555-0100","lat":42.1,"lng":-88,"source_name":"Fixture","source_url":"https://example.invalid/source","source_record_id":"qa-fixture","url":"https://example.invalid"})
             if u.path.startswith("/api/"):return r.fulfill(status=404,body="not required by this fixture")
-            if u.path=="/":return r.fulfill(status=302,headers={"Location":BASE+"/web/helpmap/index.html"})
             aliases={"/community-reviews":"reviews.html","/professional-reviews":"reviews.html","/statistics":"statistics.html"}
             f=ROOT/"web/helpmap"/aliases.get(u.path,u.path.removeprefix("/web/helpmap/").lstrip("/"))
             headers={"Content-Security-Policy":STRICT_CSP} if f.suffix==".html" and f.name!="index.html" else {}
             return r.fulfill(path=f,content_type=mimetypes.guess_type(f)[0] or "application/octet-stream",headers=headers) if f.is_file() else r.fulfill(status=404,body="fixture asset unavailable")
         ctx.route("**/*",route)
-        page.goto(BASE+"/",wait_until="domcontentloaded")
+        page.goto(MAP_ENTRY,wait_until="domcontentloaded")
         check_theme(page,"dark")
         expect(page.locator("#themeToggle")).to_have_accessible_name("Switch to light theme")
         page.wait_for_function("baseTiles._url.includes('alidade_smooth_dark')")
@@ -118,7 +121,7 @@ with sync_playwright() as pw:
                 expect(page.locator("#resourcePageTitle")).to_have_text("Synthetic office")
                 check_pair(page,"#resourcePageTitle")
                 check_pair(page,"#resourceAddress .hm-address-text")
-        page.goto(BASE+"/",wait_until="domcontentloaded");check_theme(page,"light")
+        page.goto(MAP_ENTRY,wait_until="domcontentloaded");check_theme(page,"light")
         page.locator("#themeToggle").click();check_theme(page,"dark")
         page.reload();check_theme(page,"dark")
         assert not errors,errors
