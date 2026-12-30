@@ -848,6 +848,9 @@
     .detail-share-manual input { display:block; width:100%; min-height:44px; padding:8px; margin-top:6px;
       font:inherit; color:#edf4ff; border:1px solid #8b9cbb; border-radius:8px; background:#243750; }
     .detail-share-manual p { margin:6px 0; }
+    #detailCard #resourceDetailTitle { margin-top: 10px; text-wrap: balance; line-height: 1.23; }
+    #detailCard .hm-contact-block { overflow-wrap: anywhere; }
+    #detailCard .detail-toolbar-actions button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
     .detail-card h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
     .detail-card p { color: var(--muted); line-height: 1.45; font-size: 13px; }
     .detail-row { margin-top: 14px; }
@@ -2530,8 +2533,8 @@
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
         <section class="hm-detail-block hm-contact-block">
           <section id="detailAddress" class="hm-address-block detail-row"><div class="hm-address-label" data-i18n="shareAddress">Address</div><span class="hm-address-text">${escapeHtml(window.HelpMapResourceLink?.addressText(r)||[r.address,r.city,r.state,r.zip].filter(Boolean).join(", "))}</span></section>
-          ${phone}
           <div id="detailOpeningHours"></div>
+          ${phone}
         </section>
         ${safeUrl && safeUrl===sourceUrl ? '<div class="detail-links-row hm-detail-block"><div class="detail-row"><div class="detail-label" data-i18n="websiteSource"></div><div class="detail-value">'+sourceValue+'</div></div></div>' : (website||source?'<div class="detail-links-row hm-detail-block">'+website+source+'</div>':'')}
         ${verified}
@@ -3386,6 +3389,47 @@
       }
     });
 
+    // Only explicit Find can turn an empty active location into a US search.
+    // Never silently widen a partial city, state or ZIP, or use hidden inputs.
+    async function findNationwide(initialSnap) {
+      const filtered = selectedCategories.length || selectedServiceCosts.length;
+      const key = categoryCacheKey();
+      $("nationalOverview").click();
+      const request = zipRequestId;
+      map.invalidateSize({pan:false});
+      if (filtered) {
+        const cached = stateSummaryCache.get(key);
+        const fresh = cached && cached.version === coverageVersion &&
+          Date.now() - cached.time < STATE_SUMMARY_TTL && cached.counts === categoryStateCounts;
+        if (!fresh) await loadCategoryCoverage();
+      } else if (!coverageSnapshot && !coverageLoading) {
+        await loadCoverage();
+      }
+      if (request !== zipRequestId || searchMode !== "overview" ||
+          categoryCacheKey() !== key || favoritesMapMode) return;
+      if (filtered && (!categoryStateCounts || !categoryStateCounts.size)) {
+        const reason = categoryCoverageBusy ? "mapBusy" :
+          categoryCoverageFailed ? "coverageUnavailable" :
+          categoryStateCounts ? "categoryStatesEmpty" : "coverageLoading";
+        setHint(reason);
+        locationStatus(reason,true);
+        return;
+      }
+      if (!filtered && !coverageSnapshot) {
+        locationStatus(coverageLoading ? "coverageLoading" : "coverageUnavailable",true);
+        return;
+      }
+      // On a narrow map the only matching state may be outside the initial view.
+      if (filtered && ![...categoryStateCounts.keys()].some(code =>
+          map.getBounds().contains(STATE_ANCHORS[code]))) {
+        const largest = [...categoryStateCounts].sort((a,b)=>b[1]-a[1])[0][0];
+        map.setView(STATE_ANCHORS[largest], nationalZoom(), {animate:false});
+      }
+      if (mobileDrawerQuery.matches && drawerSnap === initialSnap) {
+        setDrawerCollapsed(true,true);
+      }
+    }
+
     let findPressedByTouch = false;
     $("findResources").addEventListener("pointerdown", event => {findPressedByTouch=event.pointerType==="touch";});
     $("findResources").addEventListener("pointercancel",()=>{findPressedByTouch=false;});
@@ -3394,6 +3438,13 @@
       const touchSubmit = findPressedByTouch && mobileDrawerQuery.matches;
       findPressedByTouch = false;
       const initialSnap = drawerSnap;
+      const blankLocation = locationMode === "city"
+        ? !stateEl.value && !stateInput.value.trim() && !cityEl.value.trim()
+        : !searchEl.value.trim();
+      if (blankLocation) {
+        findNationwide(initialSnap);
+        return;
+      }
       const pending = performSearch(), requestSeq=zipRequestId;
       // Keep error/empty guidance visible and avoid collapsing a keyboard user's focus.
       pending.then(()=>{
@@ -3553,7 +3604,18 @@
       if(!selectedServiceCosts.length)params.set("include_cost_counts","true");
       return addServiceCostParams(params);
     }
+    let summaryPending;
     async function loadCategoryCoverage(forcePrice=false) {
+      const key = categoryCacheKey(), version = coverageVersion;
+      if (categoryRequestPending && summaryPending?.key === key &&
+          summaryPending.version === version && Date.now()-summaryPending.at < 10000) {
+        return summaryPending.promise;
+      }
+      const promise = requestCategoryCoverage(forcePrice);
+      if (categoryRequestPending) summaryPending = {key,version,at:Date.now(),promise};
+      return promise;
+    }
+    async function requestCategoryCoverage(forcePrice=false) {
       const seq = ++categoryCoverageSeq;
       categoryCoverageController?.abort();
       categoryStateCounts = null; nationalCostCounts=null; categoryCoverageFailed = false; categoryCoverageBusy = false;
@@ -3568,7 +3630,8 @@
       drawCategoryStates(); drawStateTotals();
       if (!selectedCategories.length && !requestedCosts.length && !forcePrice) return;
       categoryRequestPending=true;updateLoadingIndicator();
-      categoryCoverageController = new AbortController();
+      const controller = categoryCoverageController = new AbortController();
+      const deadline = setTimeout(() => controller.abort(), 12000);
       try {
         const response = await fetch("/api/v2/resources/state-coverage?" + stateQuery(), {cache:"no-store", signal:categoryCoverageController.signal});
         if (response.status===429) throw new Error("map-busy");
@@ -3588,6 +3651,7 @@
         categoryCoverageFailed = true;
         categoryCoverageBusy = error?.message==="map-busy";
       } finally {
+        clearTimeout(deadline);
         if(seq===categoryCoverageSeq){categoryRequestPending=false;updateLoadingIndicator();}
       }
       drawCategoryStates(); drawStateTotals();drawCategoryBadges();
