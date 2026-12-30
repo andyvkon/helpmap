@@ -161,7 +161,11 @@ def check_public_detail(page,expect,fixture):
                 raise PublicCardCheckFailure("PUBLIC_CARD_ROUTE")
         return received.value
     api_response=card_check("PUBLIC_CARD_ROUTE_OR_API_UNAVAILABLE",load)
-    card_check("PUBLIC_CARD_API_STATUS",lambda:api_response.status==200)
+    # Fixed status classes only; no response content, record ID or credentials.
+    if api_response.status!=200:
+        code={401:"PUBLIC_CARD_API_AUTH_REQUIRED",403:"PUBLIC_CARD_API_FORBIDDEN",404:"PUBLIC_CARD_API_NOT_FOUND"}.get(api_response.status)
+        if code is None:code="PUBLIC_CARD_API_SERVER_ERROR" if 500<=api_response.status<=599 else "PUBLIC_CARD_API_OTHER_STATUS"
+        raise PublicCardCheckFailure(code)
     record=card_check("PUBLIC_CARD_API_SHAPE",api_response.json)
     card_check("PUBLIC_CARD_EXACT_ID_STATUS",lambda:isinstance(record,dict) and record.get("id")==fixture["id"] and record.get("status")=="published")
     card_check("PUBLIC_CARD_VISIBLE",lambda:expect(page.locator("#resourcePage")).to_be_visible())

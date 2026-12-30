@@ -136,7 +136,10 @@
     const id=L.readId(location.search);
     if(!id){message(status,"shareUnavailable");return;}
     try{
-      const response=await fetch("/api/v2/resources/public-detail/"+id,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+      // The public route stays read-only; only the exact Staging HTTPS origin
+      // needs its existing perimeter HTTP authentication/session cookie.
+      const credentials=location.origin==="https://staging.myhelpmap.com"?"same-origin":"omit";
+      const response=await fetch("/api/v2/resources/public-detail/"+id,{cache:"no-store",credentials,referrerPolicy:"no-referrer"});
       if(!response.ok){message(status,"shareUnavailable");return;}
       const value=await response.json();
       if(value.id!==id||!L.eligible(value)){message(status,"shareUnavailable");return;}

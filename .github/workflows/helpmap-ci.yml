@@ -131,7 +131,9 @@ jobs:
           node tests/fee_remainder7_unit.cjs
           node tests/fee_applied11_unit.cjs
           node tests/resource_link_unit.cjs
+          node tests/public_card_credential_unit.cjs
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/public_resource_link_browser_check.py
+          python tests/staging_public_card_auth_browser_check.py --engine chromium
           node tests/public_roadmap_unit.cjs
           node tests/public_content_localization_unit.cjs
           python tests/public_content_localization_browser_check.py --engine chromium
@@ -231,6 +233,7 @@ jobs:
           python tests/public_content_localization_browser_check.py --engine webkit
           python tests/assistant_local_browser_check.py --engine webkit
           python tests/full_theme_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets"
+          python tests/staging_public_card_auth_browser_check.py --engine webkit
           python tests/visit_metrics_browser_check.py --engine webkit
           python tests/owner_card_audit_browser_check.py --engine webkit --screenshot "${RUNNER_TEMP}/helpmap-webkit-fixtures/owner-card-audit-webkit-fixture.png"
           python tests/mobile_free_find_browser_check.py --engine webkit --leaflet-cache "${RUNNER_TEMP}/helpmap-assets" --screenshots "${RUNNER_TEMP}/helpmap-webkit-areas"
