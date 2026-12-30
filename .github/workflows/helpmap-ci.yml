@@ -98,6 +98,7 @@ jobs:
           node tests/cost_guidance_unit.cjs
           node tests/fee_candidate_39_unit.cjs
           node tests/fee_remainder7_unit.cjs
+          node tests/fee_applied11_unit.cjs
           node tests/resource_link_unit.cjs
           HELPMAP_QA_SCREENSHOTS="${RUNNER_TEMP}/helpmap-mobile-fixtures" python tests/public_resource_link_browser_check.py
           node tests/public_roadmap_unit.cjs
