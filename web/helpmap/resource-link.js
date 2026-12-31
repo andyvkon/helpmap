@@ -8,11 +8,14 @@
       r.address==="1730 Berkley St"&&r.city==="Elgin"&&r.state==="IL"&&r.zip==="60123"&&
       (r.source_name||r.source)==="PADS of Elgin"&&(r.source_url||r.sourceUrl)==="https://padsofelgin.org/pads-of-elgin-services/"&&r.source_record_id==="s52-il-pads-elgin";
   }
+  function hasProtectedFlag(r){
+    return ["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k]);
+  }
   function eligible(r){
     const kind=String(r?.category||r?.type||"").trim().toLowerCase();
     return !!r&&Number.isSafeInteger(r.id)&&r.id>0&&r.status==="published"&&categories.has(kind)&&
       String(r.address||"").trim().length>0&&
-      !["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]);
+      !hasProtectedFlag(r);
   }
   function displayStreet(r){
     const [street,city,state,zip]=[r?.address,r?.city,r?.state,r?.zip].map(v=>String(v||'').trim());
@@ -37,13 +40,18 @@
   }
   async function draftNavigationProof(r){
     if(root.location?.hostname!=='staging.myhelpmap.com'||r?.status!=='draft'||!Number.isSafeInteger(r.id)||r.id<=0||
-      !draftCategories.has(String(r.category||r.type||'').trim().toLowerCase())||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]))return null;
+      !draftCategories.has(String(r.category||r.type||'').trim().toLowerCase())||hasProtectedFlag(r))return null;
     try{
       const response=await root.fetch('/api/v2/resources/staging-directions',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({resource_id:r.id}),credentials:'same-origin',cache:'no-store',referrerPolicy:'no-referrer'});
       if(!response.ok)return null;
       const proof=await response.json();return draftProofMatches(r,proof)?proof:null;
     }catch{return null;}
+  }
+  function canDisplayAddress(r,proof){
+    if(hasProtectedFlag(r))return false;
+    const protectedText=/\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?|private residence|home[- ]based|residential)\b/i.test([r?.name,r?.title,r?.address].filter(Boolean).join(" "));
+    return !protectedText||(publicPadsIdentity(r)&&draftProofMatches(r,proof));
   }
   function navigation(r,hudEntry=null,proof=null){
     const [street,city,rawState,zip]=[r?.address,r?.city,r?.state,r?.zip].map(v=>String(v||'').trim());
@@ -53,9 +61,7 @@
     const hud=root.location?.hostname==='staging.myhelpmap.com'&&r?.status==='draft'&&kind==='affordable-housing'&&Number.isSafeInteger(r.id)&&r.id>0&&
       String(r.source_name??r.source??'')==='HUD Multifamily Properties - Assisted'&&String(r.source_url??r.sourceUrl??'')==='https://hudgis-hud.opendata.arcgis.com/datasets/f4721da932a94b218bdb5a861fd7429e_0'&&/^\d{9}$/.test(String(r.source_record_id??''))&&
       Array.isArray(hudEntry)&&hudEntry.length===8&&hudEntry[0]===state&&hudEntry[1]===zip&&hudEntry[2]===street.toUpperCase().replace(/[^A-Z0-9]/g,'')&&hudEntry[5]===1;
-    const publicShelter=publicPadsIdentity(r)&&draftProofMatches(r,proof);
-    if((!eligible(r)&&!hud&&!draftProofMatches(r,proof))||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k])||
-       (/\b(?:confidential|undisclosed|withheld|safe house|domestic violence|shelter|battered|survivors?)\b/i.test([r?.name,r?.title,street].filter(Boolean).join(' '))&&!publicShelter))return null;
+    if(!canDisplayAddress(r,proof)||(!eligible(r)&&!hud&&!draftProofMatches(r,proof)))return null;
     if(!knownState||!/^\d{5}(?:-\d{4})?$/.test(zip)||!/^\d{1,8}[a-z]?(?:-\d{1,8}[a-z]?)?\s+\S/i.test(street)||street.length>200||!/^\p{L}[\p{L}\p{M} .'-]{0,79}$/u.test(city)||/[\x00-\x1f\x7f<>@]/.test(street)||/https?:\/\/|\bp\.?\s*o\.?\s*box\b/i.test(street))return null;
     const address=[displayStreet(r),city,state+' '+zip].join(', ');
     const google=new URL('https://www.google.com/maps/dir/');google.searchParams.set('api','1');google.searchParams.set('destination',address);
@@ -65,13 +71,10 @@
   let navigationSequence=0;
   function mountNavigation(host,r,i18n,hudEntry=null,proof=null,onNavigate=null,checking=false){
     if(!host)return;host.replaceChildren();
-    const protectedFlags=["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k]);
-    const protectedText=/\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?|private residence|home[- ]based|residential)\b/i.test([r?.name,r?.title,r?.address].filter(Boolean).join(" "));
-    const exactShelter=publicPadsIdentity(r)&&draftProofMatches(r,proof);
-    const text=protectedFlags||(protectedText&&!exactShelter)?"":addressText(r);host.hidden=false;
+    const text=canDisplayAddress(r,proof)?addressText(r):"";host.hidden=false;
     host.classList.add('hm-detail-block');
     const label=document.createElement('div');label.className='hm-address-label';label.dataset.i18n='shareAddress';label.textContent=i18n.t('shareAddress');host.append(label);
-    const nav=protectedFlags||(protectedText&&!exactShelter)?null:navigation(r,hudEntry,proof),value=document.createElement(nav?'button':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
+    const nav=navigation(r,hudEntry,proof),value=document.createElement(nav?'button':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
     if(!nav){
       if(!text){value.dataset.i18n="mapAddressUnavailable";value.textContent=i18n.t("mapAddressUnavailable");}
       host.append(value);
@@ -159,7 +162,7 @@
   }
   function applicationHref(r,profile,hudEntry=null,proof=null){
     if(!r||!profile)return null;
-    if(["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]))return null;
+    if(hasProtectedFlag(r))return null;
     if(publicPadsIdentity(r)&&navigation(r,hudEntry,proof))return "https://padsofelgin.org/pads-of-elgin-services/";
     const official=root.HelpMapCostGuidance?.profile?.(r,v=>root.HelpMapHousingPrograms?.isHud?.(v)===true);
     if(official?.applicationHref)return safeUrl(official.applicationHref);

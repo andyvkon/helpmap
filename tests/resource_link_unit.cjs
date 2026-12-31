@@ -33,6 +33,9 @@ console.log("PASS public link eligibility and protected categories, safe ID/URL 
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 const navR={...r,address:'10 Fixture Rd',city:'Palatine',state:'IL',zip:'60074',title:'Synthetic resource title not shared',origin:'private',lat:42,lng:-88};
+for (const title of ['Home-based service', 'Private residence', 'Residential program', 'Domestic-violence program']) {
+  assert.equal(a.navigation({...navR, title}), null, title);
+}
 const n=a.navigation(navR);assert.equal(n.address,'10 Fixture Rd, Palatine, IL 60074');
 for(const link of [n.google,n.apple]){const u=new URL(link);assert.equal(u.searchParams.get('destination'),n.address);assert(!link.includes('Synthetic+resource')&&!link.includes('private'));assert(!u.searchParams.has('origin'));}
 for(const x of [{...navR,status:'draft'},{...navR,category:'domestic-violence'},{...navR,category:'refugee'},{...navR,category:'emergency-shelter'},{...navR,protected_address:true},{...navR,title:'Confidential office'},{...navR,title:'Public shelter'},{...navR,state:'ZZ'},{...navR,zip:'000'},{...navR,city:''},{...navR,address:'PO Box 12'},{...navR,address:'1 Bad\nRoad'},{...navR,address:'1 https://outside.test'}])assert.equal(a.navigation(x),null);

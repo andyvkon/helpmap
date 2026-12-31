@@ -1756,7 +1756,7 @@
   
   <script src="./cost-guidance.js?v=20261229-free116"></script>
   <script src="./opening-hours.js?v=20261230-placeholder1"></script>
-  <script src="./resource-link.js?v=20261230-card-availability1"></script>
+  <script src="./resource-link.js?v=20261231-address-policy1"></script>
   <script src="./favorites.js?v=20261230-card-availability1"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
@@ -2694,7 +2694,7 @@
         </section>
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
         <section class="hm-detail-block hm-contact-block">
-          <section id="detailAddress" class="hm-address-block detail-row"><div class="hm-address-label" data-i18n="shareAddress">Address</div><span class="hm-address-text">${escapeHtml(window.HelpMapResourceLink?.addressText(r)||[r.address,r.city,r.state,r.zip].filter(Boolean).join(", "))}</span></section>
+          <section id="detailAddress" class="hm-address-block detail-row"><div class="hm-address-label" data-i18n="shareAddress">Address</div><span class="hm-address-text" data-i18n="mapAddressUnavailable">${escapeHtml(t("mapAddressUnavailable"))}</span></section>
           <div id="detailOpeningHours"></div>
           ${phone}
         </section>
