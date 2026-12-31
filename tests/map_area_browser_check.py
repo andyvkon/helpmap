@@ -402,7 +402,17 @@ def main():
                 assert before_data[:3]+before_data[4:]==after_data[:3]+after_data[4:]
                 assert len(requests)==request_count+1 and page.evaluate("window.__qaGeoCalls")==5
                 page.evaluate("Object.defineProperty(navigator,'geolocation',{configurable:true,value:window.__qaGeoMock})")
-                page.locator("#nationalOverview").click()
+                # Manual fallback preserves the filtered Nearby search until an explicit return.
+                assert page.evaluate("searchMode==='near-me' && selectedCategories.includes('medical')")
+                expect(page.locator("#categoryNationalOverview")).to_be_visible()
+                page.locator("#categoryNationalOverview").click()
+                page.wait_for_function("searchMode==='overview' && !nearMeCenter && selectedCategories.includes('medical')")
+                if profile=="iphone14":
+                    expect(page.locator("#resourceSidebar")).to_have_attribute("data-drawer-position","peek")
+                    page.locator("#sidebarToggle").click()
+                expect(page.locator("#nationalOverview")).to_be_hidden()
+                expect(page.locator("#categoryNationalOverview")).to_be_hidden()
+                assert len(requests)==request_count+1 and page.evaluate("window.__qaGeoCalls")==5
                 page.locator("[data-type=all]").click()
                 # Nationwide coverage now lives in the same drawer, not
                 # the standalone About document. Follow the actual count link.
@@ -733,6 +743,8 @@ def main():
                     expect(page.locator("#housingProgramCard .hm-qualification a")).to_have_attribute("href","https://bphc.hrsa.gov/compliance/compliance-manual/chapter9")
                     qualify=page.locator("#housingProgramCard .hm-qualification a")
                     expect(qualify).to_be_visible()
+                    # Measure after the card transition, keeping the full touch-target assertion.
+                    page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
                     assert qualify.evaluate("e=>{const r=e.getBoundingClientRect(),parent=e.closest('.hm-program-card');return r.height>=44 && e.scrollWidth<=e.clientWidth+1 && r.width>=parent.clientWidth-32}")
                     expect(page.locator("#housingProgramCard dl .hm-qualification")).to_have_count(0)
                     expect(qualify).to_have_attribute("rel","noopener noreferrer")
@@ -743,10 +755,9 @@ def main():
                     expect(page.locator("[data-program-eligibility]")).to_have_count(1)
                     expect(page.locator("[data-program-eligibility]")).to_contain_text("not citizenship")
                     expect(page.locator("[data-program-eligibility] a")).to_have_attribute("href","https://bphc.hrsa.gov/compliance/compliance-manual/chapter9")
-                    expect(page.locator("#detailOpeningHours .hm-hours-status")).to_have_text("Reported hours · confirm")
-                    expect(page.locator("#detailOpeningHours .hm-hours-text")).to_contain_text("Holiday notice: Closed: December 25")
-                    expect(page.locator("#detailOpeningHours .hm-hours-note")).to_have_text("Weekend and holiday hours may differ. Confirm before visiting.")
-                    assert page.locator("#detailOpeningHours").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                    # Raw working_hours alone cannot confirm a schedule.
+                    expect(page.locator("#detailAddress + #detailOpeningHours")).to_be_hidden()
+                    expect(page.locator("#detailOpeningHours")).to_be_empty()
                     if args.screenshots:
                         page.screenshot(path=args.screenshots/f"{args.engine}-{profile}-reported-hours-fixture.png",animations="disabled",scale="css")
                     map_guide=page.locator(".hm-medical-call-guide")
@@ -791,16 +802,16 @@ def main():
                     public_sheet.get_by_role("button",name="Cancel").click()
                     expect(public_sheet).to_be_hidden()
                     expect(address_button).to_be_focused()
-                    expect(public_page.locator("#resourceOpeningHours .hm-hours-status")).to_have_text("Reported hours · confirm")
-                    expect(public_page.locator("#resourceOpeningHours .hm-hours-text")).to_have_text("Mon 9am-noon; call before visiting.")
-                    expect(public_page.locator("#resourceOpeningHours .hm-hours-note")).to_have_text("Weekend and holiday hours may differ. Confirm before visiting.")
+                    # Raw working_hours alone cannot confirm a schedule.
+                    expect(public_page.locator("#resourceAddress + #resourceOpeningHours")).to_be_hidden()
+                    expect(public_page.locator("#resourceOpeningHours")).to_be_empty()
                     public_page.evaluate("HelpMapI18n.setLanguage('es')")
                     expect(public_page.locator("#publicServiceStatus")).to_have_text("Gratis si cumples los requisitos")
                     expect(public_page.locator("#resourceAddress .hm-address-label")).to_have_text("Dirección")
                     expect(public_page.locator("#resourceServiceCost p")).to_contain_text("formación laboral")
-                    expect(public_page.locator("#resourceOpeningHours .hm-hours-status")).to_have_text("Horario informado · confirmar")
-                    expect(public_page.locator("#resourceOpeningHours .hm-hours-text")).to_have_text("Mon 9am-noon; call before visiting.")
-                    expect(public_page.locator("#resourceOpeningHours .hm-hours-note")).to_have_text("El horario de fines de semana y festivos puede variar. Confírmalo antes de ir.")
+                    # Raw working_hours alone cannot confirm a schedule.
+                    expect(public_page.locator("#resourceAddress + #resourceOpeningHours")).to_be_hidden()
+                    expect(public_page.locator("#resourceOpeningHours")).to_be_empty()
                     public_page.evaluate("HelpMapI18n.setLanguage('en')")
                     public_page.goto(base+f"/web/helpmap/resource.html?id={unknown_id}")
                     expect(public_page.locator("#resourcePage")).to_be_visible()

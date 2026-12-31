@@ -56,10 +56,11 @@ def main():
                 assert traffic.count("state")==before+1
                 # Explicit all-state selection and map browse; no nearby ZIP search.
                 page.locator("#resetFilters").click()
-                page.locator("#nationalOverview").click()
                 # Nationwide coverage is now a normal drawer disclosure,
                 # opened by the actual results count link (not About).
                 page.wait_for_function("searchMode==='overview' && Boolean(coverageSnapshot) && !selectedCategories.length && !selectedServiceCosts.length")
+                expect(page.locator("#nationalOverview")).to_be_hidden()
+                expect(page.locator("#categoryNationalOverview")).to_be_hidden()
                 expect(page.locator("#coverageDisclosure")).to_be_hidden()
                 page.locator("#resultsLink").click()
                 expect(page.locator("#coverageDisclosure")).to_be_visible()
@@ -89,6 +90,13 @@ def main():
                 assert data["matched"]>0
                 expect(page.locator("#viewportCountRetryBox")).to_be_hidden()
                 screenshot(page,"count-recovered")
+                assert traffic.count("points")==before
+                # The footer return is available only after browsing an unfiltered area.
+                assert page.evaluate("searchMode==='browse' && !selectedCategories.length && !selectedServiceCosts.length")
+                expect(page.locator("#nationalOverview")).to_be_visible()
+                page.locator("#nationalOverview").click()
+                page.wait_for_function("searchMode==='overview' && !localCountsActive")
+                expect(page.locator("#nationalOverview")).to_be_hidden()
                 assert traffic.count("points")==before
                 assert not errors,errors
                 print("PASS actual Chromium: explicit 429 recovery for category, viewport, exact count; count stays unknown until success; no extra point fetch on count retry")
