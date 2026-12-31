@@ -2898,7 +2898,8 @@
       const utility=$("utilityReferralLinks"),utilityIl=$("utilityIllinoisPrograms");
       if(utility)utility.hidden=!selectedCategories.includes("utility");
       if(utilityIl)utilityIl.hidden=!illinois;
-      $("employmentIllinoisCalendar").hidden=!(illinois&&selectedCategories.includes("jobs"));
+      const employmentIl=$("employmentIllinoisCalendar");
+      if(employmentIl)employmentIl.hidden=!(illinois&&selectedCategories.includes("jobs"));
       const financial = $("financialReferralLinks");
       if(financial){financial.hidden=!selectedCategories.includes("financial");if(financial.hidden)financial.open=false;}
     }
