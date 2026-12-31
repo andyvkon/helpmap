@@ -276,13 +276,13 @@
   }
   html[data-hm-page="map"][data-hm-theme="light"] #resourceSidebar .cat-icon {background:#cbdce9;}
   html[data-hm-page="map"][data-hm-theme="light"] #findResources {
-    color:#fff;background:#245579;box-shadow:inset 0 0 0 1px #183e5b;
+    color:#fff;background:#245579;box-shadow:inset 0 0 0 1px #bbd9ed;
   }
   html[data-hm-page="map"][data-hm-theme="light"] #findResources:hover {
     color:#fff;background:#193e5d;
   }
   html[data-hm-page="map"][data-hm-theme="light"] #findResources:disabled {
-    color:#4a6274;background:#e8eef2;opacity:1;cursor:default;
+    color:#4a6274;background:#e8eef2;box-shadow:inset 0 0 0 1px #183e5b;opacity:1;cursor:default;
   }
   html[data-hm-page="map"][data-hm-theme="light"] :is(.hm-theme-toggle,.locate-btn,.staging-history-badge) {
     background:rgba(230,238,242,.96);color:#263e50;border-color:#71889a;
