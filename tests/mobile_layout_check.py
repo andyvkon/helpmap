@@ -78,13 +78,13 @@ def assert_qualification_decoration(page, cta):
 
 def assert_map_style_toggle(page, activate):
     """Exact offline fixture: state, layer identity and request contract."""
-    about=page.locator("#mapSettings")
-    if about.get_attribute("open") is None:activate(about.locator("summary").first)
-    choose=page.locator("#mapBasemap")
-    expect(choose).to_be_visible();expect(choose).to_have_value("dark")
-    assert choose.evaluate("e=>Boolean(e.labels?.length||e.getAttribute('aria-label'))")
-    expect(choose.locator('option[value="dark"]')).to_have_text("Dark")
-    expect(choose.locator('option[value="light"]')).to_have_text("Light")
+    expect(page.locator("#mapSettings,#mapBasemap")).to_have_count(0)
+    previous_snap=page.locator("#resourceSidebar").get_attribute("data-drawer-position")
+    page.evaluate("setDrawerCollapsed(true)")
+    choose=page.locator("#themeToggle")
+    expect(choose).to_be_visible()
+    expect(choose).to_have_accessible_name("Switch to light theme")
+    expect(choose).to_have_text("Light")
     expect(page.locator("#map")).to_have_attribute("data-basemap","dark")
     assert page.evaluate("localStorage.getItem('helpmap-basemap-v1')===null")
     page.evaluate("""()=>{let layers=[];map.eachLayer(l=>{if(l instanceof L.TileLayer)layers.push(l)});
@@ -111,9 +111,9 @@ def assert_map_style_toggle(page, activate):
     try:
         for style,url,colors in (("light","https://tiles.stadiamaps.com/tiles/alidade_bright/{z}/{x}/{y}{r}.png",["#1e579e","#123e79"]),
                                  ("dark",dark["url"],dark["colors"])):
-            choose.select_option(style)
+            activate(choose)
             expect(page.locator("#map")).to_have_attribute("data-basemap",style)
-            expect(choose).to_have_value(style)
+            expect(choose).to_have_text("Dark" if style=="light" else "Light")
             assert page.evaluate("localStorage.getItem('helpmap-basemap-v1')")==style
             now=state()
             assert now["url"]==url and now["colors"]==sorted(colors) and now["sameLayer"] and now["layerCount"]==1,now
@@ -123,7 +123,8 @@ def assert_map_style_toggle(page, activate):
         assert not calls,("style-only toggle must not issue resource/statistics requests",calls)
     finally:
         page.remove_listener("request",observe)
-        if about.get_attribute("open") is not None:activate(about.locator("summary").first)
+        if previous_snap!="peek":
+            page.evaluate("snap=>setDrawerCollapsed(false,false,snap)",previous_snap)
     print("PASS map style toggle: one existing tile layer, exact dark/bright URL, radius colors, unchanged view/search/markers/attribution, no resource API",flush=True)
 
 

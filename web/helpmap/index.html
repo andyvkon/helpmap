@@ -40,9 +40,6 @@
     .map-page { height: 100%; position:relative; overflow:hidden; overflow:clip; }
     #map { height: 100%; width: 100%; background: #161d2a; position:relative; z-index:0; }
     #map[data-basemap="light"] { background: #f1ede4; }
-    .hm-basemap-choice { display:flex; gap:10px; align-items:center; justify-content:space-between; margin:8px 0; }
-    .hm-basemap-choice label { font-size:13px; color:var(--text); }
-    .hm-basemap-choice select { min-height:44px; max-width:55%; padding:6px 10px; border:1px solid #455a75; border-radius:10px; color:var(--text); background:#202c3d; font:600 13px system-ui,sans-serif; color-scheme:dark; }
 
     .visually-hidden,
     .skip-to-results:not(:focus) {
@@ -495,8 +492,7 @@
       position: relative;
       z-index: 2;
       flex: 0 0 auto;
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, 1fr);
+      display: flex;
       align-items: stretch;
       gap: 4px;
       border-top: 1px solid var(--border);
@@ -504,7 +500,6 @@
       background: #121b2a;
     }
     .sidebar.is-collapsed .hm-footer { display: none; }
-    .hm-footer > details { min-width: 0; }
     #aboutHelpMap, #footerStatistics, .hm-footer #nationalOverview {
       display: flex;
       align-items: center;
@@ -515,7 +510,8 @@
       text-decoration: none;
       overflow-wrap: anywhere;
       min-height: 44px;
-      width: 100%;
+      flex: 1 1 0;
+      min-width: 0;
       padding: 6px 4px;
       border: 1px solid #455a75;
       border-radius: 10px;
@@ -528,10 +524,6 @@
       background: #2b405d;
       border-color: #9abde9;
     }
-    .hm-map-settings {margin:12px;padding:10px;border:1px solid var(--border);border-radius:12px;color:var(--text)}
-    .hm-map-settings > summary {min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
-    .hm-map-settings > :not(summary) {margin-top:8px}
-    .hm-map-settings p {margin:8px 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
     #coverageDisclosure {margin:0 12px 12px}
     .hm-footer p {
       margin: 0 2px 8px;
@@ -1700,14 +1692,6 @@
         </details>
         <details id="coverageStates" hidden><summary><span data-i18n="stateTotals">Map points by state</span><svg class="hm-search-disclosure-chevron" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 6 6 6-6"/></svg></summary><ul class="hm-coverage-list hm-state-rows" id="coverageStateList"></ul></details>
       </section></section>
-    <details id="mapSettings" class="hm-map-settings">
-      <summary data-i18n="mapSettings">Map settings</summary><div class="hm-basemap-choice">
-            <label for="mapBasemap" data-i18n="mapBasemap">Appearance</label>
-            <select id="mapBasemap">
-              <option value="dark" data-i18n="mapBasemapDark">Dark</option>
-              <option value="light" data-i18n="mapBasemapLight">Light</option>
-            </select>
-          </div></details>
     </div>
     <div class="hm-search-action" id="drawerSearchActions">
       <div class="search-button-row">
@@ -1844,7 +1828,6 @@
     const BASEMAP_DARK = "https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png";
     const BASEMAP_LIGHT = "https://tiles.stadiamaps.com/tiles/alidade_bright/{z}/{x}/{y}{r}.png";
     const BASEMAP_PREF = "helpmap-basemap-v1";
-    const basemapSelect = document.getElementById("mapBasemap");
     const mapContainer = document.getElementById("map");
     const validBasemap = value => value === "dark" || value === "light";
     let selectedBasemap = validBasemap(document.documentElement.dataset.hmTheme) ? document.documentElement.dataset.hmTheme : "dark";
@@ -1852,7 +1835,6 @@
     function syncThemeControls(){
       document.documentElement.dataset.hmTheme=selectedBasemap;
       mapContainer.dataset.basemap=selectedBasemap;
-      if (basemapSelect) basemapSelect.value=selectedBasemap;
       const target=selectedBasemap==="dark"?"Light":"Dark";
       themeToggleText.textContent=t("mapBasemap"+target);
       themeToggle.setAttribute("aria-label",t("switchTheme"+target));
@@ -1916,7 +1898,6 @@
         try{const url=new URL(location.href);if(url.searchParams.has("mapStyle")){url.searchParams.delete("mapStyle");history.replaceState(history.state,"",url);}}catch{}
       }
     }
-    basemapSelect?.addEventListener("change",()=>applyTheme(basemapSelect.value,{persist:true}));
     themeToggle.addEventListener("click",()=>applyTheme(selectedBasemap==="light"?"dark":"light",{persist:true}));
     document.addEventListener("helpmap:languagechange",syncThemeControls);
     window.addEventListener("storage",e=>{
@@ -3443,7 +3424,6 @@
       resourceDrawer.dataset.drawerPosition = drawerSnap;
       resourceDrawer.classList.toggle("is-expanded", compact && drawerSnap === "full");
       drawerGrip.setAttribute("aria-label", t("drawerGrip") + ": " + t("drawerPosition"+drawerSnap[0].toUpperCase()+drawerSnap.slice(1)));
-      if (drawerCollapsed) $("mapSettings").open = false;
       drawerContent.hidden = drawerCollapsed && compact;
       resourceDrawer.classList.toggle("is-collapsed", drawerCollapsed && compact);
       resourceDrawer.classList.toggle("is-desktop-collapsed", drawerCollapsed && !compact);
@@ -4282,13 +4262,11 @@
     });
     $("statePrevious").addEventListener("click",()=>openStateResults(selectedState,Math.max(0,stateOffset-RESULT_LIMIT),true));
     $("stateNext").addEventListener("click",()=>openStateResults(selectedState,stateOffset+RESULT_LIMIT,true));
-    // Normal-flow settings; same-page anchor only, no sensitive search state stored.
+    // Retain the old About/bookmark anchor as a shortcut to the one appearance control.
     function openMapSettingsFromAnchor(){
       if(location.hash!=="#mapSettings")return;
-      if(drawerCollapsed)setDrawerCollapsed(false);
-      $("mapSettings").open=true;
-      $("mapSettings").querySelector("summary").focus({preventScroll:true});
-      $("mapSettings").scrollIntoView({block:"start"});
+      if(!drawerCollapsed)setDrawerCollapsed(true);
+      themeToggle.focus({preventScroll:true});
     }
     window.addEventListener("hashchange",openMapSettingsFromAnchor);
     window.addEventListener("pageshow",openMapSettingsFromAnchor);

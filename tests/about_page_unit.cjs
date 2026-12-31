@@ -31,7 +31,7 @@ async function run(origin,ref,record,shouldBack){
  assert.ok(!/<script[^>]*>[^<]+<\/script>/i.test(html));assert.ok(!/leaflet|resource-page\.js|analytics\.js/i.test(html));
  assert.ok(!/localStorage|sessionStorage|POST|Authorization|credentials:"include"/.test(code));
  for(const id of ['analytics-privacy','analytics-consent-yes','analytics-consent-no','analytics-consent-status','visit-consent-yes','visit-consent-no','visit-consent-status']){assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);assert.equal((map.match(new RegExp('id="'+id+'"','g'))||[]).length,0,id);}
- for(const id of ['mapBasemap','coverageStates','coverageCategories'])assert.equal((map.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ for(const id of ['themeToggle','coverageStates','coverageCategories'])assert.equal((map.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
  assert.ok(map.includes('id="aboutHelpMap" href="./about.html"'));
  assert.ok(map.includes('id="coverageDisclosure" hidden'));
  for(const key of ['aboutHelpMap','aboutHelpMapAuthor','aboutHelpMapMission','aboutHelpMapAvailability','analyticsPrivacyCopy','mapSettings','aboutSettings'])assert.ok(locales.includes(key+': ['));

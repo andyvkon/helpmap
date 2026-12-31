@@ -305,15 +305,31 @@ with sync_playwright() as pw:
         print(f"REFERRAL_BROWSER {a.engine} {profile}: 41 localized keys, 17 links, native selection and collapse passed")
         for sel in ("#themeToggle","#locateBtn","#findResources","#resetFilters",".category-btn","#stateInput","#aboutHelpMap"):
             check_pair(page,sel)
-        settings=page.locator("#mapSettings")
-        settings.locator("summary").first.click()
-        expect(settings).to_have_attribute("open","")
-        expect(page.locator("#mapBasemap")).to_have_value("light")
-        page.locator("#mapBasemap").select_option("dark");check_theme(page,"dark")
-        expect(settings).to_have_attribute("open","")
-        page.locator("#mapBasemap").select_option("light");check_theme(page,"light")
-        settings.locator("summary").first.click()
-        expect(settings).not_to_have_attribute("open","")
+        expect(page.locator("#mapSettings,#mapBasemap")).to_have_count(0)
+        expect(page.locator("#themeToggle")).to_have_count(1)
+        # Verify real mode-driven button visibility and occupied footer width.
+        def check_footer():
+            previous=page.evaluate("""()=>({mode:searchMode,categories:[...selectedCategories],costs:[...selectedServiceCosts]})""")
+            try:
+                for mode,cats,costs,footer_national in (("overview",[],[],False),("browse",[],[],True),("browse",["jobs"],[],False),("browse",[],["free"],False)):
+                    page.evaluate("""([mode,cats,costs])=>{searchMode=mode;selectedCategories.splice(0,selectedCategories.length,...cats);selectedServiceCosts.splice(0,selectedServiceCosts.length,...costs);updateAreaLabel()}""",[mode,cats,costs])
+                    assert page.locator("#nationalOverview").evaluate("e=>!e.hidden")==footer_national
+                    assert page.locator("#categoryNationalOverview").evaluate("e=>!e.hidden")==bool(mode=="browse" and (cats or costs))
+                    data=page.locator("#helpmapFooter").evaluate("""e=>{
+                        const visible=[...e.children].filter(n=>!n.hidden),box=e.getBoundingClientRect(),s=getComputedStyle(e),rects=visible.map(n=>n.getBoundingClientRect());
+                        return {count:rects.length,left:rects[0].left-box.left-parseFloat(s.paddingLeft),right:box.right-rects.at(-1).right-parseFloat(s.paddingRight),widths:rects.map(r=>r.width),heights:rects.map(r=>r.height)}
+                    }""")
+                    assert data["count"]==(3 if footer_national else 2) and abs(data["left"])<=2 and abs(data["right"])<=2 and max(data["widths"])-min(data["widths"])<=2 and min(data["heights"])>=44,data
+            finally:
+                page.evaluate("""v=>{searchMode=v.mode;selectedCategories.splice(0,selectedCategories.length,...v.categories);selectedServiceCosts.splice(0,selectedServiceCosts.length,...v.costs);updateAreaLabel()}""",previous)
+        check_footer()
+        if profile=="iphone14":page.evaluate("setDrawerCollapsed(true)")
+        page.locator("#themeToggle").click();check_theme(page,"dark")
+        if profile=="iphone14":page.evaluate("setDrawerCollapsed(false)")
+        check_footer()
+        if profile=="iphone14":page.evaluate("setDrawerCollapsed(true)")
+        page.locator("#themeToggle").click();check_theme(page,"light")
+        if profile=="iphone14":page.evaluate("setDrawerCollapsed(false)")
         # Actual standalone link, no in-drawer overlay or unnecessary map boot.
         page.evaluate("""()=>{window.__aboutBefore={view:[map.getCenter().lat,map.getCenter().lng,map.getZoom()],mode:searchMode,
           state:selectedState,categories:[...selectedCategories],costs:[...selectedServiceCosts],count:document.getElementById('count').textContent};}""")
@@ -347,8 +363,14 @@ with sync_playwright() as pw:
           return JSON.stringify(b.view)===JSON.stringify([c.lat,c.lng,map.getZoom()])&&b.mode===searchMode&&b.state===selectedState&&JSON.stringify(b.categories)===JSON.stringify(selectedCategories)&&JSON.stringify(b.costs)===JSON.stringify(selectedServiceCosts)&&b.count===document.getElementById('count').textContent;}""")
         page.locator("#aboutHelpMap").click()
         page.locator("#aboutSettings").click()
-        expect(page.locator("#mapSettings")).to_have_attribute("open","")
+        expect(page.locator("#mapSettings,#mapBasemap")).to_have_count(0)
+        expect(page.locator("#themeToggle")).to_be_focused()
+        expect(page.locator("#themeToggle")).to_have_accessible_name("Switch to dark theme")
         expect(page.locator("#analytics-privacy")).to_have_count(0)
+        # Actual pointer click (not a programmatic theme call) catches interception.
+        page.locator("#themeToggle").click();check_theme(page,"dark")
+        page.locator("#themeToggle").click();check_theme(page,"light")
+        page.evaluate("setDrawerCollapsed(false)")
         page.locator("#aboutHelpMap").click()
         page.locator("#analytics-privacy summary").click()
         expect(page.locator("#analytics-privacy")).to_have_attribute("open","")
