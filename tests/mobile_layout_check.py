@@ -981,7 +981,7 @@ def main():
                             def sticky_surface(theme,simulated):
                                 page.evaluate("t=>applyTheme(t,{persist:false})",theme)
                                 expect(page.locator("html")).to_have_attribute("data-hm-theme",theme)
-                                expected_surface="rgb(16, 21, 34)" if theme=="dark" else "rgb(255, 255, 255)"
+                                expected_surface="rgb(16, 21, 34)" if theme=="dark" else "rgb(237, 243, 245)"
                                 for position in (0,0.5):
                                     detail.evaluate("""(e,f)=>e.scrollTop=Math.round((e.scrollHeight-e.clientHeight)*f)""",position)
                                     # The reduced-motion fixture gives otherwise unanimated elements a
