@@ -547,7 +547,7 @@ def public_direction_identity(row):
     public_shelter = confirmed_public_pads_elgin(row)
     if category == "emergency-shelter" and not public_shelter:
         return False
-    if not title or len(title)>150 or (_DIRECTION_PROTECTED.search(" ".join((title,street))) and not public_shelter):
+    if not title or len(title)>(150 if category=="legal" else 512) or (_DIRECTION_PROTECTED.search(" ".join((title,street))) and not public_shelter):
         return False
     # Only the already-screened school-based federal Head Start class is
     # eligible; generic childcare or home-based centers remain excluded.

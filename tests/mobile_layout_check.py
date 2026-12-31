@@ -961,6 +961,7 @@ def main():
                             # address; never offer external navigation for it. Scroll the
                             # bottom feedback control instead of the removed buried link.
                             expect(detail.locator("#detailAddress .hm-map-actions a")).to_have_count(0)
+                            expect(detail.locator("#detailAddress .hm-map-actions button:disabled")).to_have_count(2)
                             detail.locator("#feedbackAction").scroll_into_view_if_needed()
                             assert detail.evaluate("e=>e.scrollTop>0")
                             assert detail.evaluate("""e=>{

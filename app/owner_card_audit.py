@@ -112,7 +112,8 @@ def favorite_client(row,nav,guarded,legacy_eoir):
     office=shelter or strict_office and cat in CLIENT_DRAFT_GUARDED
     if not safe_id(row) or not cat or row.get("status") not in ("draft","published") or (draft and cat not in FAVORITE_DRAFT_CATEGORIES and not eoir and not office):return False
     if cat=="shelter" or "domestic-violence" in cat or "shelter" in cat and not shelter:return False
-    if not name or len(name)>150 or CONTROL.search(name):return False
+    if not name or len(name.encode("utf-16-le",errors="surrogatepass"))//2>(150 if cat=="legal" else 512) or CONTROL.search(name):return False
+    if len(name.encode("utf-16-le",errors="surrogatepass"))//2>150 and CLIENT_PROTECTED.search(name):return False
     if draft and cat=="legal" and CLIENT_PROTECTED.search(name) and not eoir:return False
     addr=text(row,"address")
     if len(addr)>3 and addr.lower() in name.lower():
@@ -121,7 +122,7 @@ def favorite_client(row,nav,guarded,legacy_eoir):
         label="Illinois DHS SNAP application office — "+city
         if not (draft and cat=="snap" and text(row,"state").upper()=="IL" and source=="Illinois Department of Human Services" and official and re.fullmatch(r"[A-Za-z][A-Za-z .'-]{1,59}",city) and name.lower()==(label+" ("+addr+")").lower()):return False
         name=label
-    return not (draft and ("@" in name or PHONE.search(name) or ADDRESS_NAME.search(name)))
+    return not ((draft or len(name.encode("utf-16-le",errors="surrogatepass"))//2>150) and ("@" in name or PHONE.search(name) or ADDRESS_NAME.search(name)))
 
 def ledger_explicitly_protected(ledger):
     """Inspect only actual joined source flags; never emit raw ledger content."""
@@ -258,6 +259,10 @@ def scan(*,include_legal_summary=False):
             item,backend,direction=evaluate(row,guarded,bool(row["legacy_eoir"]),ledger_unknown,protected)
             result.append(item)
             for key,value in zip(FEATURES,item[4:10]):summaries[key][value]+=1
+            title=text(row,"title")
+            backend_counts["title_over_150_codepoints"]+=len(title)>150
+            backend_counts["title_over_150_utf16"]+=len(title.encode("utf-16-le",errors="surrogatepass"))//2>150
+            backend_counts["title_over_512_utf16"]+=len(title.encode("utf-16-le",errors="surrogatepass"))//2>512
             backend_counts["rows"]+=1;backend_counts["backend_favorites_map_allowed"]+=bool(backend)
             backend_counts["backend_directions_200"]+=bool(direction);backend_counts["backend_directions_404"]+=bool(row["status"]=="draft" and not direction);backend_counts["published_rows"]+=bool(row["status"]=="published")
             cost=service_cost(*(row[k] for k in ("category","title","state","source_name","source_url","source_record_id")))

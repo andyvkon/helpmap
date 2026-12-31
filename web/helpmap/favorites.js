@@ -10,6 +10,7 @@
   const safeDraftKinds = new Set(["jobs","education","food","wic","snap","tax-preparation","utility","affordable-housing","rental-assistance","clothing","financial"]);
   const languages = ["en", "es", "uk", "ru"];
   const catalog = {
+    resourceUnavailable:["Favorites unavailable for this listing","Favoritos no disponibles para esta ficha","Обране недоступне для цього запису","Избранное недоступно для этой записи"],
     backToSearch: ["Back to search", "Volver a la búsqueda", "Назад до пошуку", "Назад к поиску"],
     mapTitle: ["Favorites", "Favoritos", "Обране", "Избранное"],
     focusOnMap: ["Show {name} on map", "Mostrar {name} en el mapa", "Показати {name} на карті", "Показать {name} на карте"],
@@ -64,10 +65,10 @@
   }
 
   // Generic records store only durable public DB ID and display label.
-  function safeName(value) {
+  function safeName(value, maxLength=150) {
     if (typeof value !== "string") return null;
     const name = value.trim();
-    return name && name.length <= 150 && !/[<>\x00-\x1f]/.test(name) ? name : null;
+    return name && name.length <= maxLength && !/[<>\x00-\x1f]/.test(name) ? name : null;
   }
   function stored(item) {
     const name = safeName(item?.name);
@@ -101,8 +102,9 @@
     // Explicitly public emergency shelter only; unknown/legacy shelter fails closed.
     if (kind.includes("shelter") && !publicShelter && !(resource.is_public_location === true || resource.public_location === true ||
         resource.address_public === true || (resource.is_confidential === false && resource.protected_address === false))) return null;
-    let name = safeName(resource.name);
+    let name = safeName(resource.name, kind==="legal" ? 150 : 512);
     if (!name) return null;
+    if(name.length>150 && /\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?|private residence|home[- ]based|residential)\b/i.test(name)) return null;
     if (draft && kind==="legal" && /\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?|private residence|home[- ]based|residential)\b/i.test(name) && !eoirOffice) return null;
     const address = String(resource.address || "").trim().toLowerCase();
     if (address.length > 3 && name.toLowerCase().includes(address)) {
@@ -124,8 +126,9 @@
           !/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(city) || name.toLowerCase() !== cleanTitle.toLowerCase()) return null;
       name = label;
     }
-    if (draft && (/@|\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b/.test(name) ||
+    if ((draft || name.length>150) && (/@|\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b/.test(name) ||
         /\b\d{1,6}\s+[^,]{1,45}\b(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way)\b/i.test(name))) return null;
+    if(name.length>150){let label="";for(const ch of name){if(label.length+ch.length>149)break;label+=ch;}name=label+"…";}
     return draft ? {id:resource.id,name,scope:"staging"} : {id:resource.id, name};
   }
   function legacyIdentity(resource) {
@@ -182,7 +185,21 @@
   const controlStates = new WeakMap();
   function mountToggle(container, resource, compact=false, describedBy="", header=false, listStatus=null) {
     const item = eligible(resource);
-    if (!container || !item) return;
+    if(!container)return;
+    if(!item){
+      if(header&&!container.querySelector("[data-favorite-placeholder]")){
+        const unavailable=node("button","☆");
+        unavailable.type="button";unavailable.disabled=true;unavailable.dataset.favoritePlaceholder="true";
+        unavailable.className="hm-favorite-star hm-favorite-detail hm-detail-favorite-star hm-card-action-unavailable";
+        const note=node("p");note.className="hm-favorite-note hm-card-action-note";note.dataset.favoritePlaceholderNote="true";note.setAttribute("role","status");
+        const statusHost=container.closest?.(".detail-toolbar")?.querySelector(".detail-action-messages")||container;statusHost.append(note);
+        const update=()=>{const label=translate("resourceUnavailable");unavailable.setAttribute("aria-label",label);unavailable.title=label;note.textContent=label;};
+        controlStates.set(unavailable,update);update();container.append(unavailable);
+      }
+      return;
+    }
+    container.querySelector("[data-favorite-placeholder]")?.remove();
+    (container.closest?.(".detail-toolbar")?.querySelector(".detail-action-messages")||container).querySelector("[data-favorite-placeholder-note]")?.remove();
     const button = node("button");
     button.type = "button";
     button.className = compact ? "hm-favorite-star" : header ?
@@ -260,7 +277,7 @@
     const shortcut=document.getElementById("helpmapFavoritesShortcut");
     if(shortcut){const count=read().length;shortcut.textContent=(count?"★ ":"☆ ")+translate("link")+" ("+count+")";}
     refreshHighlights();
-    document.querySelectorAll("[data-favorite-control]").forEach(button=>controlStates.get(button)?.());
+    document.querySelectorAll("[data-favorite-control],[data-favorite-placeholder]").forEach(button=>controlStates.get(button)?.());
     listeners.forEach(listener=>listener());
   }
   function mountPage() {

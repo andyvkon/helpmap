@@ -6,7 +6,7 @@
   <title data-i18n="title">Community Aid Map</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <script src="/web/helpmap/i18n.js?v=20261230-public-about-hours-referrals1"></script>
+  <script src="/web/helpmap/i18n.js?v=20261230-card-availability1"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="anonymous" />
 
@@ -1235,7 +1235,7 @@
   <link rel="stylesheet" href="./life-scenarios.css?v=20261223-r02">
   
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
-  <link rel="stylesheet" href="./detail-blocks.css?v=20261230-sticky-safe4">
+  <link rel="stylesheet" href="./detail-blocks.css?v=20261230-card-availability1">
 <link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261230-public-about-spacing1">
 </head>
 <body>
@@ -1756,8 +1756,8 @@
   
   <script src="./cost-guidance.js?v=20261229-free116"></script>
   <script src="./opening-hours.js?v=20261230-placeholder1"></script>
-  <script src="./resource-link.js?v=20261228-card-intake-return"></script>
-  <script src="./favorites.js?v=20261229-card-actions"></script>
+  <script src="./resource-link.js?v=20261230-card-availability1"></script>
+  <script src="./favorites.js?v=20261230-card-availability1"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
   <script src="./housing-programs.js?v=20261226-compact"></script>
@@ -2668,11 +2668,11 @@
       const canOfferProviderShare=STAGING_PREVIEW&&r.status==="draft";
       let providerProof=null, providerHudEntry=null;
       const rememberNavigation=(record,hud)=>window.HelpMapResourceLink?.rememberReturn?.(record,hud);
-      const detailShare=(shareUrl||canOfferProviderShare)?`<div class="detail-share-action"${shareUrl?"":" hidden"}>
-        <button id="detailShare" class="detail-share-btn" type="button" data-i18n-label="${shareUrl?shareLabel:"shareProviderWebsite"}" data-i18n-title="${shareUrl?shareLabel:"shareProviderWebsite"}">
+      const detailShare=`<div class="detail-share-action">
+        <button id="detailShare" class="detail-share-btn" type="button" data-i18n-label="${shareUrl?shareLabel:canOfferProviderShare?"shareCheckingShort":"shareUnavailableShort"}" data-i18n-title="${shareUrl?shareLabel:canOfferProviderShare?"shareCheckingShort":"shareUnavailableShort"}" ${shareUrl?"":"disabled"}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3m-4 4 4-4 4 4M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9"/></svg>
         </button>
-      </div>`:"";
+      </div>`;
       const shareManual=(shareUrl||canOfferProviderShare)?`<div class="detail-share-manual" id="detailShareManual" hidden>
         <label for="detailShareInput" data-i18n="${shareUrl?(stagingShare?"shareStagingLink":"sharePublicLink"):"shareProviderWebsite"}"></label>
         <input id="detailShareInput" type="text" readonly />
@@ -2683,7 +2683,7 @@
         <div class="detail-toolbar">
           <button class="detail-back hm-nav-link hm-nav-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
           <div class="detail-toolbar-actions">${detailShare}<div id="favoriteAction"></div></div>
-          <div class="detail-action-messages" id="detailActionMessages">${detailShare?'<p class="detail-share-status" id="detailShareStatus" role="status" aria-live="polite"></p>':""}</div>
+          <div class="detail-action-messages" id="detailActionMessages">${detailShare?'<p class="detail-share-status hm-card-action-note" id="detailShareStatus" role="status" aria-live="polite" '+(shareUrl?'':'data-i18n="'+(canOfferProviderShare?'shareCheckingShort':'shareUnavailableShort')+'"')+'></p>':""}</div>
         </div>
         <div class="hm-detail-body">
         ${shareManual}
@@ -2706,7 +2706,16 @@
         <div id="feedbackAction"></div>
         </div>
       `;
-      window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,null,null,rememberNavigation);
+      const setProviderShare=(available)=>{
+        const btn=$("detailShare");if(!btn)return;
+        if(!canOfferProviderShare)return;
+        btn.disabled=!available;btn.dataset.i18nTitle=available?"shareProviderWebsite":"shareUnavailableShort";
+        btn.dataset.i18nLabel=btn.dataset.i18nTitle;btn.setAttribute("aria-label",t(btn.dataset.i18nLabel));
+        btn.title=t(btn.dataset.i18nTitle);
+        const status=$("detailShareStatus");if(status){if(available){delete status.dataset.i18n;status.textContent="";}else{status.dataset.i18n="shareUnavailableShort";status.textContent=t("shareUnavailableShort");}}
+
+      };
+      window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,null,null,rememberNavigation,canOfferProviderShare);
       window.HelpMapOpeningHours?.mount($("detailOpeningHours"), r);
       i18n.updateText(detailCardEl);
       const housingProgram = $("housingProgramCard");
@@ -2718,35 +2727,43 @@
             window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,entry,null,rememberNavigation);
             if(canOfferProviderShare&&window.HelpMapResourceLink?.draftProviderUrl?.(r,null,entry)){
               providerHudEntry=entry;
-              $("detailShare")?.closest(".detail-share-action")?.removeAttribute("hidden");
+              setProviderShare(true);
             }
           }
-        });
+          if(detailProgramRequest===programRequest&&housingProgram.isConnected&&!entry){
+            window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,null,null,rememberNavigation);
+            setProviderShare(false);
+          }else if(entry&&detailProgramRequest===programRequest&&housingProgram.isConnected&&!providerHudEntry&&canOfferProviderShare)setProviderShare(false);
+        }).catch(()=>{if(detailProgramRequest===programRequest&&housingProgram.isConnected){window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,null,null,rememberNavigation);setProviderShare(false);}});
       }
       // Separate, same-origin proof for a public Pending Review address.
       // A late reply may never replace a different resource's address.
       if (STAGING_PREVIEW && r.status === "draft" && !window.HelpMapHousingPrograms?.isHud(r)) {
-        window.HelpMapResourceLink?.draftNavigationProof?.(r).then(proof => {
+        Promise.resolve(window.HelpMapResourceLink?.draftNavigationProof?.(r)).then(proof => {
           const host = $("detailAddress");
           if (proof && detailProgramRequest === programRequest && host?.isConnected) {
             window.HelpMapResourceLink?.mountNavigation?.(host,r,i18n,null,proof,rememberNavigation);
             drawHousingProgram(r,null,housingProgram,proof);
             if(canOfferProviderShare&&window.HelpMapResourceLink?.draftProviderUrl?.(r,proof)){
               providerProof=proof;
-              $("detailShare")?.closest(".detail-share-action")?.removeAttribute("hidden");
+              setProviderShare(true);
             }
             if((r.type!=="legal"&&r.category!=="legal" || proof.favorite_public_office===true) &&
-               window.HelpMapResourceLink?.navigation?.(r,null,proof)&&!$("favoriteAction")?.querySelector("button")){
+               window.HelpMapResourceLink?.navigation?.(r,null,proof)&&!$("favoriteAction")?.querySelector("[data-favorite-control]")){
               r.favorite_public_office=true;
               window.HelpMapFavorites?.mountAction($("favoriteAction"),r,true);
             }
           }
-        });
+          if(detailProgramRequest===programRequest&&host?.isConnected){
+            if(!proof)window.HelpMapResourceLink?.mountNavigation?.(host,r,i18n,null,null,rememberNavigation);
+            if(!providerProof)setProviderShare(false);
+          }
+        }).catch(()=>{const host=$("detailAddress");if(detailProgramRequest===programRequest&&host?.isConnected){window.HelpMapResourceLink?.mountNavigation?.(host,r,i18n,null,null,rememberNavigation);setProviderShare(false);}});
       }
       bindDetailPopover(detailCardEl.querySelector(".hm-review-info"));
       window.HelpMapFavorites?.mountAction($("favoriteAction"), r, true);
       const shareButton=$("detailShare");
-      if(shareButton){
+      if(shareButton&&(shareUrl||canOfferProviderShare)){
         const status=$("detailShareStatus"), manual=$("detailShareManual"), input=$("detailShareInput");
         let pending=false,statusTimer;
         const setShareStatus=key=>{

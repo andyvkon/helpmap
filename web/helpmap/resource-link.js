@@ -63,13 +63,29 @@
     return {address,google:google.href,apple:apple.href};
   }
   let navigationSequence=0;
-  function mountNavigation(host,r,i18n,hudEntry=null,proof=null,onNavigate=null){
+  function mountNavigation(host,r,i18n,hudEntry=null,proof=null,onNavigate=null,checking=false){
     if(!host)return;host.replaceChildren();
-    const text=addressText(r);host.hidden=!text;if(!text)return;
+    const protectedFlags=["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k]);
+    const protectedText=/\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?|private residence|home[- ]based|residential)\b/i.test([r?.name,r?.title,r?.address].filter(Boolean).join(" "));
+    const exactShelter=publicPadsIdentity(r)&&draftProofMatches(r,proof);
+    const text=protectedFlags||(protectedText&&!exactShelter)?"":addressText(r);host.hidden=false;
     host.classList.add('hm-detail-block');
     const label=document.createElement('div');label.className='hm-address-label';label.dataset.i18n='shareAddress';label.textContent=i18n.t('shareAddress');host.append(label);
-    const nav=navigation(r,hudEntry,proof),value=document.createElement(nav?'button':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
-    if(!nav){host.append(value);return;}
+    const nav=protectedFlags||(protectedText&&!exactShelter)?null:navigation(r,hudEntry,proof),value=document.createElement(nav?'button':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
+    if(!nav){
+      if(!text){value.dataset.i18n="mapAddressUnavailable";value.textContent=i18n.t("mapAddressUnavailable");}
+      host.append(value);
+      const actions=document.createElement("div");actions.className="hm-map-actions";
+      for(const [key,short] of [["mapGoogle","mapGoogleShort"],["mapApple","mapAppleShort"]]){
+        const button=document.createElement("button");button.type="button";button.disabled=true;
+        const reason=checking?"mapActionsChecking":"mapActionsUnavailable";
+        button.className="hm-map-action hm-card-action-unavailable";button.dataset.i18nTitle=reason;button.title=i18n.t(reason);
+        button.dataset.i18nLabel=key;button.setAttribute("aria-label",i18n.t(key));
+        button.dataset.i18n=short;button.textContent=i18n.t(short);actions.append(button);
+      }
+      const note=document.createElement("p");note.className="hm-map-action-note";note.dataset.i18n=checking?"mapActionsChecking":"mapActionsUnavailable";note.textContent=i18n.t(note.dataset.i18n);note.setAttribute("role","status");
+      host.append(actions,note);return;
+    }
     const secure=(a,url)=>{a.href=url;a.target='_self';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';};
     const body=document.createElement('div'),actions=document.createElement('div');
     body.className='hm-address-body';actions.className='hm-map-actions';body.append(value,actions);host.append(body);

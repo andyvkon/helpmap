@@ -116,7 +116,8 @@ def main():
         snap=page.locator("#snap-detail .hm-detail-favorite-star")
         note=page.locator("#snap-detail .hm-detail-favorite-toast")
         expect(snap).to_have_text("☆")
-        expect(page.locator("#snap-unsafe button")).to_have_count(0)
+        expect(page.locator("#snap-unsafe button[data-favorite-placeholder]")).to_be_disabled()
+        expect(page.locator("#snap-unsafe [data-favorite-control]")).to_have_count(0)
         for language,added,removed in (
                 ("en","Saved to favorites.","Removed from favorites."),
                 ("es","Guardado en favoritos.","Eliminado de favoritos."),
@@ -144,11 +145,33 @@ def main():
             assert page.evaluate("k=>localStorage.getItem(k)",KEY) is None
         expect(note).to_have_text("",timeout=3500)
         page.evaluate("HelpMapI18n.setLanguage('en')")
+        # Exact owner screenshot title on a synthetic staging identity: no claim of actual DB proof.
+        page.evaluate('''()=>{
+            const host=document.createElement('div'), favorite=document.createElement('div');host.id='marysville-nav';favorite.id='marysville-fav';document.body.append(host,favorite);
+            const r={id:989,status:'draft',type:'tax-preparation',category:'tax-preparation',name:'City of Marysville Income Tax Office - free municipal income tax return preparation (Marysville municipal individual return only; no schedules or K-1s)',address:'209 S Main St',city:'Marysville',state:'OH',zip:'43040',source:'Synthetic City office',sourceUrl:'https://marysvilleohio.org/tax',source_record_id:'synthetic-marysville'};
+            if(r.name.length!==151)throw Error('wrong owner title length');
+            const proof={...r,title:r.name,source_name:r.source,source_url:r.sourceUrl};
+            window.qaMarysville={r,proof};
+            HelpMapResourceLink.mountNavigation(host,r,HelpMapI18n,null,null,null,true);
+            HelpMapFavorites.mountAction(favorite,r,true);
+        }''')
+        expect(page.locator('#marysville-nav .hm-map-actions button:disabled')).to_have_count(2)
+        expect(page.locator('#marysville-nav a')).to_have_count(0)
+        page.evaluate('''()=>{const {r,proof}=window.qaMarysville;HelpMapResourceLink.mountNavigation(document.querySelector('#marysville-nav'),r,HelpMapI18n,null,proof)}''')
+        expect(page.locator('#marysville-nav .hm-map-actions a')).to_have_count(2)
+        assert page.evaluate('''()=>{const {r,proof}=window.qaMarysville;return HelpMapResourceLink.publicUrl(r,location.origin)===null&&HelpMapResourceLink.draftProviderUrl(r,proof)==='https://marysvilleohio.org/tax'}''')
+        mary_star=page.locator('#marysville-fav [data-favorite-control]')
+        mary_star.tap();assert page.evaluate('''()=>HelpMapFavorites.readSaved().every(x=>x.id===989&&x.scope==='staging'&&x.name.length<=150) && HelpMapFavorites.readSaved().length===1''')
+        mary_star.tap();assert page.evaluate('''()=>HelpMapFavorites.readSaved().length===0''')
+        page.evaluate('''()=>{const {r,proof}=window.qaMarysville;HelpMapResourceLink.mountNavigation(document.querySelector('#marysville-nav'),{...r,protected_address:true},HelpMapI18n,null,proof)}''')
+        expect(page.locator('#marysville-nav a')).to_have_count(0)
+        expect(page.locator('#marysville-nav')).not_to_contain_text('209 S Main St')
         mount("https://myhelpmap.com")
         expect(page.locator("#nav-match a")).to_have_count(0)
         expect(page.locator("#nav-proof a")).to_have_count(0)
         assert not any("/maps/dir/" in path or path=="/directions" for path in traffic),traffic
-        expect(page.locator("#snap-detail button")).to_have_count(0)
+        expect(page.locator("#snap-detail button[data-favorite-placeholder]")).to_be_disabled()
+        expect(page.locator("#snap-detail [data-favorite-control]")).to_have_count(0)
         expect(page.locator("#row .hm-favorite-star")).to_have_count(0)
         expect(page.locator("#detail button")).to_have_count(0)
         assert direction_calls and all(x==("staging.myhelpmap.com","POST",{"resource_id":988}) for x in direction_calls),direction_calls

@@ -242,3 +242,12 @@ html[data-hm-page="resource"] header .hm-nav-back {border-radius:14px}
     padding-right:var(--hm-detail-safe-right);
   }
 }
+
+/* Keep action slots visible without generating links for ineligible records. */
+#detailCard .detail-share-btn:disabled,#detailCard .hm-card-action-unavailable,#resourcePage .hm-card-action-unavailable{
+  opacity:.65;cursor:default;border:1px solid var(--hm-card-line);background:var(--hm-card-bg);color:var(--hm-card-text)
+}
+#detailCard button.hm-map-action:disabled,#resourcePage button.hm-map-action:disabled{min-height:44px;flex:1 1 120px;padding:5px 10px}
+#detailCard .hm-map-action-note,#resourcePage .hm-map-action-note{font-size:12px;margin:6px 0 0;color:var(--hm-card-text)}
+
+#detailCard .hm-card-action-note:not(:empty),#resourcePage .hm-card-action-note:not(:empty){font-size:11px;padding:0;border:0;background:transparent;line-height:1.3;margin:2px 0;color:var(--hm-card-text)}
