@@ -2,7 +2,6 @@
 "use strict";
 (() => {
   const consentKey = "helpmap-analytics-consent-v3";
-  const previousConsentKey="helpmap-analytics-consent-v2";
   const allowedCategories = new Set(["all", "food", "jobs", "education", "tax-preparation", "utility", "clothing"]);
   const events = new Set(["map_view", "search_click", "category_select", "resource_detail_open",
     "resource_website_click", "resource_phone_click","filter_use","search_no_results","language_select","viewport_view","arrival_view","state_select"]);
@@ -24,28 +23,11 @@
   }
   function viewportBucket(){return matchMedia("(max-width: 820px)").matches?"compact":matchMedia("(max-width: 1200px)").matches?"medium":"large";}
   const counts = new Map();
-  const yes = document.getElementById("analytics-consent-yes");
-  const no = document.getElementById("analytics-consent-no");
-  const status = document.getElementById("analytics-consent-status");
   let enabled = false, consent = false, controller = null, timer = null, viewed = false;
   const preference = () => { try { return localStorage.getItem(consentKey); } catch { return null; } };
-  const priorPreference=()=>{try{return localStorage.getItem(previousConsentKey);}catch{return null;}};
-  const savePreference = value => { try {
-    // Stop older open tabs using the preceding consent version. Its aggregate
-    // history remains under the previous terms; no new context without v3 opt-in.
-    localStorage.setItem(previousConsentKey,"no");
-    localStorage.setItem(consentKey, value);
-  } catch { /* memory-only consent */ } };
-  const tr = key => window.HelpMapI18n?.t(key) || key;
-  const update = () => {
-    yes.disabled = !enabled || consent;
-    no.disabled = !consent && preference() !== "yes" && priorPreference()!=="yes";
-    status.textContent = !enabled ? (tr("analyticsUnavailable") + (preference() === "yes" || priorPreference()==="yes" ? " " + tr("analyticsClearSaved") : "")) :
-      consent ? tr("analyticsOn") : tr("analyticsOff");
-  };
 
   function record(event, category = "all") {
-    if (!enabled || !consent || !events.has(event) || navigator.webdriver===true) return;
+    if (!enabled || !consent || preference() !== "yes" || !events.has(event) || navigator.webdriver===true) return;
     let dim="all";
     if(event==="category_select")dim=allowedCategories.has(category)?category:"other";
     else if(event==="language_select"){if(!allowedLanguages.has(category))return;dim=category;}
@@ -59,7 +41,7 @@
     if (queued + 1 >= 20) void flush();
   }
   async function flush() {
-    if (!enabled || !consent || controller || !counts.size) return;
+    if (!enabled || !consent || preference() !== "yes" || controller || !counts.size) return;
     const entries=[...counts.entries()].slice(0,16);
     const batch = entries.map(([key,count]) => {
       const [event,category] = key.split("|");
@@ -80,7 +62,7 @@
     }
   }
   function begin() {
-    if (!enabled || consent) return;
+    if (!enabled || consent || preference() !== "yes") return;
     consent = true;
     if (!viewed) {
       viewed = true;
@@ -89,7 +71,6 @@
       record("arrival_view",arrivalBucket());
     }
     if (timer === null) timer = setInterval(flush, 15000);
-    update();
   }
   function stop() {
     consent = false;
@@ -97,15 +78,12 @@
     if (timer !== null) { clearInterval(timer); timer = null; }
     controller?.abort();
     controller = null;
-    update();
   }
 
-  document.addEventListener("helpmap:languagechange", event => {update(); record("language_select",event.detail?.language);});
-  yes.addEventListener("click", () => { savePreference("yes"); begin(); });
-  no.addEventListener("click", () => { savePreference("no"); stop(); });
+  document.addEventListener("helpmap:languagechange", event => record("language_select",event.detail?.language));
   window.addEventListener("storage", event => {
-    if (event.key === consentKey) {
-      if (event.newValue === "yes") begin(); else stop();
+    if (event.key === consentKey || event.key === null) {
+      if (preference() === "yes") begin(); else stop();
     }
   });
   window.addEventListener("pagehide", () => {
@@ -132,6 +110,5 @@
     .then(data => {
       enabled = data?.enabled === true;
       if (enabled && preference() === "yes") begin();
-      else update();
-    }).catch(update);
+    }).catch(()=>{});
 })();

@@ -21,16 +21,16 @@ function setup({webdriver=false,referrer="https://www.google.com/search?q=sensit
   fetch:async(url,opts={})=>{requests.push({url,body:opts.body||null,credentials:opts.credentials,referrerPolicy:opts.referrerPolicy});return {ok:true,json:async()=>({enabled:true})};}
  };
  vm.runInNewContext(src,context);
- return {nodes,store,requests,window,flush:async()=>{if(timer)await timer();await ticks();},batches:()=>requests.filter(x=>x.url.endsWith("/batch")).map(x=>JSON.parse(x.body).counts)};
+ return {nodes,store,requests,window,change:(value)=>{if(value===null)store.delete("helpmap-analytics-consent-v3");else store.set("helpmap-analytics-consent-v3",value);winListeners.get("storage")({key:value===null?null:"helpmap-analytics-consent-v3"});},flush:async()=>{if(timer)await timer();await ticks();},batches:()=>requests.filter(x=>x.url.endsWith("/batch")).map(x=>JSON.parse(x.body).counts)};
 }
 (async()=>{
  const a=setup();
  await ticks();
  assert.equal(a.store.get("helpmap-analytics-consent-v3"),undefined);
- assert.equal(a.nodes.get("analytics-consent-no").disabled,false,"prior consent can be revoked");
+
  a.window.HelpMapAnalytics.stateSelected("IL");
  await a.flush();assert.equal(a.batches().length,0,"no prior-v2 automatic consent");
- a.nodes.get("analytics-consent-yes").fire("click");
+ a.store.set("helpmap-analytics-consent-v2","no");a.change("yes");
  assert.equal(a.store.get("helpmap-analytics-consent-v2"),"no");
  assert.equal(a.store.get("helpmap-analytics-consent-v3"),"yes");
  a.window.HelpMapAnalytics.stateSelected("IL");
@@ -50,12 +50,13 @@ function setup({webdriver=false,referrer="https://www.google.com/search?q=sensit
  for(const state of "AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IN KS KY LA MA MD ME MI MN MO MS MT".split(" "))a.window.HelpMapAnalytics.stateSelected(state);
  await ticks();await a.flush();await a.flush();
  assert.ok(a.batches().every(x=>x.length<=16&&x.reduce((n,e)=>n+e.count,0)<=50));
- a.nodes.get("analytics-consent-no").fire("click");
+ a.change("no");
  const sent=a.batches().length;a.window.HelpMapAnalytics.stateSelected("TX");await a.flush();assert.equal(a.batches().length,sent);
  assert.equal(a.store.get("helpmap-analytics-consent-v3"),"no");
- const bot=setup({webdriver:true,prior:null});await ticks();bot.nodes.get("analytics-consent-yes").fire("click");bot.window.HelpMapAnalytics.stateSelected("IL");await bot.flush();assert.equal(bot.batches().length,0);
+ a.change("yes");a.window.HelpMapAnalytics.stateSelected("CA");a.change(null);await a.flush();assert.equal(a.batches().length,sent,"storage clear stops queued events");
+ const bot=setup({webdriver:true,prior:null});await ticks();bot.change("yes");bot.window.HelpMapAnalytics.stateSelected("IL");await bot.flush();assert.equal(bot.batches().length,0);
  for(const [ref,width,arrival,size] of [["",1600,"direct_unknown","large"],["https://helpmap.example/a",1000,"internal","medium"],["https://www.reddit.com/r/example",390,"social","compact"],["https://private.example/path?secret",1600,"external_other","large"]]){
-  const x=setup({referrer:ref,width,prior:null});await ticks();x.nodes.get("analytics-consent-yes").fire("click");await x.flush();const events=x.batches().flat();
+  const x=setup({referrer:ref,width,prior:null});await ticks();x.change("yes");await x.flush();const events=x.batches().flat();
   assert.equal(events.find(e=>e.event==="arrival_view").category,arrival);
   assert.equal(events.find(e=>e.event==="viewport_view").category,size);
  }

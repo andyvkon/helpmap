@@ -71,6 +71,6 @@ const anchorContext={location:{hash:"#other"},drawerCollapsed:true,setDrawerColl
 vm.createContext(anchorContext);vm.runInContext(anchorHook,anchorContext);
 vm.runInContext('openMapSettingsFromAnchor()',anchorContext);assert(!settings.open&&!privacy.open);assert.equal(collapsed,0);
 anchorContext.location.hash="#mapSettings";vm.runInContext('openMapSettingsFromAnchor()',anchorContext);
-assert(settings.open&&privacy.open);assert.equal(collapsed,1);assert.equal(focusCount,1);assert.equal(scrollCount,1);
+assert(settings.open&&!privacy.open);assert.equal(collapsed,1);assert.equal(focusCount,1);assert.equal(scrollCount,1);
 anchorContext.drawerCollapsed=false;vm.runInContext('openMapSettingsFromAnchor()',anchorContext);assert.equal(collapsed,1);
 console.log('PASS: 10 page bootstraps × 5 preference/query cases; exact map controls toggle/select/locale/storage, two preference-only writes, tile updates, search URL retention, 4-language keys, and standalone About and explicit normal-flow settings anchor/focus fixture.');

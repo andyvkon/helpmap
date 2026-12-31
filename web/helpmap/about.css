@@ -16,3 +16,9 @@ html[data-hm-page="about"][data-hm-theme="light"]{color-scheme:light;background:
 html[data-hm-page="about"][data-hm-theme="light"] section,html[data-hm-page="about"][data-hm-theme="light"] select{background:#fff;border-color:#71889a}
 html[data-hm-page="about"][data-hm-theme="light"] nav a{color:#174e8a}
 html[data-hm-page="about"][data-hm-theme="light"] .coverage strong{color:#14583e}
+
+html[data-hm-page="about"] #analytics-privacy > summary{font-weight:650;min-height:44px;line-height:1.45;cursor:pointer;padding:8px 0;box-sizing:border-box}
+html[data-hm-page="about"] .privacy-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+html[data-hm-page="about"] .privacy-actions button{font:inherit;text-align:left;max-width:100%;white-space:normal}
+html[data-hm-page="about"] .privacy-actions button:disabled{cursor:default;color:var(--hm-muted,#b9c5d8);background:transparent}
+html[data-hm-page="about"] #aboutSettings{margin-top:8px}
