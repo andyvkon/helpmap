@@ -302,7 +302,7 @@
   html[data-hm-page="map"][data-hm-theme="light"] .staging-history-toggle-count {color:#235c48;}
   html[data-hm-page="map"][data-hm-theme="light"] .staging-history-toggle[aria-expanded="true"] {background:rgba(181,214,198,.35);}
   html[data-hm-page="map"][data-hm-theme="light"] .staging-history-badge:has(.staging-history-toggle[aria-expanded="false"]) {
-    background:#eef2f4;color:#384f5d;border-color:#71889a;
+    background:rgba(238,242,244,.96);color:#384f5d;border-color:#71889a;
     box-shadow:0 2px 8px #20384a18;
   }
   html[data-hm-page="map"][data-hm-theme="light"] .staging-history-badge:has(.staging-history-toggle[aria-expanded="false"]) :is(.staging-history-toggle,.staging-history-dismiss,.staging-history-toggle-count) {color:#384f5d;}
