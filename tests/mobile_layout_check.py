@@ -535,7 +535,11 @@ def main():
                                 grid=page.locator(".categories")
                                 def assert_single_scroll():
                                     assert grid.evaluate("""e=>{const c=getComputedStyle(e);return c.overflowY==='visible' && c.maxHeight==='none' && !e.style.height && !e.style.maxHeight && e.scrollHeight<=e.clientHeight+1 && e.scrollTop===0;}"""), "Compact category grid must flow without its own scrolling"
-                                    assert page.evaluate("""()=>['#drawerGrip','#sidebarToggle','#findResources','#resetFilters','#helpmapFooter #aboutHelpMap','#helpmapFooter #footerStatistics','#helpmapFooter #nationalOverview'].every(sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(sel);})"""), "Grip, green toggle, persistent actions and footer must remain usable"
+                                    # Nationwide view has no redundant return-to-overview action.
+                                    expect(page.locator("#helpmapFooter #nationalOverview")).to_have_count(1)
+                                    expect(page.locator("#helpmapFooter #nationalOverview")).to_be_hidden()
+                                    expect(page.locator("#categoryNationalOverview")).to_be_hidden()
+                                    assert page.evaluate("""()=>['#drawerGrip','#sidebarToggle','#findResources','#resetFilters','#helpmapFooter #aboutHelpMap','#helpmapFooter #footerStatistics'].every(sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(sel);})"""), "Grip, green toggle, persistent actions and footer must remain usable"
                                 cdp=context.new_cdp_session(page)
                                 def category_swipe(index,dy):
                                     # Setup aligns the chosen card; the scrolling assertion uses real touch input only.
@@ -1270,7 +1274,12 @@ def main():
                                 "id":999999,"status":"draft","category":"benefits","title":"SSA qualification layout fixture",
                                 "address":"6745 NETWORK PL","city":"Indianapolis","state":"IN","zip":"46278",
                                 "source_name":"Social Security Administration","source_url":"https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
-                                "source_record_id":"ssa-layout-fixture","working_hours":"Mon–Fri 9 am–4 pm","lat":39.87,"lng":-86.28})
+                                "source_record_id":"ssa-layout-fixture",
+                                "operating_hours":{"basis":"source-confirmed","timezone":"America/Indiana/Indianapolis",
+                                    "valid_from":"2020-01-01","valid_through":"2099-12-31",
+                                    "exceptions_confirmed_from":"2020-01-01","exceptions_confirmed_through":"2099-12-31",
+                                    "weekly":[[[540,960]] for _ in range(5)]+[[],[]],"exceptions":{}},
+                                "working_hours":"Mon–Fri 9 am–4 pm","lat":39.87,"lng":-86.28})
                             cta=page.locator("#housingProgramCard .hm-qualification a")
                             expect(cta).to_have_text("See if you qualify")
                             expect(cta).to_have_attribute("href","https://www.ssa.gov/prepare/check-eligibility-for-benefits")
