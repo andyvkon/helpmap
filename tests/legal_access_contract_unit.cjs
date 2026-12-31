@@ -18,5 +18,5 @@ const snippet=html.match(/const legalAccess = \$\("legalReferralLinks"\);[\s\S]*
 for(const selectedCategories of [[],['legal'],['jobs','legal'],['medical','jobs']]){
  const legal={hidden:false,open:true};vm.runInNewContext(snippet,{selectedCategories,$:id=>{assert.equal(id,'legalReferralLinks');return legal;}});assert.equal(legal.hidden,!selectedCategories.includes('legal'));assert.equal(legal.open,selectedCategories.includes('legal'));
 }
-assert.match(html,/#legalReferralLinks\[hidden\] \{display:none!important\}/);assert.match(html,/#legalReferralLinks summary \{min-height:44px/);assert.match(html,/#legalReferralLinks a \{[^}]*min-height:44px/);assert.match(html,/#legalReferralLinks :is\(summary,a\):focus-visible/);assert.match(html,/i18n\.js\?v=20261230-card-availability1/);
+assert.match(html,/#legalReferralLinks\[hidden\] \{display:none!important\}/);assert.match(html,/#legalReferralLinks summary \{min-height:44px/);assert.match(html,/#legalReferralLinks a \{[^}]*min-height:44px/);assert.match(html,/#legalReferralLinks :is\(summary,a\):focus-visible/);assert.match(html,/i18n\.js\?v=20261231-il-job-fairs1/);
 console.log('LEGAL_ACCESS_CONTRACT: 8 localized strings x4, official links, native disclosure states, cost caveats, hidden/focus/target/cache PASS');

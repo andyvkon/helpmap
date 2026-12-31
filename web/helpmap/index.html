@@ -6,7 +6,7 @@
   <title data-i18n="title">Community Aid Map</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <script src="/web/helpmap/i18n.js?v=20261230-card-availability1"></script>
+  <script src="/web/helpmap/i18n.js?v=20261231-il-job-fairs1"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="anonymous" />
 
@@ -726,6 +726,7 @@
     .hm-financial-notice h3,.hm-financial-notice p {color:var(--text);margin:4px 0 6px}
     #employmentReferralLinks {border:1px solid #375373;border-radius:9px;margin:8px 0;min-width:0;color:var(--text)}
     #employmentReferralLinks[hidden] {display:none!important}
+    #employmentReferralLinks li[hidden] {display:none!important}
     #employmentReferralLinks summary {min-height:44px;padding:10px 9px;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
     #employmentReferralLinks ul {list-style:none;margin:0;padding:0 9px 7px}
     #employmentReferralLinks li {border-top:1px solid #375373;padding:5px 0 8px;min-width:0}
@@ -1658,6 +1659,8 @@
             <p data-i18n="employmentAccessApprenticeNote"></p></li>
           <li><a href="https://cloudfront.careeronestop.org/JobSearch/FindJobs/get-local-help-with-your-job-search.aspx" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="employmentAccessEvents"></a>
             <p data-i18n="employmentAccessEventsNote"></p></li>
+          <li id="employmentIllinoisCalendar" hidden><a href="https://apps.illinoisworknet.com/Calendar/Home/Index/1?lwia=0" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-i18n="employmentIllinoisCalendarTitle"></a>
+            <p data-i18n="employmentIllinoisCalendarNote"></p></li>
         </ul>
       </details>
       <section class="hm-category-states" id="categoryStates" hidden aria-labelledby="categoryStatesHeading">
@@ -2895,6 +2898,7 @@
       const utility=$("utilityReferralLinks"),utilityIl=$("utilityIllinoisPrograms");
       if(utility)utility.hidden=!selectedCategories.includes("utility");
       if(utilityIl)utilityIl.hidden=!illinois;
+      $("employmentIllinoisCalendar").hidden=!(illinois&&selectedCategories.includes("jobs"));
       const financial = $("financialReferralLinks");
       if(financial){financial.hidden=!selectedCategories.includes("financial");if(financial.hidden)financial.open=false;}
     }

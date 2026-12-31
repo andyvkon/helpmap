@@ -266,7 +266,7 @@ with sync_playwright() as pw:
         for category,panel_id,key_count,link_count in (
             ("legal","legalReferralLinks",8,3),
             ("financial","financialReferralLinks",21,9),
-            ("jobs","employmentReferralLinks",12,5)):
+            ("jobs","employmentReferralLinks",14,6)):
             referral=page.locator("#"+panel_id)
             page.evaluate("setCategories([], {deferCoverage:true})")
             expect(referral).to_be_hidden()
@@ -277,6 +277,21 @@ with sync_playwright() as pw:
             summary.click()
             expect(referral).to_have_attribute("open","")
             assert referral.locator("a").count()==link_count
+            if category=="jobs":
+                # Browser-level scope check; synthetic local state, no network or search.
+                calendar=referral.locator("#employmentIllinoisCalendar")
+                scope=page.evaluate("({searchMode,selectedState,searchCenter})")
+                try:
+                    for mode,state,center,visible in (
+                        ("state","IL",None,True),("state","IN",None,False),
+                        ("zip",None,{"state":"IL"},True),("zip",None,None,False),
+                        ("city",None,{"state":"IL"},True),("near-me","IL",{"state":"IL"},False),
+                        ("overview",None,None,False)):
+                        page.evaluate("s=>{searchMode=s[0];selectedState=s[1];searchCenter=s[2];renderMedicalEligibilityReferrals()}",[mode,state,center])
+                        assert calendar.is_visible()==visible,(mode,state,center)
+                    assert calendar.locator("a").get_attribute("href")=="https://apps.illinoisworknet.com/Calendar/Home/Index/1?lwia=0"
+                finally:
+                    page.evaluate("s=>{searchMode=s.searchMode;selectedState=s.selectedState;searchCenter=s.searchCenter;renderMedicalEligibilityReferrals()}",scope)
             if category=="financial":
                 expect(referral.locator(".hm-financial-notice")).to_be_visible()
             localized={}
@@ -302,7 +317,7 @@ with sync_playwright() as pw:
             assert not referral.evaluate("e=>e.open")
         page.evaluate("HelpMapI18n.setLanguage('en')")
         page.evaluate("sel=>setCategories(sel,{deferCoverage:true})",prior_selection)
-        print(f"REFERRAL_BROWSER {a.engine} {profile}: 41 localized keys, 17 links, native selection and collapse passed")
+        print(f"REFERRAL_BROWSER {a.engine} {profile}: 43 localized keys, 18 links, native selection and collapse passed")
         for sel in ("#themeToggle","#locateBtn","#findResources","#resetFilters",".category-btn","#stateInput","#aboutHelpMap"):
             check_pair(page,sel)
         expect(page.locator("#mapSettings,#mapBasemap")).to_have_count(0)

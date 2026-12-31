@@ -23,6 +23,6 @@ for(const selectedCategories of [[],['financial'],['jobs','financial'],['medical
  const financial={hidden:false,open:true};vm.runInNewContext(snippet,{selectedCategories,$:id=>{assert.equal(id,'financialReferralLinks');return financial;}});assert.equal(financial.hidden,!selectedCategories.includes('financial'));assert.equal(financial.open,selectedCategories.includes('financial'));
 }
 vm.runInNewContext(snippet,{selectedCategories:['financial'],$:()=>null});
-assert.match(html,/\.hm-financial-notice \{[^}]*border-inline-start:[^}]+/);assert.match(html,/\.hm-financial-notice h3,\.hm-financial-notice p \{color:var\(--text\)/);assert.match(html,/\.hm-utility-referrals\[hidden\].*display:none!important/);assert.match(html,/i18n\.js\?v=20261230-card-availability1/);
+assert.match(html,/\.hm-financial-notice \{[^}]*border-inline-start:[^}]+/);assert.match(html,/\.hm-financial-notice h3,\.hm-financial-notice p \{color:var\(--text\)/);assert.match(html,/\.hm-utility-referrals\[hidden\].*display:none!important/);assert.match(html,/i18n\.js\?v=20261231-il-job-fairs1/);
 assert.match(html,/financial: "catFinancial", "tax-preparation": "catTaxPreparation"/);assert(!/data-type="(?:tanf|crisis-assistance|financial-coaching)"/.test(html));
 console.log('FINANCIAL_REFERRAL_CONTRACT: 21 localized strings x4, 9 explicit no-referrer links, strict TANF-scoped notice, 6 selection transitions, preserved parent taxonomy, no blocking/PII/requests, cache version PASS');
