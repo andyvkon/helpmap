@@ -53,10 +53,43 @@ def main():
                     expected_items=3 if name in ("reviews","about") else 4 if name in ("roadmap","impact") else 1
                     current_count=1 if name in ("roadmap","impact") else 0
                     expected_links=expected_items-current_count
-                    all_nav=page.locator(".hm-nav-link")
+                    # Consent buttons share the navigation card styling but perform
+                    # local preference actions rather than navigating. Keep the
+                    # exact navigation count and assert the extra controls separately.
+                    consent_count=4 if name=="about" else 0
+                    expect(page.locator(".hm-nav-link")).to_have_count(expected_items+consent_count)
+                    all_nav=page.locator(".hm-nav-link:not(button)")
                     nav_links=page.locator("a.hm-nav-link")
                     expect(all_nav).to_have_count(expected_items)
                     expect(nav_links).to_have_count(expected_links)
+                    expect(page.locator("button.hm-nav-link")).to_have_count(consent_count)
+                    if name=="about":
+                        privacy=page.locator("details#analytics-privacy")
+                        summary=privacy.locator("summary#aboutPrivacyTitle")
+                        controls=privacy.locator("button.hm-nav-link")
+                        expect(privacy).not_to_have_attribute("open","")
+                        expect(controls).to_have_count(4)
+                        for cid,key in (("analytics-consent-yes","analyticsAllow"),
+                                        ("analytics-consent-no","analyticsStop"),
+                                        ("visit-consent-yes","visitMetricsAllow"),
+                                        ("visit-consent-no","visitMetricsStop")):
+                            control=privacy.locator("button.hm-nav-link#"+cid)
+                            expect(control).to_have_count(1)
+                            expect(control).to_have_attribute("type","button")
+                            expect(control).to_have_attribute("data-i18n",key)
+                            expect(control).to_be_hidden()
+                        summary.focus()
+                        page.keyboard.press("Enter")
+                        expect(privacy).to_have_attribute("open","")
+                        assert controls.evaluate_all("""buttons=>buttons.every(b=>{
+                            const r=b.getBoundingClientRect();
+                            return b.tagName==='BUTTON' && b.type==='button' &&
+                              !b.hasAttribute('href') && b.textContent.trim() &&
+                              r.width>=44 && r.height>=44;
+                        })"""),"privacy controls must be native, labelled 44px targets"
+                        summary.focus()
+                        page.keyboard.press("Enter")
+                        expect(privacy).not_to_have_attribute("open","")
                     # The current page is a noninteractive status card, not a
                     # link that navigates to itself and discards form state.
                     current=all_nav.filter(has=page.locator("small[data-i18n='navCurrentPage']"))
