@@ -18,5 +18,5 @@ const snippet=html.match(/const employmentAccess = \$\("employmentReferralLinks"
 for(const selectedCategories of [[],['jobs'],['jobs','legal'],['medical','legal']]){
  const employment={hidden:false,open:true};vm.runInNewContext(snippet,{selectedCategories,$:id=>{assert.equal(id,'employmentReferralLinks');return employment;}});assert.equal(employment.hidden,!selectedCategories.includes('jobs'));assert.equal(employment.open,selectedCategories.includes('jobs'));
 }
-assert.match(html,/#employmentReferralLinks\[hidden\] \{display:none!important\}/);assert.match(html,/#employmentReferralLinks summary \{min-height:44px/);assert.match(html,/#employmentReferralLinks a \{[^}]*min-height:44px/);assert.match(html,/#employmentReferralLinks :is\(summary,a\):focus-visible/);assert.match(html,/i18n\.js\?v=20261230-public-about-hours-referrals1/);
+assert.match(html,/#employmentReferralLinks\[hidden\] \{display:none!important\}/);assert.match(html,/#employmentReferralLinks summary \{min-height:44px/);assert.match(html,/#employmentReferralLinks a \{[^}]*min-height:44px/);assert.match(html,/#employmentReferralLinks :is\(summary,a\):focus-visible/);assert.match(html,/i18n\.js\?v=20261230-card-availability1/);
 console.log('EMPLOYMENT_ACCESS_CONTRACT: 12 localized strings x4, official links, native disclosure states, cost caveats, hidden/focus/target/cache PASS');
