@@ -92,6 +92,8 @@ def main():
             page.locator("#resourceList").get_by_role("button",name="Protected shelter · QA fixture").click()
             expect(page.locator("#detailCard")).to_contain_text("Protected shelter")
             expect(page.locator("#favoriteAction button")).to_have_count(0)
+            expect(page.locator("#detailAddress")).to_be_empty()
+            expect(page.locator("#detailShareManual")).to_have_count(0)
             expect(page.locator("#detailShare")).to_have_count(0)
             page.keyboard.press("Escape")
             # The actual detail renderer must hide Share even if a synthetic
@@ -777,7 +779,12 @@ def main():
                     "id":999999,"status":"draft","category":"benefits","title":"Social Security field office fixture",
                     "address":"6745 NETWORK PL","city":"Indianapolis","state":"IN","zip":"46278",
                     "source_name":"Social Security Administration","source_url":"https://www.ssa.gov/data/FO-RS-Address-Open-Close-Time-App-Devs.html",
-                    "source_record_id":"ssa-fixture","working_hours":"Mon–Fri 9 am–4 pm","lat":39.87,"lng":-86.28})
+                    "source_record_id":"ssa-fixture",
+                    "operating_hours":{"basis":"source-confirmed","timezone":"America/Indiana/Indianapolis",
+                        "valid_from":"2020-01-01","valid_through":"2099-12-31",
+                        "exceptions_confirmed_from":"2020-01-01","exceptions_confirmed_through":"2099-12-31",
+                        "weekly":[[[540,960]] for _ in range(5)]+[[],[]],"exceptions":{}},
+                    "working_hours":"Mon–Fri 9 am–4 pm","lat":39.87,"lng":-86.28})
                 qualify=stage_page.locator("#housingProgramCard .hm-qualification a")
                 expect(qualify).to_have_text("See if you qualify")
                 expect(qualify).to_have_attribute("href","https://www.ssa.gov/prepare/check-eligibility-for-benefits")

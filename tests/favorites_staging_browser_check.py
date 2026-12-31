@@ -116,7 +116,7 @@ def main():
         snap=page.locator("#snap-detail .hm-detail-favorite-star")
         note=page.locator("#snap-detail .hm-detail-favorite-toast")
         expect(snap).to_have_text("☆")
-        expect(page.locator("#snap-unsafe button[data-favorite-placeholder]")).to_be_disabled()
+        expect(page.locator("#snap-unsafe button")).to_have_count(0)
         expect(page.locator("#snap-unsafe [data-favorite-control]")).to_have_count(0)
         for language,added,removed in (
                 ("en","Saved to favorites.","Removed from favorites."),

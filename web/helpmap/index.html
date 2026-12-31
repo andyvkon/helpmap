@@ -2686,7 +2686,7 @@
       const publicPath=window.HelpMapResourceLink?.eligible?.(r)?window.HelpMapResourceLink.path?.(r.id):null;
       const shareUrl=window.HelpMapResourceLink?.publicUrl?.(r,location.origin);
       const stagingShare=location.hostname==="staging.myhelpmap.com";
-      const canOfferProviderShare=STAGING_PREVIEW&&r.status==="draft";
+      const canOfferProviderShare=STAGING_PREVIEW&&r.status==="draft"&&window.HelpMapResourceLink.canCheckProvider(r);
       let providerProof=null, providerHudEntry=null;
       const rememberNavigation=(record,hud)=>window.HelpMapResourceLink?.rememberReturn?.(record,hud);
       const card=window.HelpMapResourceLink.cardTemplate({share:Boolean(shareUrl),checking:canOfferProviderShare});

@@ -8,9 +8,16 @@
       r.address==="1730 Berkley St"&&r.city==="Elgin"&&r.state==="IL"&&r.zip==="60123"&&
       (r.source_name||r.source)==="PADS of Elgin"&&(r.source_url||r.sourceUrl)==="https://padsofelgin.org/pads-of-elgin-services/"&&r.source_record_id==="s52-il-pads-elgin";
   }
+  function protectedActions(r){
+    const protectedFlags=["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k]);
+    const protectedText=/\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?|private residence|home[- ]based|residential)\b/i.test([r?.name,r?.title,r?.address].filter(Boolean).join(" "));
+    const kind=String(r?.category||r?.type||"").trim().toLowerCase().replaceAll("_","-");
+    return protectedFlags || kind==="domestic-violence" ||
+      ((protectedText || kind.includes("shelter")) && !publicPadsIdentity(r));
+  }
   function eligible(r){
     const kind=String(r?.category||r?.type||"").trim().toLowerCase();
-    return !!r&&Number.isSafeInteger(r.id)&&r.id>0&&r.status==="published"&&categories.has(kind)&&
+    return !!r&&Number.isSafeInteger(r.id)&&r.id>0&&r.status==="published"&&categories.has(kind)&&!protectedActions(r)&&
       String(r.address||"").trim().length>0&&
       !["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]);
   }
@@ -36,7 +43,7 @@
     return draftCategories.has(String(fields.category||'').trim().toLowerCase())&&(fields.category!=="emergency-shelter"||publicPadsIdentity(r))&&Object.entries(fields).every(([k,v])=>typeof v==='string'&&v.trim().length>0&&typeof p[k]==='string'&&p[k].trim()===v.trim());
   }
   async function draftNavigationProof(r){
-    if(root.location?.hostname!=='staging.myhelpmap.com'||r?.status!=='draft'||!Number.isSafeInteger(r.id)||r.id<=0||
+    if(protectedActions(r)||root.location?.hostname!=='staging.myhelpmap.com'||r?.status!=='draft'||!Number.isSafeInteger(r.id)||r.id<=0||
       !draftCategories.has(String(r.category||r.type||'').trim().toLowerCase())||["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r[k]))return null;
     try{
       const response=await root.fetch('/api/v2/resources/staging-directions',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -65,13 +72,14 @@
   let navigationSequence=0;
   function mountNavigation(host,r,i18n,hudEntry=null,proof=null,onNavigate=null,checking=false){
     if(!host)return;host.replaceChildren();
-    const protectedFlags=["confidential","is_confidential","protected_address","is_protected","address_hidden","hide_address"].some(k=>r?.[k]);
-    const protectedText=/\b(?:confidential|undisclosed|withheld|safe house|domestic[- ]violence|shelter|battered|survivors?|private residence|home[- ]based|residential)\b/i.test([r?.name,r?.title,r?.address].filter(Boolean).join(" "));
-    const exactShelter=publicPadsIdentity(r)&&draftProofMatches(r,proof);
-    const text=protectedFlags||(protectedText&&!exactShelter)?"":addressText(r);host.hidden=false;
+    if(protectedActions(r)){
+      host.hidden=true;
+      return;
+    }
+    const text=publicPadsIdentity(r)&&!draftProofMatches(r,proof)?"":addressText(r);host.hidden=false;
     host.classList.add('hm-detail-block');
     const label=document.createElement('div');label.className='hm-address-label';label.dataset.i18n='shareAddress';label.textContent=i18n.t('shareAddress');host.append(label);
-    const nav=protectedFlags||(protectedText&&!exactShelter)?null:navigation(r,hudEntry,proof),value=document.createElement(nav?'button':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
+    const nav=navigation(r,hudEntry,proof),value=document.createElement(nav?'button':'span');value.className='hm-address-text';value.textContent=nav?nav.address:text;
     if(!nav){
       if(!text){value.dataset.i18n="mapAddressUnavailable";value.textContent=i18n.t("mapAddressUnavailable");}
       host.append(value);
@@ -176,8 +184,15 @@
   // may share its official source instead; a protected or unproven row cannot.
   function draftProviderUrl(resource,proof,hudEntry=null){
     if(resource?.status!=="draft"||!navigation(resource,hudEntry,proof))return null;
+    return providerCandidate(proof?.source_url||resource.source_url||resource.sourceUrl);
+  }
+  // This precheck can suppress an impossible action. Only draftProviderUrl authorizes sharing.
+  function canCheckProvider(r){
+    return !protectedActions(r) && !!providerCandidate(r.source_url||r.sourceUrl);
+  }
+  function providerCandidate(value){
     try{
-      const u=new URL(proof?.source_url||resource.source_url||resource.sourceUrl);
+      const u=new URL(value);
       if(u.protocol!=="https:"||u.port||u.username||u.password||
          !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(u.hostname)||
          !/[a-z]/i.test(u.hostname.split(".").at(-1))||
@@ -269,10 +284,15 @@
       }
       const host=get(favorite);
       if(!host.querySelector("[data-favorite-control]"))root.HelpMapFavorites?.mountAction(host,record,true);
-      i18n.updateText(get(prefix+"Share").closest(".detail-toolbar"));
+      const toolbar=host.closest(".detail-toolbar");
+      if(protectedActions(record) || (record.status==="draft" && !checking)){
+        toolbar.querySelector(".detail-share-action").remove();
+        get(prefix+"ShareStatus").remove();
+      }
+      i18n.updateText(toolbar);
     }
     return {toolbar,contact,mount};
   }
-  const api=Object.freeze({cardTemplate,eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof,draftProviderUrl,shareDraftProviderOrCopy,rememberReturn,clearReturn,takeReturn,returnFragment,publicPadsIdentity,applicationHref});
+  const api=Object.freeze({canCheckProvider,protectedActions,cardTemplate,eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof,draftProviderUrl,shareDraftProviderOrCopy,rememberReturn,clearReturn,takeReturn,returnFragment,publicPadsIdentity,applicationHref});
   if(typeof module==="object"&&module.exports)module.exports=api;else root.HelpMapResourceLink=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

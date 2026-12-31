@@ -86,6 +86,7 @@
     if (draft && !staging) return null;
     const kind = String(resource.type || resource.category || "").toLowerCase().replace(/_/g, "-");
     // Narrow staging-only EOIR public organization roster exception.
+    if(!kind.includes("shelter") && window.HelpMapResourceLink?.protectedActions?.(resource))return null;
     const eoirSource=String(resource.source||resource.source_name||"").trim();
     const eoirUrl=String(resource.sourceUrl||resource.source_url||"").trim();
     const eoirId=String(resource.source_record_id||"");
@@ -187,6 +188,7 @@
     const item = eligible(resource);
     if(!container)return;
     if(!item){
+      if(window.HelpMapResourceLink?.protectedActions?.(resource))return;
       if(header&&!container.querySelector("[data-favorite-placeholder]")){
         const unavailable=node("button","☆");
         unavailable.type="button";unavailable.disabled=true;unavailable.dataset.favoritePlaceholder="true";

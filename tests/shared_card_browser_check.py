@@ -62,7 +62,13 @@ def main():
             page.evaluate("lang=>HelpMapI18n.setLanguage(lang)", lang)
             for row in RECORDS.values():
                 page.evaluate("r=>showDetail(normalizeResource(r,0),document.getElementById('findResources'))", row)
-                enabled = row not in (PRIVATE, CMS)
+                if row is PRIVATE:
+                    expect(page.locator("#detailShare, #detailShareManual, #favoriteAction button, #detailAddress a, #detailAddress button")).to_have_count(0)
+                    expect(page.locator("#detailAddress")).to_be_empty()
+                    assert row["address"] not in page.locator("#detailCard").inner_text()
+                    page.locator(".detail-back").click()
+                    continue
+                enabled = row is not CMS
                 for selector in ("#detailShare", "#favoriteAction button", ".hm-map-actions .hm-map-google",
                                  ".hm-map-actions .hm-map-apple"):
                     action = page.locator("#detailCard "+selector)
@@ -75,8 +81,6 @@ def main():
                     expect(page.locator("#detailAddress a")).to_have_count(0)
                     expect(page.locator("#detailAddress .hm-map-action-note")).to_be_visible()
                     expect(page.locator("#detailActionMessages [data-favorite-placeholder-note]")).to_be_visible()
-                if row is PRIVATE:
-                    assert row["address"] not in page.locator("#detailCard").inner_text()
                 if row is FREE:
                     assert page.evaluate("r=>HelpMapCostGuidance.serviceProfile(normalizeResource(r,0)).free", row)
                 expect(page.locator("#detailOpeningHours")).to_be_empty()
