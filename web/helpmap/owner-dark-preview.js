@@ -1,10 +1,9 @@
-/* Optional staging-only owner supplied vector style. No default-path request. */
+/* Owner supplied vector style for staging dark mode. */
 (function(root){
   'use strict';
   const PATH='/web/helpmap/owner-dark-preview/';
   function eligible(location,theme){
-    const q=new URLSearchParams(location.search);
-    return location.protocol==='https:'&&location.hostname==='staging.myhelpmap.com'&&theme==='dark'&&q.getAll('owner-dark-preview').length===1&&q.get('owner-dark-preview')==='1'&&q.getAll('mapStyle').length===1&&q.get('mapStyle')==='dark';
+    return location.protocol==='https:'&&location.hostname==='staging.myhelpmap.com'&&theme==='dark';
   }
   function loader(tag,url,integrity){
     return new Promise((resolve,reject)=>{

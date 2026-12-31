@@ -66,7 +66,7 @@ with sync_playwright() as pw:
   ctx.route('**/*',route);page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
   query='' if scenario=='default' else '?owner-dark-preview=1&mapStyle=dark';page.goto(origin+'/web/helpmap/index.html'+query,wait_until='domcontentloaded')
   page.wait_for_function("typeof baseTiles!=='undefined'")
-  if scenario in ('default','production'):
+  if scenario=='production':
    assert not any('owner-dark-preview' in p for _,p in requests if p!='/web/helpmap/index.html');assert page.evaluate('map.hasLayer(baseTiles)')
   elif scenario=='race':
    page.locator('#themeToggle').click();page.wait_for_timeout(2000);assert page.evaluate('map.hasLayer(baseTiles)&&baseTiles._url.includes("alidade_bright")');assert page.locator('#map').get_attribute('data-owner-dark-preview') is None
@@ -77,6 +77,7 @@ with sync_playwright() as pw:
    assert not page.evaluate('map.hasLayer(baseTiles)');assert any(p.endswith('/style.json') for _,p in requests);assert any(p.endswith('/maplibre-gl-csp-worker.js') for _,p in requests);assert 'Stadia Maps' in page.locator('.leaflet-control-attribution').inner_text();assert 'OpenStreetMap' in page.locator('.leaflet-control-attribution').inner_text()
    assert page.locator('.maplibregl-canvas').count()==1;page.locator('#themeToggle').click();page.wait_for_function('map.hasLayer(baseTiles)&&baseTiles._url.includes("alidade_bright")');assert page.locator('.maplibregl-canvas').count()==0
    page.locator('#themeToggle').click();assert page.evaluate('map.hasLayer(baseTiles)&&baseTiles._url.includes("alidade_smooth_dark")');assert 'mapStyle' not in page.url
+   page.wait_for_function("document.getElementById('map').dataset.ownerDarkPreview==='active'",timeout=25000)
   assert not errors, (scenario,errors)
   print('PASS',a.engine,scenario,flush=True);ctx.close()
  browser.close()

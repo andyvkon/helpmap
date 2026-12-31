@@ -54,7 +54,8 @@ assert(index.includes('id="aboutHelpMap" href="./about.html"'));
 assert(!index.includes('<details id="aboutHelpMap">'));
 // Every literal map $() binding must refer to a real template ID. Catch
 // detached controls before their startup exception can prevent loadCoverage.
-const declaredIds=new Set([...index.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
+const card=require(path.join(root,"resource-link.js")).cardTemplate();
+const declaredIds=new Set([...(index+card.toolbar+card.contact).matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
 const referencedIds=[...new Set([...index.matchAll(/\$\(["']([^"']+)["']\)/g)].map(m=>m[1]))];
 assert.deepEqual(referencedIds.filter(id=>!declaredIds.has(id)),[]);
 assert(index.includes('$("helpmapFavoritesShortcut").addEventListener("click",enterFavoritesMap);'));

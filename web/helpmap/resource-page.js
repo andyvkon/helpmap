@@ -3,6 +3,9 @@
   const $=id=>document.getElementById(id), i18n=window.HelpMapI18n, L=window.HelpMapResourceLink;
   const categoryKeys={food:"catFood",medical:"catMedical","free-clinics":"catFreeClinics","medical-financial-assistance":"catMedicalFinancial","health-insurance-enrollment":"catInsuranceEnrollment",legal:"catLegal",jobs:"catJobs",clothing:"catClothing",wic:"catWic","affordable-housing":"catAffordableHousing","rental-assistance":"catRentalAssistance",dental:"catDental",snap:"catSnap",utility:"catUtility",transportation:"catTransportation",education:"catEducation",financial:"catFinancial","tax-preparation":"catTaxPreparation",veterans:"catVeterans",disability:"catDisability",benefits:"catBenefits"};
   const status=$("resourcePageStatus"),article=$("resourcePage");
+  const card=L.cardTemplate({standalone:true,share:true});
+  $("resourceToolbar").innerHTML=card.toolbar;
+  $("resourceLocation").innerHTML=card.contact;
   let resource=null, publicUrl=null;
   function message(node,key){node.dataset.i18n=key;node.textContent=i18n.t(key);}
   function field(parent,key,value,href=null){
@@ -17,13 +20,10 @@
     const r=resource,fields=$("resourceFields"),contact=$("resourceContactFields");fields.replaceChildren();contact.replaceChildren();
     $("resourcePageTitle").textContent=r.title;
     message($("resourceCategory"),categoryKeys[r.category]||"details");
-    const address=L.addressText?.(r)||[r.address,r.city,r.state,r.zip].filter(Boolean).join(", ");
-    if(L.mountNavigation&&$("resourceAddress"))L.mountNavigation($("resourceAddress"),r,i18n);else field(fields,"shareAddress",address);
     if($("resourceDirections"))$("resourceDirections").hidden=true;
     const digits=String(r.phone||"").replace(/\D/g,"");
     const dial=/^(?:1)?[2-9]\d{9}$/.test(digits)?("+1"+digits.slice(-10)):null;
     field(contact,"phone",r.phone,dial?"tel:"+dial:null);contact.hidden=!contact.children.length;
-    window.HelpMapOpeningHours?.mount($("resourceOpeningHours"), r);
     const website=L.safeUrl(r.url),src=L.safeUrl(r.source_url),links=$("resourceLinks");
     if(links){
       links.replaceChildren();
@@ -37,8 +37,7 @@
     }
     field(fields,"reviewDate",r.verification_date);fields.hidden=!fields.children.length;
     const normalized={...r,type:r.category,name:r.title,source:r.source_name,sourceUrl:r.source_url};
-    const favoriteHost=$("resourceFavoriteAction");
-    if(favoriteHost&&!favoriteHost.querySelector("[data-favorite-control]"))window.HelpMapFavorites?.mountAction(favoriteHost,{...normalized,website:r.url},true);
+    card.mount({...normalized,website:r.url},i18n);
     const service=window.HelpMapCostGuidance?.serviceProfile(normalized);
     const p=window.HelpMapCostGuidance?.profile(normalized,v=>window.HelpMapHousingPrograms?.isHud(v)===true);
     const serviceStatus=$("publicServiceStatus");
@@ -52,7 +51,7 @@
         label=document.createElement("span"),icon=document.createElement("span"),explanation=document.createElement("p");
       disclosure.className="service-price-disclosure hm-cost-popover";disclosure.open=disclosureWasOpen;
       message(label,medical?.label||(p?.kind==="program"?p.label:"serviceCostUnknownShort"));
-      icon.className="service-price-question";icon.setAttribute("aria-hidden","true");icon.textContent="?";
+      icon.className="service-price-question";icon.setAttribute("aria-hidden","true");icon.textContent="⌄";
       summary.append(label,icon);message(explanation,medical?.detail||(p?.kind==="program"?p.note:"serviceUnknownDisclosure"));
       const panel=document.createElement("div");panel.className="hm-cost-popover-panel";panel.append(explanation);
       const addLink=(href,key)=>{if(!href)return;const source=document.createElement("a");source.href=href;source.rel="noopener noreferrer";source.target="_blank";source.referrerPolicy="no-referrer";message(source,key);panel.append(source);};

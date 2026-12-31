@@ -60,7 +60,7 @@ assert.match(badge,/is-free/);assert.match(badge,/✓/);assert.match(badge,/serv
 assert.match(detail,/<summary class="hm-service-status is-free">.*✓.*serviceFree/);assert.match(detail,/costFreeApply/);assert.match(detail,/costSnapApplyNote/);
 assert.doesNotMatch(detail,/programCostUnknown/);assert.match(detail,/costNotVerification/);
 const unknown=ctx.costBadge({...snap,fee:20});
-assert.match(unknown,/\? /);assert.match(unknown,/costUnknown/);assert.doesNotMatch(unknown,/is-free/);
+assert.doesNotMatch(unknown,/\? /);assert.match(unknown,/costUnknown/);assert.doesNotMatch(unknown,/is-free/);
 assert.match(ctx.serviceCostStatus({...snap,fee:20},{cost:"programCostUnknown"}),/serviceCostUnknownShort/);assert.doesNotMatch(ctx.serviceCostStatus({...snap,fee:20}),/is-free/);
 console.log("PASS four exact official SNAP source cohorts and actual index badge/details rendering.");
 
@@ -86,7 +86,7 @@ assert.match(ctx.serviceCostStatus(strictHrsa),/medicalIncomeBasedFees/);
 assert.match(ctx.serviceCostStatus(hrsa),/serviceCostUnknownShort/);
 assert.match(ctx.serviceCostStatus(hrsa),/<details class="hm-service-status-info hm-cost-popover hm-detail-popover" id="costGuidance"><summary class="hm-service-status">/);
 assert.match(ctx.serviceCostStatus(strictHrsa),/medicalHrsaAsk/);
-assert.match(ctx.serviceCostStatus(hrsa),/aria-hidden="true">\?/);
+assert.match(ctx.serviceCostStatus(hrsa),/aria-hidden="true">⌄/);
 assert.doesNotMatch(ctx.serviceCostStatus(hrsa),/is-free/);
 assert.match(serviceBadge,/serviceIntakeOnly/);
 assert.match(serviceBadge,/serviceCostEvidence/);

@@ -3,8 +3,8 @@ require('../web/helpmap/owner-dark-preview.js');
 const api=global.HelpMapOwnerDarkPreview;
 const url=(txt)=>new URL(txt);
 const opted=url('https://staging.myhelpmap.com/web/helpmap/?owner-dark-preview=1&mapStyle=dark');
-for(const not of [url('https://myhelpmap.com/?owner-dark-preview=1&mapStyle=dark'),url('http://staging.myhelpmap.com/?owner-dark-preview=1&mapStyle=dark'),url('https://staging.myhelpmap.com/?mapStyle=dark'),url('https://staging.myhelpmap.com/?owner-dark-preview=1&mapStyle=light'),url('https://staging.myhelpmap.com/?owner-dark-preview=1&mapStyle=dark&mapStyle=dark')])assert.equal(api.eligible(not,'dark'),false);
-assert(api.eligible(opted,'dark'));assert(!api.eligible(opted,'light'));
+for(const not of [url('https://myhelpmap.com/?owner-dark-preview=1&mapStyle=dark'),url('http://staging.myhelpmap.com/?owner-dark-preview=1&mapStyle=dark')])assert.equal(api.eligible(not,'dark'),false);
+assert(api.eligible(url('https://staging.myhelpmap.com/'),'dark'));assert(api.eligible(opted,'dark'));assert(!api.eligible(opted,'light'));
 function fixture(opts={}){
  const location=opts.location||opted, events={}, layers=new Set(), calls=[], e={dataset:{}}, p={style:{}}, attr=new Map();let selected=opts.theme||'dark';
  const map={hasLayer:x=>layers.has(x),removeLayer:x=>{layers.delete(x);x.onRemove?.(map);},getPane:()=>p,createPane:()=>p,attributionControl:{addAttribution:a=>attr.set(a,(attr.get(a)||0)+1),removeAttribution:a=>attr.set(a,(attr.get(a)||0)-1)}};

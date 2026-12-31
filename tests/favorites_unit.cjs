@@ -1,8 +1,16 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 let writes=0;const storage=new Map(),handlers={},winHandlers={},elements=[];
-function el(tag='div') {const x={tag,children:[],attrs:{},dataset:{},classes:new Set(),events:{},isConnected:true,textContent:'',append(...nodes){this.children.push(...nodes)},appendChild(n){this.children.push(n)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this.events[k]=fn},classList:{toggle(k,on){if(on)x.classes.add(k);else x.classes.delete(k)}},click(){this.events.click?.()},replaceChildren(){this.children=[]},querySelectorAll(){return[]},focus(){}};elements.push(x);return x;}
+function assertUnavailable(container){
+  const [note,button]=container.children;
+  assert.equal(container.children.length,2);
+  assert.equal(note.attrs.role,"status");
+  assert.equal(button.dataset.favoritePlaceholder,"true");
+  assert.equal(button.disabled,true);
+  assert.equal(button.events.click,undefined);
+}
+function el(tag='div') {const x={tag,children:[],attrs:{},dataset:{},classes:new Set(),events:{},isConnected:true,textContent:'',append(...nodes){this.children.push(...nodes)},appendChild(n){this.children.push(n)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this.events[k]=fn},classList:{toggle(k,on){if(on)x.classes.add(k);else x.classes.delete(k)}},click(){this.events.click?.()},replaceChildren(){this.children=[]},querySelector(){return null},querySelectorAll(){return[]},focus(){}};elements.push(x);return x;}
 const window={location:{hostname:'myhelpmap.com'},HelpMapI18n:{language:'en'},addEventListener(k,fn){(winHandlers[k]??=[]).push(fn)}};
-const document={documentElement:{lang:'en'},createElement:el,getElementById(){return null},addEventListener(k,fn){(handlers[k]??=[]).push(fn)},querySelectorAll(sel){return sel==='[data-favorite-key]'?elements.filter(e=>e.dataset.favoriteKey):sel==='[data-favorite-control]'?elements.filter(e=>e.dataset.favoriteControl):[]}};
+const document={documentElement:{lang:'en'},createElement:el,getElementById(){return null},addEventListener(k,fn){(handlers[k]??=[]).push(fn)},querySelectorAll(sel){return sel==='[data-favorite-key]'?elements.filter(e=>e.dataset.favoriteKey):sel==='[data-favorite-control],[data-favorite-placeholder]'?elements.filter(e=>e.dataset.favoriteControl):[]}};
 const localStorage={getItem(k){return storage.get(k)||null},setItem(k,v){writes++;storage.set(k,v)},removeItem(k){writes++;storage.delete(k)}};
 vm.runInNewContext(fs.readFileSync('web/helpmap/favorites.js','utf8'),{window,document,localStorage,navigator:{languages:['en']},URL,Set,Map});
 const f=window.HelpMapFavorites,key='helpmap.favorites.jobcorps.v1',r={id:7,type:'food',status:'published',name:'Food Bank',address:'123 Private Way',lat:42.4,lng:-87.4,zip:'12345',phone:'5555551234'};
@@ -56,9 +64,9 @@ for(const bad of [{...snap,source:'Unverified directory'},{...snap,sourceUrl:'ht
  {...snap,name:'Personal Name (123 Fixture Rd)'},{...snap,name:'Illinois DHS SNAP application office — Other City (123 Fixture Rd)'},
  {...snap,name:'Illinois DHS SNAP application office — Sample City (123 Fixture Rd) 312-555-0100'},
  {...snap,protected_address:true},{...snap,type:'domestic-violence'},{...snap,state:'TX'},{...snap,city:'Sample City 123'}]){
- const c=el();stage.mountAction(c,bad,true);assert.equal(c.children.length,0);
+ const c=el();stage.mountAction(c,bad,true);assertUnavailable(c);
 }
-const privatePublic=el();f.mountAction(privatePublic,snap,true);assert.equal(privatePublic.children.length,0);
+const privatePublic=el();f.mountAction(privatePublic,snap,true);assertUnavailable(privatePublic);
 console.log('PASS exact IDHS synthetic office suffix minimization, four localized add/remove status strings and 2000ms timer replacement, public denial and nine rejection cases.');
 
 // Exact previous EOIR public organization roster source tuple only.
@@ -71,12 +79,12 @@ for(const legal of [eoir,office]){
   const c=el();stage.mountAction(c,legal,true);assert.equal(c.children.length,3);
   c.children[0].click();assert.deepEqual(JSON.parse(storage.get(key)),[{id:legal.id,name:legal.name,scope:'staging'}]);
   c.children[0].click();assert.equal(storage.has(key),false);
-  const publicC=el();f.mountAction(publicC,legal,true);assert.equal(publicC.children.length,0);
+  const publicC=el();f.mountAction(publicC,legal,true);assertUnavailable(publicC);
 }
 for(const bad of [{...eoir,source:'Generic legal directory'},{...eoir,sourceUrl:'https://www.justice.gov.evil.invalid/eoir/media/1398081/dl?inline='},
  {...eoir,sourceUrl:'https://www.justice.gov/eoir/media/1398081/dl?inline#page=1x'},{...eoir,source_record_id:'fake'},
  {...eoir,name:'Confidential shelter'},{...eoir,name:'Office 312-555-0123'},{...eoir,protected_address:true}]){
- const c=el();stage.mountAction(c,bad,true);assert.equal(c.children.length,0);
+ const c=el();stage.mountAction(c,bad,true);assertUnavailable(c);
 }
 console.log('PASS exact EOIR staging roster legacy/office ID saves, public pending denial, protected/contact/source spoof exclusions.');
 
@@ -90,7 +98,7 @@ const legalHeader=el();stage.mountAction(legalHeader,publicLegal,true);assert.eq
 legalHeader.children[0].click();assert.deepEqual(JSON.parse(storage.get(key)),[{id:91,name:publicLegal.name,scope:'staging'}]);
 legalHeader.children[0].click();assert.equal(storage.has(key),false);
 for(const bad of [{...publicLegal,favorite_public_office:false},{...publicLegal,protected_address:true},{...publicLegal,name:'Confidential legal office'},{...publicLegal,name:'Private residence legal clinic'},{...publicLegal,name:'Clinic 765-555-0111'},{...publicLegal,name:'220 N UNION ST'}]){
- const container=el();stage.mountAction(container,bad,true);assert.equal(container.children.length,0);
+ const container=el();stage.mountAction(container,bad,true);assertUnavailable(container);
 }
-const noPublic=el();f.mountAction(noPublic,publicLegal,true);assert.equal(noPublic.children.length,0);
+const noPublic=el();f.mountAction(noPublic,publicLegal,true);assertUnavailable(noPublic);
 console.log('PASS public legal proof flag, staging-only storage, six protected or unproven negatives and production denial.');

@@ -43,11 +43,12 @@ def main():
     with sync_playwright() as pw:
         browser = getattr(pw,args.engine).launch(**({"executable_path":args.executable} if args.executable else {}))
         for profile in ("desktop","iphone14"):
-            config = {"viewport":{"width":1440,"height":900}} if profile=="desktop" else {
+            config = {"viewport":{"width":1901,"height":1000}} if profile=="desktop" else {
                 k:v for k,v in pw.devices["iPhone 14"].items() if k!="default_browser_type"}
             with browser.new_context(**config, locale="en-US", reduced_motion="reduce", service_workers="block") as ctx:
                 page = ctx.new_page()
                 traffic, errors = [], []
+                education = "empty"
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
                 def state_rows(d):
                     return [{"state":k, "count":v} for k,v in d.items()]
@@ -57,17 +58,32 @@ def main():
                     if u.netloc=="unpkg.com" and u.path.rsplit("/",1)[-1] in PINNED:
                         name=u.path.rsplit("/",1)[-1]
                         return route.fulfill(path=args.leaflet_cache/name,content_type="text/css" if name.endswith(".css") else "application/javascript",headers={"Access-Control-Allow-Origin":"*"})
+                    if u.netloc=="api.zippopotam.us":
+                        return route.fulfill(json={"places":[{"latitude":41.88,"longitude":-87.63}]},
+                            headers={"Access-Control-Allow-Origin":"*"})
                     if u.netloc != HOST:
                         return route.abort()
+                    if u.path.endswith("/census-places/IL.json"):
+                        return route.fulfill(json=[["Chicago city",41.88,-87.63]])
+                    if u.path=="/api/v2/resources/nearby" or (u.path.endswith("/state-coverage") and "state" in q):
+                        assert q.get("category",q.get("categories"))==["education"], q
+                        if education=="error":
+                            return route.fulfill(status=503,body="Unavailable")
+                        rows=[] if education=="empty" else [{"id":123,"category":"education",
+                            "status":"published","address":"123 Fixture Rd","city":"Chicago","state":"IL","zip":"60601",
+                            "title":"Example school","lat":41.88,"lng":-87.63}]
+                        return route.fulfill(json={"total":len(rows),"resources":rows})
                     if u.path=="/api/v2/statistics":
                         return route.fulfill(json={"mapped_resources":TOTAL,"total_resources":TOTAL,"published_resources":TOTAL,
                             "pending_resources":0,"states_and_dc_covered":2,"mapped_breakdown":{
-                            "category":[{"label":"jobs","count":15},{"label":"food","count":85}],
+                            "category":[{"label":"jobs","count":15},{"label":"food","count":82},{"label":"education","count":3}],
                             "state":[{"label":"IL","count":60},{"label":"CA","count":40}]}})
                     if u.path=="/api/v2/resources/state-coverage" and "state" not in q:
                         traffic.append(q)
                         selected=q.get("categories",[])
                         free=q.get("service_cost")==["free"]
+                        if selected==["education"]:
+                            return route.fulfill(json={"states":state_rows({} if education=="empty" else FREE)})
                         if selected==["jobs"]:
                             if free:
                                 return route.fulfill(json={"states":state_rows(FREE),"service_cost":["free"],
@@ -116,6 +132,76 @@ def main():
                 if args.screenshots:
                     page.screenshot(path=args.screenshots/f"{args.engine}-{profile}-warm-national-counter.png",scale="css")
                 print(f"PASS {args.engine} {profile}: nationwide Jobs All=15, Free=3, cached All=15; no new summary request")
+                page.set_default_timeout(6000)
+                page.evaluate("document.getElementById('stagingHistoryBadge').hidden=false")
+                def box(selector):
+                    return page.locator(selector).bounding_box()
+                badge=box("#stagingHistoryBadge")
+                for selector in ("#locateBtn","#themeToggle"):
+                    control=box(selector)
+                    assert any(a[axis]+a[size]+4<=b[axis] for a,b in ((badge,control),(control,badge))
+                               for axis,size in (("x","width"),("y","height"))), (badge,control)
+                page.evaluate("document.getElementById('stagingHistoryBadge').hidden=true")
+                page.locator('[data-type="education"]').click()
+                count=page.locator("#count")
+                find=page.locator("#findResources")
+                expect(count).to_have_text("0")
+                expect(page.locator("#categoryNationalOverview")).to_be_hidden()
+                education="ready"
+                find.click()
+                expect(count).to_have_text("3")
+                expect(page.locator(".hm-state-bubble")).to_have_count(2)
+                page.locator("#stateInput").fill("Illinois")
+                find.click()
+                expect(count).to_have_text("1")
+                expect(page.locator("#resourceList")).to_contain_text("Example school")
+                assert page.evaluate("clusters.getLayers().length===1")
+                page.locator(".resource-item").click()
+                expect(page.locator("#favoriteAction button")).to_be_enabled()
+                expect(page.locator("#detailShare")).to_be_enabled()
+                expect(page.locator('#detailAddress .hm-map-actions a[href^="https://www.google.com/maps/"]')).to_have_count(1)
+                expect(page.locator('#detailAddress .hm-map-actions a[href^="https://maps.apple.com/"]')).to_have_count(1)
+                page.locator("#detailAddress .hm-address-text").click()
+                expect(page.locator("#detailAddress dialog")).to_be_visible()
+                page.locator(".hm-navigation-cancel").click()
+                page.locator(".detail-back").click()
+                expect(count).to_have_text("1")
+                page.locator("#searchCity").fill("Chicago")
+                find.click()
+                page.wait_for_function("searchMode==='city' && searchState==='ready'")
+                expect(count).to_have_text("1")
+                page.locator("#zipSearchToggle").click()
+                page.locator("#search").fill("60601")
+                find.click()
+                page.wait_for_function("searchMode==='zip' && searchState==='ready'")
+                expect(count).to_have_text("1")
+                education="empty"
+                find.click()
+                expect(count).to_have_text("0")
+                expect(page.locator(".resource-item")).to_have_count(0)
+                education="error"
+                find.click()
+                page.wait_for_function("searchState==='error'")
+                expect(count).to_have_text("—")
+                education="ready"
+                page.locator("#categoryStatesDetails summary").click()
+                page.locator('#categoryStateList [data-state="IL"]').click()
+                expect(page.locator("#stateInput")).to_have_value("Illinois")
+                find.click()
+                page.wait_for_function("searchMode==='state' && searchState==='ready'")
+                page.locator("#categoryNationalOverview").click()
+                expect(count).to_have_text("3")
+                if page.locator("#resourceSidebar").get_attribute("data-drawer-position")=="peek":
+                    page.locator("#sidebarToggle").click()
+                page.locator("#zipSearchToggle").click()
+                page.locator("#search").fill("60601")
+                page.locator("#clearSearch").click()
+                find.click()
+                expect(count).to_have_text("3")
+                page.locator("#resetFilters").click()
+                expect(count).to_have_text("100")
+                assert not errors,errors
+                print(f"PASS {profile} Education national, state, city, ZIP, empty, error, clear, reset and controls")
         browser.close()
 
 if __name__=="__main__":

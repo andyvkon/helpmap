@@ -76,14 +76,16 @@
       if(!text){value.dataset.i18n="mapAddressUnavailable";value.textContent=i18n.t("mapAddressUnavailable");}
       host.append(value);
       const actions=document.createElement("div");actions.className="hm-map-actions";
-      for(const [key,short] of [["mapGoogle","mapGoogleShort"],["mapApple","mapAppleShort"]]){
+      const reasonId="hm-direction-reason-"+(++navigationSequence);
+      for(const [kind,key,short] of [["google","mapGoogle","mapGoogleShort"],["apple","mapApple","mapAppleShort"]]){
         const button=document.createElement("button");button.type="button";button.disabled=true;
         const reason=checking?"mapActionsChecking":"mapActionsUnavailable";
-        button.className="hm-map-action hm-card-action-unavailable";button.dataset.i18nTitle=reason;button.title=i18n.t(reason);
+        button.setAttribute("aria-describedby",reasonId);
+        button.className="hm-map-action hm-map-"+kind+" hm-card-action-unavailable";button.dataset.i18nTitle=reason;button.title=i18n.t(reason);
         button.dataset.i18nLabel=key;button.setAttribute("aria-label",i18n.t(key));
         button.dataset.i18n=short;button.textContent=i18n.t(short);actions.append(button);
       }
-      const note=document.createElement("p");note.className="hm-map-action-note";note.dataset.i18n=checking?"mapActionsChecking":"mapActionsUnavailable";note.textContent=i18n.t(note.dataset.i18n);note.setAttribute("role","status");
+      const note=document.createElement("p");note.id=reasonId;note.className="hm-map-action-note";note.dataset.i18n=checking?"mapActionsChecking":"mapActionsUnavailable";note.textContent=i18n.t(note.dataset.i18n);note.setAttribute("role","status");
       host.append(actions,note);return;
     }
     const secure=(a,url)=>{a.href=url;a.target='_self';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';};
@@ -235,6 +237,42 @@
   async function shareDraftProviderOrCopy(resource,proof,nav,hudEntry=null){
     return shareUrlOrCopy(draftProviderUrl(resource,proof,hudEntry),nav);
   }
-  const api=Object.freeze({eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof,draftProviderUrl,shareDraftProviderOrCopy,rememberReturn,clearReturn,takeReturn,returnFragment,publicPadsIdentity,applicationHref});
+  // Both detail entry points use the same slots. No provider text enters the template.
+  function cardTemplate({standalone=false,share=false,checking=false}={}){
+    const prefix=standalone?"resource":"detail";
+    const label=share?(standalone||root.location.hostname!=="staging.myhelpmap.com"?"shareResource":"shareStagingResource"):
+      checking?"shareCheckingShort":"shareUnavailableShort";
+    const favorite=standalone?"resourceFavoriteAction":"favoriteAction";
+    const toolbar=`<div class="detail-toolbar ${standalone?"public-resource-toolbar":""}">
+      ${standalone?"":'<button class="detail-back hm-nav-link hm-nav-back" type="button" data-i18n="back">← Back to map</button>'}
+      <div class="${standalone?"public-resource-actions":"detail-toolbar-actions"}">
+        <div class="detail-share-action"><button type="button" id="${prefix}Share" class="${standalone?"public-resource-share":"detail-share-btn"}"
+          data-i18n-label="${label}" data-i18n-title="${label}" aria-describedby="${prefix}ShareStatus" ${share?"":"disabled"}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3m-4 4 4-4 4 4M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9"/></svg></button></div>
+        <div id="${favorite}"></div>
+      </div>
+      <div class="detail-action-messages" id="${prefix}ActionMessages">
+        <p class="detail-share-status hm-card-action-note" id="${prefix}ShareStatus" role="status" aria-live="polite" ${share?"":'data-i18n="'+label+'"'}></p>
+      </div>
+    </div>`;
+    const contact=`<section id="${prefix}Address" class="hm-address-block" hidden></section><div id="${prefix}OpeningHours"></div>`;
+    function mount(record,i18n,onNavigate=null){
+      const get=id=>document.getElementById(id);
+      mountNavigation(get(prefix+"Address"),record,i18n,null,null,onNavigate,checking);
+      const hours=get(prefix+"OpeningHours");
+      const schedule=root.HelpMapOpeningHours, now=new Date();
+      const status=schedule?.profile(record,now).status;
+      hours.hidden=true;
+      hours.replaceChildren();
+      if(status==="hoursOpenScheduled" || status==="hoursClosedScheduled"){
+        schedule.mount(hours,record,now);
+      }
+      const host=get(favorite);
+      if(!host.querySelector("[data-favorite-control]"))root.HelpMapFavorites?.mountAction(host,record,true);
+      i18n.updateText(get(prefix+"Share").closest(".detail-toolbar"));
+    }
+    return {toolbar,contact,mount};
+  }
+  const api=Object.freeze({cardTemplate,eligible,path,readId,safeUrl,publicUrl,shareOrCopy,addressText,navigation,mountNavigation,draftNavigationProof,draftProviderUrl,shareDraftProviderOrCopy,rememberReturn,clearReturn,takeReturn,returnFragment,publicPadsIdentity,applicationHref});
   if(typeof module==="object"&&module.exports)module.exports=api;else root.HelpMapResourceLink=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

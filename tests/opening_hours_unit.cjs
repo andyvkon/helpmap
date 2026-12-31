@@ -85,9 +85,11 @@ const index=fs.readFileSync(require.resolve("../web/helpmap/index.html"),"utf8")
 const resource=fs.readFileSync(require.resolve("../web/helpmap/resource.html"),"utf8");
 const rjs=fs.readFileSync(require.resolve("../web/helpmap/resource-page.js"),"utf8");
 const i18n=fs.readFileSync(require.resolve("../web/helpmap/i18n.js"),"utf8");
-assert.ok(index.includes('HelpMapOpeningHours?.mount($("detailOpeningHours"), r)'));
-assert.ok(resource.includes('id="resourceOpeningHours"'));
-assert.ok(rjs.includes('HelpMapOpeningHours?.mount($("resourceOpeningHours"), r)'));
+const template=require("../web/helpmap/resource-link.js").cardTemplate;
+assert.ok(index.includes("card.mount(r,i18n,rememberNavigation)"));
+assert.ok(template().contact.includes('id="detailOpeningHours"'));
+assert.ok(template({standalone:true}).contact.includes('id="resourceOpeningHours"'));
+assert.ok(rjs.includes("card.mount("));
 assert.ok(!rjs.includes('field(fields,"hours",r.working_hours)'));
 for(const k of ["hoursStatusUnknown","hoursReportedUnconfirmed","hoursSourceReported","hoursOpenScheduled","hoursClosedScheduled","hoursHolidayNote"]){
  const line=i18n.split("\n").find(l=>l.trim().startsWith(k+":"));

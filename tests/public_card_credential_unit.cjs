@@ -18,6 +18,6 @@ async function options(origin,query='?id=7'){
   assert.deepEqual(await options(origin),[{url:'/api/v2/resources/public-detail/7',cache:'no-store',credentials,referrerPolicy:'no-referrer'}]);
  }
  for(const q of ['?id=7&id=8','?id=0','?id=abc','?id=9007199254740993'])assert.deepEqual(await options('https://staging.myhelpmap.com',q),[]);
- assert.match(markup,/resource-page\.js\?v=20261230-staging-perimeter/);
+ assert.match(markup,/resource-page\.js\?v=shared-card2/);
  console.log('PASS exact public-card credentials: six origins, four invalid IDs, same-origin only and no explicit auth header, public production omit, cache marker.');
 })().catch(e=>{console.error(e);process.exitCode=1});

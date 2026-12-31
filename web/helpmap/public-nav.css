@@ -101,6 +101,7 @@
   }
   html[data-hm-theme="light"] .hm-nav-link:focus-visible {box-shadow:none;}
 
+  html[data-hm-page="map"][data-hm-theme="light"] {--hm-surface:#edf3f5;--hm-paper:#e6eef1;}
   /* Keep Nearby in its existing desktop map corner (sidebar owns the right).
      Phones: directly below Nearby on the upper right. One actual button. */
   .hm-map-quick-controls {
@@ -271,14 +272,14 @@
     color:#244765;background:#dce9f3;box-shadow:inset 0 0 0 1px #5d7d98;
   }
   html[data-hm-page="map"][data-hm-theme="light"] #resourceSidebar .category-btn.active {
-    color:#173e63;background:#d3e4f2;box-shadow:inset 3px 0 0 #497191,inset 0 0 0 1.5px #497191;
+    color:#103757;background:#bbd9ed;box-shadow:inset 5px 0 #215679,inset 0 0 0 2px #215679;
   }
   html[data-hm-page="map"][data-hm-theme="light"] #resourceSidebar .cat-icon {background:#cbdce9;}
   html[data-hm-page="map"][data-hm-theme="light"] #findResources {
-    color:#173e63;background:#cfe0ee;box-shadow:inset 0 0 0 1px #5d7d98;
+    color:#fff;background:#245579;box-shadow:inset 0 0 0 1px #183e5b;
   }
   html[data-hm-page="map"][data-hm-theme="light"] #findResources:hover {
-    color:#173e63;background:#c0d7e9;
+    color:#fff;background:#193e5d;
   }
   html[data-hm-page="map"][data-hm-theme="light"] #findResources:disabled {
     color:#4a6274;background:#e8eef2;opacity:1;cursor:default;

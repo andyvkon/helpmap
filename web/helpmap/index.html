@@ -672,7 +672,7 @@
     .category-btn:hover { transform: translateY(-1px); background: rgba(255,255,255,.085); }
     .category-btn.active {
       background: linear-gradient(180deg, rgba(90,143,255,.28), rgba(47,109,246,.18));
-      box-shadow: inset 0 0 0 1px rgba(90,143,255,.22);
+      box-shadow: inset 5px 0 #a4ccff, inset 0 0 0 2px #8ebfff;
     }
 
     .housing-subcategories[hidden] { display: none; }
@@ -983,6 +983,10 @@
     @media(prefers-reduced-motion:reduce) { .hm-map-loading::after,.hm-drawer-loading::after { animation:none; border-top-color:#e8f4ff; } }
     #lifeScenarios[hidden] { display:none!important; }
 
+    @media (min-width:821px) {
+      .hm-map-quick-controls .staging-history-badge { position:static; max-width:100%; }
+    }
+    .housing-subcategories button[hidden], #nationalOverview[hidden], #categoryNationalOverview[hidden] {display:none;}
     .locate-btn {
       position: absolute;
       left: 18px;
@@ -1236,7 +1240,7 @@
   
   <link rel="stylesheet" href="./opening-hours.css?v=20261223-hours">
   <link rel="stylesheet" href="./detail-blocks.css?v=20261230-card-availability1">
-<link rel="stylesheet" href="/web/helpmap/public-nav.css?v=20261230-public-about-spacing1">
+<link rel="stylesheet" href="/web/helpmap/public-nav.css?v=map-controls2">
 </head>
 <body>
   <a class="skip-to-results" id="skipToResults" data-i18n="skip" href="#resultsHeading">Skip to search results</a>
@@ -1733,6 +1737,12 @@
   <div id="mapStatus" class="map-status hidden" role="status"></div>
   <div id="mapLoading" class="hm-map-loading" role="status" aria-live="polite" hidden><span class="visually-hidden" data-i18n="mapLoadStatus">Loading resources…</span></div>
   <div class="hm-map-quick-controls">
+  <div class="staging-history-badge" id="stagingHistoryBadge" hidden>
+    <button type="button" class="staging-history-toggle" id="stagingHistoryToggle" aria-controls="stagingToast" aria-expanded="false">
+      <span aria-hidden="true">✓</span><span>Updates</span><span id="stagingHistoryToggleCount" class="staging-history-toggle-count"></span>
+    </button>
+    <button type="button" class="staging-history-dismiss" id="stagingHistoryDismiss" aria-label="Dismiss updates until reload">×</button>
+  </div>
   <button class="locate-btn" id="locateBtn" data-i18n-label="nearMeLabel" type="button" aria-label="Nearby Help, 15-mile radius" aria-controls="nearMeRecovery"><span aria-hidden="true">◎</span><span data-i18n="nearMeButton">Nearby Help</span></button>
     <button type="button" id="themeToggle" class="hm-theme-toggle" aria-label="Switch to light theme">
       <svg class="hm-theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.25"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
@@ -1756,7 +1766,7 @@
   
   <script src="./cost-guidance.js?v=20261229-free116"></script>
   <script src="./opening-hours.js?v=20261230-placeholder1"></script>
-  <script src="./resource-link.js?v=20261230-card-availability1"></script>
+  <script src="./resource-link.js?v=shared-card2"></script>
   <script src="./favorites.js?v=20261230-card-availability1"></script>
   <script src="./feedback.js?v=20261223-r02"></script>
   <script src="./aggregate-analytics.js?v=20261223-near-me" defer></script>
@@ -1865,31 +1875,39 @@
         attribution: '&copy; <a href="https://stadiamaps.com/attribution/" target="_blank" rel="noopener">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' 
       }
     ).addTo(map);
-    // Owner preview is explicit, Staging-only and never part of normal map loading.
-    let ownerDarkPreview=null,ownerDarkPreviewDisarmed=false;
-    const ownerDarkPreviewEligible=()=>{
-      const q=new URLSearchParams(location.search);
-      return location.hostname==="staging.myhelpmap.com"&&location.protocol==="https:"&&selectedBasemap==="dark"&&
-        q.getAll("owner-dark-preview").length===1&&q.get("owner-dark-preview")==="1"&&
-        q.getAll("mapStyle").length===1&&q.get("mapStyle")==="dark";
-    };
-    if(ownerDarkPreviewEligible()){
-      const optional=document.createElement("script");
-      optional.src="./owner-dark-preview.js?v=20261230-owner-dark1";
-      optional.onload=()=>{
-        if(ownerDarkPreviewDisarmed||!ownerDarkPreviewEligible()||!window.HelpMapOwnerDarkPreview)return;
+    // Retain the raster until the staging vector layer has finished loading.
+    let ownerDarkPreview=null, ownerScriptPending=false;
+    function syncOwnerDark(){
+      if(location.hostname!=="staging.myhelpmap.com" || location.protocol!=="https:")return;
+      if(selectedBasemap!=="dark"){
+        ownerDarkPreview?.stop();
+        ownerDarkPreview=null;
+        return;
+      }
+      if(ownerDarkPreview || ownerScriptPending)return;
+      if(window.HelpMapOwnerDarkPreview){
         ownerDarkPreview=window.HelpMapOwnerDarkPreview.create({map,raster:baseTiles,mapElement:mapContainer,theme:()=>selectedBasemap});
         ownerDarkPreview.start();
+        return;
+      }
+      const optional=document.createElement("script");
+      optional.src="./owner-dark-preview.js?v=staging-dark2";
+      ownerScriptPending=true;
+      optional.onerror=()=>{ownerScriptPending=false;};
+      optional.onload=()=>{
+        ownerScriptPending=false;
+        if(window.HelpMapOwnerDarkPreview)syncOwnerDark();
       };
       document.head.appendChild(optional);
     }
+    syncOwnerDark();
     function applyTheme(next,{persist=false}={}){
       if(!validBasemap(next))return;
-      if(persist||next!=="dark"){ownerDarkPreviewDisarmed=true;ownerDarkPreview?.stop();}
       if(next!==selectedBasemap){
         selectedBasemap=next;
         syncThemeControls();
         baseTiles.setUrl(basemapURL(next));
+        syncOwnerDark();
         searchFootprint?.eachLayer(layer => { const kind=layer.options.className; if (kind === "hm-search-radius-outline" || kind === "hm-search-center-point") layer.setStyle({color:footprintStroke(kind)}); });
       }
       if(persist){
@@ -2314,7 +2332,7 @@
     function costBadge(r) {
       const service=window.HelpMapCostGuidance?.serviceProfile(r);
       if(service?.free)return '<span class="hm-cost-badge is-free"><span aria-hidden="true">✓ </span><span data-i18n="'+service.label+'"></span> · <span data-i18n="'+(service.scope||"serviceCostScope")+'"></span></span>';
-      return '<span class="hm-cost-badge"><span aria-hidden="true">? </span><span data-i18n="costUnknown"></span></span>';
+      return '<span class="hm-cost-badge"><span data-i18n="costUnknown"></span></span>';
     }
     function serviceCostStatus(r, program = null) {
       const service=window.HelpMapCostGuidance?.serviceProfile(r);
@@ -2327,7 +2345,7 @@
       const url=window.HelpMapResourceLink?.safeUrl?.(medical?.href||policy.href||service?.href||program?.link||r.website||r.sourceUrl);
       const linkLabel=service?.free||medical?.href||policy.href||program?.link?"costOfficialPolicy":"costConfirmProvider";
       return '<details class="hm-service-status-info hm-cost-popover hm-detail-popover" id="costGuidance"><summary class="hm-service-status'+(service?.free?' is-free':'')+'">'+
-        (service?.free?'<span aria-hidden="true">✓ </span>':'')+'<span data-i18n="'+label+'"></span><span class="hm-question" aria-hidden="true">?</span></summary>'+
+        (service?.free?'<span aria-hidden="true">✓ </span>':'')+'<span data-i18n="'+label+'"></span><span class="hm-question" aria-hidden="true">⌄</span></summary>'+
         '<div class="hm-service-status-explanation hm-cost-popover-panel"><span data-i18n="'+note+'"></span>'+
         (policy.kind==="program"&&policy.label!==label?'<p data-i18n="'+policy.label+'"></p>':'')+
         (policy.kind==="program"&&policy.note!==note?'<p data-i18n="'+policy.note+'"></p>':'')+
@@ -2449,6 +2467,10 @@
     function updateAreaLabel() {
       // Preserve the distinct privacy/radius explanation for consented Near Me;
       // the normal state/city/ZIP mode is already explicit in the search form.
+      const filtered=selectedCategories.length || selectedServiceCosts.length;
+      const regional=Boolean(searchMode && searchMode!=="overview");
+      $("categoryNationalOverview").hidden=!(regional && filtered);
+      $("nationalOverview").hidden=!regional || Boolean(filtered);
       $("searchModeNote").textContent=searchMode==="near-me"?t("modeNearMe"):"";
       if (searchMode === "state") { areaLabelEl.textContent = stateDisplayName(selectedState); }
       else if (searchMode === "overview") { areaLabelEl.textContent = t("resultNationwide"); }
@@ -2664,15 +2686,10 @@
       const publicPath=window.HelpMapResourceLink?.eligible?.(r)?window.HelpMapResourceLink.path?.(r.id):null;
       const shareUrl=window.HelpMapResourceLink?.publicUrl?.(r,location.origin);
       const stagingShare=location.hostname==="staging.myhelpmap.com";
-      const shareLabel=stagingShare?"shareStagingResource":"shareResource";
       const canOfferProviderShare=STAGING_PREVIEW&&r.status==="draft";
       let providerProof=null, providerHudEntry=null;
       const rememberNavigation=(record,hud)=>window.HelpMapResourceLink?.rememberReturn?.(record,hud);
-      const detailShare=`<div class="detail-share-action">
-        <button id="detailShare" class="detail-share-btn" type="button" data-i18n-label="${shareUrl?shareLabel:canOfferProviderShare?"shareCheckingShort":"shareUnavailableShort"}" data-i18n-title="${shareUrl?shareLabel:canOfferProviderShare?"shareCheckingShort":"shareUnavailableShort"}" ${shareUrl?"":"disabled"}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3m-4 4 4-4 4 4M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9"/></svg>
-        </button>
-      </div>`;
+      const card=window.HelpMapResourceLink.cardTemplate({share:Boolean(shareUrl),checking:canOfferProviderShare});
       const shareManual=(shareUrl||canOfferProviderShare)?`<div class="detail-share-manual" id="detailShareManual" hidden>
         <label for="detailShareInput" data-i18n="${shareUrl?(stagingShare?"shareStagingLink":"sharePublicLink"):"shareProviderWebsite"}"></label>
         <input id="detailShareInput" type="text" readonly />
@@ -2680,11 +2697,7 @@
       </div>`:"";
       const shareLink=publicPath?'<div class="detail-row"><a class="detail-value" href="'+escapeAttr(publicPath)+'" data-i18n="shareOpenPage"></a></div>':"";
       detailCardEl.innerHTML = `
-        <div class="detail-toolbar">
-          <button class="detail-back hm-nav-link hm-nav-back" type="button" onclick="closeDetail()" data-i18n="back">← Back to map</button>
-          <div class="detail-toolbar-actions">${detailShare}<div id="favoriteAction"></div></div>
-          <div class="detail-action-messages" id="detailActionMessages">${detailShare?'<p class="detail-share-status hm-card-action-note" id="detailShareStatus" role="status" aria-live="polite" '+(shareUrl?'':'data-i18n="'+(canOfferProviderShare?'shareCheckingShort':'shareUnavailableShort')+'"')+'></p>':""}</div>
-        </div>
+        ${card.toolbar}
         <div class="hm-detail-body">
         ${shareManual}
         <h2 id="resourceDetailTitle" tabindex="-1">${escapeHtml(r.name)}</h2>
@@ -2694,8 +2707,7 @@
         </section>
         <section class="hm-program-card" id="housingProgramCard" aria-label="Program" data-i18n-label="programLabel"></section>
         <section class="hm-detail-block hm-contact-block">
-          <section id="detailAddress" class="hm-address-block detail-row"><div class="hm-address-label" data-i18n="shareAddress">Address</div><span class="hm-address-text">${escapeHtml(window.HelpMapResourceLink?.addressText(r)||[r.address,r.city,r.state,r.zip].filter(Boolean).join(", "))}</span></section>
-          <div id="detailOpeningHours"></div>
+          ${card.contact}
           ${phone}
         </section>
         ${safeUrl && safeUrl===sourceUrl ? '<div class="detail-links-row hm-detail-block"><div class="detail-row"><div class="detail-label" data-i18n="websiteSource"></div><div class="detail-value">'+sourceValue+'</div></div></div>' : (website||source?'<div class="detail-links-row hm-detail-block">'+website+source+'</div>':'')}
@@ -2715,8 +2727,8 @@
         const status=$("detailShareStatus");if(status){if(available){delete status.dataset.i18n;status.textContent="";}else{status.dataset.i18n="shareUnavailableShort";status.textContent=t("shareUnavailableShort");}}
 
       };
-      window.HelpMapResourceLink?.mountNavigation?.($("detailAddress"),r,i18n,null,null,rememberNavigation,canOfferProviderShare);
-      window.HelpMapOpeningHours?.mount($("detailOpeningHours"), r);
+      detailCardEl.querySelector(".detail-back").addEventListener("click",()=>closeDetail());
+      card.mount(r,i18n,rememberNavigation);
       i18n.updateText(detailCardEl);
       const housingProgram = $("housingProgramCard");
       drawHousingProgram(r, null, housingProgram);
@@ -2761,7 +2773,6 @@
         }).catch(()=>{const host=$("detailAddress");if(detailProgramRequest===programRequest&&host?.isConnected){window.HelpMapResourceLink?.mountNavigation?.(host,r,i18n,null,null,rememberNavigation);setProviderShare(false);}});
       }
       bindDetailPopover(detailCardEl.querySelector(".hm-review-info"));
-      window.HelpMapFavorites?.mountAction($("favoriteAction"), r, true);
       const shareButton=$("detailShare");
       if(shareButton&&(shareUrl||canOfferProviderShare)){
         const status=$("detailShareStatus"), manual=$("detailShareManual"), input=$("detailShareInput");
@@ -3035,6 +3046,7 @@
         clearLifeScenario();
         if(key==="medical"){
           const group=activeMedicalAccess();
+          if(group.length>1)$("medicalAccessModels").open=true;
           setCategories(multiCategoryMode?
             group.every(value=>selectedCategories.includes(value))?selectedCategories.filter(value=>!medicalAccessCategories.includes(value)):[...selectedCategories,...group]
             :group);
@@ -3165,6 +3177,9 @@
       // Keep submitted category/cost filters and use only bounded state counts,
       // not a nationwide point download or a device-location lookup.
       if (!query && (!byCity || (!state && !stateInput.value.trim()))) {
+        // A deliberate retry should not replay a cached empty summary.
+        const key=categoryCacheKey();
+        if(stateSummaryCache.get(key)?.counts.size===0)stateSummaryCache.delete(key);
         await showNationalOverview(true);
         return;
       }
@@ -3834,8 +3849,7 @@
       $("retryCategoryCoverage").hidden = panel.hidden || !categoryCoverageFailed;
       list.replaceChildren();
       if (panel.hidden) return;
-      // Nationwide view is also useful before the coverage response arrives.
-      $("categoryNationalOverview").disabled = categoryStateCounts !== null && !categoryStateCounts.size;
+
       if (!categoryStateCounts) {
         meta.textContent = t(categoryCoverageFailed ? (categoryCoverageBusy?"mapBusy":"coverageUnavailable") : "coverageLoading");
         return;
@@ -3862,6 +3876,14 @@
     }
     async function openStateResults(code, offset=0, jump=false) {
       if (!Object.hasOwn(STATE_ANCHORS,code)) return;
+      // A state chosen from a bubble or coverage list replaces earlier form geography.
+      if(jump){
+        if(locationMode!=="city")setLocationMode(true);
+        searchEl.value=cityEl.value="";
+        stateEl.value=code;
+        stateInput.value=stateDisplayName(code);
+        updateCityModeControls();
+      }
       resetSearch();
       selectedState = code; stateOffset = offset; searchMode = "state"; searchState = "loading";
       setLocalCounts(null);
@@ -4225,7 +4247,7 @@
     }
     $("nationalOverview").addEventListener("click",()=>showNationalOverview());
     $("categoryNationalOverview").addEventListener("click",()=>{
-      $("nationalOverview").click();
+      showNationalOverview(true);
       // On narrow screens the drawer obscures much of the nationwide map.
       if (mobileDrawerQuery.matches) setDrawerCollapsed(true, true);
     });
@@ -4746,12 +4768,7 @@
   </script>
 
 
-  <div class="staging-history-badge" id="stagingHistoryBadge" hidden>
-    <button type="button" class="staging-history-toggle" id="stagingHistoryToggle" aria-controls="stagingToast" aria-expanded="false">
-      <span aria-hidden="true">✓</span><span>Updates</span><span id="stagingHistoryToggleCount" class="staging-history-toggle-count"></span>
-    </button>
-    <button type="button" class="staging-history-dismiss" id="stagingHistoryDismiss" aria-label="Dismiss updates until reload">×</button>
-  </div>
+
   <aside class="staging-toast" id="stagingToast" aria-label="Staging update history" hidden>
     <div class="staging-toast-head">
       <button class="staging-toast-collapse" id="stagingToastCollapse" type="button" aria-controls="stagingToast" aria-expanded="false" aria-labelledby="stagingToastHeading stagingHistoryTitle stagingToastCollapseLabel">
