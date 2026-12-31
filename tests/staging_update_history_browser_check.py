@@ -9,7 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 source = (ROOT / "web/helpmap/index.html").read_text(encoding="utf-8")
 styles = re.search(r"<style>(.*?)</style>", source, re.S).group(1)
 assert 'id="stagingUpdates"' not in source
-widget = source[source.index('  <div class="staging-history-badge"'):source.index("</body>")]
+# Extract only the badge, panel and their script. The badge now lives beside
+# Nearby Help, while the fixture supplies its own hit-test target for the map.
+badge_markup = re.search(r'<div class="staging-history-badge"[^>]*>.*?</div>', source, re.S).group()
+widget = badge_markup + source[source.index('  <aside class="staging-toast"'):source.index("</body>")]
 fixture = "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><style>" + styles + "</style></head><body>" + widget + "</body></html>"
 drawer_markup = """<main class="map-page"><button id="mapControl" style="position:absolute;top:10px;right:10px;z-index:900">Near Me</button><section class="sidebar is-collapsed" id="resourceSidebar" data-drawer-position="peek"><div class="title-row"><h1>HelpMap</h1><button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Expand menu">▲</button></div></section></main>"""
 drawer_fixture = fixture.replace("<body>","<body>"+drawer_markup,1)

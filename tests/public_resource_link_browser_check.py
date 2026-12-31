@@ -1,4 +1,5 @@
 """Hosted Chromium: public deep link, privacy, print and unavailable records."""
+from datetime import datetime, timezone
 import tempfile
 import json
 import os
@@ -155,8 +156,9 @@ def main():
                         star.click();expect(star).to_have_attribute('aria-pressed','false')
                         page.reload();expect(star).to_have_attribute('aria-pressed','false')
                         assert page.evaluate("JSON.parse(localStorage.getItem('helpmap.favorites.jobcorps.v1') || '[]')")==[]
-                        expect(page.locator("#resourceOpeningHours .hm-hours-text")).to_have_text("Mon–Fri 9 am–5 pm; confirm holiday hours")
-                        expect(page.locator("#resourceOpeningHours .hm-hours-status")).to_have_text("Reported hours · confirm")
+                        expect(page.locator("#resourceOpeningHours")).to_have_count(1)
+                        expect(page.locator("#resourceOpeningHours")).to_be_hidden()
+                        expect(page.locator("#resourceOpeningHours")).to_be_empty()
                         expect(page.locator("#publicServiceStatus")).to_contain_text("Free")
                         expect(page.locator("#resourceServiceCost")).to_be_visible()
                         expect(page.locator("#resourceServiceCost")).to_contain_text("Food from this program is free.")
@@ -216,6 +218,36 @@ def main():
                         dest=Path(os.environ["HELPMAP_QA_SCREENSHOTS"])
                         page.screenshot(path=str(dest/("food-free-synthetic-public-detail.png" if is_food else "wioa-funding-synthetic-public-detail.png")),full_page=True)
                     page.locator("#helpmapLanguage").select_option("es")
+                # The public API currently returns raw hours only. Extend the
+                # real fixture response to exercise confirmed schedule rendering.
+                page.clock.set_fixed_time(datetime(2026, 1, 5, 16, tzinfo=timezone.utc))
+                hours_endpoint=base+f"/api/v2/resources/public-detail/{food}"
+                def confirmed_hours(route):
+                    response=route.fetch()
+                    assert response.ok
+                    record=response.json()
+                    assert record["working_hours"]=="Mon–Fri 9 am–5 pm; confirm holiday hours"
+                    assert "operating_hours" not in record
+                    record["operating_hours"]={
+                        "basis":"source-confirmed","timezone":"America/Chicago",
+                        "valid_from":"2026-01-01","valid_through":"2026-01-31",
+                        "exceptions_confirmed_from":"2026-01-01","exceptions_confirmed_through":"2026-01-31",
+                        "weekly":[[[540,1020]] for _ in range(5)]+[[],[]],"exceptions":{},
+                    }
+                    route.fulfill(response=response,json=record)
+
+                page.route(hours_endpoint,confirmed_hours)
+                try:
+                    page.goto(base+f"/web/helpmap/resource.html?id={food}")
+                    page.locator("#helpmapLanguage").select_option("en")
+                    hours=page.locator("#resourceAddress + #resourceOpeningHours")
+                    expect(hours).to_be_visible()
+                    expect(hours.locator(".hm-hours-status")).to_have_text("Open by schedule")
+                    expect(hours.locator(".hm-hours-text")).to_have_text("Mon–Fri 9 am–5 pm; confirm holiday hours")
+                    page.locator("#helpmapLanguage").select_option("es")
+                    expect(hours.locator(".hm-hours-status")).to_have_text("Abierto según horario")
+                finally:
+                    page.unroute(hours_endpoint,confirmed_hours)
                 assert all(u.startswith(base+"/") or u in allowed_external for u in calls),calls
                 for rid in (draft,shelter,999999999):
                     page.goto(base+f"/web/helpmap/resource.html?id={rid}")
