@@ -134,6 +134,12 @@
     .hm-map-quick-controls {left:10px;right:auto;top:auto;bottom:22px;align-items:flex-start;}
     .hm-near-me-recovery {bottom:126px;}
   }
+  @media(max-width:820px), (max-width:950px) and (max-height:500px) and (orientation:landscape) {
+    /* The fixed Updates child must escape the quick-control stacking context. */
+    .hm-map-quick-controls {z-index:auto;}
+    .hm-map-quick-controls > :is(.locate-btn,.hm-theme-toggle) {position:relative;inset:auto;z-index:900;}
+    .hm-map-quick-controls > .staging-history-badge {position:fixed;z-index:1051;max-width:none;}
+  }
   body.hm-compact-detail-open .hm-map-quick-controls {visibility:hidden;pointer-events:none;}
   body.hm-compact-detail-open .hm-map-quick-controls > * {pointer-events:none;}
   body.hm-favorites-map-mode .hm-map-quick-controls #themeToggle {align-self:inherit;}
@@ -295,6 +301,11 @@
   html[data-hm-page="map"][data-hm-theme="light"] .staging-history-dismiss,
   html[data-hm-page="map"][data-hm-theme="light"] .staging-history-toggle-count {color:#235c48;}
   html[data-hm-page="map"][data-hm-theme="light"] .staging-history-toggle[aria-expanded="true"] {background:rgba(181,214,198,.35);}
+  html[data-hm-page="map"][data-hm-theme="light"] .staging-history-badge:has(.staging-history-toggle[aria-expanded="false"]) {
+    background:#eef2f4;color:#384f5d;border-color:#71889a;
+    box-shadow:0 2px 8px #20384a18;
+  }
+  html[data-hm-page="map"][data-hm-theme="light"] .staging-history-badge:has(.staging-history-toggle[aria-expanded="false"]) :is(.staging-history-toggle,.staging-history-dismiss,.staging-history-toggle-count) {color:#384f5d;}
   html[data-hm-page="map"][data-hm-theme="light"] .leaflet-control-zoom a {
     background:rgba(230,238,242,.96)!important;color:#263e50!important;border-color:#71889a!important;
   }
