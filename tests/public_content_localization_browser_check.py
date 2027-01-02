@@ -33,7 +33,7 @@ STATS = {
     "categories_covered": 1, "data_sources": 1, "unique_organizations": 1,
     "distinct_resource_titles_proxy": 1, "verification_dates_recorded": 1,
     "published_resources": 1, "records_requiring_review": 0, "duplicate_records_removed": None,
-    "last_recorded_import": None, "field_completeness_percent": 100, "coverage_fields": {"phone": 1},
+    "last_recorded_import": "2027-01-01T14:08:15.752828+00:00", "field_completeness_percent": 100, "coverage_fields": {"phone": 1},
     "breakdown": {"state": [{"label": "IL", "count": 1234}], "source": [{"label": "Official source unchanged", "count": 1234}],
                   "category": [{"label": "jobs", "count": 1234}]},
     "mapped_breakdown": {"state": [{"label": "IL", "count": 1234}], "source": [{"label": "Official source unchanged", "count": 1234}],
@@ -164,11 +164,26 @@ def run(engine: str):
                         expect(page.locator("#directory-links li")).to_have_count(1)
                     else:
                         expect(page.locator("#metrics dt").first).to_be_visible()
+                        stamp = page.locator('#metrics div').filter(has=page.locator('dt', has_text=page.evaluate("HelpMapPublicContent.t('Last recorded import')"))).locator("dd")
+                        expected_stamp = page.evaluate("""lang => new Intl.DateTimeFormat(lang, {
+                            timeZone:"UTC", year:"numeric", month:"short", day:"numeric", hour:"numeric",
+                            minute:"2-digit"
+                        }).format(new Date("2027-01-01T14:08:00Z")) + " UTC" """, lang)
+                        expect(stamp).to_have_text(expected_stamp)
+                        assert "T14:" not in stamp.inner_text() and ".752828" not in stamp.inner_text()
+                        assert_no_horizontal_overflow(page, filename, lang)
                         page.locator("#breakdown").select_option("source")
                         expect(page.locator("#rows th")).to_have_text("Official source unchanged")
                         page.locator("#breakdown").select_option("category")
                         assert page.locator("#rows th").inner_text() != "jobs"
                     checks += 1
+            original_stamp = STATS["last_recorded_import"]
+            for invalid_stamp in (None, "invalid", "2027-01-01T14:08:15"):
+                STATS["last_recorded_import"] = invalid_stamp
+                page.goto(base+"statistics.html")
+                label = page.evaluate("HelpMapPublicContent.t('Last recorded import')")
+                expect(page.locator('#metrics div').filter(has=page.locator('dt', has_text=label)).locator("dd")).to_have_text(page.evaluate("HelpMapPublicContent.t('Not recorded')"))
+            STATS["last_recorded_import"] = original_stamp
             assert navigation_checks == 8, navigation_checks
             assert not errors, errors
             browser.close()

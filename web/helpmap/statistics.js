@@ -79,6 +79,19 @@ function renderBreakdown() {
     body.append(line);
   });
 }
+function formatImportTime(value) {
+  if (typeof value !== "string" || !value.trim()) return t("Not recorded");
+  // The API records UTC timestamps; require an explicit offset to avoid device-dependent time.
+  const iso = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(iso)) return t("Not recorded");
+  const instant = new Date(iso.replace(/(\.\d{3})\d+/, "$1"));
+  if (!Number.isFinite(instant.getTime())) return t("Not recorded");
+  const locale = window.HelpMapI18n.language || "en";
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC", year: "numeric", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit"
+  }).format(instant) + " UTC";
+}
 function render() {
   const stats = [
     ["Resource records",numeric(data.total_resources)],
@@ -94,7 +107,7 @@ function render() {
     ["Published records",numeric(data.published_resources)],
     ["Pending review",["review","staging"].includes(data.scope) ? numeric(data.records_requiring_review) : t("Admin view")],
     ["Duplicates removed",data.duplicate_records_removed === null ? t("See import reports") : numeric(data.duplicate_records_removed)],
-    ["Last recorded import",data.last_recorded_import || t("Not recorded")],
+    ["Last recorded import",formatImportTime(data.last_recorded_import)],
     ["Field presence",data.field_completeness_percent === null ? t("No records") : numeric(data.field_completeness_percent) + "%"]
   ];
   const metrics = $("metrics");
