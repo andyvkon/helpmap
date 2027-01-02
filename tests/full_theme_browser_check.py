@@ -221,7 +221,7 @@ with sync_playwright() as pw:
             if u.path=="/api/v2/resources/public-detail/123":
                 return r.fulfill(json={"id":123,"title":"Synthetic office","category":"jobs","status":"published","address":"100 Fixture Road","city":"Fixture","state":"IL","zip":"60074","phone":"847-555-0100","lat":42.1,"lng":-88,"source_name":"Fixture","source_url":"https://example.invalid/source","source_record_id":"qa-fixture","url":"https://example.invalid"})
             if u.path.startswith("/api/"):return r.fulfill(status=404,body="not required by this fixture")
-            aliases={"/community-reviews":"reviews.html","/professional-reviews":"reviews.html","/statistics":"statistics.html"}
+            aliases={"/community-reviews":"reviews.html","/professional-reviews":"reviews.html","/statistics":"statistics.html","/partner":"partnership.html"}
             f=ROOT/"web/helpmap"/aliases.get(u.path,u.path.removeprefix("/web/helpmap/").lstrip("/"))
             headers={"Content-Security-Policy":STRICT_CSP} if f.suffix==".html" and f.name!="index.html" else {}
             return r.fulfill(path=f,content_type=mimetypes.guess_type(f)[0] or "application/octet-stream",headers=headers) if f.is_file() else r.fulfill(status=404,body="fixture asset unavailable")
@@ -330,11 +330,21 @@ with sync_playwright() as pw:
                     page.evaluate("""([mode,cats,costs])=>{searchMode=mode;selectedCategories.splice(0,selectedCategories.length,...cats);selectedServiceCosts.splice(0,selectedServiceCosts.length,...costs);updateAreaLabel()}""",[mode,cats,costs])
                     assert page.locator("#nationalOverview").evaluate("e=>!e.hidden")==footer_national
                     assert page.locator("#categoryNationalOverview").evaluate("e=>!e.hidden")==bool(mode=="browse" and (cats or costs))
-                    data=page.locator("#helpmapFooter").evaluate("""e=>{
-                        const visible=[...e.children].filter(n=>!n.hidden),box=e.getBoundingClientRect(),s=getComputedStyle(e),rects=visible.map(n=>n.getBoundingClientRect());
-                        return {count:rects.length,left:rects[0].left-box.left-parseFloat(s.paddingLeft),right:box.right-rects.at(-1).right-parseFloat(s.paddingRight),widths:rects.map(r=>r.width),heights:rects.map(r=>r.height)}
+                    rows=page.locator("#helpmapFooter").evaluate("""e=>{
+                        const box=e.getBoundingClientRect(),s=getComputedStyle(e);
+                        return [...e.querySelectorAll(':scope > .hm-footer-row')].map(row=>{
+                            const visible=[...row.children].filter(n=>!n.hidden),rects=visible.map(n=>n.getBoundingClientRect());
+                            return {ids:visible.map(n=>n.id),left:rects[0].left-box.left-parseFloat(s.paddingLeft),right:box.right-rects.at(-1).right-parseFloat(s.paddingRight),widths:rects.map(r=>r.width),heights:rects.map(r=>r.height),top:Math.min(...rects.map(r=>r.top)),bottom:Math.max(...rects.map(r=>r.bottom))};
+                        })
                     }""")
-                    assert data["count"]==(3 if footer_national else 2) and abs(data["left"])<=2 and abs(data["right"])<=2 and max(data["widths"])-min(data["widths"])<=2 and min(data["heights"])>=44,data
+                    assert len(rows)==2,rows
+                    assert rows[0]["ids"]==["aboutHelpMap","footerStatistics"]+(["nationalOverview"] if footer_national else []),rows
+                    assert rows[1]["ids"]==["footerSupport","footerPartner"],rows
+                    assert rows[1]["top"]>=rows[0]["bottom"]+2,rows
+                    for data in rows:
+                        assert abs(data["left"])<=2 and abs(data["right"])<=2 and max(data["widths"])-min(data["widths"])<=2 and min(data["heights"])>=44,data
+                    for sel in ("#footerSupport","#footerPartner"):
+                        check_pair(page,sel)
             finally:
                 page.evaluate("""v=>{searchMode=v.mode;selectedCategories.splice(0,selectedCategories.length,...v.categories);selectedServiceCosts.splice(0,selectedServiceCosts.length,...v.costs);updateAreaLabel()}""",previous)
         check_footer()
@@ -392,8 +402,8 @@ with sync_playwright() as pw:
         expect(page.locator("#analytics-consent-yes")).to_be_visible()
         expect(page.locator("#analytics-consent-no")).to_be_visible()
         expect(page.locator("#analytics-consent-status")).to_be_visible()
-        expect(page.locator("nav a[href='/community-reviews']")).to_be_visible()
-        page.locator("nav a[href='/community-reviews']").click()
+        expect(page.locator("nav a[href='/community-reviews']").last).to_be_visible()
+        page.locator("nav a[href='/community-reviews']").last.click()
         check_theme(page,"light");check_pair(page,"header h1")
         assert page.url.endswith("/community-reviews")
         page.go_back();check_theme(page,"light")
@@ -401,6 +411,35 @@ with sync_playwright() as pw:
         page.locator("#aboutBack").click()
         expect(page).to_have_url(re.compile(r"/web/helpmap/index\.html(?:#mapSettings)?$"))
         page.reload();check_theme(page,"light")
+        # Support and partnership are real local navigation, not overlays.
+        page.evaluate("setDrawerCollapsed(false)")
+        page.locator("#footerSupport").click()
+        expect(page).to_have_url(re.compile(r"/web/helpmap/about\.html#support-helpmap$"))
+        expect(page.locator("#supportHeading")).to_have_text("Support the Project")
+        expect(page.locator("#support-helpmap [data-i18n='supportDonationTitle']")).to_have_text("Donations")
+        expect(page.locator("#support-helpmap [data-i18n='supportSponsorshipTitle']")).to_have_text("Sponsorship")
+        assert page.locator("#support-helpmap").evaluate("e=>e.getBoundingClientRect().top<innerHeight && e.getBoundingClientRect().bottom>0")
+        labels=[]
+        for loc in ("es","uk","ru","en"):
+            page.locator("#helpmapLanguage").select_option(loc)
+            labels.append(page.locator("#supportHeading").inner_text())
+            assert page.locator("#support-helpmap [data-i18n]").evaluate_all("es=>es.every(e=>e.textContent.trim()===HelpMapI18n.t(e.dataset.i18n))")
+        assert len(set(labels))==4,labels
+        page.go_back()
+        expect(page).to_have_url(re.compile(r"/web/helpmap/index\.html(?:#mapSettings)?$"))
+        page.evaluate("setDrawerCollapsed(false)")
+        page.locator("#footerPartner").click()
+        expect(page).to_have_url(re.compile(r"/partner$"))
+        expect(page.locator("#partnerWays")).to_have_text("How we can collaborate")
+        expect(page.locator(".hm-nav-back")).to_have_attribute("href","/web/helpmap/index.html")
+        partner_labels=[]
+        for loc in ("es","uk","ru","en"):
+            page.locator("#helpmapLanguage").select_option(loc)
+            partner_labels.append(page.locator("#partnerWays").inner_text())
+        assert len(set(partner_labels))==4,partner_labels
+        page.locator(".hm-nav-back").click()
+        expect(page).to_have_url(re.compile(r"/web/helpmap/index\.html$"))
+        check_theme(page,"light")
         # Existing map entry with exact detail renderer; synthetic listing only.
         page.evaluate("""()=>showDetail({id:123,name:"Synthetic office",type:"jobs",category:"jobs",status:"published",address:"100 Fixture Road",city:"Fixture",state:"IL",zip:"60074",lat:42.1,lng:-88,phone:"847-555-0100",website:"https://example.invalid",source:"Fixture",sourceUrl:"https://example.invalid/source"})""")
         expect(page.locator("#resourceDetailTitle")).to_have_text("Synthetic office")
