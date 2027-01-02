@@ -36,7 +36,7 @@ def main():
         expect(page.locator("h1")).to_have_text("Partner with HelpMap")
         back=page.get_by_role("link",name="Back to HelpMap")
         expect(back).to_have_class("hm-nav-link hm-nav-back")
-        expect(back).to_have_attribute("href","./index.html")
+        expect(back).to_have_attribute("href","/web/helpmap/index.html")
         expect(back.locator("svg")).to_have_attribute("aria-hidden","true")
         expect(back).to_have_css("background-color","rgb(23, 60, 49)")
         assert back.bounding_box()["height"]>=44
