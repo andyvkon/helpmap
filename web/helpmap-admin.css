@@ -1,17 +1,36 @@
-:root { color-scheme: light; font: 16px/1.45 system-ui, sans-serif; }
-body { margin: 0; background: #eef3f6; color: #142537; }
-main { max-width: 58rem; margin: auto; padding: 1rem; }
-header, li { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
-header { justify-content: space-between; }
-section { background: #fff; border: 1px solid #c3d1dc; border-radius: .65rem; padding: 1rem; }
-label, input { display: block; }
-input { box-sizing: border-box; width: 100%; margin: .4rem 0 .8rem; }
-input, button { padding: .45rem .65rem; font: inherit; }
-button { background: #213b54; color: #fff; border: 1px solid #213b54; border-radius: .3rem; cursor: pointer; }
-ul { list-style: none; padding: 0; }
-li { border-top: 1px solid #d7e1e8; padding: .6rem 0; }
-li span { flex: 1 1 14rem; }
-
-#resourcePages { display: flex; gap: .7rem; flex-wrap: wrap; }
-button:disabled { opacity: .55; cursor: default; }
-button:focus-visible, input:focus-visible, select:focus-visible, #status:focus { outline: 2px solid #315d86; outline-offset: 3px; }
+/* HelpMap layout overrides, loaded only by /web/admin.html after the vendored Tabler subset. */
+:root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; }
+*, *::before, *::after { box-sizing: border-box; }
+.hm-admin { margin: 0; color: var(--tblr-body-color, #1f2937); background: var(--tblr-bg-surface-secondary, #f4f6fa); }
+.hm-admin [hidden] { display: none !important; }
+.hm-admin-shell { display: grid; gap: 1rem; width: min(100%, 76rem); margin: 0 auto; padding: 1rem; }
+.hm-admin h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 1.9rem); }
+.hm-admin-eyebrow { margin: 0 0 .2rem; font-size: .75rem; font-weight: 700; letter-spacing: .08em; }
+.hm-admin-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap: .8rem; }
+.hm-admin-actions { display:flex; flex-wrap:wrap; align-items:center; gap: .5rem; }
+.hm-admin .hm-admin-actions > a { white-space: normal; overflow-wrap: anywhere; text-align:center; max-width:100%; }
+.hm-admin .card { min-width:0; }
+.hm-admin .card-header { margin: 0; }
+.hm-admin .card-title { margin: 0; }
+.hm-admin .card-body { min-width: 0; }
+.hm-admin .form-control, .hm-admin .form-select { width:100%; min-width:0; }
+.hm-admin .form-select { appearance:auto; background-image:none; padding-right:.75rem; }
+.hm-admin-filters { display: grid; grid-template-columns: minmax(11rem, 1fr) minmax(0,2fr) auto; gap: .8rem; align-items:end; }
+.hm-admin-note { margin:.55rem 0 0; color:var(--tblr-secondary-color,#4b5563); font-size:.9rem; }
+.hm-admin #reviewFile, .hm-admin #feedbackFilter { margin-bottom:.75rem; }
+.hm-admin #list, .hm-admin #feedbackList { list-style:none; padding:0; margin: .75rem 0; }
+.hm-admin #list:empty, .hm-admin #feedbackList:empty { display:none; }
+.hm-admin .list-group-item { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem; }
+.hm-admin .list-group-item > span { flex: 1 1 16rem; min-width:0; overflow-wrap:anywhere; }
+.hm-admin .list-group-item > button { flex:0 0 auto; max-width:100%; white-space:normal; }
+.hm-admin [role=status] { overflow-wrap:anywhere; margin:.6rem 0; }
+.hm-admin [role=status]:empty { margin:0; }
+.hm-admin #reviewOutcomes { max-height: 25rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+.hm-admin summary { cursor:pointer; }
+.hm-admin #accuracyFeedback summary.card-header { display:list-item; list-style-position:inside; }
+.hm-admin :focus-visible, .hm-admin #status:focus { outline:2px solid #066fd1; outline-offset:2px; }
+@media(max-width:44rem) {
+  .hm-admin-filters { grid-template-columns:minmax(0,1fr); }
+  .hm-admin-heading { align-items:flex-start; }
+  .hm-admin .card-body, .hm-admin .card-header { padding: .85rem; }
+}

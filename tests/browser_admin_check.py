@@ -46,7 +46,12 @@ def main(executable):
                         blocked.append(route.request.url)
                         route.abort()
                 page.route("**/*", local_only)
+                page.add_init_script("window.__adminCsp = []; document.addEventListener('securitypolicyviolation', e => window.__adminCsp.push(e.violatedDirective));")
                 page.goto(root + "/web/admin.html", wait_until="domcontentloaded")
+                expect(page.locator('link[href="/web/vendor/tabler-1.2.0/helpmap-admin-subset.css"]')).to_have_count(1)
+                assert page.locator("#token").evaluate("(el) => getComputedStyle(el).borderRadius !== '0px'")
+                assert page.locator("#loadResources").evaluate("(el) => getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)'")
+                assert page.locator("#reviewImport").is_hidden(), "production/local import guard must remain hidden"
                 page.locator("#loadResources").click()
                 expect(page.locator("#status")).to_contain_text("Введите")
                 page.locator("#token").fill("wrong-token")
@@ -66,7 +71,7 @@ def main(executable):
                                      [(f"Pagination fixture {n:03d}",) for n in range(120)])
                 page.locator("#filter").select_option("draft")
                 expect(page.locator("#status")).to_contain_text("121")
-                expect(page.locator("#list li")).to_have_count(50)
+                expect(page.locator("#list li.list-group-item")).to_have_count(50)
                 page.locator("#nextResources").focus()
                 page.keyboard.press("Enter")
                 expect(page.locator("#status")).to_contain_text("Страница: 2")
@@ -84,6 +89,9 @@ def main(executable):
                 page.locator("#resourceSearch").press("Enter")
                 expect(page.locator("#list li")).to_have_count(1)
                 expect(page.locator("#status")).to_contain_text("Всего записей: 1")
+                page.set_viewport_size({"width": 320, "height": 700})
+                assert page.locator("html").evaluate("(el) => el.scrollWidth <= innerWidth"), "mobile admin overflow"
+                assert page.evaluate("window.__adminCsp") == [], "admin CSP violations"
                 page.locator("#token").fill("")
                 expect(page.locator("#list li")).to_have_count(0)
                 assert not blocked, f"admin page requested external assets: {blocked}"

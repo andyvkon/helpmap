@@ -63,11 +63,13 @@ async function loadResources(restart = true, focus = false) {
     nextBefore = result.next_before;
     for (const item of result.items) {
       const row = document.createElement("li");
+      row.className = "list-group-item";
       const label = document.createElement("span");
       label.textContent = `${item.title || "Без названия"} (id=${item.id})`;
       label.append(document.createElement("br"), document.createTextNode([item.category,item.address,item.city,item.state,item.zip].filter(Boolean).join(" · ")));
       const publish = document.createElement("button");
       publish.type = "button";
+      publish.className = "btn btn-outline-secondary btn-sm";
       const action = state === "published" ? "unpublish" : "publish";
       publish.textContent = action === "publish" ? "Опубликовать" : "В черновик";
       publish.addEventListener("click", async () => {
@@ -180,13 +182,14 @@ if (location.hostname === "staging.myhelpmap.com") {
       message.textContent = result.items.length ? `Показано: ${result.items.length}. В этой и следующих страницах: ${result.remaining}` : "Отзывов нет.";
       for (const item of result.items) {
         const li = document.createElement("li"), label = document.createElement("span");
+        li.className = "list-group-item";
         label.textContent = `#${item.resource_id} · ${item.title || "Ресурс отсутствует"} · ${item.city || ""} ${item.state || ""} — ${item.accurate ? "Информация верна" : "Требуется проверка"}`;
         label.append(document.createElement("br"),document.createTextNode(item.reasons.map(key=>reasons[key]||key).join(" · ")));
         if (item.note) label.append(document.createElement("br"),document.createTextNode(item.note));
         label.append(document.createElement("br"),document.createTextNode(new Date(item.created_at*1000).toLocaleString()));
         li.append(label);
         if (!item.reviewed_at) {
-          const done = document.createElement("button"); done.type="button"; done.textContent="Рассмотрено";
+          const done = document.createElement("button"); done.type="button"; done.textContent="Рассмотрено"; done.className="btn btn-outline-secondary btn-sm";
           done.addEventListener("click",async()=>{
             done.disabled=true;
             try { await adminRequest(`/api/v2/admin/feedback/${item.id}/reviewed`,"PATCH"); if(current===generation) await loadFeedback(before); }

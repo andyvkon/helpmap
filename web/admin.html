@@ -1,56 +1,84 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-bs-theme="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Админка — Grants</title>
-    <link rel="stylesheet" href="/web/helpmap-admin.css">
-    <script defer src="/web/helpmap-admin.js"></script>
+    <title>HelpMap — админка</title>
+    <link rel="stylesheet" href="/web/vendor/tabler-1.2.0/helpmap-admin-subset.css">
+    <link rel="stylesheet" href="/web/helpmap-admin.css?v=tabler-1">
+    <script defer src="/web/helpmap-admin.js?v=tabler-1"></script>
   </head>
-  <body>
-    <main>
-      <header><h1>HelpMap — админка</h1><a href="/web/helpmap/index.html">Публичная карта</a></header>
-      <section>
-        <label for="token">X-Admin-Token</label>
-        <input id="token" type="password" autocomplete="off" spellcheck="false" required>
-        <p><a href="/web/review-moderation.html">Community / Expert review moderation</a></p>
-        <p><a href="/control-center">Private operational monitoring</a></p>
-        <div id="reviewImport" hidden>
-          <h2>Импорт черновиков — только Staging</h2>
+  <body class="hm-admin">
+    <main class="container-xl hm-admin-shell">
+      <header class="hm-admin-heading">
+        <div><p class="hm-admin-eyebrow">HELPMAP · ADMIN</p><h1>HelpMap — админка</h1></div>
+        <nav aria-label="Навигация" class="hm-admin-actions">
+          <a class="btn btn-outline-secondary" href="/web/helpmap/index.html">Публичная карта</a>
+          <a class="btn btn-outline-secondary" href="/web/review-moderation.html">Community / Expert review moderation</a>
+          <a class="btn btn-outline-secondary" href="/control-center">Private operational monitoring</a>
+        </nav>
+      </header>
+      <section class="card" aria-labelledby="accessTitle">
+        <div class="card-header"><h2 id="accessTitle" class="card-title">Доступ</h2></div>
+        <div class="card-body">
+          <label class="form-label" for="token">X-Admin-Token</label>
+          <input class="form-control" id="token" type="password" autocomplete="off" spellcheck="false" required>
+          <p class="hm-admin-note">Токен используется для запросов к этому серверу и не сохраняется в браузере.</p>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="resourcesTitle">
+        <div class="card-header"><h2 id="resourcesTitle" class="card-title">Ресурсы</h2></div>
+        <div class="card-body">
+          <div class="hm-admin-filters">
+            <div>
+              <label class="form-label" for="filter">Статус</label>
+              <select class="form-select" id="filter">
+                <option value="draft">Черновики</option>
+                <option value="published">Опубликованные</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="resourceSearch">Поиск по названию или описанию</label>
+              <input class="form-control" id="resourceSearch" type="search" maxlength="200">
+            </div>
+            <button class="btn btn-primary" id="loadResources" type="button">Загрузить</button>
+          </div>
+          <p id="status" role="status" aria-live="polite" tabindex="-1"></p>
+          <ul class="list-group" id="list" aria-label="Ресурсы"></ul>
+          <nav id="resourcePages" class="hm-admin-actions" aria-label="Страницы ресурсов">
+            <button class="btn btn-outline-secondary" id="prevResources" type="button" disabled>Предыдущая</button>
+            <button class="btn btn-outline-secondary" id="nextResources" type="button" disabled>Следующая</button>
+          </nav>
+        </div>
+      </section>
+      <section class="card" id="reviewImport" aria-labelledby="importTitle" hidden>
+        <div class="card-header"><h2 id="importTitle" class="card-title">Импорт черновиков — только Staging</h2></div>
+        <div class="card-body">
           <p>Загрузите CSV для предварительной проверки. Дубликаты и записи на удержании пропускаются. Новые записи сохраняются только как черновики.</p>
-          <label for="reviewFile">CSV с предварительно проверенными точками</label>
-          <input id="reviewFile" type="file" accept=".csv,text/csv">
-          <button id="reviewPreview" type="button">Проверить CSV</button>
-          <button id="reviewApply" type="button" disabled>Добавить черновики</button>
+          <label class="form-label" for="reviewFile">CSV с предварительно проверенными точками</label>
+          <input class="form-control" id="reviewFile" type="file" accept=".csv,text/csv">
+          <div class="hm-admin-actions">
+            <button class="btn btn-outline-secondary" id="reviewPreview" type="button">Проверить CSV</button>
+            <button class="btn btn-primary" id="reviewApply" type="button" disabled>Добавить черновики</button>
+          </div>
           <p id="reviewStatus" role="status" aria-live="polite"></p>
           <details id="reviewDetails" hidden><summary>Результаты проверки по строкам</summary><pre id="reviewOutcomes"></pre></details>
         </div>
-        <details id="accuracyFeedback">
-          <summary>Отзывы о точности информации</summary>
-          <p>Анонимные ответы пользователей. Не меняют статус точек автоматически.</p>
-          <label for="feedbackFilter">Очередь</label>
-          <select id="feedbackFilter"><option value="new">Новые</option><option value="reviewed">Рассмотренные</option></select>
-          <button id="feedbackLoad" type="button">Загрузить отзывы</button>
-          <button id="feedbackNext" type="button" disabled>Следующие</button>
-          <p id="feedbackStatus" role="status" aria-live="polite"></p>
-          <ul id="feedbackList"></ul>
-        </details>
-        <label for="filter">Статус</label>
-        <select id="filter">
-          <option value="draft">Черновики</option>
-          <option value="published">Опубликованные</option>
-        </select>
-        <label for="resourceSearch">Поиск по названию или описанию</label>
-        <input id="resourceSearch" type="search" maxlength="200">
-        <button id="loadResources" type="button">Загрузить</button>
-        <p id="status" role="status" aria-live="polite" tabindex="-1"></p>
-        <ul id="list" aria-label="Ресурсы"></ul>
-        <nav id="resourcePages" aria-label="Страницы ресурсов">
-          <button id="prevResources" type="button" disabled>Предыдущая</button>
-          <button id="nextResources" type="button" disabled>Следующая</button>
-        </nav>
       </section>
+      <details class="card" id="accuracyFeedback">
+        <summary class="card-header">Отзывы о точности информации</summary>
+        <div class="card-body">
+          <p>Анонимные ответы пользователей. Не меняют статус точек автоматически.</p>
+          <label class="form-label" for="feedbackFilter">Очередь</label>
+          <select class="form-select" id="feedbackFilter"><option value="new">Новые</option><option value="reviewed">Рассмотренные</option></select>
+          <div class="hm-admin-actions">
+            <button class="btn btn-primary" id="feedbackLoad" type="button">Загрузить отзывы</button>
+            <button class="btn btn-outline-secondary" id="feedbackNext" type="button" disabled>Следующие</button>
+          </div>
+          <p id="feedbackStatus" role="status" aria-live="polite"></p>
+          <ul class="list-group" id="feedbackList"></ul>
+        </div>
+      </details>
     </main>
   </body>
 </html>
-
