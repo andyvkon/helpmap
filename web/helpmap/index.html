@@ -6,7 +6,7 @@
   <title data-i18n="title">Community Aid Map</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <script src="/web/helpmap/i18n.js?v=20261231-il-job-fairs1"></script>
+  <script src="/web/helpmap/i18n.js?v=20261231-il-job-fairs1-support1"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="anonymous" />
 
@@ -493,14 +493,15 @@
       z-index: 2;
       flex: 0 0 auto;
       display: flex;
-      align-items: stretch;
+      flex-direction: column;
       gap: 4px;
       border-top: 1px solid var(--border);
       padding: 6px 8px max(6px, env(safe-area-inset-bottom));
       background: #121b2a;
     }
     .sidebar.is-collapsed .hm-footer { display: none; }
-    #aboutHelpMap, #footerStatistics, .hm-footer #nationalOverview {
+    .hm-footer-row { display:flex; align-items:stretch; gap:4px; min-width:0; }
+    #aboutHelpMap, #footerStatistics, #footerSupport, #footerPartner, .hm-footer #nationalOverview {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -520,9 +521,15 @@
       list-style: none;
     }
     #aboutHelpMap:hover,
-    #footerStatistics:hover, .hm-footer #nationalOverview:hover {
+    #footerStatistics:hover, #footerSupport:hover, #footerPartner:hover, .hm-footer #nationalOverview:hover {
       background: #2b405d;
       border-color: #9abde9;
+    }
+    html[data-hm-theme="light"] :is(#footerSupport,#footerPartner) {
+      color:var(--hm-ink,#172838);background:var(--hm-surface,#fff);border-color:var(--hm-control,#71889a);
+    }
+    html[data-hm-theme="light"] :is(#footerSupport:hover,#footerPartner:hover) {
+      color:var(--hm-link,#174e8a);background:var(--hm-blue-bg,#e6eff8);border-color:#507da7;
     }
     #coverageDisclosure {margin:0 12px 12px}
     .hm-footer p {
@@ -1710,9 +1717,15 @@
       </div>
     </div>
     <footer class="hm-footer" id="helpmapFooter">
-      <a id="aboutHelpMap" href="./about.html" data-i18n="aboutHelpMap">About HelpMap</a>
-      <a id="footerStatistics" href="/statistics" data-i18n="statisticsPage">Statistics</a>
-      <button type="button" id="nationalOverview" data-i18n="nationalOverview">U.S. overview</button>
+      <div class="hm-footer-row">
+        <a id="aboutHelpMap" href="./about.html" data-i18n="aboutHelpMap">About HelpMap</a>
+        <a id="footerStatistics" href="/statistics" data-i18n="statisticsPage">Statistics</a>
+        <button type="button" id="nationalOverview" data-i18n="nationalOverview">U.S. overview</button>
+      </div>
+      <div class="hm-footer-row">
+        <a id="footerSupport" href="./about.html#support-helpmap" data-i18n="supportProject">Support the Project</a>
+        <a id="footerPartner" href="/partner" data-i18n="partnerWithUs">Partner with us</a>
+      </div>
     </footer>
   </section>
 
