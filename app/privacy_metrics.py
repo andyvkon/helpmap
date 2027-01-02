@@ -180,10 +180,14 @@ def summary(hours):
     if analytics_path() is None: return base
     try:
         with closing(connect(analytics_path(),APP_ID)) as c:
-            h=int(time.time())//3600-hours+1
+            now=int(time.time())
+            h=now//3600-hours+1
+            # Snapshot of recent opt-in active tabs, never raw records or hashes.
+            recent=c.execute("SELECT count(*) FROM active_session WHERE seen BETWEEN ? AND ? AND active=1",(now-90,now)).fetchone()[0]
             n,s=c.execute("SELECT coalesce(sum(sessions),0),coalesce(sum(active_seconds),0) FROM session_totals WHERE hour>=?",(h,)).fetchone()
             by=c.execute("SELECT event,bucket,sum(n) FROM activity WHERE hour>=? GROUP BY event,bucket HAVING sum(n)>=5",(h,)).fetchall()
         return {**base,"status":"enabled","sessions":n if n>=5 else None,"active_minutes":round(s/60,1) if n>=5 else None,
+            "recently_active_sessions":recent if recent>=5 else None,
             "page_action_device":[{"event":e,"bucket":b,"count":v} for e,b,v in by if b in DIMENSIONS.get(e,())],"visitor_region":"unknown"}
     except (OSError,sqlite3.Error): return {**base,"status":"unavailable"}
 

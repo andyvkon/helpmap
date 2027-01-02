@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HelpMap — панель владельца</title>
+  <link rel="stylesheet" href="/web/vendor/tabler-1.2.0/helpmap-admin-subset.css">
+  <link rel="stylesheet" href="/web/owner-dashboard.css?v=1">
+  <script defer src="/web/owner-dashboard.js?v=1"></script>
+</head>
+<body class="owner-dashboard">
+<main class="container-xl owner-shell">
+  <header class="owner-heading">
+    <div><p class="owner-eyebrow">HELPMAP · OWNER</p><h1>Панель владельца</h1><p>Посещаемость, взаимодействия и состояние проекта</p></div>
+    <button id="logout" class="btn btn-outline-secondary" type="button" hidden>Выйти</button>
+  </header>
+  <p id="notice" class="owner-notice" role="status" aria-live="polite">Проверка защищённого входа…</p>
+  <section id="login-card" class="card owner-login" aria-labelledby="login-title" hidden>
+    <div class="card-header"><h2 class="card-title" id="login-title">Вход владельца</h2></div>
+    <form id="login-form" class="card-body">
+      <label class="form-label" for="password">Пароль владельца</label>
+      <input id="password" type="password" class="form-control" maxlength="256" autocomplete="current-password" required>
+      <button class="btn btn-primary" id="login-button" type="submit">Войти</button>
+      <p class="owner-note">Отдельная защищённая сессия. Никаких технических ключей в браузере.</p>
+    </form>
+  </section>
+  <section id="dashboard" aria-label="Статистика проекта" hidden>
+    <div class="card owner-controls">
+      <div class="card-body">
+        <label for="window" class="form-label">Период (UTC)</label>
+        <select id="window" class="form-select"><option value="24">24 часа</option><option value="168" selected>7 дней</option><option value="720">30 дней</option><option value="2160">90 дней</option></select>
+        <button id="refresh" type="button" class="btn btn-primary">Обновить</button>
+        <span id="live-note" class="owner-note">Обновляется по запросу</span>
+      </div>
+    </div>
+    <div id="report" hidden>
+      <section aria-labelledby="overview-title">
+        <h2 id="overview-title">Обзор посещений</h2>
+        <dl id="overview" class="owner-grid" ></dl>
+        <p id="visit-note" class="owner-note"></p>
+      </section>
+      <div class="owner-columns">
+        <section class="card"><div class="card-header"><h2 class="card-title">Страницы и действия</h2></div><div class="card-body"><dl id="actions" class="owner-list"></dl></div></section>
+        <section class="card"><div class="card-header"><h2 class="card-title">Популярные категории</h2></div><div class="card-body"><dl id="categories" class="owner-list"></dl></div></section>
+        <section class="card"><div class="card-header"><h2 class="card-title">Фильтры Free / All</h2></div><div class="card-body"><dl id="filters" class="owner-list"></dl></div></section>
+        <section class="card"><div class="card-header"><h2 class="card-title">Устройства и каналы входа</h2></div><div class="card-body"><dl id="arrival" class="owner-list"></dl><p class="owner-note">Размеры экрана, не модель устройства.</p></div></section>
+        <section class="card"><div class="card-header"><h2 class="card-title">Регионы интереса</h2></div><div class="card-body"><dl id="regions" class="owner-list"></dl><p class="owner-note">Штат, выбранный в поиске. Не геолокация или место жительства пользователя.</p></div></section>
+        <section class="card"><div class="card-header"><h2 class="card-title">Динамика по дням</h2></div><div class="card-body"><dl id="daily" class="owner-list owner-scroll"></dl></div></section>
+      </div>
+      <section aria-labelledby="health-title">
+        <h2 id="health-title">Состояние сервиса</h2>
+        <p class="owner-note" id="health-note"></p>
+        <dl id="health" class="owner-grid"></dl>
+      </section>
+      <section class="card"><div class="card-header"><h2 class="card-title">Безопасность и техническое управление</h2></div><div class="card-body">
+        <p>IP-адреса не связаны с аналитикой посещений. В ограниченном техническом разделе доступны зарегистрированные события безопасности и временные блокировки при включённой настройке.</p>
+        <nav class="owner-links" aria-label="Технические разделы">
+          <a class="btn btn-outline-secondary" href="/control-center">Мониторинг и безопасность</a>
+          <a class="btn btn-outline-secondary" href="/web/admin.html">Управление ресурсами / импорт</a>
+          <a class="btn btn-outline-secondary" href="/web/helpmap/index.html">Открыть карту</a>
+        </nav>
+      </div></section>
+      <p class="owner-note">Только добровольно разрешённые агрегированные наблюдения. Малые группы скрываются. Отсутствие данных не означает отсутствие посетителей.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

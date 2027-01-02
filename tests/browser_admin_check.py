@@ -1,5 +1,6 @@
 """Local Chromium-only admin smoke test; no provider calls or production records."""
 import argparse
+import hashlib
 from pathlib import Path
 import os
 import socket
@@ -94,6 +95,42 @@ def main(executable):
                 assert page.evaluate("window.__adminCsp") == [], "admin CSP violations"
                 page.locator("#token").fill("")
                 expect(page.locator("#list li")).to_have_count(0)
+                # Read-only owner dashboard is disabled until independently
+                # provisioned. The fixture below enables only this local test
+                # session; never use a real owner password or admin token.
+                page.goto(root + "/owner-dashboard", wait_until="domcontentloaded")
+                expect(page.locator("#notice")).to_contain_text("не настроен")
+                expect(page.locator("#login-card")).to_be_hidden()
+                from app import owner_dashboard
+                old_origin = owner_dashboard.ORIGIN
+                old_sessions = app.state.owner_sessions
+                try:
+                    owner_dashboard.ORIGIN = root
+                    fixture_password = "local-browser-owner-fixture-password"
+                    salt = bytes.fromhex("11"*16)
+                    verifier = hashlib.pbkdf2_hmac("sha256", fixture_password.encode(), salt, owner_dashboard.HASH_ROUNDS)
+                    app.state.owner_sessions = owner_dashboard.OwnerSessions((salt, verifier))
+                    page.reload(wait_until="domcontentloaded")
+                    expect(page.locator("#login-card")).to_be_visible()
+                    page.locator("#password").fill("bad-password")
+                    page.locator("#login-button").click()
+                    expect(page.locator("#notice")).to_contain_text("Неверный пароль")
+                    page.locator("#password").fill(fixture_password)
+                    page.locator("#login-button").click()
+                    expect(page.locator("#overview")).to_be_visible()
+                    expect(page.locator("#overview")).to_contain_text("Не настроено")
+                    expect(page.locator("#overview")).to_contain_text("Уникальные посетители")
+                    assert page.locator("html").evaluate("(el) => el.scrollWidth <= innerWidth"), "mobile dashboard overflow"
+                    assert page.evaluate("window.__adminCsp") == [], "owner dashboard CSP violations"
+                    assert page.locator('input[id="token"]').count()==0
+                    page.locator("#refresh").click()
+                    expect(page.locator("#notice")).to_contain_text("Последний успешный запрос")
+                    page.locator("#logout").click()
+                    expect(page.locator("#login-card")).to_be_visible()
+                    expect(page.locator("#report")).to_be_hidden()
+                finally:
+                    owner_dashboard.ORIGIN = old_origin
+                    app.state.owner_sessions = old_sessions
                 assert not blocked, f"admin page requested external assets: {blocked}"
                 print("Chromium admin smoke: missing and invalid tokens denied, authorized draft review, publish/unpublish passed; no external requests")
             finally:

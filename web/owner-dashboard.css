@@ -1,0 +1,24 @@
+/* Owner dashboard, locally vendored Tabler controls; no external assets. */
+:root{color-scheme:light;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body.owner-dashboard{margin:0;color:#182437;background:#f3f6fa;min-height:100vh}
+.owner-shell{width:min(100% - 2rem,70rem);margin:auto;padding:1.5rem 0 3rem}
+.owner-heading{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;margin:0 0 1.15rem}
+.owner-heading h1{font-size:clamp(1.55rem,4vw,2.1rem);line-height:1.2;margin:.3rem 0}
+.owner-heading p{margin:0;color:#526479}.owner-eyebrow{font-size:.72rem;letter-spacing:.12em;font-weight:700}
+.owner-notice{padding:.7rem .85rem;border:1px solid #cad9e6;border-radius:.5rem;background:#fff;color:#364960}
+.owner-login{max-width:32rem}.owner-login button{margin-top:1rem}.owner-note{font-size:.87rem;color:#536479;margin:.75rem 0 0}
+.owner-controls .card-body{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.owner-controls .form-select{width:min(100%,12rem)}.owner-controls .form-label{margin:0}
+.owner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem;margin:0}
+.owner-grid>div{background:#fff;border:1px solid #d8e1e8;border-radius:.65rem;padding:1rem}
+.owner-grid dt{font-size:.9rem;color:#536479;font-weight:600}
+.owner-grid dd{font-weight:700;font-size:1.45rem;line-height:1.2;overflow-wrap:anywhere;margin:.45rem 0 0}
+.owner-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.8rem;margin-top:1rem}
+.owner-columns .card{min-width:0}.owner-columns .card-body{padding:.85rem 1rem}
+.owner-list{margin:0}.owner-list>div{display:flex;gap:1rem;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid #e3eaf0}
+.owner-list>div:last-child{border-bottom:0}.owner-list dt{font-weight:500;overflow-wrap:anywhere}.owner-list dd{margin:0;text-align:right;font-weight:700;white-space:normal}
+.owner-scroll{max-height:13rem;overflow:auto}
+#report>section{margin:1.2rem 0}.owner-links{display:flex;flex-wrap:wrap;gap:.5rem}
+.owner-dashboard [hidden]{display:none!important}
+@media(max-width:540px){.owner-shell{width:calc(100% - 1.25rem);padding-top:1rem}.owner-controls .card-body{align-items:stretch;flex-direction:column}.owner-controls .form-select{width:100%}.owner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-grid dd{font-size:1.2rem}.owner-heading{gap:.4rem}.owner-heading>div{min-width:0}.owner-links .btn{flex:1 1 100%}}
+@media(max-width:340px){.owner-grid{grid-template-columns:1fr}}

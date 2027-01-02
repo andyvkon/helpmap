@@ -155,7 +155,7 @@ class ApiMetricsMiddleware:
             or not scope["path"].startswith("/api/")
         ):
             return await self.app(scope, receive, send)
-        is_summary = scope["path"].rstrip("/") == SUMMARY_PATH
+        is_summary = scope["path"].rstrip("/") in {SUMMARY_PATH, "/api/v2/owner-dashboard/summary"}
         hints=query_indicators(scope.get("query_string",b""))
         started = monotonic()
         status = None
